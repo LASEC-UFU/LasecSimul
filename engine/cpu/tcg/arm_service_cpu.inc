@@ -88,3 +88,8 @@ __declspec(dllexport) const LqCpuServiceApi *lq_cpu_service_api(const char *name
         lq_tcg_arm_service_new,lq_tcg_arm_service_start,service_cpu_open,lq_tcg_arm_service_close};
     return name && !strcmp(name,"tcg-arm") && version==LQ_CPU_SERVICE_API_VERSION?&api:NULL;
 }
+__declspec(dllexport) const LqCpuServiceTimeApi *lq_cpu_service_time_api(const char *name,uint32_t version)
+{
+    static const LqCpuServiceTimeApi api={LQ_CPU_SERVICE_TIME_API_VERSION,sizeof(LqCpuServiceTimeApi),lq_tcg_arm_service_time};
+    return name && !strcmp(name,"tcg-arm") && version==LQ_CPU_SERVICE_TIME_API_VERSION?&api:NULL;
+}

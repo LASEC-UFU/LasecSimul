@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include "lqemu/cpu_service.h"
+#include "lqemu/cpu_service_time.h"
 namespace lasecsimul::mcu::lqemu {
 class CheckedCpuSession;
 /** Optional persistent native service. start/close and session operations run
@@ -24,6 +25,7 @@ public:
     bool closed() const;
     uint32_t flags() const;
     uint64_t supportedOperations() const;
+    int sampleTime(uint32_t core,LqCpuServiceTimeSample&) const;
 private:
     friend class CheckedCpuSession;
     struct State;std::shared_ptr<State> m_state;

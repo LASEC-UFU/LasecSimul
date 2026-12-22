@@ -4,6 +4,8 @@
 #include "mcu/lqemu/CheckedCpuSession.hpp"
 #include <cerrno>
 #include <chrono>
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iostream>
 #include <thread>
@@ -16,6 +18,16 @@ template<class F> static void complete(F operation)
 }
 static void put32(std::vector<uint8_t>& data,unsigned at,uint32_t value)
 {for(unsigned i=0;i<4;++i)data[at+i]=static_cast<uint8_t>(value>>(8*i));}
+static void expectAdvance(const LqCpuServiceTimeSample& before,const LqCpuServiceTimeSample& after)
+{
+    CHECK(before.own.denominator==before.global.denominator && before.own.period_num==before.global.period_num);
+    auto expected=before.own;
+    if(expected.now_ps<before.global.now_ps || (expected.now_ps==before.global.now_ps && expected.phase<before.global.phase))expected=before.global;
+    CHECK(expected.period_num<=UINT64_MAX/4 && expected.phase<=UINT64_MAX-4*expected.period_num);
+    const auto ticks=expected.phase+4*expected.period_num;
+    expected.now_ps+=static_cast<int64_t>(ticks/expected.denominator);expected.phase=ticks%expected.denominator;
+    CHECK(after.own.now_ps==expected.now_ps && after.own.phase==expected.phase && after.own.period_num==expected.period_num && after.own.denominator==expected.denominator);
+}
 struct Binding {
     std::unique_ptr<CheckedCpuSession> cpu;
     std::weak_ptr<std::vector<uint8_t>> flash;
@@ -60,17 +72,36 @@ int wmain(int argc,wchar_t** argv)
         std::vector<uint8_t> descriptor((std::istreambuf_iterator<char>(file)),{});CHECK(!descriptor.empty());
         const bool frontier=argc>3 && std::wstring(argv[3])==L"frontier";
         const bool throws=argc>3 && std::wstring(argv[3])==L"throw";
+        const char *clockMode=std::getenv("LASECSIMUL_LQEMU_CLOCK");
+        const bool rational=clockMode && !std::strcmp(clockMode,"rational");
         auto service=std::make_shared<CheckedCpuService>(std::filesystem::path(argv[1]),std::vector<CheckedCpuService::Core>{{"cortex-m4f",descriptor},{"cortex-m4f",descriptor}});
+        LqCpuServiceTimeSample canary{};std::memset(&canary,0xa5,sizeof(canary));auto unchanged=canary;
+        CHECK(service->sampleTime(0,canary)==-EBUSY && !std::memcmp(&canary,&unchanged,sizeof(canary)));
         complete([&]{return service->start();});
+        unsigned samples=0;
+        auto sample=[&](unsigned slot){
+            auto out=unchanged;int status=service->sampleTime(slot,out);
+            if(!rational){CHECK(status==-ENOTSUP && !std::memcmp(&out,&unchanged,sizeof(out)));return LqCpuServiceTimeSample{};}
+            CHECK(status==0 && out.struct_size==sizeof(out) && out.core_index==slot && !out.reserved);
+            CHECK(out.own.frequency_hz && out.own.denominator && out.own.phase<out.own.denominator);
+            CHECK(out.global.frequency_hz==out.own.frequency_hz && out.global.denominator && out.global.phase<out.global.denominator);
+            ++samples;return out;
+        };
+        auto initial=sample(0);if(rational)CHECK(!initial.bound && !initial.generation && !initial.session_cycles);
+        CHECK(service->sampleTime(2,canary)==-EINVAL && !std::memcmp(&canary,&unchanged,sizeof(canary)));
         CHECK(service->flags()&LQ_CPU_SERVICE_MULTIPLE_CORES);
         CHECK(!(service->supportedOperations()&(LQ_CPU_SERVICE_TIMER_OPS|LQ_CPU_SERVICE_IDLE_OPS|LQ_CPU_SERVICE_CLOCK_OPS|LQ_CPU_SERVICE_SNAPSHOT_OPS)));
         auto peer=binding(service,1,17,false);for(unsigned i=0;i<4;++i)CHECK(step(*peer.cpu));
+        auto peerTime=sample(1);if(rational)CHECK(peerTime.bound && peerTime.generation==1 && peerTime.session_cycles==4 && peerTime.own.now_ps>initial.own.now_ps);
         uint64_t foreign=0x12345678;unsigned bits=0;int owner=0,closed=0;bool requested=false;
-        std::thread thread([&]{owner=peer.cpu->getReg(0,foreign,bits);closed=service->close();requested=peer.cpu->requestExit();});thread.join();
+        int sampleOwner=0;
+        std::thread thread([&]{owner=peer.cpu->getReg(0,foreign,bits);closed=service->close();requested=peer.cpu->requestExit();sampleOwner=service->sampleTime(1,canary);});thread.join();
         CHECK(owner==-EPERM && closed==-EPERM && foreign==0x12345678 && requested);
+        CHECK(sampleOwner==-EPERM && !std::memcmp(&canary,&unchanged,sizeof(canary)));
         Binding old;unsigned yields=0,exceptions=0;
         for(unsigned round=1;round<=64;++round) {
             auto current=binding(service,0,7+round%97,throws && round==1);
+            auto before=sample(0);if(rational)CHECK(before.bound && before.generation==round && !before.session_cycles);
             if(old.cpu){CHECK(!old.cpu->requestExit());uint64_t canary=123;unsigned width=0;CHECK(old.cpu->getReg(0,canary,width)==-EBUSY && canary==123);old={};}
             CHECK(service->close()==-EBUSY);
             for(unsigned i=0;i<4;++i)while(!step(*current.cpu)) {
@@ -80,15 +111,21 @@ int wmain(int argc,wchar_t** argv)
             uint64_t result=0;CHECK(current.cpu->getReg(0,result,bits)==0 && result==8+round%97 && *current.writes==1);
             auto failure=current.cpu->takeCallbackFailure();CHECK(static_cast<bool>(failure)==(throws && round==1));exceptions+=!!failure;
             LqCpuIdleResult unsupported{123,true};CHECK(current.cpu->idle(1,unsupported)==-ENOTSUP && unsupported.cycles==123 && unsupported.wakeup);
+            auto after=sample(0);if(rational)CHECK(after.bound && after.generation==round && after.session_cycles==4 && after.own.now_ps>before.own.now_ps && after.global.now_ps>=before.global.now_ps);
+            if(rational)expectAdvance(before,after);
+            auto repeat=sample(0);if(rational)CHECK(!std::memcmp(&after,&repeat,sizeof(after)));
             complete([&]{return current.cpu->close();});CHECK(current.cpu->close()==0 && current.flash.expired());old=std::move(current);
+            auto dormant=sample(0);if(rational)CHECK(!dormant.bound && dormant.generation==round && !dormant.session_cycles && dormant.own.now_ps==after.own.now_ps && dormant.own.phase==after.own.phase);
             CHECK(peer.cpu->setReg(15,11)==0 && step(*peer.cpu));
             if(!frontier){CHECK(peer.cpu->setReg(15,17)==0);for(unsigned n=0;n<3;++n)CHECK(step(*peer.cpu));}
             CHECK(peer.cpu->getReg(0,result,bits)==0 && result==18+round && *peer.writes==1 && (*peer.ram)[0]==18);
         }
         old={};complete([&]{return peer.cpu->close();});CHECK(peer.flash.expired());peer={};
         complete([&]{return service->close();});CHECK(service->closed() && service->close()==0);
+        CHECK(service->sampleTime(0,canary)==-EBUSY && !std::memcmp(&canary,&unchanged,sizeof(canary)));
         CHECK(frontier?yields>0:yields==0);CHECK(exceptions==(throws?1u:0u));
         std::cout<<"CORE_SERVICE sessions=65 cores=2 reusable=1 mappingsReleased=1 busyClosePreserved=1 ownerRefused=1 frontierYields="<<yields<<" callbackExceptions="<<exceptions<<" terminalClosed=1\n";
+        std::cout<<"SERVICE_TIME rational="<<rational<<" samples="<<samples<<" generationChecked=64 outputPreserved=1 ownerRefused=1 readOnly=1\n";
         return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
 }

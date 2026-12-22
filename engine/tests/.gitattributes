@@ -2,3 +2,4 @@ cpu_checked_lifecycle_probe.c text eol=lf
 run_checked_lifecycle.py text eol=lf
 .gitattributes text eol=lf
 cpu_service_dll_client.c text eol=lf
+cpu_service_time_client.c text eol=lf

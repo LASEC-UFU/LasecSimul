@@ -1,12 +1,14 @@
 /* Native bootstrap/service ownership. Composed with arm_runtime.c to share
  * the single process bootstrap claim with the legacy provider.
  * SPDX-License-Identifier: GPL-3.0-or-later */
+#include "clock_capture.h"
 enum { SERVICE_CORES=2 };
 struct LqCpuService {
     void *images[SERVICE_CORES];size_t sizes[SERVICE_CORES];
     LqTcgArmCoreConfig config[SERVICE_CORES];
     LqTcgArmInstance *instances[SERVICE_CORES];CPUState *cpus[SERVICE_CORES];
     bool reserved[SERVICE_CORES];
+    uint64_t generations[SERVICE_CORES];
     unsigned count,made,booted,owner,closed;
     int status,shutdown_status;
     bool started,building,ready,closing,converted,returned,owner_exited,stop_prepared;
@@ -190,7 +192,28 @@ int lq_tcg_arm_service_bind(LqCpuService *s,unsigned index,const LqCpuHost *host
     if(!s->started || !s->ready || s->closing)return -EBUSY;
     if(s->owner!=qemu_get_thread_id())return -EPERM;
     if(s->reserved[index])return -EBUSY;
-    int status=lq_tcg_arm_session_open(s->instances[index],host,out);if(!status)s->reserved[index]=true;return status;
+    if(s->generations[index]==UINT64_MAX)return -ERANGE;
+    int status=lq_tcg_arm_session_open(s->instances[index],host,out);
+    if(!status){s->reserved[index]=true;++s->generations[index];}return status;
+}
+int lq_tcg_arm_service_time(LqCpuService *s,uint32_t index,LqCpuServiceTimeSample *out)
+{
+    if(!s || !out || index>=s->count || bql_locked())return -EINVAL;
+    if(s->started && s->owner!=qemu_get_thread_id())return -EPERM;
+    if(!s->ready || s->closing)return -EBUSY;
+    for(unsigned i=0;i<s->count;++i)if(s->cpus[i]->running)return -EBUSY;
+    CPUState *previous=current_cpu;current_cpu=s->cpus[index];bql_lock();
+    LqTcgClockSample native;int status=lq_tcg_clock_capture(current_cpu,&native);
+    if(!status && native.mode!=LQ_TCG_CLOCK_RATIONAL)status=-ENOTSUP;
+    LqCpuServiceTimeSample sample={.struct_size=sizeof(sample),.core_index=index,
+        .bound=s->reserved[index],.generation=s->generations[index]};
+    if(!status) {
+        sample.own=(LqCpuClockState){native.own.now_ps,native.own.period_num,native.own.hz,native.own.phase,s->config[index].clock_hz};
+        sample.global=(LqCpuClockState){native.global.now_ps,native.global.period_num,native.global.hz,native.global.phase,s->config[index].clock_hz};
+        sample.bias_ns=native.bias_ns;
+        if(sample.bound)sample.session_cycles=lq_tcg_arm_instance_cycles(s->instances[index]);
+    }
+    bql_unlock();current_cpu=previous;if(!status)*out=sample;return status;
 }
 void lq_tcg_arm_service_unbind(LqCpuService *s,unsigned index)
 {

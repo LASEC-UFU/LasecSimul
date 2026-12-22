@@ -17,6 +17,7 @@ namespace lasecsimul::mcu::lqemu {
 struct CheckedCpuService::State {
     std::filesystem::path library;std::vector<Core> cores;
     const LqCpuServiceApi *api=nullptr;LqCpuService *service=nullptr;void *module=nullptr;
+    const LqCpuServiceTimeApi *timeApi=nullptr;
     std::thread::id owner;bool attempted=false,ready=false,terminal=false;
 };
 CheckedCpuService::CheckedCpuService(const std::filesystem::path& library,std::vector<Core> cores):m_state(std::make_shared<State>())
@@ -50,6 +51,14 @@ int CheckedCpuService::start()
            !cpu->run || !cpu->request_exit || !cpu->cycles || !cpu->set_irq || !cpu->get_reg || !cpu->set_reg ||
            !cpu->debug_access || !cpu->breakpoint || !cpu->watchpoint || !cpu->invalidate || !cpu->save || !cpu->load || !cpu->idle)
             throw std::runtime_error("checked service CPU table is incomplete");
+        using TimeLookup=const LqCpuServiceTimeApi*(*)(const char*,uint32_t);
+        auto timeLookup=reinterpret_cast<TimeLookup>(GetProcAddress(module,"lq_cpu_service_time_api"));
+        if(timeLookup) {
+            auto timeApi=timeLookup("tcg-arm",LQ_CPU_SERVICE_TIME_API_VERSION);
+            if(!timeApi || timeApi->api_version!=LQ_CPU_SERVICE_TIME_API_VERSION || timeApi->struct_size<sizeof(LqCpuServiceTimeApi) || !timeApi->sample)
+                throw std::runtime_error("checked service time capability is incompatible");
+            s.timeApi=timeApi;
+        }
         s.api=api;std::vector<LqCpuCreateInfo> profiles;profiles.reserve(s.cores.size());
         for(const auto& core:s.cores)profiles.push_back({LQ_CPU_CHECKED_API_VERSION,core.model.c_str(),core.descriptor.data(),core.descriptor.size()});
         LqCpuServiceInfo info{LQ_CPU_SERVICE_API_VERSION,static_cast<uint32_t>(profiles.size()),profiles.data()};
@@ -81,6 +90,14 @@ int CheckedCpuService::close()
 bool CheckedCpuService::closed() const{return !m_state->service;}
 uint32_t CheckedCpuService::flags() const{return m_state->api?m_state->api->flags:0;}
 uint64_t CheckedCpuService::supportedOperations() const{return m_state->api?m_state->api->supported_cpu_ops:0;}
+int CheckedCpuService::sampleTime(uint32_t core,LqCpuServiceTimeSample& out) const
+{
+    auto& s=*m_state;
+    if(s.attempted && s.owner!=std::this_thread::get_id())return -EPERM;
+    if(core>=s.cores.size())return -EINVAL;
+    if(!s.ready || !s.service || s.terminal)return -EBUSY;
+    return s.timeApi?s.timeApi->sample(s.service,core,&out):-ENOTSUP;
+}
 CheckedCpuService::~CheckedCpuService()
 {
     if(closed())return;

@@ -8,7 +8,7 @@ from test_context_retirement import verify
 ROOT=Path(__file__).resolve().parents[3]
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def save(p,d):p.write_bytes((json.dumps(d,indent=2)+'\n').encode())
-NATIVE=['engine/cpu/tcg/'+n for n in ('arm_core.c','arm_instance.c','arm_instance.h','arm_session.h','arm_engine.c','arm_runtime.c','arm_service.h','arm_service.inc','arm_service_cpu.inc','arm_address_space.inc','arm_retire_tcg.inc')]+['engine/cpu/include/lqemu/'+n for n in ('cpu_service.h','cpu_checked.h','cpu.h','cpu_clock.h')]
+NATIVE=['engine/cpu/tcg/'+n for n in ('arm_core.c','arm_instance.c','arm_instance.h','arm_session.h','arm_engine.c','arm_runtime.c','arm_service.h','arm_service.inc','arm_service_cpu.inc','arm_address_space.inc','arm_retire_tcg.inc')]+['engine/cpu/include/lqemu/'+n for n in ('cpu_service.h','cpu_service_time.h','cpu_checked.h','cpu.h','cpu_clock.h')]
 HOST=['core/src/mcu/lqemu/'+n for n in ('CheckedCpuSession.cpp','CheckedCpuSession.hpp','CheckedCpuService.cpp','CheckedCpuService.hpp')]+['core/test/core/mcu/CheckedCpuServiceTest.cpp','engine/tests/cpu_service_dll_client.c','engine/cpu/include/lqemu/cpu_checked.h','engine/cpu/include/lqemu/cpu.h','engine/cpu/include/lqemu/cpu_clock.h','core/CMakeLists.txt']
 def vc_environment():
     path=Path('C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars64.bat')
@@ -21,7 +21,9 @@ def main():
     if not __debug__:raise SystemExit('Service verification requires Python without -O')
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('baseline','output','descriptor'):parser.add_argument('--'+name,type=Path,required=True)
-    parser.add_argument('--full',action='store_true');parser.add_argument('--jobs',type=int,default=16);a=parser.parse_args()
+    parser.add_argument('--full',action='store_true');parser.add_argument('--time-matrix',action='store_true');parser.add_argument('--jobs',type=int,default=16)
+    parser.add_argument('--time-control',choices=('none','global-as-own','generation-zero','error-output'),default='none');a=parser.parse_args()
+    if a.full and a.time_control!='none':raise ValueError('negative controls are diagnostic only')
     a.output=a.output.resolve();a.baseline=a.baseline.resolve();a.output.mkdir(parents=True,exist_ok=False)
     base=json.loads((a.baseline/'build/report.json').read_text());verify(base)
     sources={str(ROOT/name):sha(ROOT/name) for name in NATIVE+HOST};sources[str(Path(__file__).resolve())]=sha(__file__)
@@ -30,6 +32,14 @@ def main():
         target=inputs/'project'/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,target)
     for path,digest in sources.items():
         name=Path(path).relative_to(ROOT).as_posix();dest=snapshots/(name+'.txt');dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(path,dest)
+    if a.time_control!='none':
+        target=inputs/'project/engine/cpu/tcg/arm_service.inc';text=target.read_text()
+        anchor,replacement={
+            'global-as-own':('sample.bias_ns=native.bias_ns;','sample.own=sample.global;sample.bias_ns=native.bias_ns;'),
+            'generation-zero':('.generation=s->generations[index]','.generation=0'),
+            'error-output':('if(!status)*out=sample;return status;','*out=sample;return status;'),
+        }[a.time_control]
+        assert text.count(anchor)==1;target.write_bytes(text.replace(anchor,replacement).encode());shutil.copyfile(target,snapshots/('control-'+a.time_control+'.txt'))
     save(a.output/'epoch.json',dict(inputs=sources,baselineReport=str(a.baseline/'build/report.json'),baselineReportSha256=sha(a.baseline/'build/report.json'),full=a.full,scope=__doc__))
     include=[ROOT/'core/src',ROOT/'core/include',ROOT/'engine/cpu/include'];host_sources=[ROOT/'core/src/mcu/lqemu/CheckedCpuSession.cpp',ROOT/'core/src/mcu/lqemu/CheckedCpuService.cpp',ROOT/'core/test/core/mcu/CheckedCpuServiceTest.cpp']
     host_build=[];hosts={};msvc=vc_environment()
@@ -90,15 +100,19 @@ def main():
         save(a.output/'diagnostic.json',dict(nativeObjectReuse=True,sourceDependencies=closure,objectHashes={p:sha(p) for p in replacements.values()},commands=commands))
     runs=[]
     for compiler,exe in hosts.items():
+      for clock in (('legacy','rational') if a.time_matrix else ('inherited',)):
+        env=dict(os.environ)
+        if clock!='inherited':env['LASECSIMUL_LQEMU_CLOCK']=clock
+        suffix='' if clock=='inherited' else '-'+clock
         for mode in ('normal','frontier','throw'):
             command=[str(exe),str(provider),str(a.descriptor.resolve()),mode]
-            try:r=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60);raw=r.stdout;code=r.returncode
+            try:r=subprocess.run(command,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60);raw=r.stdout;code=r.returncode
             except subprocess.TimeoutExpired as error:raw=error.stdout or b'';code=-999
-            log=a.output/(compiler+'-'+mode+'.log');log.write_bytes(raw);runs.append(dict(compiler=compiler,mode=mode,command=command,returncode=code,passed=code==0 and b'CORE_SERVICE sessions=65 cores=2 reusable=1' in raw,log=log.name,logSha256=sha(log)));save(a.output/'runs.json',runs)
-        command=[str(exe.parent/'abi.exe'),str(provider),str(a.descriptor.resolve())];r=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30)
-        log=a.output/(compiler+'-abi.log');log.write_bytes(r.stdout);runs.append(dict(compiler=compiler,mode='abi',command=command,returncode=r.returncode,passed=r.returncode==0 and b'SERVICE_ABI size=64 version=1' in r.stdout,log=log.name,logSha256=sha(log)));save(a.output/'runs.json',runs)
+            log=a.output/(compiler+'-'+mode+suffix+'.log');log.write_bytes(raw);runs.append(dict(compiler=compiler,mode=mode,clock=clock,command=command,returncode=code,passed=code==0 and b'CORE_SERVICE sessions=65 cores=2 reusable=1' in raw,log=log.name,logSha256=sha(log)));save(a.output/'runs.json',runs)
+        command=[str(exe.parent/'abi.exe'),str(provider),str(a.descriptor.resolve())];r=subprocess.run(command,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30)
+        log=a.output/(compiler+'-abi'+suffix+'.log');log.write_bytes(r.stdout);runs.append(dict(compiler=compiler,mode='abi',clock=clock,command=command,returncode=r.returncode,passed=r.returncode==0 and b'SERVICE_ABI size=64 version=1' in r.stdout,log=log.name,logSha256=sha(log)));save(a.output/'runs.json',runs)
     verify(base)
     for path,digest in sources.items():assert sha(path)==digest,path
-    result=dict(passed=all(r['passed'] for r in runs),full=a.full,nativeObjectReuse=not a.full,provider=str(provider),providerSha256=sha(provider),epochSha256=sha(a.output/'epoch.json'),hostExecutables={str(p):sha(p) for p in hosts.values()},runs=runs,scope='Real production service sources and Core low-level host integration. Experimental basic operations; no Scheduler/circuit/time/timer/idle/hardware acceptance or complete R01.')
+    result=dict(passed=all(r['passed'] for r in runs),full=a.full,timeControl=a.time_control,nativeObjectReuse=not a.full,provider=str(provider),providerSha256=sha(provider),epochSha256=sha(a.output/'epoch.json'),hostExecutables={str(p):sha(p) for p in hosts.values()},runs=runs,scope='Real production service sources and Core low-level host integration, optional read-only service time sampling. No Scheduler/circuit/timer/idle/hardware acceptance or complete R01.')
     save(a.output/'report.json',result);print(json.dumps(dict(passed=result['passed'],full=a.full,runs=[(r['compiler'],r['mode'],r['returncode']) for r in runs],output=str(a.output))))
 if __name__=='__main__':main()

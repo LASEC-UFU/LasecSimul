@@ -5,6 +5,7 @@
 #include "arm_core.h"
 #include "arm_session.h"
 #include "../include/lqemu/cpu_service.h"
+#include "../include/lqemu/cpu_service_time.h"
 bool lq_tcg_arm_service_active(void);
 bool lq_tcg_arm_service_admit(const LqTcgArmCoreConfig *);
 int lq_tcg_arm_service_exec(CPUState *);
@@ -14,6 +15,7 @@ int lq_tcg_arm_service_split_threads(CPUState *);
 int lq_tcg_arm_service_new(const LqCpuServiceInfo *,LqCpuService **);
 int lq_tcg_arm_service_start(LqCpuService *);
 int lq_tcg_arm_service_close(LqCpuService **);
+int lq_tcg_arm_service_time(LqCpuService *,uint32_t,LqCpuServiceTimeSample *);
 int lq_tcg_arm_service_bind(LqCpuService *,unsigned,const LqCpuHost *,LqTcgArmSession **);
 void lq_tcg_arm_service_unbind(LqCpuService *,unsigned);
 #endif
