@@ -5,11 +5,13 @@
 #include "runtime_spaces.h"
 #include "runtime_qom.h"
 #include "runtime_qom_instances.h"
+#include "runtime_qom_types.h"
 struct LqTcgArmRuntime;
 typedef struct LqTcgRuntimeRoots {
     LqTcgGlobalSpaces spaces;
     LqTcgQomRoots qom;
     LqTcgQomInstances instances;
+    LqTcgQomTypes types;
     unsigned regions,machine,reset,unassigned,shutdown_posts;
     bool shutdown_complete,io_joined;
 } LqTcgRuntimeRoots;

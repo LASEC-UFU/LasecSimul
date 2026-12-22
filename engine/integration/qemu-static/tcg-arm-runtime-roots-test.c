@@ -38,6 +38,9 @@ static unsigned roots_shutdown_posts;
 #if LQ_QOM_INSTANCES
 #include "tcg-arm-qom-instances-test.inc"
 #endif
+#if LQ_QOM_TYPES
+#include "tcg-arm-qom-type-inventory-test.inc"
+#endif
 void __wrap_g_free(void *pointer)
 {
     #if LQ_QOM_ROOT_RETIRE
@@ -76,6 +79,9 @@ static void roots_test_setup(LqTcgArmRuntime *runtime)
     #endif
     #if LQ_QOM_INSTANCES
     instances_setup();
+    #if LQ_QOM_TYPES
+    types_setup();
+    #endif
     #endif
     Object *machine=OBJECT(current_machine);
     Object *objects[10]={OBJECT(get_system_memory()),OBJECT(get_system_io()),machine,
@@ -145,6 +151,9 @@ int main(int argc,char **argv)
     #endif
     #if LQ_QOM_INSTANCES
     instances_complete();
+    #if LQ_QOM_TYPES
+    types_complete();
+    #endif
     #endif
     #if LQ_ROOTS_CALLER_FIBER
     CHECK(IsThreadAFiber() && ConvertFiberToThread());

@@ -1,5 +1,55 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## Etapas 4/8: posse dos descritores e propriedades de classe QOM (22/12/2026)
+
+**[C]** O modo privado `--inventory-qom-types` integra o inventário ao
+encerramento real, depois de fechar o domínio de instâncias. Acompanha
+todo `type_new`, incluindo descritores de interfaces sintéticas que não
+entram no índice público. Valida identidades únicas, pertencimento de
+pais/classes/interfaces e tabelas de propriedades independentes, sem
+inicializar classes adicionais durante a visita.
+
+**[C]** As fábricas de propriedades de classe string, bool, enum, tm e
+link registram a posse de seus wrappers alocados. O inventário exige
+que cada alocação esteja ligada exatamente a uma propriedade de sua
+classe. Registro duplicado é recusado. Um `opaque` sem registro continua
+sem classificação; sua presença não autoriza `g_free` nem a chamada de
+um callback destinado a instâncias. Ponteiros e dados estáticos usados
+pelas propriedades precisam conservar sua vida própria.
+
+**[M]** Com a classe abstrata de prova, sem criar sua instância, o perfil
+contém **171 tipos indexados, 339 descritores e 168 interfaces sintéticas**;
+**338 classes inicializadas, 222 propriedades, 80 wrappers próprios e
+125 payloads sem classificação**. A prova inclui as cinco fábricas e um
+ponteiro emprestado que permanece intacto. O inventário exige BQL, dono
+original e instâncias encerradas; recusa antecipada/thread incorreta
+preserva o destino. O chamador também deve ter parado leitores e
+mutações de tipos/classes; callbacks de visita são somente de leitura.
+
+**[M] Evidência:** `2026-12-22-arm-qom-types-campaign.json` e seu
+`-evidence.zip`, em `engine/integration/qemu-static/results`, auditam
+**100 casos**: 72 com inventário integrado, 24 da base de regressão e
+quatro detecções negativas. As 11 falhas de realização passam nos dois
+relógios, no chamador comum/já em fibra e na árvore profunda. Os controles
+detectam tanto a omissão de um wrapper próprio quanto registro duplicado.
+O positivo principal congela **877 entradas**, recompila **15 unidades**
+com `-Werror` e liga **459 objetos explícitos**; os arquivos estáticos e
+membros thin também são vinculados por hash. A auditoria confere fontes,
+dependências, objetos, executáveis e logs. Mantém os timestamps MMIO de
+**250/312/812/875 ns**; as falhas não executam guest. A DLL aceita e os
+cinco artefatos protegidos permanecem inalterados. Cada matriz reutiliza
+seu build em 24 processos; campanhas independentes rodam em paralelo.
+Falhas de desenvolvimento ficam identificadas como experimentos sem
+aceite. O pacote Git contém evidência textual, sem novos binários nativos.
+
+**Limites:** este passo identifica posse e dependências, mas ainda não
+destrói classes, descritores ou a tabela de tipos. Aposentadoria de seus
+acessos/caches, alocações específicas de cada classe, outros registros
+globais, promoção da DLL pública e reinício/unload continuam pendentes.
+As etapas 0–11 permanecem em andamento. Este trabalho não altera a
+vazão medida nem o requisito de tempo virtual comum a MCU, FPGA, CLP e
+gráficos, com fatores de 1,00x a 3,00x e modo Livre.
+
 ## Etapas 4/8: domínio completo de instâncias QOM e sentinela de physmem (22/12/2026)
 
 **[C]** `--seal-qom-instances` acompanha os caminhos centrais de criação,

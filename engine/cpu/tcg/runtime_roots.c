@@ -24,7 +24,12 @@ int lq_tcg_runtime_roots_finish(LqTcgRuntimeRoots *state)
     status=lq_tcg_retire_qom_roots(&state->qom);if(status)return status;
     #if LQ_TCG_SEAL_QOM_INSTANCES
     status=lq_tcg_retire_unassigned_region(&state->unassigned);if(status)return status;
-    return lq_tcg_seal_qom_instances(&state->instances);
+    status=lq_tcg_seal_qom_instances(&state->instances);if(status)return status;
+    #if LQ_TCG_INVENTORY_QOM_TYPES
+    return lq_tcg_inventory_qom_types(&state->types);
+    #else
+    return 0;
+    #endif
     #else
     return 0;
     #endif

@@ -1,0 +1,1431 @@
+{
+  "passed": true,
+  "cases": 100,
+  "baselineCases": 24,
+  "typeInventoryCases": 72,
+  "failedBootstrapInventoryCases": 66,
+  "negativeDetections": 4,
+  "scope": "Private ownership inventory after terminal instance-domain closure. Includes non-indexed synthetic interface descriptors and five native class-property allocation factories. Unclassified opaque payloads are preserved. No type/class destruction, public provider adoption, restart or unload acceptance.",
+  "campaigns": [
+    {
+      "name": "arm-qom-types-verified-matrix",
+      "cases": 24,
+      "negative": false,
+      "sourceInputs": 877,
+      "compilationInputs": 749,
+      "objects": 459,
+      "sha256": "69c5a24cda79805984c9abb4eb4bf92e778d95bd96fee6997b840a2837ca8bfc",
+      "executableSha256": "93df9657b0889c791306edbb2db51ef0a6ecb366d877d94535ec03b490f4d4a9"
+    },
+    {
+      "name": "arm-qom-types-verified-fiber",
+      "cases": 24,
+      "negative": false,
+      "sourceInputs": 877,
+      "compilationInputs": 749,
+      "objects": 459,
+      "sha256": "4c105ea718fa52bd81e8aaed91135bf6fecd01da26ae4c92e8d54913633e3186",
+      "executableSha256": "4ce53cbb9b79d2f12bf4c412357ac1dcc3e0d7c5c820d400a57dbf096b1320e7"
+    },
+    {
+      "name": "arm-qom-types-verified-deep",
+      "cases": 24,
+      "negative": false,
+      "sourceInputs": 877,
+      "compilationInputs": 749,
+      "objects": 459,
+      "sha256": "35df903b5638e4f1a391c30eb501b103a4345400bb1a90d3f66c6dc9b90b1430",
+      "executableSha256": "43aabb4faf55ea5301fa432a1623e7d92b3a8d68a61a05649074e7ca32b9bd38"
+    },
+    {
+      "name": "arm-qom-types-verified-baseline",
+      "cases": 24,
+      "negative": false,
+      "sourceInputs": 875,
+      "compilationInputs": 747,
+      "objects": 459,
+      "sha256": "0f3dd4b65264af08b6d6c3bc926cd82445fa7345e3da74ab4d3e5074b20d397f",
+      "executableSha256": "d6deea8c2c9c7c34b3698b0129c97de218c20240ccb74cb86d61e7718261e48a"
+    },
+    {
+      "name": "arm-qom-types-verified-types-skip-owned",
+      "cases": 2,
+      "negative": true,
+      "sourceInputs": 877,
+      "compilationInputs": 749,
+      "objects": 459,
+      "sha256": "0413f5aa45e1f4753bf45703c8d5535f563c7d5e4c0fd878cd46c4182bbbea6a",
+      "executableSha256": "0f96f942c8afb8a951e27e0681a48f7c5ab1dd38ef67b4dfe6f746beb91d2eb0"
+    },
+    {
+      "name": "arm-qom-types-verified-types-duplicate-payload",
+      "cases": 2,
+      "negative": true,
+      "sourceInputs": 877,
+      "compilationInputs": 749,
+      "objects": 459,
+      "sha256": "ec5aca81b39578b28bdd0ff2aacd25623503daf89db67bae19b99e51e1a798f3",
+      "executableSha256": "9394a80f915160544d336bf1c0275e59302e7a40215954c6568107ec8c84a742"
+    }
+  ],
+  "proofs": {
+    "matrix": [
+      {
+        "clock": "legacy",
+        "failedBootstrap": 0,
+        "instancesDisposed": 174,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 1,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 2,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 3,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 4,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 5,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 6,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 7,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 8,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 9,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 10,
+        "instancesDisposed": 153,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 11,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 0,
+        "instancesDisposed": 174,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 1,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 2,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 3,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 4,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 5,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 6,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 7,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 8,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 9,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 10,
+        "instancesDisposed": 153,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 11,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      }
+    ],
+    "fiber": [
+      {
+        "clock": "legacy",
+        "failedBootstrap": 0,
+        "instancesDisposed": 174,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 1,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 2,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 3,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 4,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 5,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 6,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 7,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 8,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 9,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 10,
+        "instancesDisposed": 153,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 11,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 0,
+        "instancesDisposed": 174,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 1,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 2,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 3,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 4,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 5,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 6,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 7,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 8,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 9,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 10,
+        "instancesDisposed": 153,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 11,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      }
+    ],
+    "deep": [
+      {
+        "clock": "legacy",
+        "failedBootstrap": 0,
+        "instancesDisposed": 303,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 1,
+        "instancesDisposed": 168,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 2,
+        "instancesDisposed": 168,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 3,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 4,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 5,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 6,
+        "instancesDisposed": 273,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 7,
+        "instancesDisposed": 273,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 8,
+        "instancesDisposed": 279,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 9,
+        "instancesDisposed": 279,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 10,
+        "instancesDisposed": 282,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 11,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 0,
+        "instancesDisposed": 303,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 1,
+        "instancesDisposed": 168,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 2,
+        "instancesDisposed": 168,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 3,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 4,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 5,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 6,
+        "instancesDisposed": 273,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 7,
+        "instancesDisposed": 273,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 8,
+        "instancesDisposed": 279,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 9,
+        "instancesDisposed": 279,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 10,
+        "instancesDisposed": 282,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 11,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "indexed": 171,
+        "descriptors": 339,
+        "synthetic": 168,
+        "classes": 338,
+        "properties": 222,
+        "owned": 80,
+        "unclassified": 125
+      }
+    ],
+    "baseline": [
+      {
+        "clock": "legacy",
+        "failedBootstrap": 0,
+        "instancesDisposed": 174,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ]
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 1,
+        "instancesDisposed": 39,
+        "mmio": []
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 2,
+        "instancesDisposed": 39,
+        "mmio": []
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 3,
+        "instancesDisposed": 46,
+        "mmio": []
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 4,
+        "instancesDisposed": 46,
+        "mmio": []
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 5,
+        "instancesDisposed": 46,
+        "mmio": []
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 6,
+        "instancesDisposed": 144,
+        "mmio": []
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 7,
+        "instancesDisposed": 144,
+        "mmio": []
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 8,
+        "instancesDisposed": 150,
+        "mmio": []
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 9,
+        "instancesDisposed": 150,
+        "mmio": []
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 10,
+        "instancesDisposed": 153,
+        "mmio": []
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 11,
+        "instancesDisposed": 46,
+        "mmio": []
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 0,
+        "instancesDisposed": 174,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ]
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 1,
+        "instancesDisposed": 39,
+        "mmio": []
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 2,
+        "instancesDisposed": 39,
+        "mmio": []
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 3,
+        "instancesDisposed": 46,
+        "mmio": []
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 4,
+        "instancesDisposed": 46,
+        "mmio": []
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 5,
+        "instancesDisposed": 46,
+        "mmio": []
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 6,
+        "instancesDisposed": 144,
+        "mmio": []
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 7,
+        "instancesDisposed": 144,
+        "mmio": []
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 8,
+        "instancesDisposed": 150,
+        "mmio": []
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 9,
+        "instancesDisposed": 150,
+        "mmio": []
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 10,
+        "instancesDisposed": 153,
+        "mmio": []
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 11,
+        "instancesDisposed": 46,
+        "mmio": []
+      }
+    ],
+    "types-skip-owned": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "nativeAccepted": false
+      }
+    ],
+    "types-duplicate-payload": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "nativeAccepted": false
+      }
+    ]
+  },
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "preserved": {
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+    "C:\\SourceCode\\LasecSimul\\engine\\build\\audit\\p5-host-audio-inventory.json": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6",
+    "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\lasecsimul-core.exe": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0"
+  },
+  "sourceArchives": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-types-verified-matrix\\prebuild-sources.zip",
+      "sha256": "7e5c857b18842148657503a09611588c645d8c5ed37bb3f4c2160fb48bb7aed3",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-types-verified-fiber\\prebuild-sources.zip",
+      "sha256": "8db82059b948b88e08bfafdf9b3f25e08bd954ab6f1bf0e0669ef8c10f572076",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-types-verified-deep\\prebuild-sources.zip",
+      "sha256": "ab51daccb0ba0034eebbe2ded216c1187682a3e05e1f7f75a947403697d7c4b4",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-types-verified-baseline\\prebuild-sources.zip",
+      "sha256": "992592c7d8b82284278f73dbf49bee7b2111f45b32abb15aee115869936e2a35",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-types-verified-types-skip-owned\\prebuild-sources.zip",
+      "sha256": "f37f592582df7a62474e75ff06730e84bb6c3453d873140cecc22fabf681b154",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-types-verified-types-duplicate-payload\\prebuild-sources.zip",
+      "sha256": "376da4c692e429d5b1f63b87fdb07044d69b68d8a13f2b9a97af625c9a0c9e8d",
+      "distributed": false
+    }
+  ],
+  "compilationInputs": 834,
+  "evidence": {
+    "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\2026-12-22-arm-qom-types-evidence.zip",
+    "sha256": "19ddf66d79bf65bf60cfc439f2a55253158ac60edec99287110495d7fdde14be",
+    "members": 424
+  }
+}
