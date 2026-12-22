@@ -25,6 +25,7 @@ public:
     bool closed() const;
     uint32_t flags() const;
     uint64_t supportedOperations() const;
+    uint32_t coreCount() const;
     int sampleTime(uint32_t core,LqCpuServiceTimeSample&) const;
 private:
     friend class CheckedCpuSession;

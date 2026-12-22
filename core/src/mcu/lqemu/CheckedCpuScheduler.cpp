@@ -9,11 +9,44 @@
 namespace lasecsimul::mcu::lqemu {
 using simulation::LockstepSync;
 static constexpr uint64_t maximumNs=static_cast<uint64_t>(LQ_TIME_NEVER-1)/1000;
+std::shared_ptr<const CheckedCpuScheduler::ServiceEpoch> CheckedCpuScheduler::serviceEpoch(simulation::Scheduler& scheduler,std::shared_ptr<CheckedCpuService> service)
+{
+    if(!service || !scheduler.isCurrentThreadWorker() || scheduler.nowNs()>maximumNs)
+        throw std::invalid_argument("service epoch requires a started service on the Scheduler owner");
+    auto epoch=std::make_shared<ServiceEpoch>();epoch->scheduler=&scheduler;epoch->service=std::move(service);epoch->originNs=scheduler.nowNs();
+    for(uint32_t i=0;i<epoch->service->coreCount();++i) {
+        LqCpuServiceTimeSample sample{};int status=epoch->service->sampleTime(i,sample);
+        if(status || sample.bound || sample.generation==UINT64_MAX)throw std::runtime_error("service epoch needs unbound rational cores: "+std::to_string(status));
+        if(i && (sample.global.now_ps!=epoch->initial[0].global.now_ps || sample.global.phase!=epoch->initial[0].global.phase ||
+                 sample.global.denominator!=epoch->initial[0].global.denominator))throw std::runtime_error("service epoch moved during sampling");
+        epoch->initial.push_back(sample);
+    }
+    if(epoch->initial.empty())throw std::invalid_argument("service epoch has no cores");
+    epoch->offsetPs=static_cast<LqTime>(epoch->originNs*1000)-epoch->initial[0].global.now_ps;
+    return epoch;
+}
 CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,
     const std::filesystem::path& library,const std::string& model,std::span<const uint8_t> descriptor,
     Board board,Stopped stopped,uint64_t maximumCycles,Inputs inputs,std::function<void(uint64_t)> progress)
     :m_scheduler(scheduler),m_board(std::move(board)),m_stopped(std::move(stopped)),
-     m_cpu(library,model,descriptor,{
+     m_cpu(library,model,descriptor,callbacks()),m_maximum(maximumCycles),m_continuous(inputs==Inputs::Continuous),m_progress(std::move(progress))
+{
+    LqChipCpuConfig config{};
+    if(!lq_chip_cpu_config(descriptor.data(),descriptor.size(),&config) || model!=config.model || !config.reset_hz)
+        throw std::invalid_argument("invalid checked board descriptor");
+    m_hz=config.reset_hz;initializeTimer();
+}
+CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,std::shared_ptr<const ServiceEpoch> epoch,uint32_t core,
+    Board board,Stopped stopped,std::function<void(uint64_t)> progress)
+    :m_scheduler(scheduler),m_board(std::move(board)),m_stopped(std::move(stopped)),m_epoch(std::move(epoch)),m_core(core),
+     m_cpu(m_epoch?m_epoch->service:nullptr,core,callbacks()),m_maximum(1),m_continuous(true),m_progress(std::move(progress))
+{
+    if(!m_epoch || m_epoch->scheduler!=&scheduler || core>=m_epoch->initial.size())throw std::invalid_argument("invalid checked service epoch/core");
+    m_hz=m_epoch->initial[core].own.frequency_hz;initializeTimer();
+}
+CheckedCpuSession::Callbacks CheckedCpuScheduler::callbacks()
+{
+    return {
         [this](uint32_t a,unsigned s,uint64_t cycle,LqMmioResult& out){
             if(cycle<m_result.cycles)throw std::runtime_error("MMIO cycle precedes its grant");
             const uint64_t ns=edgeNs(cycle-m_result.cycles+1);
@@ -25,16 +58,22 @@ CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,
             if(cycle<m_result.cycles)throw std::runtime_error("MMIO cycle precedes its grant");
             const uint64_t ns=edgeNs(cycle-m_result.cycles+1);
             commit(ns,[this,a,v,s,ns]{m_board.write(a,v,s,ns);});out.exit=true;
-        }}),m_maximum(maximumCycles),m_continuous(inputs==Inputs::Continuous),m_progress(std::move(progress))
+        }};
+}
+void CheckedCpuScheduler::initializeTimer()
 {
-    LqChipCpuConfig config{};
-    if(!m_board.read || !m_board.write || !m_stopped || !maximumCycles ||
-       !lq_chip_cpu_config(descriptor.data(),descriptor.size(),&config) || model!=config.model || !config.reset_hz)
-        throw std::invalid_argument("invalid checked board descriptor/callbacks/quantum");
-    m_hz=config.reset_hz;
+    if(!m_board.read || !m_board.write || !m_stopped || !m_maximum || !m_hz)throw std::invalid_argument("invalid checked board callbacks/quantum");
     const std::weak_ptr<std::atomic<bool>> live=m_live;
     const auto wake=[this,live]{if(auto state=live.lock();state && state->load(std::memory_order_acquire))pump();};
     m_timer=m_continuous?simulation::Scheduler::makeSettledTimer(wake):simulation::Scheduler::makeTimer(wake);
+}
+LqClock CheckedCpuScheduler::serviceClock(const LqCpuClockState& sample) const
+{
+    LqClock result{sample.now_ps,sample.denominator,sample.phase,sample.period_num};LqTime edge=0;
+    if(!lq_clock_edge(&result,0,&edge) || result.now_ps<0 ||
+       (m_epoch->offsetPs>0 && result.now_ps>LQ_TIME_NEVER-1-m_epoch->offsetPs) ||
+       (m_epoch->offsetPs<0 && result.now_ps< -m_epoch->offsetPs))throw std::overflow_error("service epoch clock range");
+    result.now_ps+=m_epoch->offsetPs;return result;
 }
 CheckedCpuScheduler::~CheckedCpuScheduler()
 {
@@ -48,6 +87,7 @@ int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& pre
     if(!m_scheduler.isCurrentThreadWorker())return -EPERM;
     if(m_started)return -EALREADY;
     const uint64_t now=m_scheduler.nowNs();
+    if(m_epoch && now!=m_epoch->originNs)return -EINVAL;
     if(!prepare || now>maximumNs || !lq_clock_init(&m_clock,static_cast<LqTime>(now*1000),m_hz))return -EINVAL;
     m_originPs=m_clock.now_ps;
     m_started=true;
@@ -55,6 +95,12 @@ int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& pre
     status=prepare(m_cpu);if(status)return status;
     uint64_t cycles=1;status=m_cpu.cycles(cycles);if(status)return status;
     if(cycles)return -EINVAL;
+    if(m_epoch) {
+        LqCpuServiceTimeSample sample{};status=m_epoch->service->sampleTime(m_core,sample);if(status)return status;
+        if(!sample.bound || sample.generation!=m_epoch->initial[m_core].generation+1 || sample.session_cycles)return -EPROTO;
+        auto own=serviceClock(sample.own),global=serviceClock(sample.global);m_clock=lq_clock_compare(&own,&global)<0?global:own;
+        m_generation=sample.generation;
+    }
     m_position.store(now,std::memory_order_release);m_active=true;arm(now);return 0;
 }
 bool CheckedCpuScheduler::requestStop()
@@ -142,6 +188,13 @@ void CheckedCpuScheduler::account(uint64_t elapsed,uint64_t instructions,uint64_
     if(m_progress)m_progress(edgeNs(0));
     uint64_t native=0;
     if(m_cpu.cycles(native) || native!=m_result.cycles)throw std::runtime_error("checked CPU counter diverged");
+    if(m_epoch) {
+        LqCpuServiceTimeSample sample{};int status=m_epoch->service->sampleTime(m_core,sample);
+        if(status || !sample.bound || sample.generation!=m_generation || sample.session_cycles!=m_result.cycles)
+            throw std::runtime_error("checked service binding diverged");
+        const auto own=serviceClock(sample.own);
+        if(lq_clock_compare(&own,&m_clock))throw std::runtime_error("checked service clock diverged");
+    }
     m_stalls=elapsed?0:m_stalls+1;
     if(m_stalls>16)throw std::runtime_error("checked CPU made no progress");
     if(elapsed && edgeNs(0)>=m_scheduler.nowNs() && m_board.afterAdvance && (!m_board.boundaryPending || m_board.boundaryPending())){
@@ -211,6 +264,8 @@ void CheckedCpuScheduler::step()
     m_result.hasStop=run.has_stop;m_result.nativeService=run.native_service;
     if(run.has_stop)m_result.stop=run.result.stop;
     if(auto error=m_cpu.takeCallbackFailure())fail(-ECANCELED,error);
+    else if(m_epoch && status==LQ_CPU_RUN_SERVICE && run.native_service==LQ_CPU_SERVICE_FRONTIER && !run.has_stop &&
+            !run.result.cycles && !run.result.instructions && !run.time_status){arm(now);return;}
     else if(status || !run.has_stop || run.time_status)fail(run.time_status?run.time_status:status?status:-EPROTO);
     else if(run.result.stop==LQ_STOP_SLEEP)m_sleeping=true;
     else if(run.result.stop!=LQ_STOP_EXIT && run.result.stop!=LQ_STOP_BUDGET)m_terminal=true;

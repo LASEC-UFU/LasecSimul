@@ -1,5 +1,7 @@
 # Auditoria técnica e arquitetural do LQEMU
 
+Este documento conserva o diagnóstico original. A execução posteriormente autorizada está em [EXECUCAO_ROADMAP.md](EXECUCAO_ROADMAP.md), incluindo serviço/sessões reutilizáveis e [coortes no Scheduler](SCHEDULER_SERVICO_R01.md). Esses avanços parciais não encerram os gates de hardware, tempo, desempenho e distribuição desta auditoria.
+
 Referência: branch `lqemu`, commit `65b04f42df89b7951be18130343d487ce2004690`. Auditoria em 22/12/2026. Implementação anterior permanece pausada. Este pacote propõe decisões; não autoriza nem executa simplificações. A solicitação atual prevalece sobre a ordem antiga do documento 85.
 
 ## Resultado executivo

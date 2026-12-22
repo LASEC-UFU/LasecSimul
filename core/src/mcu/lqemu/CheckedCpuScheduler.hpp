@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "CheckedCpuSession.hpp"
+#include "CheckedCpuService.hpp"
 #include "simulation/Scheduler.hpp"
 #include "lqemu/time.h"
 #include <atomic>
@@ -43,10 +44,28 @@ public:
         std::exception_ptr exception;
     };
     using Stopped=std::function<void(const Result&)>;
+    class ServiceEpoch {
+        friend class CheckedCpuScheduler;
+        simulation::Scheduler *scheduler=nullptr;
+        std::shared_ptr<CheckedCpuService> service;
+        uint64_t originNs=0;
+        LqTime offsetPs=0;
+        std::vector<LqCpuServiceTimeSample> initial;
+    };
+    // On the worker, after service start and before opening any CPU binding.
+    // All drivers in this cohort start at this same accepted Core instant.
+    // A new epoch requires every prior binding closed. Native origin and
+    // fractional phase are retained, including reuse of a stopped cohort.
+    static std::shared_ptr<const ServiceEpoch> serviceEpoch(simulation::Scheduler&,std::shared_ptr<CheckedCpuService>);
     CheckedCpuScheduler(simulation::Scheduler&,const std::filesystem::path& library,
                         const std::string& model,std::span<const uint8_t> descriptor,
                         Board,Stopped,uint64_t maximumCycles=4096,Inputs inputs=Inputs::Discrete,
                         std::function<void(uint64_t)> progress={});
+    // Settled one-instruction grants: other MCU outputs can become inputs at
+    // every completion edge. Native idle/clock capabilities are still needed
+    // for WFI/clock changes; absence fails explicitly, never invents time.
+    CheckedCpuScheduler(simulation::Scheduler&,std::shared_ptr<const ServiceEpoch>,uint32_t core,
+                        Board,Stopped,std::function<void(uint64_t)> progress={});
     ~CheckedCpuScheduler();
     CheckedCpuScheduler(const CheckedCpuScheduler&)=delete;
     CheckedCpuScheduler& operator=(const CheckedCpuScheduler&)=delete;
@@ -67,6 +86,9 @@ private:
     simulation::Scheduler& m_scheduler;
     Board m_board;
     Stopped m_stopped;
+    std::shared_ptr<const ServiceEpoch> m_epoch;
+    uint32_t m_core=0;
+    uint64_t m_generation=0;
     std::shared_ptr<std::atomic<bool>> m_live=std::make_shared<std::atomic<bool>>(true);
     CheckedCpuSession m_cpu;
     std::shared_ptr<simulation::Scheduler::Timer> m_timer;
@@ -88,5 +110,8 @@ private:
     void complete();
     void fail(int status,std::exception_ptr error={});
     void commit(uint64_t ns,std::function<void()> action);
+    CheckedCpuSession::Callbacks callbacks();
+    void initializeTimer();
+    LqClock serviceClock(const LqCpuClockState&) const;
 };
 }

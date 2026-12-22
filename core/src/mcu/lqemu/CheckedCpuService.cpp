@@ -90,6 +90,7 @@ int CheckedCpuService::close()
 bool CheckedCpuService::closed() const{return !m_state->service;}
 uint32_t CheckedCpuService::flags() const{return m_state->api?m_state->api->flags:0;}
 uint64_t CheckedCpuService::supportedOperations() const{return m_state->api?m_state->api->supported_cpu_ops:0;}
+uint32_t CheckedCpuService::coreCount() const{return static_cast<uint32_t>(m_state->cores.size());}
 int CheckedCpuService::sampleTime(uint32_t core,LqCpuServiceTimeSample& out) const
 {
     auto& s=*m_state;
