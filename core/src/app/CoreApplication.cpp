@@ -1771,7 +1771,7 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
 
     // ── shutdown ───────────────────────────────────────────────────────────────
     if (msg.type == "shutdown") {
-        session.stopSimulation();
+        session.shutdown();
         server.shutdown();
         resp.ok = true;
         return resp;
@@ -3379,7 +3379,12 @@ CoreApplication::CoreApplication(CoreConfig config)
     });
 }
 
-CoreApplication::~CoreApplication() = default;
+CoreApplication::~CoreApplication() {
+    // Finish while IPC/notification targets still exist. Session's destructor
+    // is idempotent and also covers direct C++ clients.
+    try{m_impl->session.shutdown();}catch(const std::exception& error){std::fprintf(stderr,"Core shutdown failed: %s\n",error.what());}
+    catch(...){std::fprintf(stderr,"Core shutdown failed\n");}
+}
 
 int CoreApplication::run() {
     std::fprintf(stderr, "[Core] IPC escutando em '%s'\n", m_impl->config.pipeName.c_str());

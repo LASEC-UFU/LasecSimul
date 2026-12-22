@@ -30,7 +30,7 @@ Comandos, logs e hashes: [execucao/r02-windows/manifesto.json](execucao/r02-wind
 | Item | Estado e próxima evidência |
 |---|---|
 | R00 | parecer independente entregue; consolidar escopo finito e decisões restantes |
-| R01 | parcial: serviço/Core, épocas, idle racional/SysTick/IRQ e carga por grupo/IPC no circuito exercitados; interface, clock/reset em operação, falhas/corpus completo e lifecycle suportado ainda pendentes |
+| R01 | parcial: serviço/Core, épocas, idle racional/SysTick/IRQ, carga por grupo e Stop/Start com owner residente no circuito/IPC; interface, clock/reset em operação e falhas/corpus completo ainda pendentes |
 | R02 | parcial: entrada/link validados; 916 unidades nativas reconstruídas de fontes e repetidas com pacote relocado; 108 casos Core e 12 observações nativas; regeneração/provisionamento/distribuição/licenças pendentes |
 | R03 | parcial: perfil CE/UFQFPN48, assembly e HAL F411 a 100 MHz, GPIO/EXTI/SysTick/TIM2/USART2/DMA1 e guards no circuito; ampliar corpus, placa e aceite físico pendentes |
 | R04 | parcial: coortes/MMIO, idle racional, SysTick/IRQ nativos, cancelamento, fronteira do Core e pinos elétricos no circuito exercitados; demais produtores, mudanças de clock, DMA e equivalência de filas pendentes |
@@ -39,7 +39,7 @@ Comandos, logs e hashes: [execucao/r02-windows/manifesto.json](execucao/r02-wind
 | R07 | pendente: experimento AVR, instruções/Harvard e corpus Uno/Leonardo |
 | R08 | pendente: perfil M3/SAM, IP e Arduino Due |
 | R09 | pendente: aceite completo de fatores/Livre, gráficos/FPGA/CLP/áudio e backpressure |
-| R10 | pendente: corpus integral, rebuild/distribuição, soak e 1000 sessões |
+| R10 | parcial: 1.000 Stop/Start por clock/fator (12.000 execuções), memória e shutdown no recorte ARM; corpus integral, outros chips, rebuild/distribuição e soak ativo pendentes |
 | R11 | posterior: detalhamento por demanda com oráculo |
 
 Próxima ação: contrato e experimento de R01. Não usar o sucesso dos clientes atuais — cada um num processo novo — como prova de duas sessões no mesmo runtime. Não reutilizar os registries terminais reinicializando flags isoladas. Se uma alternativa recusar múltiplas instâncias, isso deve ser medido e descrito como limitação, e não como atendimento ao escopo.
@@ -71,3 +71,5 @@ F411 R03: [FATIA_F411_R03.md](FATIA_F411_R03.md) inicia o alvo prioritário com 
 HAL F411 R03: [HAL_F411_R03.md](HAL_F411_R03.md) acrescenta perfil RCC explícito e FLASH/PWR Scale 1, firmware com HAL/CMSIS reais a 100 MHz, SysTick/HAL_Delay e PC13 elétrico. Os 12 traces normais coincidem por fator/origem; passaram quatro recusas, stop, modo sem capacidade, HAL F401 e três suítes de IP. Seis corrupções do oráculo foram detectadas. A mudança de clock no serviço compartilhado continua recusada antes de bootstrap; timers/UART/DMA e outros recursos F411, bancada e o objetivo integral seguem abertos. Não há novo benchmark de IRQ ou vazão sustentada.
 
 IO/DMA F411 R03/R05: [IO_DMA_F411_R03.md](IO_DMA_F411_R03.md) reúne TIM2, USART2 em circuito, DMA1 direto/FIFO e aplicações HAL próprias. Passaram 48 execuções Core, incluindo 36 positivas nos fatores/origens, cinco comportamentos, duas recusas e cinco regressões F401. Os traces completos coincidem por variante e dez corrupções foram detectadas. O oráculo distingue deadline do periférico e admissão na borda de CPU, sem alterar o produto ou deslocar o deadline. Lifecycle da aplicação, clock no serviço, demais capacidades, bancada e o objetivo integral seguem abertos.
+
+Stop/Start R01/R10: [OWNER_RESIDENTE_R01.md](OWNER_RESIDENTE_R01.md) mantém a thread dona do serviço durante a parada lógica. Passaram 1.000 reinícios por combinação nos seis fatores a 16/12 MHz: 12.000 execuções, 24.000 bindings, identidade nova e origem local zero; shutdown fecha o serviço e faz join. O crescimento máximo de memória privada após aquecimento foi 660 KiB. Também passaram dez suítes selecionadas do Core, testes focados GCC/MSVC e controles de Stop/destrutor com bindings ativos. Isso não equivale ao soak com firmware ativo de todos os alvos. O custo de manter cache/serviço e as pendências de falhas nativas, outros chips, velocidades globais e distribuição continuam explícitos.

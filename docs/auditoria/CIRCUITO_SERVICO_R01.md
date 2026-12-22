@@ -2,6 +2,8 @@
 
 A `SimulationSession` agora pode carregar um grupo de uma ou duas MCUs no serviço nativo persistente. Cada `McuComponent` usa seu próprio binding, memória, módulos, pinos e identidade de execução. A nova rota IPC é explícita; a extensão ainda não ganhou uma seleção gráfica desse modo. O backend exclusivo existente continua disponível.
 
+Atualização posterior: [owner residente](OWNER_RESIDENTE_R01.md) separa Stop da execução e shutdown final. As descrições abaixo de fechamento terminal em `stopSimulation` registram o comportamento deste primeiro marco; a implementação posterior conserva serviço/worker durante Stop/Start e fecha ambos no shutdown.
+
 ## Contrato implementado
 
 `loadCheckedMcuFirmwareGroup` recebe imagens e `loadCheckedMcuFirmwareFileGroup` decodifica todos os arquivos no caminho frio. O carregador confere componentes distintos, biblioteca comum, descritores/modelos, memória e disponibilidade dos componentes antes de abrir os bindings. O plano fixa quantidade, ordem e perfis dos cores durante a vida do serviço. Trocar esse plano ou carregar sobre uma MCU em execução é recusado.

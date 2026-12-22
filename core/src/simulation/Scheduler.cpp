@@ -304,9 +304,13 @@ void Scheduler::reconcileAcceptedInputsLocked(std::unique_lock<std::mutex>& lock
 }
 
 void Scheduler::runUntil(uint64_t targetTimeNs) {
+    if (m_ownerParked.load(std::memory_order_acquire) && !isCurrentThreadWorker()) {
+        submitOwnerTask([this,targetTimeNs]{runUntil(targetTimeNs);}).get();
+        return;
+    }
     // O callback só roda no caminho síncrono. A worker de start() já o executou antes de publicar
     // m_running=true, garantindo que um novo plano nunca seja publicado durante RUN.
-    if (!m_running.load(std::memory_order_acquire) && m_beforeExecution) m_beforeExecution();
+    if (!isRunning() && m_beforeExecution) m_beforeExecution();
     if (m_artifact.service) m_artifact.service();
     std::unique_lock<std::mutex> lock(m_mutex);
     const bool initialWork = settleUntilStableLocked(lock);
@@ -497,6 +501,9 @@ void Scheduler::reset() {
     stop();
 
     std::lock_guard<std::mutex> lock(m_mutex);
+    resetStateLocked();
+}
+void Scheduler::resetStateLocked() {
     m_dirty.clear();
     {
         std::lock_guard<std::mutex> pendingLock(m_pendingDirtyMutex);
@@ -508,6 +515,16 @@ void Scheduler::reset() {
     m_resetGeneration.fetch_add(1, std::memory_order_release);
     setNowLocked(0);
     m_paused.store(false);
+}
+void Scheduler::parkOwnerAndReset() {
+    if(!isCurrentThreadWorker())throw std::runtime_error("parkOwnerAndReset requires an owner task");
+    {
+        std::lock_guard lock(m_mutex);
+        m_ownerParked.store(true,std::memory_order_release);
+        resetStateLocked();
+    }
+    m_flowControlWaiting.store(false,std::memory_order_release);
+    signalWorkAvailable();m_pacingWake.notify_all();
 }
 
 std::future<void> Scheduler::submitOwnerTask(std::function<void()> action) {
@@ -523,6 +540,16 @@ std::future<void> Scheduler::submitOwnerTask(std::function<void()> action) {
 void Scheduler::start() {
     if (m_failNextStartForTesting.exchange(false, std::memory_order_acq_rel))
         throw std::runtime_error("Scheduler::start failure injected for test");
+    if(hasOwnerWorker() && m_ownerParked.load(std::memory_order_acquire)) {
+        auto restart=[this]{
+            if(!m_ownerParked.load(std::memory_order_acquire))return;
+            if(m_beforeExecution)m_beforeExecution();
+            m_stopRequested.store(false,std::memory_order_release);
+            m_ownerParked.store(false,std::memory_order_release);
+        };
+        if(isCurrentThreadWorker())restart();else submitOwnerTask(std::move(restart)).get();
+        signalWorkAvailable();return;
+    }
     if (!m_running.load(std::memory_order_acquire) && m_beforeExecution) m_beforeExecution();
     if (m_running.exchange(true)) return;
     m_stopRequested.store(false);
@@ -543,12 +570,31 @@ void Scheduler::start() {
             m_pacingAnchor = {pacingWallOrigin, pacingSimOriginNs, pacingCalibrated ? pacingRate : 0.0};
         };
         publishPacingAnchor();
+        uint64_t pacingResetGeneration=m_resetGeneration.load(std::memory_order_acquire);
 
         while (m_running.load()) {
             std::deque<std::function<void()>> ownerTasks;
             {std::lock_guard lock(m_ownerTaskMutex);ownerTasks.swap(m_ownerTasks);m_ownerTaskPending.store(false,std::memory_order_release);}
             for(auto& task:ownerTasks)if(m_running.load(std::memory_order_acquire) && !m_stopRequested.load(std::memory_order_acquire))task();
             if(!m_running.load(std::memory_order_acquire))break;
+            const auto resetGeneration=m_resetGeneration.load(std::memory_order_acquire);
+            if(resetGeneration!=pacingResetGeneration){
+                pacingResetGeneration=resetGeneration;pacingWallOrigin=std::chrono::steady_clock::now();pacingSimOriginNs=nowNs();publishPacingAnchor();
+            }
+            if(m_ownerParked.load(std::memory_order_acquire)){
+                const auto observed=m_workGeneration.load(std::memory_order_acquire);bool shouldWait;
+                {
+                    std::lock_guard lock(m_mutex);
+                    // Editing a stopped graph is still serialized on its
+                    // resident owner. No solver/rest/artifact callback runs.
+                    if(m_commandDrain)m_commandDrain();
+                    shouldWait=m_running.load(std::memory_order_acquire) && m_ownerParked.load(std::memory_order_acquire) &&
+                        !m_ownerTaskPending.load(std::memory_order_acquire) && !(m_commandPending && m_commandPending());
+                }
+                if(shouldWait)m_workGeneration.wait(observed,std::memory_order_acquire);
+                pacingWallOrigin=std::chrono::steady_clock::now();pacingSimOriginNs=nowNs();publishPacingAnchor();
+                continue;
+            }
             if (m_paused.load()) {
                 // Leia a geração ANTES de inspecionar o estado. Se trabalho chegar depois desta
                 // leitura, atomic::wait(observed) não bloqueia; se já tinha chegado antes, a
@@ -915,6 +961,7 @@ void Scheduler::stop() {
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         m_running.store(false);
+        m_ownerParked.store(false,std::memory_order_release);
     }
     signalWorkAvailable();
     m_pacingWake.notify_all();
@@ -937,7 +984,7 @@ void Scheduler::stop() {
 }
 
 std::optional<uint64_t> Scheduler::realTimeScheduleNs() const {
-    if (!m_running.load(std::memory_order_acquire) || m_paused.load(std::memory_order_acquire)) return std::nullopt;
+    if (!isRunning() || m_paused.load(std::memory_order_acquire)) return std::nullopt;
     PacingAnchor anchor;
     {
         std::lock_guard<std::mutex> anchorLock(m_pacingAnchorMutex);

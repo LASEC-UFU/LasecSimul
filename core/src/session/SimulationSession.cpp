@@ -915,7 +915,7 @@ std::shared_ptr<const simulation::SimulationPlan> SimulationSession::simulationP
 }
 
 void SimulationSession::enqueueCommand(CommandQueue::Command command) {
-    if (!m_scheduler.isRunning() || m_scheduler.isCurrentThreadWorker()) {
+    if (!m_scheduler.hasOwnerWorker() || m_scheduler.isCurrentThreadWorker()) {
         // Sem worker viva não há com quem competir por m_netlist/m_componentInstances -- aplicar
         // direto aqui (thread de IPC) é seguro E evita bloquear pra sempre esperando uma thread que
         // não existe. Cobre o caso mais comum: editar o circuito (addComponent/connectWire/
@@ -3980,7 +3980,7 @@ RuntimeLaunchIdentity SimulationSession::loadMcuFirmware(uint32_t componentIndex
 }
 
 void SimulationSession::stopMcuFirmware(uint32_t componentIndex) {
-    if (m_scheduler.isRunning() && !m_scheduler.isCurrentThreadWorker()) {
+    if (m_scheduler.hasOwnerWorker() && !m_scheduler.isCurrentThreadWorker()) {
         runViaCommandQueue([componentIndex](SimulationSession& self) { self.stopMcuFirmware(componentIndex); });
         return;
     }
@@ -4022,6 +4022,19 @@ void SimulationSession::settleMcuDebug(uint32_t componentIndex) {
 }
 
 void SimulationSession::stopSimulation() {
+    if(m_shutdownComplete)return;
+    if(m_scheduler.hasOwnerWorker() && hasLiveCheckedMcuService()){
+        // Pause also breaks a non-convergent settle, allowing an owner task
+        // outside the Scheduler lock to retire all borrowed CPU bindings.
+        m_scheduler.pause();
+        auto stop=[this]{
+            for(uint32_t index:m_mcuComponentIndices)
+                static_cast<mcu::McuComponent*>(m_componentInstances[index].get())->stopFirmware();
+            finishStopSimulation(true);
+        };
+        if(m_scheduler.isCurrentThreadWorker())stop();else m_scheduler.submitOwnerTask(std::move(stop)).get();
+        return;
+    }
     // Unwind library fibers while their owning worker still exists. The
     // remaining component/session teardown stays after Scheduler::stop().
     if (m_scheduler.isRunning() && !m_scheduler.isCurrentThreadWorker()) {
@@ -4034,6 +4047,9 @@ void SimulationSession::stopSimulation() {
     // Primeiro interrompe a worker: nenhum componente pode voltar a agendar trabalho enquanto as
     // MCUs são encerradas. reset() também limpa dirty/events, volta o relógio a zero e despausa.
     m_scheduler.stop();
+    finishStopSimulation(false);
+}
+void SimulationSession::finishStopSimulation(bool retainOwner) {
     // Producers can no longer acquire samples. Seal the digital tail before
     // device teardown/reset can report pin cleanup as if it were guest work.
     for (uint32_t index : m_activeComponentIndices) {
@@ -4043,9 +4059,8 @@ void SimulationSession::stopSimulation() {
             scope->closeHistory();
     }
     m_instrumentCaptures.closeAll();
-    // Não segure o mutex de identidade durante join(): a worker pode terminar uma ativação que
-    // precise observar/atualizar a identidade antes de encerrar. O Scheduler já está parado, então
-    // daqui em diante o estado do ciclo de execução pode ser atualizado sem essa corrida.
+    // No owner join while holding the identity lock. The ordinary worker has
+    // joined; retained execution teardown is serialized on that same owner.
     std::lock_guard<std::mutex> identityLock(m_executionIdentityMutex);
     for (uint32_t index : m_mcuComponentIndices) {
         static_cast<mcu::McuComponent*>(m_componentInstances[index].get())->stopFirmware();
@@ -4058,7 +4073,7 @@ void SimulationSession::stopSimulation() {
         if (plc::PlcRuntime* runtime = plcComponent->runtime()) runtime->shutdown();
     }
     m_pythonRuntime.shutdown();
-    m_scheduler.reset();
+    if(retainOwner)m_scheduler.parkOwnerAndReset();else m_scheduler.reset();
     m_nativeSamplingScheduledNs.reset();
     m_runtimeState.executionActive = false;
     m_runtimeState.virtualTimeNs = 0;
@@ -5049,6 +5064,10 @@ I2cTransferResult SimulationSession::resolveI2cTransferUnlocked(uint32_t mcuInde
 }
 
 void SimulationSession::beginExecutionIfNeeded() {
+    if(m_scheduler.hasOwnerWorker() && !m_scheduler.isCurrentThreadWorker()){
+        m_scheduler.submitOwnerTask([this]{beginExecutionIfNeeded();}).get();return;
+    }
+    if(m_shutdownComplete)throw std::runtime_error("SimulationSession is terminal after shutdown");
     std::lock_guard<std::mutex> identityLock(m_executionIdentityMutex);
     // Chamado pelo lifecycle de controle antes de Scheduler::start(). O próprio mutex do
     // Scheduler serializa esta transição; não introduzimos uma segunda disciplina de lock.
@@ -5072,6 +5091,9 @@ void SimulationSession::beginExecutionIfNeeded() {
 }
 
 void SimulationSession::abortExecutionIfCurrent(uint64_t attemptedId) {
+    if(m_scheduler.hasOwnerWorker() && !m_scheduler.isCurrentThreadWorker()){
+        m_scheduler.submitOwnerTask([this,attemptedId]{abortExecutionIfCurrent(attemptedId);}).get();return;
+    }
     std::lock_guard<std::mutex> identityLock(m_executionIdentityMutex);
     if (m_runtimeState.executionActive && m_runtimeState.sessionExecutionId == attemptedId)
         m_runtimeState.executionActive = false;

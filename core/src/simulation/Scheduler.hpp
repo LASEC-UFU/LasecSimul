@@ -372,6 +372,11 @@ public:
      * data synchronization; graph commands still use the command queue.
      * Stop cancels pending tasks (their futures become broken promises). */
     std::future<void> submitOwnerTask(std::function<void()> action);
+    /** Owner task only, outside m_mutex and after borrowed execution contexts
+     * have closed. Stop the execution/reset its queues, retaining this worker
+     * for owner-affine services. Commands and owner tasks still drain; events
+     * cannot run until start() or an explicit synchronous runUntil(). */
+    void parkOwnerAndReset();
     void setFailNextStartForTesting(bool enabled) { m_failNextStartForTesting.store(enabled); }
     /** Prazo da espera "teto sem espaço para avançar" (5 ms em produção). Um teste que quer provar
      * que a espera termina pela notificação, e não pelo prazo, o alonga até o atraso de um wakeup
@@ -396,7 +401,8 @@ public:
      * dentro do próprio `stamp()` realmente registra) e por qualquer chamador externo que precise
      * saber o estado sem se inscrever em notificação nenhuma. */
     bool isPaused() const { return m_paused.load(); }
-    bool isRunning() const { return m_running.load(std::memory_order_acquire); }
+    bool hasOwnerWorker() const { return m_running.load(std::memory_order_acquire); }
+    bool isRunning() const { return hasOwnerWorker() && !m_ownerParked.load(std::memory_order_acquire); }
     /** `true` quando chamado de dentro da própria thread do Scheduler (ex.: de dentro de
      * `onPollEvent()` do MCU, que roda como callback síncrono de `scheduleAt`). Usado por
      * `SimulationSession::enqueueCommand` pra aplicar o comando direto em vez de empurrar na fila e
@@ -408,7 +414,7 @@ public:
      * porque `std::thread::id` é trivialmente copiável e só é escrita uma vez antes de `m_running`
      * virar visível para outras threads. */
     bool isCurrentThreadWorker() const {
-        return std::this_thread::get_id() == m_workerThreadId.load(std::memory_order_acquire);
+        return hasOwnerWorker() && std::this_thread::get_id() == m_workerThreadId.load(std::memory_order_acquire);
     }
     void reset();
     void runUntil(uint64_t targetTimeNs);
@@ -457,6 +463,7 @@ public:
     size_t maxNonLinearIterations() const { return m_maxNonLinearIterations.load(std::memory_order_relaxed); }
 
 private:
+    void resetStateLocked();
     static constexpr uint32_t kNoComponent = std::numeric_limits<uint32_t>::max();
     /** Faixa permitida pra folga derivada de `pacingQuantumNs()` acima da posição de
      * `AdvanceLimitFn` (ver `leadNs = clamp(2*pacingQuantumNs(), kMinAdvanceLeadNs, kMaxAdvanceLeadNs)`
@@ -554,6 +561,7 @@ private:
     std::mutex m_pacingMutex;
     std::condition_variable m_pacingWake;
     std::atomic<bool> m_running{false};
+    std::atomic<bool> m_ownerParked{false};
     std::atomic<bool> m_failNextStartForTesting{false};
     std::atomic<uint64_t> m_advanceLimitWaitTimeoutNs{5'000'000};
     std::atomic<bool> m_paused{false};

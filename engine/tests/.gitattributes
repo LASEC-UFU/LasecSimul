@@ -6,3 +6,4 @@ cpu_service_time_client.c text eol=lf
 st_rcc_test.c text eol=lf
 st_clock_control_test.c text eol=lf
 st_rcc_limits_test.c text eol=lf
+core_resident_owner.cpp text eol=lf

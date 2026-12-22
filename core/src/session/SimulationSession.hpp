@@ -279,6 +279,7 @@ public:
         plugins::GlobalPluginCache& globalCache,
         size_t componentCapacity = 1024,
         resources::ResourceGovernor resourceGovernor = resources::ResourceGovernor{});
+    ~SimulationSession();
 
     registry::ComponentRegistry& components() { return m_components; }
     registry::McuRegistry& mcus() { return m_mcus; }
@@ -468,8 +469,12 @@ public:
     std::string fpgaLogs(uint32_t componentIndex) const;
     /** Parada total da execução: encerra todas as MCUs/QEMUs e zera scheduler, tempo e eventos.
      * As instâncias elétricas são recriadas pela camada de projeto depois da confirmação deste
-     * método, restaurando também o estado interno dos componentes built-in/ABI. */
+     * método, restaurando também o estado interno dos componentes built-in/ABI. A resident
+     * checked service retains its idle owner; final native teardown belongs to shutdown(). */
     void stopSimulation();
+    /** Final shutdown, including resident checked services and their owner.
+     * Unlike Stop, this ends the process-local native service lifetime. */
+    void shutdown();
     void stopMcuFirmware(uint32_t componentIndex);
     /** O depurador parou o chip: volta quando o circuito já mostra tudo que ele fez até ali (o pino que o
      * digitalWrite acabou de mudar). Com a simulação rodando espera por isso, no máximo um segundo; só depois
@@ -1000,6 +1005,9 @@ private:
     std::shared_ptr<mcu::lqemu::CheckedCpuService> m_checkedCpuService;
     std::vector<uint32_t> m_checkedServiceComponents;
     void closeCheckedMcuService(); // owner, after every component binding closed
+    bool hasLiveCheckedMcuService() const;
+    void finishStopSimulation(bool retainOwner);
+    bool m_shutdownComplete=false;
     simulation::RuntimeState m_runtimeState;
     /** Resolução (larguras/taxa herdadas) de cada bloco `sl.*` na última materialização do Signal
      * Graph -- base de `retuneLibraryBlockUnlocked`. */

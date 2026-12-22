@@ -4,6 +4,7 @@
 #include "CheckedCpuScheduler.hpp"
 #include <cerrno>
 #include <chrono>
+#include <cstdio>
 #include <thread>
 #include <unordered_set>
 namespace lasecsimul::session {
@@ -16,7 +17,7 @@ RuntimeLaunchIdentity SimulationSession::loadCheckedMcuFirmware(uint32_t index,m
         auto* instance=index<m_componentInstances.size()?m_componentInstances[index].get():nullptr;
         auto* component=dynamic_cast<mcu::McuComponent*>(instance);
         if(!component)throw std::runtime_error("loadCheckedMcuFirmware: component is not an MCU");
-        if(!m_runtimeState.executionActive || !m_runtimeState.sessionExecutionId)throw std::runtime_error("checked firmware requires an active execution");
+        if(!m_scheduler.isRunning() || !m_runtimeState.executionActive || !m_runtimeState.sessionExecutionId)throw std::runtime_error("checked firmware requires an active execution");
         identity={m_runtimeState.sessionExecutionId,component->runtimeInstanceId(),component->reserveLaunchGeneration()};
         component->loadCheckedFirmware(std::move(image));
     };
@@ -38,7 +39,7 @@ std::vector<RuntimeLaunchIdentity> SimulationSession::loadCheckedMcuFirmwareGrou
     if(m_scheduler.isCurrentThreadWorker())throw std::runtime_error("checked service group load requires an external caller");
     std::vector<RuntimeLaunchIdentity> identities;
     m_scheduler.submitOwnerTask([this,launches=std::move(launches),&identities]() mutable {
-        if(!m_runtimeState.executionActive || !m_runtimeState.sessionExecutionId)throw std::runtime_error("checked service requires an active execution");
+        if(!m_scheduler.isRunning() || !m_runtimeState.executionActive || !m_runtimeState.sessionExecutionId)throw std::runtime_error("checked service requires an active execution");
         std::unordered_set<uint32_t> unique;std::vector<mcu::McuComponent*> components;std::vector<uint32_t> indices;
         std::vector<mcu::lqemu::CheckedCpuService::Core> profiles;
         const auto library=std::filesystem::absolute(launches[0].image.library).lexically_normal();
@@ -85,5 +86,26 @@ void SimulationSession::closeCheckedMcuService() {
     for(;;){const int status=m_checkedCpuService->close();if(!status)return;
         if((status!=-EAGAIN && status!=-EBUSY) || std::chrono::steady_clock::now()>deadline)throw std::runtime_error("checked service shutdown refused: "+std::to_string(status));
         std::this_thread::sleep_for(std::chrono::milliseconds(1));}
+}
+bool SimulationSession::hasLiveCheckedMcuService() const {
+    return m_checkedCpuService && !m_checkedCpuService->closed();
+}
+void SimulationSession::shutdown() {
+    if(m_shutdownComplete)return;
+    stopSimulation();
+    if(hasLiveCheckedMcuService()){
+        if(!m_scheduler.hasOwnerWorker())throw std::runtime_error("checked service final shutdown lost its owner");
+        if(m_scheduler.isCurrentThreadWorker())closeCheckedMcuService();
+        else m_scheduler.submitOwnerTask([this]{closeCheckedMcuService();}).get();
+    }
+    m_scheduler.stop();m_shutdownComplete=true;
+}
+SimulationSession::~SimulationSession() {
+    try{shutdown();}catch(const std::exception& error){std::fprintf(stderr,"SimulationSession shutdown failed: %s\n",error.what());}
+    catch(...){std::fprintf(stderr,"SimulationSession shutdown failed\n");}
+    // Join even if shutdown was completed from an owner task. Detach callbacks
+    // before member destruction: CommandQueue is destroyed before Scheduler.
+    try{m_scheduler.stop();}catch(...){std::fprintf(stderr,"SimulationSession owner join failed\n");}
+    m_scheduler.setCommandDrainCallback({});m_scheduler.setCommandPendingCallback({});m_scheduler.setBeforeExecutionCallback({});
 }
 }

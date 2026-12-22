@@ -1,4 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef PSAPI_VERSION
+#define PSAPI_VERSION 2
+#endif
 #include "CheckedMcuGroupBoard.hpp"
 #include "app/CoreApplication.hpp"
 #include "ipc/Protocol.hpp"
@@ -6,6 +12,7 @@
 #include "components/other/Ground.hpp"
 #include <nlohmann/json.hpp>
 #include <windows.h>
+#include <psapi.h>
 #include <fstream>
 #include <iostream>
 #include <thread>
@@ -15,8 +22,10 @@ static void put32(std::vector<uint8_t>& b,size_t p,uint32_t n){for(unsigned i=0;
 static std::string utf8(const wchar_t* text){auto value=std::filesystem::path(text).u8string();return {value.begin(),value.end()};}
 int wmain(int argc,wchar_t** argv){
     try{
-        CHECK(argc==6 || argc==7);const bool clockRefused=argc==7 && std::wstring(argv[6])==L"--clock-refused";
-        CHECK(argc==6 || clockRefused);const uint64_t hz=std::stoull(argv[5]);
+        CHECK(argc==6 || argc==7 || argc==8);const bool clockRefused=argc==7 && std::wstring(argv[6])==L"--clock-refused";
+        const bool restart=argc==8 && std::wstring(argv[6])==L"--cycles";
+        CHECK(argc==6 || clockRefused || restart);const unsigned rounds=restart?std::stoul(argv[7]):3;
+        CHECK(rounds && rounds<=1000);const uint64_t hz=std::stoull(argv[5]);
         const auto pipe="lqemu-group-"+std::to_string(GetCurrentProcessId());
         app::CoreApplication application({pipe});auto& session=application.sessionForTesting();
         std::array<std::shared_ptr<GroupState>,2> states{std::make_shared<GroupState>(),std::make_shared<GroupState>()};unsigned made=0,echoes=0;
@@ -40,6 +49,7 @@ int wmain(int argc,wchar_t** argv){
                 leases[2*i]=flash;leases[2*i+1]=ram;image.memory={{0,flash,5},{0x20000000,ram,7}};result.push_back({chips[i],std::move(image)});
             }return result;};
         session.scheduler().setRealTimeRate(std::stod(argv[4]));session.scheduler().pause();session.scheduler().start();
+        std::thread::id owner;session.scheduler().submitOwnerTask([&]{owner=std::this_thread::get_id();}).get();
         unsigned refused=0;
         auto reject=[&](auto action){bool failed=false;try{action();}catch(const std::exception&){failed=true;}CHECK(failed);++refused;};
         reject([&]{auto group=launches();group[1].componentIndex=chips[0];session.loadCheckedMcuFirmwareGroup(std::move(group));});
@@ -79,9 +89,12 @@ int wmain(int argc,wchar_t** argv){
             reject([&]{auto group=launches();group[1].image.memory.push_back({0x40000000,std::make_shared<std::vector<uint8_t>>(4096),3});session.loadCheckedMcuFirmwareGroup(std::move(group));});
             for(unsigned i=0;i<2;++i){CHECK(!session.mcuComponentForTesting(chips[i])->firmwareRunning());CHECK(states[i]->reads==0 && states[i]->writes==0);}
             for(const auto& lease:leases)CHECK(lease.expired());
-            uint64_t generation=0;
-            for(unsigned round=0;round<3;++round){
+            uint64_t generation=0,previousExecution=0,warmPrivate=0,lastPrivate=0;
+            for(unsigned round=0;round<rounds;++round){
                 const auto origin=session.scheduler().nowNs();echoes=0;
+                const auto execution=session.runtimeState().sessionExecutionId;
+                if(restart && round)CHECK(execution && execution!=previousExecution && origin==0);
+                previousExecution=execution;
                 if(round==1){const auto loaded=request("loadMcuFirmwareGroup",payload);CHECK(loaded.value("ok",false));
                     CHECK(loaded["payload"]["instances"].size()==2);const auto next=std::stoull(loaded["payload"]["instances"][0]["runtimeIdentity"]["launchGeneration"].get<std::string>());CHECK(next>generation);generation=next;
                 }else {const auto ids=session.loadCheckedMcuFirmwareGroup(launches());CHECK(ids.size()==2 && ids[0].launchGeneration>generation);generation=ids[0].launchGeneration;CHECK(ids[0].sessionExecutionId==ids[1].sessionExecutionId && ids[0].runtimeInstanceId!=ids[1].runtimeInstanceId);}
@@ -90,6 +103,7 @@ int wmain(int argc,wchar_t** argv){
                 session.scheduler().resume();const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(20);
                 while(!session.scheduler().isPaused()){CHECK(std::chrono::steady_clock::now()<deadline);Sleep(1);}
                 session.scheduler().submitOwnerTask([&]{
+                    CHECK(std::this_thread::get_id()==owner);
                     const uint64_t phase=(round*5*1000000000000ULL)%hz;
                     auto edge=[&](uint64_t cycles){return origin+(cycles*1000000000000ULL+phase+hz*1000-1)/(hz*1000);};
                     CHECK(echoes==2);for(unsigned i=0;i<2;++i){const auto& state=states[i];CHECK(state->reads==round+1 && state->writes==2*(round+1) && state->echo==1);
@@ -98,10 +112,24 @@ int wmain(int argc,wchar_t** argv){
                 }).get();
                 session.stopMcuFirmware(chips[0]);CHECK(session.mcuComponentForTesting(chips[1])->firmwareRunning());session.stopMcuFirmware(chips[1]);
                 for(const auto& lease:activeLeases)CHECK(lease.expired());
+                if(restart){
+                    CHECK(request("stop",nlohmann::json::object()).value("ok",false));
+                    CHECK(!session.scheduler().isRunning() && session.scheduler().hasOwnerWorker() && session.scheduler().nowNs()==0 && session.scheduler().pendingEventCount()==0);
+                    session.scheduler().submitOwnerTask([&]{CHECK(std::this_thread::get_id()==owner && !session.runtimeState().executionActive);}).get();
+                    reject([&]{session.loadCheckedMcuFirmwareGroup(launches());});
+                    // Exercise stopped-graph commands on the resident owner.
+                    if(round<3 && round+1<rounds){const auto extra=session.addComponent("r",{});session.removeComponent(extra);}
+                    PROCESS_MEMORY_COUNTERS_EX memory{};memory.cb=sizeof(memory);
+                    CHECK(GetProcessMemoryInfo(GetCurrentProcess(),reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory),sizeof(memory)));
+                    lastPrivate=memory.PrivateUsage;if(round+1==std::min(rounds,100u))warmPrivate=lastPrivate;
+                    if((round+1)%100==0 || round+1==rounds)std::cout<<"residentMemory round="<<round+1<<" privateBytes="<<lastPrivate<<" workingSet="<<memory.WorkingSetSize<<'\n';
+                    if(round+1<rounds){CHECK(request("start",{{"startPaused",true}}).value("ok",false));CHECK(session.scheduler().isRunning() && session.scheduler().isPaused());}
+                }
             }
             CHECK(request("shutdown",nlohmann::json::object()).value("ok",false));CloseHandle(connection);connection=INVALID_HANDLE_VALUE;server.join();CHECK(serverResult==0);
-            CHECK(!session.scheduler().isRunning());
-            std::cout<<"Checked MCU group: rounds=3 cores=2 hz="<<hz<<" factor="<<std::stod(argv[4])<<" refused="<<refused<<" electricalEcho=1 ipc=1 generations=advanced leases=retired arena=absent\n";
+            CHECK(!session.scheduler().isRunning() && !session.scheduler().hasOwnerWorker());
+            if(restart)std::cout<<"residentSummary executions="<<rounds<<" worker=stable identities=fresh localOrigin=zero privateAfterWarmup="<<warmPrivate<<" privateAtEnd="<<lastPrivate<<" terminalOwner=joined\n";
+            std::cout<<"Checked MCU group: rounds="<<rounds<<" cores=2 hz="<<hz<<" factor="<<std::stod(argv[4])<<" refused="<<refused<<" electricalEcho=1 ipc=1 generations=advanced leases=retired arena=absent\n";
         }catch(...){if(connection!=INVALID_HANDLE_VALUE)CloseHandle(connection);if(server.joinable())server.join();throw;}
         return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
