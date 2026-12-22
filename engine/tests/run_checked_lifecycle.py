@@ -8,6 +8,7 @@ from ctypes import wintypes
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 def main():
+    if not __debug__:raise SystemExit('Lifecycle verification requires Python without -O')
     p=argparse.ArgumentParser(description=__doc__)
     for n in ('client','probe','provider','descriptor','output'):p.add_argument('--'+n,type=Path,required=True)
     a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False)
@@ -49,8 +50,11 @@ def main():
             except queue.Empty:
                 assert all(c.poll() is None for c in children),'worker exited before both native runtimes were ready'
         assert all(c.poll() is None for c in children)
-        assert kernel.SetEvent(gate)
-        for child in children:assert child.wait(timeout=35)==0
+        signaled=kernel.SetEvent(gate)
+        if not signaled:raise OSError(ctypes.get_last_error(),'SetEvent failed')
+        for child in children:
+            status=child.wait(timeout=35)
+            if status:raise RuntimeError('native worker failed: '+str(status))
     finally:
         kernel.SetEvent(gate)
         for child in children:
