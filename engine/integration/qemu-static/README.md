@@ -1893,6 +1893,17 @@ the complete rate/origin matrix and retained regressions. Peripheral DR
 remains fixed with single requests; USART INCR16 and silicon arbitration
 latencies are not established by these cases.
 
+`--stm32-f401` includes the retained USART-burst campaign and adds the
+independent STM32F401RE LQFP64 descriptor, GPIO/EXTI native cases at HSI
+16MHz, and cold-loader memory-limit fixtures. It uses the existing production
+adapter/provider. Exact ROM/option tails require the generic memory bus to
+bound partial final pages; `test_checked_memory_tail.py` freezes and tests
+all tail lengths with GCC O0/O2 and existing bus regressions. Backing padding
+is initialized but does not extend the logical map; the loader budgets the
+padded allocation. `analyze_checked_f401.py` checks literal topology, native
+GPIO/EXTI behavior, provenance and retained timing oracles. This does not
+establish HAL, 84MHz, all peripherals or full second-chip acceptance.
+
 Controls `ops-ignore-owner`, `ops-skip-watch`, `ops-skip-invalidate` and
 `ops-skip-load` omit instance guards/forwarding. The independent
 `analyze_arm_instance_ops.py` audits snapshots and native replacements,

@@ -35,7 +35,9 @@ typedef struct LqRegister {
 LqMemory *lq_memory_create(void);
 void lq_memory_destroy(LqMemory *memory);
 /* Mapping is a cold-path operation. RAM/ROM backing stays owned by the caller.
- * Direct regions and aliases are 4 KiB aligned. MMIO regions may share a page,
+ * Direct/alias bases are 4 KiB aligned; lengths may end within a page.
+ * Tail bytes beyond the declared length remain inaccessible. Direct tails
+ * reserve their entire page against other mappings. MMIO may share a page,
  * but cannot share any byte. Mapping errors do not partially install regions. */
 LqMemStatus lq_memory_map_direct(LqMemory *, uint32_t base, uint32_t size, void *host, unsigned access);
 LqMemStatus lq_memory_map_alias(LqMemory *, uint32_t base, uint32_t size, uint32_t target);

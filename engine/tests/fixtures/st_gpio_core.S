@@ -4,7 +4,10 @@
 .cpu cortex-m4
 .thumb
 .section .text
-.word 0x2001f000
+#ifndef STACK_TOP
+#define STACK_TOP 0x2001f000
+#endif
+.word STACK_TOP
 .word reset + 1
 .org 0x100
 .global reset

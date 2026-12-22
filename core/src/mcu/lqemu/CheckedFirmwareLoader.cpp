@@ -43,7 +43,7 @@ CheckedFirmware loadCheckedFirmwareFile(const CheckedFirmwareFile& options){
        std::string(cpu.model)!="cortex-m4f")bad("unsupported or invalid CPU descriptor");
     image.model=cpu.model;uint64_t bytes=0;
     for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_MEMORY);++i){const auto* r=lq_chip_record(&view,LQ_CHIP_MEMORY,i);
-        if(lq_chip_word(r,4)!=4){bytes+=lq_chip_word(r,2);if(bytes>options.maximumMemoryBytes)bad("descriptor storage exceeds memory budget");}
+        if(lq_chip_word(r,4)!=4){bytes+=((uint64_t(lq_chip_word(r,2))+4095u)&~uint64_t(4095))+4095u;if(bytes>options.maximumMemoryBytes)bad("descriptor storage exceeds memory budget");}
         else if(lq_chip_word(r,3)&2)bad("writable aliases need native alias coherence acceptance");
     }
     std::shared_ptr<LqChipMemory> memory(lq_chip_memory_create(&view),lq_chip_memory_destroy);

@@ -6,7 +6,7 @@
 #define PAGE 4096u
 #define FANOUT 1024u
 typedef struct Cell { const LqMmioDevice *device; LqRegister *reg; } Cell;
-typedef struct Page { uint8_t *host, *backing; Cell *cells; unsigned access, used; } Page;
+typedef struct Page { uint8_t *host, *backing; Cell *cells; unsigned access, used, limit; } Page;
 typedef struct Table { Page pages[FANOUT]; } Table;
 struct LqMemory {
     Table *directory[FANOUT];
@@ -48,7 +48,7 @@ void lq_memory_destroy(LqMemory *m) {
     free(m);
 }
 LqMemStatus lq_memory_map_direct(LqMemory *m, uint32_t base, uint32_t size, void *host, unsigned access) {
-    if (!m || !host || !range(base, size) || (base % PAGE) || (size % PAGE) || !permission(access)) return LQ_MEM_ARGUMENT;
+    if (!m || !host || !range(base, size) || (base % PAGE) || !permission(access)) return LQ_MEM_ARGUMENT;
     if (band_conflict(m, base, size)) return LQ_MEM_CONFLICT;
     for (uint64_t at = base; at < (uint64_t)base + size; at += PAGE) {
         Page *p = page(m, (uint32_t)at);
@@ -62,22 +62,25 @@ LqMemStatus lq_memory_map_direct(LqMemory *m, uint32_t base, uint32_t size, void
         p->host = (uint8_t *)host + (size_t)(at - base);
         p->backing = host;
         p->access = access;
+        p->limit = (uint64_t)base + size - at < PAGE ? (unsigned)((uint64_t)base + size - at) : PAGE;
     }
     return LQ_MEM_OK;
 }
 LqMemStatus lq_memory_map_alias(LqMemory *m, uint32_t base, uint32_t size, uint32_t target) {
-    if (!m || !range(base, size) || !range(target, size) || (base % PAGE) || (target % PAGE) || (size % PAGE)) return LQ_MEM_ARGUMENT;
+    if (!m || !range(base, size) || !range(target, size) || (base % PAGE) || (target % PAGE)) return LQ_MEM_ARGUMENT;
     if (band_conflict(m, base, size)) return LQ_MEM_CONFLICT;
     for (uint64_t off = 0; off < size; off += PAGE) {
         Page *p = page(m, base + (uint32_t)off), *t = page(m, target + (uint32_t)off);
         if (p && (p->host || p->used)) return LQ_MEM_CONFLICT;
-        if (!t || !t->host) return LQ_MEM_UNMAPPED;
+        const unsigned needed = size - off < PAGE ? (unsigned)(size - off) : PAGE;
+        if (!t || !t->host || t->limit < needed) return LQ_MEM_UNMAPPED;
     }
     if (!tables(m, base, size)) return LQ_MEM_NO_MEMORY;
     for (uint64_t off = 0; off < size; off += PAGE) {
         Page *p = page(m, base + (uint32_t)off);
         free(p->cells);
         *p = *page(m, target + (uint32_t)off);
+        if (size - off < p->limit) p->limit = (unsigned)(size - off);
     }
     return LQ_MEM_OK;
 }
@@ -155,10 +158,14 @@ void *lq_memory_host(LqMemory *m, uint32_t a, size_t size, unsigned access) {
     if (!m || !range(a, size) || !permission(access)) return NULL;
     Page *first = page(m, a);
     if (!first || !first->host || (first->access & access) != access) return NULL;
-    uint8_t *host = first->host + a % PAGE;
+    const unsigned offset = a % PAGE;
+    const size_t first_size = size < PAGE - offset ? size : PAGE - offset;
+    if (offset >= first->limit || first_size > first->limit - offset) return NULL;
+    uint8_t *host = first->host + offset;
     for (uint64_t at = (uint64_t)(a & ~(PAGE - 1)) + PAGE; at < (uint64_t)a + size; at += PAGE) {
         Page *p = page(m, (uint32_t)at);
-        if (!p || !p->host || p->backing != first->backing || (p->access & access) != access ||
+        const size_t needed = (uint64_t)a + size - at < PAGE ? (size_t)((uint64_t)a + size - at) : PAGE;
+        if (!p || !p->host || p->limit < needed || p->backing != first->backing || (p->access & access) != access ||
             (uintptr_t)p->host != (uintptr_t)host + (size_t)(at - a)) return NULL;
     }
     return host;

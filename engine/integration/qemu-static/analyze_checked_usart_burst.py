@@ -74,15 +74,19 @@ def audit_error(run):
     return dict(programs=programs,events=events,fault=fault,nominal=True)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--output-prefix', type=Path, required=True)
-    args = parser.parse_args()
+    parser.add_argument('--campaign-prefix', default='arm-core-usart-burst')
+    parser.add_argument('--focused-label', default='first')
+    parser.add_argument('--focused-cases', type=int, default=8)
+    parser.add_argument('--final-cases', type=int, default=1787)
+    args = parser.parse_args(argv)
     root = Path(__file__).resolve().parents[3]
     items, campaigns, archives, canonical, proofs, matrices = {}, [], [], {}, {}, {}
-    for label, count in (('first', 8), ('final', 1787)):
-        dist = args.root / ('arm-core-usart-burst-' + label)
+    for label, count in ((args.focused_label, args.focused_cases), ('final', args.final_cases)):
+        dist = args.root / (args.campaign_prefix + '-' + label)
         report = dist.with_suffix('.json')
         result = json.loads(report.read_text())
         assert result['passed'] and len(result['runs']) == count
@@ -161,7 +165,7 @@ def main():
         items['model/' + command['log']] = (model_dist / command['log']).read_bytes()
     items['model/report.json'] = (model_dist / 'report.json').read_bytes()
     models.append(dict(name='arm-burst-dma-model-accepted', passed=True, compiler='GCC -O0/-O2, DMA -Werror', sha256=sha(model_dist / 'report.json')))
-    memory_proof = audit_memory(result, args.root / 'arm-core-usart-burst-final')
+    memory_proof = audit_memory(result, args.root / (args.campaign_prefix + '-final'))
     from checked_dma_oracle import verify as verify_dma
     dma_proofs, dma_traces, dma_matrices = {}, {}, {}
     for run in result['runs']:
@@ -192,7 +196,7 @@ def main():
     assert set(serial_matrices) == {'direct','fifo','wide','alt','circular','double','wrong','badpar','mb4','mb8','mb4-circular','mb4-double'}
     assert all(matrix == expected for matrix in serial_matrices.values())
     assert {(r['rate'],r['origin']) for r in result['runs'] if r['kind']=='usart-dma' and r['mode']=='stop'} == expected
-    compat = args.root / 'arm-core-usart-burst-old-compat'
+    compat = args.root / (args.campaign_prefix + '-old-compat')
     old = json.loads((compat / 'report.json').read_text())
     assert old['passed'] and len(old['runs']) == 2
     assert sha(old['dll']) == old['dllSha256'] and sha(old['executable']) == old['executableSha256']

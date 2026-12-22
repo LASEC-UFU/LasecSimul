@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DS10086 Rev5: LQFP64, modeled GPIO/EXTI/storage subset; no F405 inheritance. -->
+<chip version="1" name="stm32f401re" extends="stm32f4.xml">
+  <cpu model="cortex-m4f" architecture="armv7em" reset-hz="16000000" irq-lines="85" priority-bits="4" />
+  <memories>
+    <memory name="flash" kind="flash" base="0x08000000" size="0x80000" access="rx" />
+    <memory name="boot" kind="alias" base="0" size="0x80000" access="rx" alias-of="flash" />
+    <memory name="sram" kind="ram" base="0x20000000" size="0x18000" access="rwx" />
+    <memory name="system" kind="rom" base="0x1fff0000" size="0x7a10" access="rx" />
+    <memory name="options" kind="rom" base="0x1fffc000" size="8" access="r" />
+  </memories>
+  <peripherals>
+    <peripheral name="GPIOA" ip="st-gpio" version="v1" base="0x40020000" size="0x400" clock="AHB">
+      <parameter name="port" value="0x0" />
+      <parameter name="moder-reset" value="0xa8000000" />
+      <parameter name="pupdr-reset" value="0x64000000" />
+    </peripheral>
+    <peripheral name="GPIOB" ip="st-gpio" version="v1" base="0x40020400" size="0x400" clock="AHB">
+      <parameter name="port" value="0x1" />
+      <parameter name="moder-reset" value="0x280" />
+      <parameter name="pupdr-reset" value="0x100" />
+    </peripheral>
+    <peripheral name="GPIOC" ip="st-gpio" version="v1" base="0x40020800" size="0x400" clock="AHB">
+      <parameter name="port" value="0x2" />
+      <parameter name="moder-reset" value="0x0" />
+      <parameter name="pupdr-reset" value="0x0" />
+    </peripheral>
+    <peripheral name="GPIOD" ip="st-gpio" version="v1" base="0x40020c00" size="0x400" clock="AHB">
+      <parameter name="port" value="0x3" />
+      <parameter name="moder-reset" value="0x0" />
+      <parameter name="pupdr-reset" value="0x0" />
+    </peripheral>
+    <peripheral name="GPIOH" ip="st-gpio" version="v1" base="0x40021c00" size="0x400" clock="AHB">
+      <parameter name="port" value="0x7" />
+      <parameter name="moder-reset" value="0x0" />
+      <parameter name="pupdr-reset" value="0x0" />
+    </peripheral>
+  </peripherals>
+  <pins>
+    <pin name="PA0" />
+    <pin name="PA1" />
+    <pin name="PA2" />
+    <pin name="PA3" />
+    <pin name="PA4" />
+    <pin name="PA5" />
+    <pin name="PA6" />
+    <pin name="PA7" />
+    <pin name="PA8" />
+    <pin name="PA9" />
+    <pin name="PA10" />
+    <pin name="PA11" />
+    <pin name="PA12" />
+    <pin name="PA13" />
+    <pin name="PA14" />
+    <pin name="PA15" />
+    <pin name="PB0" />
+    <pin name="PB1" />
+    <pin name="PB2" />
+    <pin name="PB3" />
+    <pin name="PB4" />
+    <pin name="PB5" />
+    <pin name="PB6" />
+    <pin name="PB7" />
+    <pin name="PB8" />
+    <pin name="PB9" />
+    <pin name="PB10" />
+    <pin name="PB12" />
+    <pin name="PB13" />
+    <pin name="PB14" />
+    <pin name="PB15" />
+    <pin name="PC0" />
+    <pin name="PC1" />
+    <pin name="PC2" />
+    <pin name="PC3" />
+    <pin name="PC4" />
+    <pin name="PC5" />
+    <pin name="PC6" />
+    <pin name="PC7" />
+    <pin name="PC8" />
+    <pin name="PC9" />
+    <pin name="PC10" />
+    <pin name="PC11" />
+    <pin name="PC12" />
+    <pin name="PC13" />
+    <pin name="PC14" />
+    <pin name="PC15" />
+    <pin name="PD2" />
+    <pin name="PH0" />
+    <pin name="PH1" />
+    <pin name="NRST" />
+  </pins>
+</chip>

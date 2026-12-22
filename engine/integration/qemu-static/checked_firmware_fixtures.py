@@ -3,10 +3,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
 """
 import json,struct
 from pathlib import Path
-def fixtures(dist,descriptor):
+def fixtures(dist,descriptor,stack_top=0x2001f000):
     dist.mkdir();cases=[]
     def u32(b,at,v):struct.pack_into('<I',b,at,v)
-    raw=bytearray(512);u32(raw,0,0x2001f000);u32(raw,4,0x08000101);u32(raw,0x118,0x40000000)
+    raw=bytearray(512);u32(raw,0,stack_top);u32(raw,4,0x08000101);u32(raw,0x118,0x40000000)
     raw[0x100:0x10c]=bytes([1,0x20,5,0x49,8,0x60,0x4a,0x68,0x8a,0x60,0x30,0xbf])
     def elf(direct=False,empty=False):
         count=3 if empty else 2;b=bytearray(0x404)
@@ -53,6 +53,10 @@ def fixtures(dist,descriptor):
         at=off+i*stride;kind=struct.unpack_from('<I',writable,at+16)[0]
         if kind in (3,4):u32(writable,at+12,7)
     wd=dist/'writable-alias.lqchip';wd.write_bytes(writable);add('writable-alias.bin',raw,descriptor=str(wd))
+    if stack_top!=0x2001f000:
+        for label,sp,valid in (('top',0x20018000,True),('past-top',0x20018008,False),('f405-stack',0x2001f000,False),('ccm-stack',0x10001000,False)):
+            b=bytearray(raw);u32(b,0,sp);add(label+'.bin',b,valid)
+        add('past-flash.bin',raw,base=0x08080000)
     manifest=dist/'cases.json';manifest.write_text(json.dumps(dict(descriptor=str(descriptor),cases=cases),indent=2))
     return dict(manifest=manifest,raw=raw_path,elf=elf_path,unicodeRaw=unicode_raw,unicodeDescriptor=unicode_descriptor,
                 valid=sum(c['valid'] for c in cases),refused=sum(not c['valid'] for c in cases))

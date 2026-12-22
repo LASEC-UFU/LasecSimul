@@ -1,5 +1,58 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## Segundo STM32: base F401RE por descritor (22/12/2026)
+
+**[C]** `engine/chips/stm32f401re.xml` herda somente a família STM32F4,
+sem herdar o mapa do F405. Declara Flash de 512 KiB, SRAM de 96 KiB, sem
+CCM, e os 50 pads GPIO do LQFP64: PB11 está ausente. O descritor configura
+85 posições de IRQ externa e quatro bits de prioridade. Os mesmos modelos
+e adaptadores de produção GPIO/SYSCFG/EXTI atendem os dois dispositivos;
+o harness deixou de depender de posições fixas de módulos.
+Referências: [DS10086, mapa/pinos do F401RE](https://www.st.com/resource/en/datasheet/stm32f401re.pdf)
+e [topologia de IRQ CMSIS da ST](https://github.com/STMicroelectronics/cmsis-device-f4/blob/master/Include/stm32f401xe.h).
+
+O ensaio inicial identificou uma limitação real do framework: os comprimentos
+de armazenamento precisavam ser múltiplos de 4 KiB. A ROM e os option bytes
+do F401 têm finais parciais de página. O barramento próprio agora conserva
+um limite válido por página; aloca backing alinhado e preenchido até o fim
+da página para o provedor, mas não expõe o padding no seu mapa lógico.
+Aliases conservam seus próprios limites. Uma operação que ultrapasse o
+limite é recusada antes de alterar dados. O carregador contabiliza também
+o arredondamento e o espaço de alinhamento no orçamento de armazenamento.
+Não se aumentou artificialmente a região declarada do chip.
+
+**[M]** A matriz independente de memória passou em **65.543 verificações**
+por otimização GCC `-O0`/`-O2`, além das regressões existentes de memória/MMIO.
+Percorre todos os 4.096 comprimentos de cauda, aliases menores/maiores,
+cruzamentos de limite e ausência de escrita parcial em falhas. Os três
+casos focados do Core passaram: carregador, GPIO em circuito elétrico e
+EXTI com IRQ/WFI. Os fixtures incluem stack no topo da SRAM, imediatamente
+acima, na CCM ausente e no endereço usado pelo F405, além do fim da Flash.
+
+**Limites:** integração experimental pela API checked, a HSI nominal de
+16 MHz. Não é catálogo/interface final, HAL, aceite a 84 MHz, implementação
+do bootloader ROM/OTP/option programming nem aceite completo do F401.
+Clocks, demais periféricos e firmware HAL real continuam necessários para
+concluir a etapa 11. O objetivo completo das etapas permanece aberto.
+
+**[M] Fechamento:** campanha completa **1.812/1.812**, focada **3/3**,
+compatibilidade histórica **2/2** e três limites de orçamento aprovados.
+São **1.820 casos aceitos**, com **24 execuções nativas F401**: GPIO e
+EXTI nos seis fatores, sob relógio legado e racional. O carregador aprovou
+**9 entradas válidas e 37 recusas** para o F401. Um orçamento que cobre
+somente os bytes lógicos ou fica um byte abaixo da alocação real é recusado;
+o limite exato é aceito. O ensaio completo congelou **1.002 entradas**,
+reutilizou **147 objetos** e compilou os alvos em **34,96 s**.
+
+`2026-12-22-arm-core-f401-campaign.json` e seu `-evidence.zip` preservam a
+topologia literal, limites/aliases, logs e proveniência, mais as provas dos
+85 modos temporais, 14 modos DMA, nove bursts M2M e 12 modos USART/DMA do
+F405. A auditoria confirma **335 entradas de produção inalteradas**; as
+quatro diferenças autorizadas são o barramento, seu contrato de caudas,
+o armazenamento do chip e o orçamento do carregador. Adaptador, modelos de
+periféricos, DLL provedora e cinco artefatos protegidos ficam inalterados.
+O primeiro ensaio falho fica retido como experimento não aceito.
+
 ## USART com bursts de memória no Core (22/12/2026)
 
 **[C]** O firmware de integração agora programa MBURST INCR4/INCR8 nas
@@ -174,7 +227,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
 | 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico, TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF, sincronização ITR/TRGO e captura interna TRC, além de USART2/3 assíncronas em full duplex por metadados ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | em andamento: DMA2 M2M com bursts INCR4/8/16, caudas e FE; DMA1 ligado às requisições de USART2/3 por metadados, com FIFO/packing, modo direto, circular/double buffer, prioridades, IRQ e RCC experimentais no Core; bursts de memória INCR4/8 com USART, incluindo circular/double buffer, verificados; INCR16 USART, outros periféricos, matriz de barramento e aceite físico/completo pendentes |
-| 11 | segundo STM32 só por descritor | a fazer |
+| 11 | segundo STM32 só por descritor | em andamento: descritor independente STM32F401RE, memória/pacote próprios e GPIO/EXTI com os mesmos adaptadores; clocks/periféricos restantes, HAL e aceite completo do segundo chip pendentes |
 
 Depois: ESP32, ESP32-S3, AVR e RISC-V.
 

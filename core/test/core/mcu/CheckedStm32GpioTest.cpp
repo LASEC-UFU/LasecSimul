@@ -18,11 +18,12 @@ using namespace lasecsimul::registry;
 #define CHECK(x) do{if(!(x))throw std::runtime_error("line "+std::to_string(__LINE__)+": " #x);}while(0)
 int wmain(int argc,wchar_t** argv) {
     try {
-        CHECK(argc==6);const uint64_t hz=std::stoull(argv[5]);
+        CHECK(argc==6 || argc==8);const uint64_t hz=std::stoull(argv[5]);
         mcu::CheckedFirmwareFile options;options.library=argv[1];options.descriptor=argv[2];options.firmware=argv[3];
         auto image=mcu::loadCheckedFirmwareFile(options);
         auto adapter=mcu::lqemu::makeCheckedStm32GpioAdapter(image.descriptor);
-        CHECK(adapter->memoryRegions().size()==9 && adapter->pinMap().size()==51);
+        const auto ports=adapter->memoryRegions().size(),pins=adapter->pinMap().size();
+        CHECK(ports==(argc==8?std::stoul(argv[6]):9u) && pins==(argc==8?std::stoul(argv[7]):51u));
         unsigned invalid=0;
         auto reject=[&](std::vector<uint8_t> data){bool rejected=false;
             try{mcu::lqemu::makeCheckedStm32GpioAdapter(data);}catch(const std::runtime_error&){rejected=true;}CHECK(rejected);++invalid;};
@@ -41,7 +42,7 @@ int wmain(int argc,wchar_t** argv) {
         CHECK(invalid==6);
         // Descriptor data is copied, not retained through a dangling view.
         auto copied=image.descriptor;auto independent=mcu::lqemu::makeCheckedStm32GpioAdapter(copied);copied.clear();
-        auto modules=independent->createModules();CHECK(modules.size()==9);
+        auto modules=independent->createModules();CHECK(modules.size()==ports);
         CHECK(modules[0]->readRegister(modules[0]->memStart())==0xa8000000);
         CHECK(modules[1]->readRegister(modules[1]->memStart()+8)==0xc0);
         bool refused=false;try{adapter->buildLaunchArgs("ignored");}catch(const std::exception&){refused=true;}CHECK(refused);
@@ -71,7 +72,7 @@ int wmain(int argc,wchar_t** argv) {
             auto* component=session.mcuComponentForTesting(chip);CHECK(component->firmwareRunning() && !component->arenaBridge().isOpen());
         }).get();
         session.stopSimulation();CHECK(lease.expired());
-        std::cout<<"Checked STM32 GPIO: ports=9 pins=51 hz="<<hz<<" high="<<edge(4)<<" low="<<edge(9)<<" setWins="<<edge(11)<<" idr01=3 invalid=6 circuit=1 arena=absent leases=retired\n";
+        std::cout<<"Checked STM32 GPIO: ports="<<ports<<" pins="<<pins<<" hz="<<hz<<" high="<<edge(4)<<" low="<<edge(9)<<" setWins="<<edge(11)<<" idr01=3 invalid=6 circuit=1 arena=absent leases=retired\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

@@ -1,0 +1,228 @@
+{
+  "passed": true,
+  "scope": "STM32F401RE LQFP64 storage, GPIO and EXTI subset with unchanged production adapter/provider; HSI 16MHz only; no full chip/HAL/84MHz acceptance",
+  "campaigns": [
+    {
+      "name": "arm-core-f401-second",
+      "cases": 3,
+      "passed": true,
+      "sourceInputs": 1001,
+      "reusedObjects": 101,
+      "sha256": "933aaff9543f2e9570ca412fcf2980b785324e8c6add7accf888bc666ee6f430"
+    },
+    {
+      "name": "arm-core-f401-final",
+      "cases": 1812,
+      "passed": true,
+      "sourceInputs": 1002,
+      "reusedObjects": 147,
+      "sha256": "ca406bffcb28f0d4d4ee3b3f656aedadd3362dd050ff3b2f66a503130b311e20"
+    }
+  ],
+  "device": {
+    "cpu": {
+      "resetHz": 16000000,
+      "externalIrqs": 85,
+      "priorityBits": 4
+    },
+    "memories": {
+      "boot": [
+        0,
+        524288,
+        5,
+        4,
+        1
+      ],
+      "flash": [
+        134217728,
+        524288,
+        5,
+        3,
+        4294967295
+      ],
+      "options": [
+        536854528,
+        8,
+        1,
+        2,
+        4294967295
+      ],
+      "sram": [
+        536870912,
+        98304,
+        7,
+        1,
+        4294967295
+      ],
+      "system": [
+        536805376,
+        31248,
+        5,
+        2,
+        4294967295
+      ]
+    },
+    "gpio": {
+      "GPIOA": [
+        1073872896,
+        1024
+      ],
+      "GPIOB": [
+        1073873920,
+        1024
+      ],
+      "GPIOC": [
+        1073874944,
+        1024
+      ],
+      "GPIOD": [
+        1073875968,
+        1024
+      ],
+      "GPIOH": [
+        1073880064,
+        1024
+      ]
+    },
+    "pins": [
+      "NRST",
+      "PA0",
+      "PA1",
+      "PA10",
+      "PA11",
+      "PA12",
+      "PA13",
+      "PA14",
+      "PA15",
+      "PA2",
+      "PA3",
+      "PA4",
+      "PA5",
+      "PA6",
+      "PA7",
+      "PA8",
+      "PA9",
+      "PB0",
+      "PB1",
+      "PB10",
+      "PB12",
+      "PB13",
+      "PB14",
+      "PB15",
+      "PB2",
+      "PB3",
+      "PB4",
+      "PB5",
+      "PB6",
+      "PB7",
+      "PB8",
+      "PB9",
+      "PC0",
+      "PC1",
+      "PC10",
+      "PC11",
+      "PC12",
+      "PC13",
+      "PC14",
+      "PC15",
+      "PC2",
+      "PC3",
+      "PC4",
+      "PC5",
+      "PC6",
+      "PC7",
+      "PC8",
+      "PC9",
+      "PD2",
+      "PH0",
+      "PH1"
+    ]
+  },
+  "proofs": {
+    "gpio": {
+      "cases": 12,
+      "clockModes": [
+        "legacy",
+        "rational"
+      ],
+      "rates": [
+        "1",
+        "1.5",
+        "2",
+        "2.5",
+        "3",
+        "0"
+      ]
+    },
+    "exti": {
+      "cases": 12,
+      "clockModes": [
+        "legacy",
+        "rational"
+      ],
+      "rates": [
+        "1",
+        "1.5",
+        "2",
+        "2.5",
+        "3",
+        "0"
+      ]
+    }
+  },
+  "loader": {
+    "valid": 9,
+    "refused": 37
+  },
+  "unchangedProductionInputs": 335,
+  "memoryFrameworkChanges": [
+    "core/src/mcu/lqemu/CheckedFirmwareLoader.cpp",
+    "engine/core/include/lqemu/memory.h",
+    "engine/core/src/chip_memory.c",
+    "engine/core/src/memory.c"
+  ],
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "retainedProofModes": {
+    "timing": 85,
+    "dma": 14,
+    "burst": 9,
+    "usartDma": 12
+  },
+  "memoryModel": {
+    "passed": true,
+    "commands": 8,
+    "sha256": "584aa2b1d4dd2951b9d0651adde79c1a3acdbc3a7be1decd20b8f68b7c2b63c9"
+  },
+  "memoryBudget": {
+    "passed": true,
+    "cases": 3,
+    "sha256": "4adaef95b7fc557305f986f520b3da38f8ea81fc3803ca01b49521516f01fbb4"
+  },
+  "sourceArchives": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-f401-second\\prebuild-sources.zip",
+      "sha256": "da28118cd9031be9df80f81f17c8cdd0fa1d2b93ec098bd19b45097a5300b8d7",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-f401-final\\prebuild-sources.zip",
+      "sha256": "b7d82ee61853da2a220707580608ccf9781762e75057d91208100459d89060a5",
+      "distributed": false
+    }
+  ],
+  "experiments": [
+    {
+      "name": "arm-core-f401-first",
+      "passed": false,
+      "accepted": false,
+      "sourceArchiveSha256": "a583982d69a9af7c78402549a88e92e356d1217f1ba5698cde86f93403d65d82"
+    }
+  ],
+  "acceptedCases": 1820,
+  "reference": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf",
+  "evidence": {
+    "path": "engine\\integration\\qemu-static\\results\\2026-12-22-arm-core-f401-evidence.zip",
+    "sha256": "513c7c18bdbad33be24b1e84d6d7ad23365ea54eceef673dde55fa5f808326ba",
+    "members": 4387
+  }
+}

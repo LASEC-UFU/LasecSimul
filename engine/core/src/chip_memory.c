@@ -42,18 +42,17 @@ LqChipMemory *lq_chip_memory_create(const LqChipView *view)
         region->size = lq_chip_word(record, 2);
         region->access = lq_chip_word(record, 3);
         region->kind = lq_chip_word(record, 4);
-        if (!region->size || region->base % 4096 || region->size % 4096) goto fail;
+        if (!region->size || region->base % 4096) goto fail;
         if (region->kind == 4) continue;
         if (region->kind < 1 || region->kind > 3) goto fail;
         /* QEMU's transitional RAMBlock adapter needs page-aligned backing.
          * Retain the allocation base so destruction stays portable C11. */
-#if SIZE_MAX <= UINT32_MAX
-        if (region->size > SIZE_MAX - 4095u) goto fail;
-#endif
-        memory->allocations[i] = malloc((size_t)region->size + 4095u);
+        const uint64_t padded = ((uint64_t)region->size + 4095u) & ~UINT64_C(4095);
+        if (padded > SIZE_MAX - 4095u) goto fail;
+        memory->allocations[i] = malloc((size_t)padded + 4095u);
         if (!memory->allocations[i]) goto fail;
         region->host = (void *)(((uintptr_t)memory->allocations[i] + 4095u) & ~(uintptr_t)4095u);
-        memset(region->host, region->kind == 1 ? 0 : 255, region->size);
+        memset(region->host, region->kind == 1 ? 0 : 255, (size_t)padded);
         if (lq_memory_map_direct(memory->bus, region->base, region->size, region->host, region->access) != LQ_MEM_OK) goto fail;
     }
     for (uint32_t i = 0; i < count; ++i) {

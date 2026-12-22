@@ -15,10 +15,10 @@ using namespace lasecsimul::registry;
 #define CHECK(x) do{if(!(x))throw std::runtime_error("line "+std::to_string(__LINE__)+": " #x);}while(0)
 int wmain(int argc,wchar_t** argv){
     try{
-        CHECK(argc==6);const uint64_t hz=std::stoull(argv[5]);
+        CHECK(argc==6 || argc==8);const uint64_t hz=std::stoull(argv[5]);
         mcu::CheckedFirmwareFile options;options.library=argv[1];options.descriptor=argv[2];options.firmware=argv[3];
         auto image=mcu::loadCheckedFirmwareFile(options);
-        auto adapter=mcu::lqemu::makeCheckedStm32ExtiAdapter(image.descriptor);CHECK(adapter->memoryRegions().size()==11 && adapter->pinMap().size()==51);
+        auto adapter=mcu::lqemu::makeCheckedStm32ExtiAdapter(image.descriptor);CHECK(adapter->memoryRegions().size()==(argc==8?std::stoul(argv[6]):9u)+2 && adapter->pinMap().size()==(argc==8?std::stoul(argv[7]):51u));
         LqChipView view{};CHECK(lq_chip_open(&view,image.descriptor.data(),image.descriptor.size()));
         const uint8_t* extiRecord=nullptr;uint32_t extiIndex=0,gpioName=0;
         for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PERIPHERAL);++i){const auto* r=lq_chip_record(&view,LQ_CHIP_PERIPHERAL,i);
@@ -35,7 +35,10 @@ int wmain(int argc,wchar_t** argv){
         // publication point; grouped IRQ remains high until its last PR clears.
         auto probe=mcu::lqemu::makeCheckedStm32ExtiAdapter(image.descriptor);auto modules=probe->createModules();
         auto* irqSource=dynamic_cast<mcu::lqemu::CheckedIrqSource*>(probe.get());CHECK(irqSource);
-        auto* b=modules[1].get();auto* sys=modules[9].get();auto* exti=modules[10].get();
+        QemuModule *b=nullptr,*sys=nullptr,*exti=nullptr;
+        for(const auto& m:modules){if(m->kind()==ModuleKind::Gpio && m->index()==1)b=m.get();
+            if(m->kind()==ModuleKind::IoMux)(m->index()==0?sys:exti)=m.get();}
+        CHECK(b && sys && exti);
         sys->writeRegister(sys->memStart()+8,0x10);exti->writeRegister(exti->memStart(),2);exti->writeRegister(exti->memStart()+8,2);
         b->setInputLevel(1,true);b->setInputLevel(1,false);CHECK(irqSource->sampleCheckedIrqs(0).empty());
         b->setInputLevel(1,true);auto irqs=irqSource->sampleCheckedIrqs(1);CHECK(irqs.size()==1 && irqs[0].line==7 && irqs[0].level);
