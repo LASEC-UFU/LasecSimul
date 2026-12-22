@@ -30,7 +30,7 @@ Comandos, logs e hashes: [execucao/r02-windows/manifesto.json](execucao/r02-wind
 | Item | Estado e próxima evidência |
 |---|---|
 | R00 | parecer independente entregue; consolidar escopo finito e decisões restantes |
-| R01 | parcial: contrato-alvo e 12 observações nativas em GCC/MSVC; recusa sequencial/concomitante no mesmo processo e isolamento entre processos demonstrados; contexto reutilizável, IPC/causalidade e integração multi-MCU continuam pendentes |
+| R01 | parcial: contrato, recusas da API atual e isolamento por processo; experimento privado com duas CPUs reais no mesmo serviço, RAM/registradores/MMIO independentes, thread estrangeira recusada e peer executando após close recusado; reutilização, teardown, causalidade e integração multi-MCU pendentes |
 | R02 | parcial: entrada/link validados; 916 unidades nativas reconstruídas de fontes e repetidas com pacote relocado; 108 casos Core e 12 observações nativas; regeneração/provisionamento/distribuição/licenças pendentes |
 | R03 | pendente: perfil e firmware F411 próprios, após fronteiras de sessão/build verificadas |
 | R04 | pendente: produtores, cancelamento e traces antes de substituir filas |
@@ -49,3 +49,5 @@ Atualização R01: [CONTRATO_SESSOES_R01.md](CONTRATO_SESSOES_R01.md) especifica
 Atualização R02 de 22/12: [RECONSTRUCAO_NATIVA_R02.md](RECONSTRUCAO_NATIVA_R02.md) registra a reconstrução completa da baseline nativa aceita, seguida de compilação a partir de fontes relocadas, sem reutilizar objetos nativos antigos. Isso supera a limitação técnica de depender dos objetos de q9 no ensaio; ainda não entrega uma distribuição pública reconstruível em checkout limpo. A08 ganhou origem técnica comprovada do recurso Windows, sem aprovação jurídica. As afirmações anteriores desta seção sobre “não recompilado” descrevem a rodada inicial e não esta nova evidência.
 
 Próximo passo R01 delimitado no [mapa de propriedade](MAPA_CONTEXTOS_R01.md): separar o serviço global de contextos por CPU, testar dois estados/memórias independentes no mesmo serviço e só depois expandir timers/IRQ/reinício. Nenhuma flag singleton foi zerada para simular atendimento.
+
+Atualização R01 de 22/12: o [experimento de dois contextos](EXPERIMENTO_DOIS_CONTEXTOS_R01.md) executou nove instruções nativas verificadas no mesmo serviço, com estados/backings/callbacks distintos. Três controles negativos passaram; a reconstrução final recompilou 916 unidades, e 12 observações GCC/MSVC confirmaram que a API checked normal continua exclusiva. O close individual retornou `-ENOTSUP` e reteve o contexto; o peer ainda executou. Próxima ação: resolver a propriedade de encerramento por contexto/grupo e a reutilização do serviço, sem promover o fixture privado nem tomar `_exit` como teardown.

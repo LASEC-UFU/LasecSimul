@@ -2,6 +2,10 @@
 rebuild_checked_provider.py text eol=lf
 bundle_checked_provider.py text eol=lf
 collect_checked_rebuild.py text eol=lf
+arm-context-probe.inc text eol=lf
+test_context_service.py text eol=lf
+iterate_context_service.py text eol=lf
+collect_context_service.py text eol=lf
 memory-global-space-retire.inc text eol=lf
 tcg-arm-machine-test.c text eol=lf
 test_tcg_arm_machine.py text eol=lf

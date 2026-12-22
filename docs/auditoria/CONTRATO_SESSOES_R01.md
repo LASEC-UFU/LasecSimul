@@ -44,3 +44,9 @@ O runner usa evento Windows com nome único e aguarda ambos os avisos de prontid
 3. Para comparar processo isolado como fallback, implementar um protocolo experimental com horizonte, entradas/saídas timestampadas, cancelamento e backpressure; medir a mesma carga contra referência. As sondas atuais não constituem esse transporte.
 4. Escolher a rota de produto após comparar esse transporte com o custo/prova do contexto reutilizável, preservando CPU API, modelos e corpus. Não promover duas implementações permanentes sem critério de convergência.
 5. Para fechar R01: duas sessões reais no serviço suportado, duas instâncias/circuito, falhas por fase, isolamento/causalidade, cancelamento e close retomável. Para R10: ampliar a 1000 ciclos/soak/RSS e todos os chips do escopo. R01 permanece parcial.
+
+## Experimento posterior: contextos no mesmo serviço
+
+O [fixture privado de dois contextos](EXPERIMENTO_DOIS_CONTEXTOS_R01.md) criou duas instâncias ARMv7M no mesmo bootstrap e executou Thumb/TCG com mapas, registradores, RAM e callbacks MMIO distintos. Houve recusa de thread estrangeira com saídas preservadas e três controles negativos. O close do contexto 0 retornou `-ENOTSUP`, deixando-o `CLOSING`; o contexto 1 ainda executou outra instrução. O worker terminou por `_exit`, com o serviço retido: isso não é prova de liberação ou reutilização.
+
+A API checked normal dessa DLL privada também foi exercitada em 12 observações GCC/MSVC e conservou as recusas descritas acima. Portanto a prova nova vale para a fronteira interna experimental, não para uma capacidade multi-instância publicada. A DLL de referência aceita permanece inalterada; R01 ainda precisa do lifecycle e da integração suportados.
