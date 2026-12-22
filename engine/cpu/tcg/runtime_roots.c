@@ -5,6 +5,7 @@
 #include "runtime_roots.h"
 #include "runtime_machine.h"
 #include "runtime_reset.h"
+#include "runtime_physmem.h"
 int lq_tcg_runtime_roots_prepare(LqTcgRuntimeRoots *state)
 {
     if(!state)return -EINVAL;
@@ -20,7 +21,13 @@ int lq_tcg_runtime_roots_finish(LqTcgRuntimeRoots *state)
     status=lq_tcg_retire_machine(&state->machine);if(status)return status;
     status=lq_tcg_retire_reset_root(&state->reset);if(status)return status;
     #if LQ_TCG_RETIRE_QOM_ROOTS
-    return lq_tcg_retire_qom_roots(&state->qom);
+    status=lq_tcg_retire_qom_roots(&state->qom);if(status)return status;
+    #if LQ_TCG_SEAL_QOM_INSTANCES
+    status=lq_tcg_retire_unassigned_region(&state->unassigned);if(status)return status;
+    return lq_tcg_seal_qom_instances(&state->instances);
+    #else
+    return 0;
+    #endif
     #else
     return 0;
     #endif

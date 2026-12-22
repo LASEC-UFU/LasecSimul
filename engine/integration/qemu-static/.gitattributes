@@ -25,3 +25,7 @@ qom-root-access.inc text eol=lf
 qom-root-retire.inc text eol=lf
 tcg-arm-qom-roots-test.inc text eol=lf
 analyze_tcg_qom_roots.py text eol=lf
+qom-live-instances.inc text eol=lf
+tcg-arm-qom-instances-test.inc text eol=lf
+physmem-unassigned-retire.inc text eol=lf
+analyze_tcg_qom_instances.py text eol=lf

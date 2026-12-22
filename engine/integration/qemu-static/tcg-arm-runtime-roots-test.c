@@ -35,10 +35,16 @@ static unsigned roots_shutdown_posts;
 #if LQ_QOM_ROOT_RETIRE
 #include "tcg-arm-qom-roots-test.inc"
 #endif
+#if LQ_QOM_INSTANCES
+#include "tcg-arm-qom-instances-test.inc"
+#endif
 void __wrap_g_free(void *pointer)
 {
     #if LQ_QOM_ROOT_RETIRE
     qom_observe_free(pointer);
+    #endif
+    #if LQ_QOM_INSTANCES
+    instances_observe_free(pointer);
     #endif
     if(pointer)for(unsigned i=0;i<10;++i){
         uintptr_t watched=qatomic_read(&roots_watched[i]);
@@ -67,6 +73,9 @@ static void roots_test_setup(LqTcgArmRuntime *runtime)
     CHECK(!roots_prepared);bql_lock();roots_prepared=true;
     #if LQ_QOM_ROOT_RETIRE
     qom_test_setup();
+    #endif
+    #if LQ_QOM_INSTANCES
+    instances_setup();
     #endif
     Object *machine=OBJECT(current_machine);
     Object *objects[10]={OBJECT(get_system_memory()),OBJECT(get_system_io()),machine,
@@ -112,6 +121,9 @@ static void roots_test_retry(LqTcgArmRuntime *runtime,int status)
     #if LQ_QOM_ROOT_RETIRE
     else if(status==-EBUSY && state.reset==2 && !state.qom.closed){qom_test_retry(&state);}
     #endif
+    #if LQ_QOM_INSTANCES
+    else if(status==-EBUSY && state.qom.closed && !state.instances.closed){instances_retry(&state);}
+    #endif
     bql_unlock();
 }
 int main(int argc,char **argv)
@@ -130,6 +142,9 @@ int main(int argc,char **argv)
     if(failure && strcmp(failure,"0"))printf("ARM integrated roots: failedBootstrap=%s globalsRetired=1 frees=10 pinsReturned=5 ioJoins=1\n",failure);
     #if LQ_QOM_ROOT_RETIRE
     qom_test_complete();
+    #endif
+    #if LQ_QOM_INSTANCES
+    instances_complete();
     #endif
     #if LQ_ROOTS_CALLER_FIBER
     CHECK(IsThreadAFiber() && ConvertFiberToThread());

@@ -10,3 +10,5 @@ runtime_quiescence.h text eol=lf
 runtime-empty-receipt.inc text eol=lf
 runtime-rcu-receipt.inc text eol=lf
 runtime_qom.h text eol=lf
+runtime_qom_instances.h text eol=lf
+runtime_physmem.h text eol=lf

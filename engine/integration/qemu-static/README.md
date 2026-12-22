@@ -1,5 +1,14 @@
 # Perfil estático: substituir a infraestrutura dentro do QEMU
 
+`--seal-qom-instances` inclui a retirada da sentinela estática anônima de
+physmem e fecha a admissão de instâncias QOM depois de zerar vidas e
+finalizações pendentes. Os hooks centrais cobrem objetos sem pai e embutidos;
+o registro só libera seu mutex quando não há outras operações. A fixture
+mantém um órfão e pausa seu callback de liberação em outra thread para testar
+as retomadas. `analyze_tcg_qom_instances.py` audita esse domínio, inclusive
+as 11 falhas de realização. A tabela de tipos e outros registros continuam
+vivos; essa opção ainda não autoriza unload/restart nem promoção pública.
+
 `--retire-qom-roots` fecha as árvores pública/interna de contêineres QOM
 após máquina/reset. Confere a posse de todos os nós antes de modificar caches,
 recusa tipos/propriedades/referências inesperados e libera filhos antes dos

@@ -1,5 +1,57 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## Etapas 4/8: domínio completo de instâncias QOM e sentinela de physmem (22/12/2026)
+
+**[C]** `--seal-qom-instances` acompanha os caminhos centrais de criação,
+inicialização e finalização do QOM, incluindo objetos sem pai e armazenamento
+embutido. O registro guarda identidades e nomes de tipo, sem assumir
+referências dos objetos. A vida registrada começa antes da inicialização;
+na finalização, a identidade sai do mapa ativo e permanece contabilizada
+como `retiring` até retornar o callback de liberação. Um token separado
+permite reutilização do endereço por outra instância sem confundir as vidas.
+
+**[C]** Operações em andamento também têm admissão atômica. O fechamento
+exige zero instâncias vivas, zero finalizações pendentes, totais de criação
+e descarte iguais e nenhuma outra operação. Só então fecha a admissão,
+libera o mapa e encerra o mutex. Consultas posteriores usam o recibo
+imutável; novas criações/inicializações são recusadas antes de acessar o
+mutex encerrado. Visitas diagnósticas não dereferenciam os objetos e
+mantêm sua operação reservada enquanto usam o snapshot. Isso ainda não
+fecha a tabela de tipos nem suas outras formas de acesso.
+
+**[M/C]** O primeiro ensaio detectou uma instância real fora das árvores:
+`io_mem_unassigned`, região estática anônima de physmem. Sua retirada agora
+exige espaços/vistas/CPU já encerrados, identidade e ops nativos esperados,
+referência única, ausência de pai/alias/RAM/eventos e listas vazias. Retorna
+a referência QOM e limpa o armazenamento estático; não o passa a `g_free`.
+O ensaio anterior fica preservado como descoberta, sem aceite.
+
+**[M]** A fixture mantém um pin nessa região e um contêiner órfão. Depois,
+finaliza o órfão em outra thread e bloqueia seu callback antes de liberar
+o armazenamento. O close permanece retomável nos três pontos; confirma
+também que uma recusa não fecha a admissão de outras instâncias. Somente
+após a liberação real, o retorno do finalizador e o join da thread o
+registro encerra. Repetição, thread incorreta e tentativas tardias de
+`object_new`/`object_initialize` são verificadas. No caso normal mínimo,
+**174 instâncias criadas/finalizadas**; no perfil profundo, **303**.
+
+**[M] Evidência:** `2026-12-22-arm-qom-instances-campaign.json` e seu
+`-evidence.zip` auditam **106 casos**: 24 da base QOM, **72 encerramentos
+do domínio de instâncias** (66 após falhas de realização) e dez detecções
+negativas. As 11 falhas passam nos dois relógios, com chamador comum/já em
+fibra e numa matriz profunda. O positivo congela **874 entradas**,
+recompila **15 unidades** com `-Werror` e liga **459 objetos explícitos**,
+além dos arquivos estáticos/membros thin vinculados por hash. Os casos
+com execução mantêm **250/312/812/875 ns**; as falhas não executam guest.
+A DLL aceita, seus objetos base e os cinco artefatos protegidos não mudaram.
+Cada matriz reutiliza a compilação em 24 processos independentes.
+
+**Limites:** composição privada. O resultado prova o encerramento das
+vidas observadas pelos caminhos instrumentados, não a liberação de toda
+alocação QEMU/GLib. Tabela de tipos, acessos e registros globais restantes,
+promoção da DLL pública, falhas fora da matriz, recriação/unload e auditoria
+de licenças continuam pendentes. Não há medição nova de throughput.
+
 ## Etapas 4/8: raízes QOM pública e interna no close integrado (22/12/2026)
 
 **[C]** `--retire-qom-roots` acrescenta ao close a retirada dos caches e

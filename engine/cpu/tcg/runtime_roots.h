@@ -4,11 +4,13 @@
 #define LQEMU_RUNTIME_ROOTS_H
 #include "runtime_spaces.h"
 #include "runtime_qom.h"
+#include "runtime_qom_instances.h"
 struct LqTcgArmRuntime;
 typedef struct LqTcgRuntimeRoots {
     LqTcgGlobalSpaces spaces;
     LqTcgQomRoots qom;
-    unsigned regions,machine,reset,shutdown_posts;
+    LqTcgQomInstances instances;
+    unsigned regions,machine,reset,unassigned,shutdown_posts;
     bool shutdown_complete,io_joined;
 } LqTcgRuntimeRoots;
 /* BQL/original owner; prepare retires all views BEFORE IO stops RCU/TCG.
