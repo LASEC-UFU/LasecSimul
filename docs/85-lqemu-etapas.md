@@ -1,5 +1,55 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## Etapas 4/8: raízes QOM pública e interna no close integrado (22/12/2026)
+
+**[C]** `--retire-qom-roots` acrescenta ao close a retirada dos caches e
+das árvores QOM pública/interna, depois de máquina e reset. A composição
+substitui os dois accessors nativos; diagnósticos apenas consultam os
+ponteiros existentes, sem instanciar uma raiz ausente. Os getters recusam
+uso após o fechamento terminal, em vez de recriar contêineres.
+
+**[C]** O preflight confere as duas árvores antes de qualquer mutação:
+contêineres da classe exata, referência única, parentesco consistente,
+ausência de aliases e apenas propriedades de filho com os callbacks nativos
+esperados. Tipo, propriedade ou referência inesperados recusam a operação
+inteira, preservando saída e caches. Metadados auxiliares acompanham os nós
+sem assumir posse. Após validar tudo, os caches são limpos e os nós são
+retirados em ordem inversa, filhos antes dos pais, evitando finalização
+recursiva da árvore. A tabela de tipos permanece intacta.
+
+**[M]** A fixture profunda cria uma cadeia de **128 níveis**, exercita pins
+em três objetos e confirma **130 liberações**. Os testes com raiz interna
+opcional e com árvore apenas pública cobrem ambos os caches. O perfil
+`--qom-native-tree` não acrescenta essa árvore e confirma a retirada da
+**única raiz pública** remanescente do bootstrap privado, sem instanciar a
+raiz interna. Cada recusa confirma que nenhum nó monitorado foi liberado;
+thread incorreta, objeto não contêiner, propriedade booleana extra,
+repetição e getters tardios também são verificados.
+
+**[M]** Os probes de tipo/propriedade são instalados em sequência, depois
+de devolver os pins, para que um bloqueio não esconda outro. O primeiro
+controle de pin expôs essa lacuna na fixture anterior, corrigida sem
+enfraquecer o preflight. O controle antigo não detectado e o build mínimo
+com aviso de laço constante ficam preservados sem aceite.
+
+**[M] Evidência:** `2026-12-22-arm-qom-roots-campaign.json` e seu
+`-evidence.zip` auditam **112 casos**: 24 da base integrada, **74 retiradas
+QOM** (66 após falhas de realização) e 14 detecções negativas. As 11 falhas
+passam nos dois relógios; a árvore profunda cobre os dois estados do
+chamador e uma matriz adicional cobre a árvore nativa mínima. As matrizes
+reutilizam cada compilação em 24 processos novos.
+O positivo congela **869 entradas**, recompila **15 unidades** com
+`-Werror` e liga **459 objetos explícitos**, além dos arquivos estáticos
+vinculados por hash. O mapa confere a substituição real da unidade QOM.
+DLL, objetos base e cinco artefatos protegidos continuam iguais; os
+timestamps MMIO permanecem **250/312/812/875 ns**.
+
+**Limites:** composição privada e retirada somente das árvores qualificadas
+pelo preflight. Isso não prova ausência de objetos fora dessas árvores.
+Tabela de tipos, outros registros/raízes QOM/GLib, promoção da DLL pública,
+falhas de inicialização fora da matriz, recriação/unload e auditoria de
+licenças continuam pendentes. Não há nova medição de throughput sustentado.
+
 ## Etapas 4/8: raízes liberadas nas 11 falhas de realização (22/12/2026)
 
 **[C]** O close integrado agora usa a mesma sequência retomável para

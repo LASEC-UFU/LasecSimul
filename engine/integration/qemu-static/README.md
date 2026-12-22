@@ -1,5 +1,16 @@
 # Perfil estático: substituir a infraestrutura dentro do QEMU
 
+`--retire-qom-roots` fecha as árvores pública/interna de contêineres QOM
+após máquina/reset. Confere a posse de todos os nós antes de modificar caches,
+recusa tipos/propriedades/referências inesperados e libera filhos antes dos
+pais sem finalização recursiva da árvore. Os accessors ficam fechados depois
+da operação; a tabela de tipos permanece disponível. A fixture profunda usa
+128 níveis, `--qom-public-only` cobre ausência da raiz interna e
+`--qom-native-tree` cobre a árvore mínima do bootstrap. Os probes são
+sequenciais para isolar cada recusa. `analyze_tcg_qom_roots.py` audita esses
+casos, as 11 falhas de realização e os controles negativos. Outros objetos,
+tipos/raízes, adoção pública e recriação/unload seguem pendentes.
+
 `--integrate-roots` compõe a sequência de raízes no próprio
 `lq_tcg_arm_runtime_close()`. Os recibos de shutdown/join ficam no estado
 do runtime para retomar um close bloqueado por pins externos sem reenviar

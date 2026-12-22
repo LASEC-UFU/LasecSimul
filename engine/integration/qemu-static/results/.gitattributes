@@ -25,3 +25,4 @@
 2026-12-22-arm-reset-root-* -text whitespace=cr-at-eol
 2026-12-22-arm-integrated-roots-* -text whitespace=cr-at-eol
 2026-12-22-arm-failed-roots-* -text whitespace=cr-at-eol
+2026-12-22-arm-qom-roots-* -text whitespace=cr-at-eol

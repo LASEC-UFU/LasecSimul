@@ -21,3 +21,7 @@ rom-reset-retire.inc text eol=lf
 tcg-arm-runtime-roots-test.c text eol=lf
 analyze_tcg_integrated_roots.py text eol=lf
 analyze_tcg_failed_roots.py text eol=lf
+qom-root-access.inc text eol=lf
+qom-root-retire.inc text eol=lf
+tcg-arm-qom-roots-test.inc text eol=lf
+analyze_tcg_qom_roots.py text eol=lf

@@ -3,9 +3,11 @@
 #ifndef LQEMU_RUNTIME_ROOTS_H
 #define LQEMU_RUNTIME_ROOTS_H
 #include "runtime_spaces.h"
+#include "runtime_qom.h"
 struct LqTcgArmRuntime;
 typedef struct LqTcgRuntimeRoots {
     LqTcgGlobalSpaces spaces;
+    LqTcgQomRoots qom;
     unsigned regions,machine,reset,shutdown_posts;
     bool shutdown_complete,io_joined;
 } LqTcgRuntimeRoots;

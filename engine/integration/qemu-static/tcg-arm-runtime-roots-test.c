@@ -32,8 +32,14 @@ static FlatView *roots_view_pin;
 static Object *roots_region_pin,*roots_machine_pin,*roots_reset_pin,*roots_rom_pin;
 static bool roots_prepared;
 static unsigned roots_shutdown_posts;
+#if LQ_QOM_ROOT_RETIRE
+#include "tcg-arm-qom-roots-test.inc"
+#endif
 void __wrap_g_free(void *pointer)
 {
+    #if LQ_QOM_ROOT_RETIRE
+    qom_observe_free(pointer);
+    #endif
     if(pointer)for(unsigned i=0;i<10;++i){
         uintptr_t watched=qatomic_read(&roots_watched[i]);
         if(watched==(uintptr_t)pointer && qatomic_cmpxchg(&roots_watched[i],watched,0)==watched)qatomic_inc(&roots_frees[i]);
@@ -59,6 +65,9 @@ gpointer *__wrap_g_ptr_array_free(GPtrArray *array,gboolean segment)
 static void roots_test_setup(LqTcgArmRuntime *runtime)
 {
     CHECK(!roots_prepared);bql_lock();roots_prepared=true;
+    #if LQ_QOM_ROOT_RETIRE
+    qom_test_setup();
+    #endif
     Object *machine=OBJECT(current_machine);
     Object *objects[10]={OBJECT(get_system_memory()),OBJECT(get_system_io()),machine,
         object_resolve_path("/machine/peripheral",NULL),object_resolve_path("/machine/peripheral-anon",NULL),
@@ -100,6 +109,9 @@ static void roots_test_retry(LqTcgArmRuntime *runtime,int status)
         CHECK(!roots_frees[9] && lq_tcg_reset_root_peek());
         object_unref(roots_rom_pin);roots_rom_pin=NULL;++roots_pins_returned;
     }
+    #if LQ_QOM_ROOT_RETIRE
+    else if(status==-EBUSY && state.reset==2 && !state.qom.closed){qom_test_retry(&state);}
+    #endif
     bql_unlock();
 }
 int main(int argc,char **argv)
@@ -116,6 +128,9 @@ int main(int argc,char **argv)
     printf("ARM integrated roots: frees=10 pinsReturned=5 shutdownPosts=1 ioJoins=1 array=1 handleCleared=1 views=closed created=%u disposed=%u callerFiber=%d\n",views.created,views.disposed,LQ_ROOTS_CALLER_FIBER);
 
     if(failure && strcmp(failure,"0"))printf("ARM integrated roots: failedBootstrap=%s globalsRetired=1 frees=10 pinsReturned=5 ioJoins=1\n",failure);
+    #if LQ_QOM_ROOT_RETIRE
+    qom_test_complete();
+    #endif
     #if LQ_ROOTS_CALLER_FIBER
     CHECK(IsThreadAFiber() && ConvertFiberToThread());
     #else

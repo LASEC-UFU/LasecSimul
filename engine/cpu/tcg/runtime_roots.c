@@ -18,5 +18,10 @@ int lq_tcg_runtime_roots_finish(LqTcgRuntimeRoots *state)
     if(!state->shutdown_complete || !state->io_joined || !lq_tcg_terminal_runtime_released())return -EBUSY;
     int status=lq_tcg_retire_global_regions(&state->regions);if(status)return status;
     status=lq_tcg_retire_machine(&state->machine);if(status)return status;
-    return lq_tcg_retire_reset_root(&state->reset);
+    status=lq_tcg_retire_reset_root(&state->reset);if(status)return status;
+    #if LQ_TCG_RETIRE_QOM_ROOTS
+    return lq_tcg_retire_qom_roots(&state->qom);
+    #else
+    return 0;
+    #endif
 }
