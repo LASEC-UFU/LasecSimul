@@ -1,0 +1,45 @@
+# Execução da proposta auditada
+
+Objetivo vigente do usuário: entregar o proposto em `AUDITORIA_ARQUITETURAL_LQEMU.md`. A solicitação autoriza avançar no roteiro; não transforma o piloto F411 na conclusão do escopo. Permanecem os alvos F411, LX6, LX7, ATmega328P, ATmega32U4, SAM3X8E e variantes AVR delimitadas, além dos requisitos globais de velocidade/observação. O objetivo inteiro continua aberto.
+
+## R00 — revisão recebida
+
+O agente independente produziu [REVISAO_INDEPENDENTE_R00.md](REVISAO_INDEPENDENTE_R00.md), a partir de inspeção própria, sem alterar o produto. Confirmou A01–A08, limitou a recomendação C a experimento e rejeitou tomar as estimativas de calendário como prazo demonstrado. Identificou também `core_runtime_used` além de `runtime_claimed`; zerar somente um claim não resolveria sessões.
+
+Direção de execução: conduzir experimentos pequenos sob C e preservar TCG/referência. Não executar exclusões nem uma reescrita universal de QOM antes de comparar o custo e comportamento das alternativas de R01. O novo objetivo do usuário autoriza essa continuidade; decisões de arquitetura de produção permanecem condicionadas às provas do roteiro. A revisão entregue não fecha sozinha toda R00: definição finita das variantes/capacidades e decisão definitiva de ciclo de vida ainda precisam ser consolidadas.
+
+## R02 — entrada Windows corrigida, etapa parcial
+
+Mudança: `engine/CMakeLists.txt` configura `-municode` somente no alvo `cpu_checked_dll_client`, quando `MINGW` é verdadeiro. Conserva `wmain` e os caminhos Windows wide, sem alterar o provedor, ABI ou fontes do cliente. O caminho MSVC não recebe essa opção.
+
+Validação em diretórios novos externos ao repositório:
+
+| Gate | GCC/MinGW | MSVC |
+|---|---|---|
+| configure + build agregado Release | passou | passou |
+| CTest portátil | 46/46 | 46/46 |
+| cliente carregando a DLL ARM real | passou | passou |
+| mesmo cliente com descritor em caminho com espaços/acentos | passou | passou |
+
+O cliente real verificou `guest=39 mmio=2 systick=1 idle=bounded snapshot=1 handleCleared=1`, ABI `32/40/176`. O provedor é o artefato experimental existente de SHA256 `f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2`; não foi recompilado ou promovido. A comparação entre compiladores valida essa fronteira, não equivalência de todos os chips ou unload.
+
+Comandos, logs e hashes: [execucao/r02-windows/manifesto.json](execucao/r02-windows/manifesto.json). A falha inicial da auditoria é preservada como baseline; os documentos anteriores continuam históricos. A01 está resolvido na configuração Windows ensaiada. R02 permanece aberto para reconstrução do provedor sem q9, fontes/geradores/toolchain empacotados, objeto de recurso e notices de distribuição.
+
+## Estado do roteiro completo
+
+| Item | Estado e próxima evidência |
+|---|---|
+| R00 | parecer independente entregue; consolidar escopo finito e decisões restantes |
+| R01 | pendente: especificar estados, owner, capacidades e invariantes; comparar sessões/contextos/processos sem esconder reinício; duas sessões e duas instâncias continuam requisitos |
+| R02 | parcial: entrada/link e clientes em duas toolchains validados; pacote nativo independente e licenças pendentes |
+| R03 | pendente: perfil e firmware F411 próprios, após fronteiras de sessão/build verificadas |
+| R04 | pendente: produtores, cancelamento e traces antes de substituir filas |
+| R05 | pendente: completar perfil finito F411 e erros por IP |
+| R06 | pendente: LX6/LX7 separados, memória/boot/multicore e ESP-IDF |
+| R07 | pendente: experimento AVR, instruções/Harvard e corpus Uno/Leonardo |
+| R08 | pendente: perfil M3/SAM, IP e Arduino Due |
+| R09 | pendente: aceite completo de fatores/Livre, gráficos/FPGA/CLP/áudio e backpressure |
+| R10 | pendente: corpus integral, rebuild/distribuição, soak e 1000 sessões |
+| R11 | posterior: detalhamento por demanda com oráculo |
+
+Próxima ação: contrato e experimento de R01. Não usar o sucesso dos clientes atuais — cada um num processo novo — como prova de duas sessões no mesmo runtime. Não reutilizar os registries terminais reinicializando flags isoladas. Se uma alternativa recusar múltiplas instâncias, isso deve ser medido e descrito como limitação, e não como atendimento ao escopo.

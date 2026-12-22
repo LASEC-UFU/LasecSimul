@@ -1,0 +1,22 @@
+{
+  "baseCommit": "3d1b9328b96b7e315ef526ae8cbe3335a68cacf4",
+  "cmakeSha256": "dd7be7c5edf37e23ae968a00b256156be32206a637515c68769809b2a93da2e2",
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "files": {
+    "0.log": "17774d5e02a1409153b4e9f876ffde3f80227fc17901a9e2a9c8c948584c2fc4",
+    "1.log": "041f76c8dd6f54d5e06b618b8cd4089f7db386cb7c023eed061029c46ba24832",
+    "2.log": "a55195cf6beed88b9ab69ce5f870f4a386308649cf6e9d49afc1e535db63c15f",
+    "gcc-unicode-client.log": "906938707240231927a6cb288b2c769441f73025f08f6b754a1b3309cf576daa",
+    "msvc-0.log": "f6c384f507e4f1705c0627dcd3a8d57385bcee88b38171b929f75927e7389fcc",
+    "msvc-1.log": "3c59b4fbcd4316cf8cc74c9a7a9416e420be24a43b72e5e0c6b9efcfc9160372",
+    "msvc-2.log": "ebb07442638cb56cba66985cfaddca184bf5f97c4893914be69f95739cdd7520",
+    "msvc-native-client.json": "60e60e927d36ec17fcaf40f88036d990e5cffae84e925a5dd031be105d4c1c45",
+    "msvc-native-client.log": "1008ab649b52adf6f054f8d6b18347c12a5b28af10dfda20fb3b1b23edbb4d96",
+    "msvc-report.json": "55d2fb05225b4af709a7c26b94787bc78304fc27f4c70837945fc30f71fed80b",
+    "msvc-unicode-client.log": "f3d52584e8d54584ed2007038c540684c1950241b4081b4e031bf81f6298acea",
+    "native-client.json": "1e1b71565fadbddec9a3b19014c77aa52451f43515983cbeec2e3f1768abf69a",
+    "native-client.log": "fda9fdd7ea0ac7fbd7ef70e1a7da4dac1b55a1d420e1eaa1fa0bf17bab464550",
+    "report.json": "0fd7905626172839f320012cdceb10f8481e8ad4368bb473691bb4157eb476cd",
+    "unicode-clients.json": "a9ba497127c9960de81168d1871ff1c8d2e33415153e82a12ef9ce90a66d203d"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "command": [
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-r02-fi1oueaj\\build\\cpu_checked_dll_client.exe",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-frequency-library\\lqemu-cpu-arm.dll",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-r02-fi1oueaj\\build\\chips\\stm32f405-v3.lqchip"
+  ],
+  "returncode": 0,
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "clientSha256": "a4291ba37ffd1e8382187a32ecd86e5992afdaf7bd653e2698863416835d5921"
+}

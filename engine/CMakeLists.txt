@@ -24,6 +24,10 @@ if(WIN32)
   # checked lookup from an explicitly supplied experimental provider DLL.
   add_executable(cpu_checked_dll_client tests/cpu_checked_dll_client.c)
   target_include_directories(cpu_checked_dll_client PRIVATE cpu/include)
+  if(MINGW)
+    # The client uses wide Windows paths through wmain, including on MinGW.
+    target_link_options(cpu_checked_dll_client PRIVATE -municode)
+  endif()
 endif()
 
 # Descriptors are compiled once; the runtime reads fixed binary tables only.

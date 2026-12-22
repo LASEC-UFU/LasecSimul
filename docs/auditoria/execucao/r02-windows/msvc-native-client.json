@@ -1,0 +1,8 @@
+{
+  "command": [
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-r02-fi1oueaj\\msvc\\cpu_checked_dll_client.exe",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-frequency-library\\lqemu-cpu-arm.dll",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-r02-fi1oueaj\\msvc\\chips\\stm32f405-v3.lqchip"
+  ],
+  "returncode": 0
+}
