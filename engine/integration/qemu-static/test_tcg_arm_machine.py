@@ -15,8 +15,9 @@ def main():
     p.add_argument('--integrate-roots',action='store_true')
     p.add_argument('--caller-fiber',action='store_true')
     p.add_argument('--runtime-failure',type=int,default=0)
+    p.add_argument('--failure-matrix',action='store_true')
     p.add_argument('--control',choices=('normal','ignore-pin','skip-grace','keep-empty','ignore-history','ignore-late-history','region-ignore-pin','region-keep-storage','machine-ignore-pin','machine-keep-reset','machine-keep-cache','machine-native-unparent','machine-probe-bus-getter','machine-probe-cache-getter','reset-ignore-pin','reset-ignore-entry','reset-keep-array','reset-keep-root','reset-probe-late-reset','reset-ignore-rom-pin','reset-keep-rom-handler','roots-skip-prepare','roots-skip-finish','roots-repost-shutdown'),default='normal')
-    a=p.parse_args();assert 0<=a.runtime_failure<=11;assert a.integrate_roots or not (a.caller_fiber or a.runtime_failure or a.control.startswith('roots-'));a.retire_reset_root=a.retire_reset_root or a.integrate_roots;assert not a.control.startswith('reset-') or a.retire_reset_root;a.retire_machine=a.retire_machine or a.retire_reset_root;assert not a.control.startswith('machine-') or a.retire_machine;a.retire_regions=a.retire_regions or a.retire_machine;assert not a.control.startswith('region-') or a.retire_regions;a.retire_spaces=a.retire_spaces or a.retire_regions;assert a.retire_spaces or a.control=='normal'
+    a=p.parse_args();assert not a.failure_matrix or (a.integrate_roots and not a.runtime_failure and a.control=='normal');assert 0<=a.runtime_failure<=11;assert a.integrate_roots or not (a.caller_fiber or a.runtime_failure or a.control.startswith('roots-'));a.retire_reset_root=a.retire_reset_root or a.integrate_roots;assert not a.control.startswith('reset-') or a.retire_reset_root;a.retire_machine=a.retire_machine or a.retire_reset_root;assert not a.control.startswith('machine-') or a.retire_machine;a.retire_regions=a.retire_regions or a.retire_machine;assert not a.control.startswith('region-') or a.retire_regions;a.retire_spaces=a.retire_spaces or a.retire_regions;assert a.retire_spaces or a.control=='normal'
     lib=json.loads(a.library.read_text());candidate=json.loads(a.candidate.read_text());assert lib['passed'] and candidate['passed']
     assert sha(a.candidate)==lib['sourceCandidateSha256'] and sha(lib['dll'])==lib['dllSha256']
     for path,digest in lib['sourceBindings'].items():assert sha(path)==digest,path
@@ -55,6 +56,8 @@ def main():
         assert test_text.count(probe_anchor)==1
         test_text=test_text.replace(probe_anchor,probe_anchor+('\n    roots_test_setup(r);' if a.integrate_roots else '\n    machine_spaces_live();'))
         if a.integrate_roots:
+            failure_anchor='CHECK(lq_tcg_arm_runtime_start(r)==-EIO && !empty_fault && !bql_locked());'
+            assert test_text.count(failure_anchor)==1;test_text=test_text.replace(failure_anchor,failure_anchor+'\n        roots_test_setup(r);')
             close_anchor='status=lq_tcg_arm_runtime_close(&r);if(!status)break;';assert test_text.count(close_anchor)==2
             test_text=test_text.replace(close_anchor,'status=lq_tcg_arm_runtime_close(&r);roots_test_retry(r,status);if(!status)break;')
         test_copy.write_text(test_text)
@@ -109,6 +112,23 @@ def main():
             for flag,value in (('-c',str(roots_source.resolve())),('-o',str(roots_obj)),('-MF',str(roots_obj)+'.d'),('-MQ',str(roots_obj))):roots_command[roots_command.index(flag)+1]=value
             extra_commands.append(roots_command);objects.append(str(roots_obj))
             extra_paths.extend([roots_source,own/'runtime_roots.h',close_original,close_glue,progress])
+        rr_command=list(next(c for c in candidate['commands'] if c[c.index('-c')+1].endswith('rr-empty-composed.c')))
+        rr_source=Path(rr_command[rr_command.index('-c')+1]);rr_old=rr_command[rr_command.index('-o')+1]
+        rr_copy=dist/'rr-receipt.c';rr_obj=dist/'rr-receipt.obj';rr_glue=own/'runtime-empty-receipt.inc'
+        rr_copy.write_text(rr_source.read_text()+'\n#include "'+rr_glue.resolve().as_posix()+'"\n')
+        for flag,value in (('-c',str(rr_copy)),('-o',str(rr_obj)),('-MF',str(rr_obj)+'.d'),('-MQ',str(rr_obj))):rr_command[rr_command.index(flag)+1]=value
+        rr_command[1:1]=['-I'+str(own.resolve())]
+        assert objects.count(rr_old)==1;objects[objects.index(rr_old)]=str(rr_obj)
+        record=inventory['sources']['util/rcu.c'];assert len(record['objects'])==1
+        row=next(r for r in entries if r.get('output','').replace('\\','/')==record['objects'][0])
+        rcu_source=(Path(row['directory'])/row['file']).resolve();assert sha(rcu_source)==record['sha256']
+        rcu_copy=dist/'rcu-receipt.c';rcu_obj=dist/'rcu-receipt.obj';rcu_glue=own/'runtime-rcu-receipt.inc'
+        rcu_copy.write_text(rcu_source.read_text()+'\n#include "'+rcu_glue.resolve().as_posix()+'"\n')
+        rcu_command=list(row.get('arguments') or shlex.split(row['command']))
+        for flag,value in (('-c',str(rcu_copy)),('-o',str(rcu_obj)),('-MF',str(rcu_obj)+'.d'),('-MQ',str(rcu_obj))):rcu_command[rcu_command.index(flag)+1]=value
+        rcu_command[1:1]=['-I'+str(own.resolve()),'-iquote',str(rcu_source.parent)]
+        assert not objects.count(record['objects'][0]) and 'libqemuutil.a' in candidate['linkCommand'];objects.append(str(rcu_obj))
+        extra_commands.extend([rr_command,rcu_command]);extra_paths.extend([rr_source,rr_copy,rr_glue,rcu_source,rcu_copy,rcu_glue,own/'runtime_quiescence.h'])
     if a.retire_regions:
         region_glue=Path(__file__).with_name('physmem-global-regions-retire.inc');region_original=region_glue
         if a.control.startswith('region-'):
@@ -211,6 +231,26 @@ def main():
             record=inventory['includes'].get(relative) or inventory['sources'].get(relative)
             if record:assert digest==record['sha256'],relative;native_verified+=1
     compiler=Path(shutil.which(command[0])).resolve();dependencies[compiler]=sha(compiler)
+    # Bind explicit static archives and every externally stored thin member.
+    # Keep their binary bytes outside source ZIPs; verify hashes again at exit.
+    archive_inputs={};archive_members={};archive_commands=[];archive_tool=compiler.with_name('ar.exe')
+    assert archive_tool.is_file();dependencies[archive_tool]=sha(archive_tool)
+    for arg in link:
+        if not (arg.endswith('.a') or (arg.startswith('@') and arg!='@'+str(new_rsp))):continue
+        path=Path(arg[1:] if arg.startswith('@') else arg);path=path.resolve() if path.is_absolute() else (a.build/path).resolve()
+        assert path.is_file(),path;archive_inputs[str(path)]=sha(path)
+        with path.open('rb') as stream:thin=stream.read(8)==b'!<thin>\n'
+        if thin:
+            cmd=[str(archive_tool),'t',str(path)];archive_commands.append(cmd)
+            scan=subprocess.run(cmd,cwd=a.build,stdout=subprocess.PIPE,stderr=subprocess.PIPE);assert scan.returncode==0
+            (dist/f'archive-{len(archive_commands)}.log').write_bytes(scan.stdout+scan.stderr)
+            members=[]
+            for name in scan.stdout.decode().splitlines():
+                member=Path(name);member=member.resolve() if member.is_absolute() else (path.parent/member).resolve()
+                assert member.is_file(),member;archive_inputs[str(member)]=sha(member);members.append(str(member))
+            archive_members[str(path)]=members
+    archives_file=dist/'archive-bindings.json';archives_file.write_text(json.dumps(dict(inputs=archive_inputs,thinMembers=archive_members,commands=archive_commands),indent=2))
+    extra_paths.append(archives_file)
     paths=[Path(path) for path in lib['sourceBindings']]+[Path(__file__),fixture,a.library,a.candidate,a.inventory,a.preserved,new_rsp,*extra_paths,*dependencies]
     data={path.resolve():path.read_bytes() for path in paths};bindings={str(path):hashlib.sha256(raw).hexdigest() for path,raw in data.items()}
     (dist/'prebuild-sources.json').write_text(json.dumps(bindings,indent=2));(dist/'prebuild-source-members.json').write_text(json.dumps({str(p):str(i) for i,p in enumerate(data)},indent=2))
@@ -225,18 +265,22 @@ def main():
     env.update({name:'0' for name in ('LASECSIMUL_LQEMU_CPU_AS_RELEASE','LASECSIMUL_LQEMU_CPU_UNREALIZE','LASECSIMUL_LQEMU_ARM_MPU_RELEASE','LASECSIMUL_LQEMU_PUBLIC_ENGINE','LASECSIMUL_LQEMU_PUBLIC_FREQUENCY')})
     if a.integrate_roots:env['LASECSIMUL_LQEMU_RUNTIME_FAILURE']=str(a.runtime_failure)
     runs=[]
-    for clock in ('legacy','rational'):
+    native_cases=[(clock,stage) for clock in ('legacy','rational') for stage in (range(12) if a.failure_matrix else (a.runtime_failure,))]
+    for clock,stage in native_cases:
+        if a.integrate_roots:env['LASECSIMUL_LQEMU_RUNTIME_FAILURE']=str(stage)
         env['LASECSIMUL_LQEMU_CLOCK']=clock;cmd=[str(exe),*candidate['runs'][0]['command'][1:]]
         try:r=subprocess.run(cmd,cwd=a.build,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60);code=r.returncode;out=r.stdout;timed_out=False
         except subprocess.TimeoutExpired as e:code=None;out=e.stdout or b'';timed_out=True
-        expected={'ignore-pin':'lq_tcg_retire_global_spaces(&value)==-EBUSY','skip-grace':'status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete','keep-empty':'!value->cache_released || !spaces_history_released','ignore-history':'history_status==-EBUSY','ignore-late-history':'!value->cache_released','region-ignore-pin':'lq_tcg_retire_global_regions(&count)==-EBUSY && count==77','region-keep-storage':'qatomic_read(&observed_free[14])==1 && qatomic_read(&observed_free[15])==1','machine-ignore-pin':'lq_tcg_retire_machine(&count)==-EBUSY && count==77','machine-keep-reset':'lq_tcg_reset_object_count(objects[4])==0','machine-keep-cache':'lq_tcg_machine_cache_closed()','machine-native-unparent':'bus->parent','machine-probe-bus-getter':'!lq_default_bus_terminal','machine-probe-cache-getter':'!lq_machine_cache_terminal','reset-ignore-pin':'lq_tcg_retire_reset_root(&count)==-EBUSY && count==77','reset-ignore-entry':'lq_tcg_retire_reset_root(&count)==-EBUSY && count==77','reset-keep-array':'reset_array_releases==1','reset-keep-root':'qatomic_read(&observed_free[6])==1','reset-probe-late-reset':'!lq_reset_root_terminal','reset-ignore-rom-pin':'lq_tcg_retire_reset_root(&count)==-EBUSY && count==77','reset-keep-rom-handler':'qatomic_read(&observed_free[7])==1','roots-skip-prepare':'!lq_tcg_runtime_closing()','roots-skip-finish':'!current_machine && !get_system_memory() && !get_system_io() && lq_tcg_reset_root_closed()','roots-repost-shutdown':'!r->roots.io_joined'}.get(a.control)
-        log=dist/(clock+'.log');log.write_bytes(out)
-        ok=(not timed_out and code!=0 and expected.encode() in out) if expected else code==0 and (b'ARM integrated roots: failedBootstrap=' if a.integrate_roots and a.runtime_failure else b'ARM integrated roots: frees=10' if a.integrate_roots else b'ARM reset root: objects=2 root=1 romHandler=1 array=1' if a.retire_reset_root else b'ARM machine retired: objects=6' if a.retire_machine else b'ARM global regions: freed=2' if a.retire_regions else b'ARM global spaces: spaces=2' if a.retire_spaces else b'ARM machine roots: observed=1') in out
-        runs.append(dict(clock=clock,control=a.control,expectedFault=expected,passed=ok,command=cmd,returncode=code,timedOut=timed_out,output=out.decode(errors='replace'),logSha256=sha(log)))
-        print(clock,'negative detected' if ok and expected else 'passed' if ok else 'FAILED',flush=True)
+        expected={'ignore-pin':'lq_tcg_retire_global_spaces(&value)==-EBUSY','skip-grace':'status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete','keep-empty':'!value->cache_released || !spaces_history_released','ignore-history':'history_status==-EBUSY','ignore-late-history':'!value->cache_released','region-ignore-pin':'lq_tcg_retire_global_regions(&count)==-EBUSY && count==77','region-keep-storage':'qatomic_read(&observed_free[14])==1 && qatomic_read(&observed_free[15])==1','machine-ignore-pin':'lq_tcg_retire_machine(&count)==-EBUSY && count==77','machine-keep-reset':'lq_tcg_reset_object_count(objects[4])==0','machine-keep-cache':'lq_tcg_machine_cache_closed()','machine-native-unparent':'bus->parent','machine-probe-bus-getter':'!lq_default_bus_terminal','machine-probe-cache-getter':'!lq_machine_cache_terminal','reset-ignore-pin':'lq_tcg_retire_reset_root(&count)==-EBUSY && count==77','reset-ignore-entry':'lq_tcg_retire_reset_root(&count)==-EBUSY && count==77','reset-keep-array':'reset_array_releases==1','reset-keep-root':'qatomic_read(&observed_free[6])==1','reset-probe-late-reset':'!lq_reset_root_terminal','reset-ignore-rom-pin':'lq_tcg_retire_reset_root(&count)==-EBUSY && count==77','reset-keep-rom-handler':'qatomic_read(&observed_free[7])==1','roots-skip-prepare':'lq_tcg_rcu_retirement_open()','roots-skip-finish':'!current_machine && !get_system_memory() && !get_system_io() && lq_tcg_reset_root_closed()','roots-repost-shutdown':'!r->roots.io_joined'}.get(a.control)
+        log_name=clock+(f'-failure-{stage}' if a.failure_matrix else '')+'.log'
+        log=dist/log_name;log.write_bytes(out)
+        ok=(not timed_out and code!=0 and expected.encode() in out) if expected else code==0 and (b'ARM integrated roots: failedBootstrap=' if a.integrate_roots and stage else b'ARM integrated roots: frees=10' if a.integrate_roots else b'ARM reset root: objects=2 root=1 romHandler=1 array=1' if a.retire_reset_root else b'ARM machine retired: objects=6' if a.retire_machine else b'ARM global regions: freed=2' if a.retire_regions else b'ARM global spaces: spaces=2' if a.retire_spaces else b'ARM machine roots: observed=1') in out
+        runs.append(dict(clock=clock,runtimeFailure=stage,log=log_name,control=a.control,expectedFault=expected,passed=ok,command=cmd,returncode=code,timedOut=timed_out,output=out.decode(errors='replace'),logSha256=sha(log)))
+        print(clock,'stage='+str(stage),'negative detected' if ok and expected else 'passed' if ok else 'FAILED',flush=True)
     for path,raw in data.items():assert path.read_bytes()==raw,path
     for path,digest in baseline.items():assert sha(path)==digest,path
     for path,digest in protected.items():assert sha(path)==digest,path
-    report=dict(passed=all(r['passed'] for r in runs),control=a.control,dependencyCommands=dependency_commands,headerBindings={str(path):digest for path,digest in dependencies.items()},inventoryInputsVerified=native_verified,runs=runs,commands=commands,sourceBindings=bindings,sourceZipSha256=sha(dist/'prebuild-sources.zip'),objects=baseline,linkedObjects={str((a.build/path).resolve() if not Path(path).is_absolute() else Path(path)):sha(a.build/path if not Path(path).is_absolute() else path) for path in objects},executableSha256=sha(exe),preserved=protected,providerSha256=lib['dllSha256'],retireSpaces=a.retire_spaces,retireRegions=a.retire_regions,retireMachine=a.retire_machine,retireResetRoot=a.retire_reset_root,integrateRoots=a.integrate_roots,callerFiber=a.caller_fiber,runtimeFailure=a.runtime_failure,scope='Private global-space retirement before RCU stop and optional global-region disposal after runtime stop; optional terminal machine/bus/accelerator retirement; optional reset-root/container-array retirement and integrated resumable successful close; no type retirement, restart or unload acceptance')
+    for path,digest in archive_inputs.items():assert sha(path)==digest,path
+    report=dict(passed=all(r['passed'] for r in runs),archiveInputs=archive_inputs,thinArchiveMembers=archive_members,archiveCommands=archive_commands,control=a.control,dependencyCommands=dependency_commands,headerBindings={str(path):digest for path,digest in dependencies.items()},inventoryInputsVerified=native_verified,runs=runs,commands=commands,sourceBindings=bindings,sourceZipSha256=sha(dist/'prebuild-sources.zip'),objects=baseline,linkedObjects={str((a.build/path).resolve() if not Path(path).is_absolute() else Path(path)):sha(a.build/path if not Path(path).is_absolute() else path) for path in objects},executableSha256=sha(exe),preserved=protected,providerSha256=lib['dllSha256'],retireSpaces=a.retire_spaces,retireRegions=a.retire_regions,retireMachine=a.retire_machine,retireResetRoot=a.retire_reset_root,integrateRoots=a.integrate_roots,callerFiber=a.caller_fiber,runtimeFailure=a.runtime_failure,failureMatrix=a.failure_matrix,scope='Private global-space retirement before RCU stop and optional global-region disposal after runtime stop; optional terminal machine/bus/accelerator retirement; optional reset-root/container-array retirement and integrated resumable close for successful bootstrap and injected realization failures; no type retirement, restart or unload acceptance')
     a.output.write_text(json.dumps(report,indent=2)+'\n');return 0 if report['passed'] else 1
 if __name__=='__main__':raise SystemExit(main())

@@ -5,10 +5,15 @@
 do runtime para retomar um close bloqueado por pins externos sem reenviar
 pedidos à thread de I/O encerrada. A fixture apenas devolve referências e
 observa frees/joins; não dirige as fases. `--caller-fiber` cobre um chamador
-já convertido em fibra. `--runtime-failure` verifica compatibilidade do
-fechamento anterior de bootstrap parcial, sem aceitar sua retirada global.
-O auditor `analyze_tcg_integrated_roots.py` mantém os limites da composição
-privada: ainda faltam promoção da DLL, outras raízes/tipos e recriação/unload.
+já convertido em fibra. `--runtime-failure` também retira as raízes nas
+11 falhas de realização cobertas. `--failure-matrix` reutiliza um único
+binário para os estágios 0–11 nos dois relógios, em processos independentes.
+O caminho vazio exige os recibos nativos de I/O concluído e RCU ainda aberto;
+uma primeira retirada depois do encerramento de RCU é recusada. O auditor
+`analyze_tcg_failed_roots.py` confere também os arquivos estáticos explícitos
+e seus membros thin. Ainda faltam promoção da DLL, outras raízes/tipos,
+falhas fora desses pontos e recriação/unload. O auditor anterior preserva
+o histórico da integração que cobria apenas o fechamento anterior nos erros.
 
 `--retire-reset-root` usa a implementação própria `reset-container-owned.c`
 e encerra o singleton de reset após retirar a máquina. O callback nativo

@@ -1,0 +1,1116 @@
+{
+  "passed": true,
+  "cases": 58,
+  "standaloneBaselineCases": 2,
+  "integratedSuccessCases": 4,
+  "failedBootstrapRetirementCases": 44,
+  "negativeDetections": 8,
+  "scope": "Private runtime close retires globals after all 11 injected realization failures, both native clocks and caller fiber states, with real empty-I/O and RCU-open receipts. Each case uses a fresh process; compiled executables are reused across failure stages. Other roots/types, public provider adoption, initialization failures outside these points and restart/unload remain open",
+  "campaigns": [
+    {
+      "name": "arm-failed-roots-final-baseline",
+      "cases": 2,
+      "passed": true,
+      "negative": false,
+      "failureMatrix": false,
+      "sourceInputs": 845,
+      "compilationInputs": 720,
+      "nativeInventoryChecks": 1163,
+      "objects": 458,
+      "sha256": "fd2e1d9b606d2e1ea1cf5b2306c61e5f2126a52f4349a7177cd700760e020cf1",
+      "executableSha256": "6768d35dce9f2b93414a90231b9bb889421842df3676d9ad55161a7cc6194673"
+    },
+    {
+      "name": "arm-failed-roots-final-matrix",
+      "cases": 24,
+      "passed": true,
+      "negative": false,
+      "failureMatrix": true,
+      "sourceInputs": 849,
+      "compilationInputs": 722,
+      "nativeInventoryChecks": 1201,
+      "objects": 459,
+      "sha256": "6f581301657aaaa36d36694dad3961df6b6efbe14515f5f8f2ecfa808665c208",
+      "executableSha256": "2eb9b5ece6e027acbd66fdc44e3487349fd67bf19d6a60b8024c6497cc0244af"
+    },
+    {
+      "name": "arm-failed-roots-final-matrix-fiber",
+      "cases": 24,
+      "passed": true,
+      "negative": false,
+      "failureMatrix": true,
+      "sourceInputs": 849,
+      "compilationInputs": 722,
+      "nativeInventoryChecks": 1201,
+      "objects": 459,
+      "sha256": "1df72ab630ce70076e686f0c3e73718b845efbb90cea591f0b949ae726b7cceb",
+      "executableSha256": "7ac9da1fc0b18b277c110341ad280ba6cea40f33b17bbed5db25ddc3711b8449"
+    },
+    {
+      "name": "arm-failed-roots-final-roots-skip-prepare",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "failureMatrix": false,
+      "sourceInputs": 850,
+      "compilationInputs": 722,
+      "nativeInventoryChecks": 1201,
+      "objects": 459,
+      "sha256": "9b72aaa680cb7cbe33b747cf7fbfb8d63c703c4e69623ebedb8eca80f088c518",
+      "executableSha256": "3b540d56acbfd59f6dacc3fa3e310bafbeb24f7824ee47bd423f20300bb4c42a"
+    },
+    {
+      "name": "arm-failed-roots-final-roots-skip-finish",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "failureMatrix": false,
+      "sourceInputs": 850,
+      "compilationInputs": 722,
+      "nativeInventoryChecks": 1201,
+      "objects": 459,
+      "sha256": "ecbc16c2a9751fc2bcad0cb92515314b7757efcf9930b67382be433e8ca5c0df",
+      "executableSha256": "96b4eb29ee70a3db2e474274bc84613f06656ce25ad4bccbb8f9c7b6fa1279fa"
+    },
+    {
+      "name": "arm-failed-roots-final-roots-repost-shutdown",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "failureMatrix": false,
+      "sourceInputs": 850,
+      "compilationInputs": 722,
+      "nativeInventoryChecks": 1201,
+      "objects": 459,
+      "sha256": "6d3994d572ed430068f25e219585516c53334906b760c106b7eb55a6a4c86ea0",
+      "executableSha256": "74e343ede89196871b5fc64028d423821b451d6ee61acfa088a6c7a7767ba6ec"
+    },
+    {
+      "name": "arm-failed-roots-final-empty-closed-rcu",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "failureMatrix": false,
+      "sourceInputs": 850,
+      "compilationInputs": 722,
+      "nativeInventoryChecks": 1201,
+      "objects": 459,
+      "sha256": "e24dd553a9b3bbad1c127d3b3ec4b2dfb2057885dff8a38b62a69e50ed862cdd",
+      "executableSha256": "170293e322fbca584304623998ed905e18c3ff6b6fcd5a2d5b2dd33b65ee36a6"
+    }
+  ],
+  "proofs": {
+    "baseline": [
+      {
+        "clock": "legacy",
+        "baselineStandalone": true,
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ]
+      },
+      {
+        "clock": "rational",
+        "baselineStandalone": true,
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ]
+      }
+    ],
+    "matrix": [
+      {
+        "clock": "legacy",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 28,
+        "viewsDisposed": 28,
+        "callerFiber": false,
+        "failedBootstrap": 0,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 2,
+        "viewsDisposed": 2,
+        "callerFiber": false,
+        "failedBootstrap": 1,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": false,
+        "failedBootstrap": 2,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": false,
+        "failedBootstrap": 3,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": false,
+        "failedBootstrap": 4,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": false,
+        "failedBootstrap": 5,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 8,
+        "viewsDisposed": 8,
+        "callerFiber": false,
+        "failedBootstrap": 6,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 8,
+        "viewsDisposed": 8,
+        "callerFiber": false,
+        "failedBootstrap": 7,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 10,
+        "viewsDisposed": 10,
+        "callerFiber": false,
+        "failedBootstrap": 8,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 10,
+        "viewsDisposed": 10,
+        "callerFiber": false,
+        "failedBootstrap": 9,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 14,
+        "viewsDisposed": 14,
+        "callerFiber": false,
+        "failedBootstrap": 10,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": false,
+        "failedBootstrap": 11,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 28,
+        "viewsDisposed": 28,
+        "callerFiber": false,
+        "failedBootstrap": 0,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 2,
+        "viewsDisposed": 2,
+        "callerFiber": false,
+        "failedBootstrap": 1,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": false,
+        "failedBootstrap": 2,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": false,
+        "failedBootstrap": 3,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": false,
+        "failedBootstrap": 4,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": false,
+        "failedBootstrap": 5,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 8,
+        "viewsDisposed": 8,
+        "callerFiber": false,
+        "failedBootstrap": 6,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 8,
+        "viewsDisposed": 8,
+        "callerFiber": false,
+        "failedBootstrap": 7,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 10,
+        "viewsDisposed": 10,
+        "callerFiber": false,
+        "failedBootstrap": 8,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 10,
+        "viewsDisposed": 10,
+        "callerFiber": false,
+        "failedBootstrap": 9,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 14,
+        "viewsDisposed": 14,
+        "callerFiber": false,
+        "failedBootstrap": 10,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": false,
+        "failedBootstrap": 11,
+        "emptyIoReceipt": false
+      }
+    ],
+    "matrix-fiber": [
+      {
+        "clock": "legacy",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 28,
+        "viewsDisposed": 28,
+        "callerFiber": true,
+        "failedBootstrap": 0,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 2,
+        "viewsDisposed": 2,
+        "callerFiber": true,
+        "failedBootstrap": 1,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": true,
+        "failedBootstrap": 2,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": true,
+        "failedBootstrap": 3,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": true,
+        "failedBootstrap": 4,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": true,
+        "failedBootstrap": 5,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 8,
+        "viewsDisposed": 8,
+        "callerFiber": true,
+        "failedBootstrap": 6,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 8,
+        "viewsDisposed": 8,
+        "callerFiber": true,
+        "failedBootstrap": 7,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 10,
+        "viewsDisposed": 10,
+        "callerFiber": true,
+        "failedBootstrap": 8,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 10,
+        "viewsDisposed": 10,
+        "callerFiber": true,
+        "failedBootstrap": 9,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 14,
+        "viewsDisposed": 14,
+        "callerFiber": true,
+        "failedBootstrap": 10,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "legacy",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": true,
+        "failedBootstrap": 11,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 28,
+        "viewsDisposed": 28,
+        "callerFiber": true,
+        "failedBootstrap": 0,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 2,
+        "viewsDisposed": 2,
+        "callerFiber": true,
+        "failedBootstrap": 1,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": true,
+        "failedBootstrap": 2,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": true,
+        "failedBootstrap": 3,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": true,
+        "failedBootstrap": 4,
+        "emptyIoReceipt": true
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": true,
+        "failedBootstrap": 5,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 8,
+        "viewsDisposed": 8,
+        "callerFiber": true,
+        "failedBootstrap": 6,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 8,
+        "viewsDisposed": 8,
+        "callerFiber": true,
+        "failedBootstrap": 7,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 10,
+        "viewsDisposed": 10,
+        "callerFiber": true,
+        "failedBootstrap": 8,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 10,
+        "viewsDisposed": 10,
+        "callerFiber": true,
+        "failedBootstrap": 9,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 14,
+        "viewsDisposed": 14,
+        "callerFiber": true,
+        "failedBootstrap": 10,
+        "emptyIoReceipt": false
+      },
+      {
+        "clock": "rational",
+        "guest": 0,
+        "mmio": [],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 4,
+        "viewsDisposed": 4,
+        "callerFiber": true,
+        "failedBootstrap": 11,
+        "emptyIoReceipt": false
+      }
+    ],
+    "roots-skip-prepare": [
+      {
+        "clock": "legacy",
+        "failedBootstrap": 0,
+        "detected": true,
+        "expectedFault": "lq_tcg_rcu_retirement_open()",
+        "closedRcuRefusal": false,
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 0,
+        "detected": true,
+        "expectedFault": "lq_tcg_rcu_retirement_open()",
+        "closedRcuRefusal": false,
+        "nativeAccepted": false
+      }
+    ],
+    "roots-skip-finish": [
+      {
+        "clock": "legacy",
+        "failedBootstrap": 0,
+        "detected": true,
+        "expectedFault": "!current_machine && !get_system_memory() && !get_system_io() && lq_tcg_reset_root_closed()",
+        "closedRcuRefusal": false,
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 0,
+        "detected": true,
+        "expectedFault": "!current_machine && !get_system_memory() && !get_system_io() && lq_tcg_reset_root_closed()",
+        "closedRcuRefusal": false,
+        "nativeAccepted": false
+      }
+    ],
+    "roots-repost-shutdown": [
+      {
+        "clock": "legacy",
+        "failedBootstrap": 0,
+        "detected": true,
+        "expectedFault": "!r->roots.io_joined",
+        "closedRcuRefusal": false,
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 0,
+        "detected": true,
+        "expectedFault": "!r->roots.io_joined",
+        "closedRcuRefusal": false,
+        "nativeAccepted": false
+      }
+    ],
+    "empty-closed-rcu": [
+      {
+        "clock": "legacy",
+        "failedBootstrap": 1,
+        "detected": true,
+        "expectedFault": "lq_tcg_rcu_retirement_open()",
+        "closedRcuRefusal": true,
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 1,
+        "detected": true,
+        "expectedFault": "lq_tcg_rcu_retirement_open()",
+        "closedRcuRefusal": true,
+        "nativeAccepted": false
+      }
+    ]
+  },
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "preserved": {
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+    "C:\\SourceCode\\LasecSimul\\engine\\build\\audit\\p5-host-audio-inventory.json": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6",
+    "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\lasecsimul-core.exe": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0"
+  },
+  "sourceArchives": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-roots-final-baseline\\prebuild-sources.zip",
+      "sha256": "982b255e238906fec059b6703b508b9350a38e27fbd29ae3a412834d279029c7",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-roots-final-matrix\\prebuild-sources.zip",
+      "sha256": "9f4219ec12c889d55c537fb12d3c8157f946c4653871b5e4f3242f5ee10a5f52",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-roots-final-matrix-fiber\\prebuild-sources.zip",
+      "sha256": "9393894a89842dcf49b69c18949890b56771e5a2b65d581618884bd160fa7212",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-roots-final-roots-skip-prepare\\prebuild-sources.zip",
+      "sha256": "d1eb0d5cd4230c050a295a0f0dd8ac40b164bbc8ea37e65d4e6880345763b9b3",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-roots-final-roots-skip-finish\\prebuild-sources.zip",
+      "sha256": "06f1150501f9c2ce32c898e1c80b5c6d75d038f17448578c413d1f898bbd15d3",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-roots-final-roots-repost-shutdown\\prebuild-sources.zip",
+      "sha256": "df2e35d4c80fac1c10a6fbcb7634a6d71c83211e438238391f8ba55c2750c550",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-roots-final-empty-closed-rcu\\prebuild-sources.zip",
+      "sha256": "7e6cb02a0bf4ee1fb620123d98fdc24675478aaef06a02f6b8c5df25eb4a61ed",
+      "distributed": false
+    }
+  ],
+  "compilationInputs": 824,
+  "experimentsAccepted": false,
+  "evidence": {
+    "path": "engine\\integration\\qemu-static\\results\\2026-12-22-arm-failed-roots-evidence.zip",
+    "sha256": "b66182d7dad2a45a2ee77f32187b711e14e226ed5c58387f62578df574bee595",
+    "members": 427
+  }
+}

@@ -8,6 +8,7 @@
 #include "lqemu/stop-protocol.h"
 #include "runtime_shutdown.h"
 #include "runtime_spaces.h"
+#include "runtime_quiescence.h"
 typedef struct LqGlobalSpaceRetirement LqGlobalSpaceRetirement;
 typedef struct LqGlobalSpaceBarrier {
     struct rcu_head rcu;
@@ -67,7 +68,9 @@ int lq_tcg_retire_global_spaces(LqTcgGlobalSpaces *output)
     if(first_cpu || current_cpu || lq_tcg_runtime_live_graphs() ||
        !lqemu_inproc_vcpu_exited() || !lqemu_inproc_io_cleanup_synchronized())return -EBUSY;
     if(!state->phase){
-        if(lq_tcg_runtime_closing() || !lq_global_spaces_ready())return -EBUSY;
+        if(!lq_tcg_rcu_retirement_open() ||
+           (lq_tcg_runtime_closing() && !lq_tcg_empty_io_cleanup_complete()) ||
+           !lq_global_spaces_ready())return -EBUSY;
         state->owner=qemu_get_thread_id();
         state->spaces_barrier.state=state->views_barrier.state=state->cache_barrier.state=state;
         lq_tcg_runtime_begin_closing();

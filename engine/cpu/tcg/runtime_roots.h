@@ -1,4 +1,4 @@
-/* Resumable terminal roots of the private successful ARM bootstrap.
+/* Resumable terminal roots of the private ARM bootstrap and injected realization failures.
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #ifndef LQEMU_RUNTIME_ROOTS_H
 #define LQEMU_RUNTIME_ROOTS_H

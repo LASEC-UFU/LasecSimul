@@ -6,3 +6,6 @@ runtime_roots.h text eol=lf
 runtime_roots.c text eol=lf
 arm-runtime-close-roots.inc text eol=lf
 arm-runtime-roots-progress.inc text eol=lf
+runtime_quiescence.h text eol=lf
+runtime-empty-receipt.inc text eol=lf
+runtime-rcu-receipt.inc text eol=lf

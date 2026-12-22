@@ -1,5 +1,70 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## Etapas 4/8: raízes liberadas nas 11 falhas de realização (22/12/2026)
+
+**[C]** O close integrado agora usa a mesma sequência retomável para
+bootstrap bem-sucedido e para os 11 pontos de falha de realização já
+injetados pelo ensaio. O `start` continua devolvendo o erro original; o
+close preserva o handle enquanto há pins e só o limpa após retirar também
+as raízes globais. Isso substitui o aceite anterior limitado a preservar
+o fechamento antigo dos casos 1 e 11 sem liberar essas raízes.
+
+**[C]** Na parada sem CPU, a limpeza de I/O já marca o runtime como
+fechando. O preflight agora aceita essa origem somente com recibos do
+estado nativo: fase vazia concluída, nenhuma CPU/fibra iniciada e flags
+reais de I/O sincronizado; RCU ainda precisa aceitar retiradas. As consultas
+são compostas nas unidades RR e RCU efetivamente ligadas. Uma primeira
+retirada após o encerramento de RCU continua recusada, sem alterar a saída,
+mesmo quando o recibo de I/O vazio está presente. Retomadas de uma retirada
+já concluída permanecem idempotentes.
+
+**[M]** A matriz cobre os seguintes pontos, sempre com guest zero nos erros:
+
+| Etapa | Falha injetada |
+| --- | --- |
+| 1 | Antes da realização do sistema ARMv7M |
+| 2 | Tipo de CPU indisponível |
+| 3 | Propriedade da CPU recusada |
+| 4 | Quantidade de regiões MPU inválida |
+| 5 | Quantidade de vetores NVIC inválida |
+| 6/7 | Antes/depois da realização de SysTick |
+| 8/9 | Antes/depois da realização de DWT |
+| 10 | Depois da realização do sistema ARMv7M |
+| 11 | Depois da criação de AS/vCPU da CPU |
+
+**[M]** Cada caso confirma dez liberações monitoradas, devolução dos cinco
+pins por fase, liberação do array de reset, registro de vistas vazio e
+fechado, um pedido de shutdown e um join real de I/O. Os dois relógios e
+os dois estados do chamador (thread comum/já em fibra) passaram. A fixture
+foi corrigida para desarmar cada observação de identidade na primeira
+liberação: endereços reutilizados pelo allocator não contam como novas
+liberações do objeto anterior. Os ensaios preliminares e o diagnóstico
+dessa contagem ficam separados do aceite.
+
+**[C/M] Aceleração da validação:** `--failure-matrix` compila cada perfil
+uma vez e executa os estágios 0–11 nos dois relógios: **24 execuções por
+compilação**. Cada execução usa um processo novo, sem sugerir que recriação
+ou unload tenham sido resolvidos. O fechamento também vincula por hash os
+arquivos estáticos explícitos, os membros externos de arquivos thin e as
+listas de símbolos. O mapa confirma a unidade RCU composta, sem selecionar
+o membro RCU original do arquivo estático.
+
+**[M] Evidência:** `2026-12-22-arm-failed-roots-campaign.json` e o
+`-evidence.zip` auditam **58 casos**: dois da base anterior, quatro sucessos
+integrados, **44 encerramentos com falha de bootstrap** e oito detecções
+negativas. O positivo congela **849 entradas**, recompila **14 unidades**
+com `-Werror` e liga **459 objetos explícitos no response**, com **468
+vínculos adicionais de arquivos de link** conferidos. Timestamps dos casos
+com execução seguem **250/312/812/875 ns**; os erros não executam guest/MMIO.
+A DLL aceita, seus objetos base e os cinco artefatos protegidos permanecem
+iguais.
+
+**Limites:** composição privada; a promoção da DLL pública, outras
+raízes/tipos QOM/GLib, falhas de inicialização fora desses pontos,
+recriação/unload e a auditoria de licenças seguem pendentes. Os resultados
+verificam lifecycle e interoperabilidade; não medem throughput sustentado
+nas velocidades configuradas ou no modo Livre.
+
 ## Etapas 4/8: raízes integradas ao close retomável do runtime (22/12/2026)
 
 **[C]** O perfil `--integrate-roots` leva a sequência de retirada para
