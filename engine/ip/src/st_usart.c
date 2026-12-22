@@ -129,7 +129,9 @@ bool lq_st_usart_write(LqStUsart *u,uint32_t at,uint32_t value,uint64_t now){
     if(!u || !known(at))return false;
     LqStUsart next=*u;if(!lq_st_usart_advance(&next,now))return false;
     if(next.clocked && !next.held_reset)switch(at){
-        case 0:if(value&~0x3ffu)return false;next.sr&=value|~(RXNE|TC);break;
+        /* SR clear macros write ~flag, including reserved/read-only ones.
+         * Only the implemented write-zero-clear flags may change. */
+        case 0:next.sr&=value|~(RXNE|TC);break;
         case 4:
             if(value&~511u)return false;
             next.tdr=(uint16_t)value;next.tdr_full=true;next.sr&=~TXE;

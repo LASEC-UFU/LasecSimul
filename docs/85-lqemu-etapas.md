@@ -1,5 +1,86 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## F401: HAL UART por DMA e máscaras de flags (22/12/2026)
+
+**[C]** `stm32f401re-hal-dma.xml` seleciona DMA1, stream 5/canal 4 para
+USART2_RX e stream 6/canal 4 para USART2_TX, herdando clocks, TIM2 e pinos
+do perfil HAL anterior. Os limites são os do F401: SRAM de 96 KiB e Flash
+de 512 KiB; não herda CCM, USART3 ou DMA2 do perfil F405.
+Referência: [RM0368, tabela 28 e comunicação USART por DMA](https://www.st.com/resource/en/reference_manual/rm0368-stm32f401xbc-and-stm32f401xde-advanced-armbased-32bit-mcusstmicroelectronics.pdf).
+
+**[C]** A execução do HAL original revelou duas recusas incorretas nas IPs
+próprias. O HAL limpa o campo de seis bits de flags DMA com `0x3f`, incluindo
+o bit sem flag dentro desse campo. IFCR agora ignora esse bit; os espaços
+entre os campos continuam recusados. A escrita não afeta flags de outro
+stream. O HAL também limpa TC por `USART_SR = ~TC`: os bits reservados e
+somente de leitura são ignorados, conservando a alteração apenas dos flags
+write-zero-clear RXNE/TC já implementados. Não altera a limpeza de erros
+por leitura SR/DR nem os controles que permanecem não suportados.
+
+**[M]** GCC `-O0`/`-O2`, com `-Werror`: **929.677 verificações DMA** e
+**81.196 USART** por otimização. A matriz nova de IFCR percorre todos os
+64 valores de cada campo nos oito streams, protege os demais streams e
+confere recusa atômica dos espaços reservados. A matriz USART percorre
+os 1.024 estados de flags e as quatro combinações de limpeza RXNE/TC,
+incluindo máscaras com todos os bits superiores em um. As matrizes
+periférica, burst, RCC e FLASH/PWR anteriores também passaram: **28 comandos**
+de compilação/execução no total.
+
+**[M]** O firmware usa `HAL_DMA_Init`, `HAL_UART_Receive_DMA`,
+`HAL_UART_Transmit_DMA` e os handlers reais `HAL_DMA_IRQHandler` e
+`HAL_UART_IRQHandler`. Os oito bytes saem da Flash, passam pelo fio físico
+PA2→PA3 e chegam à SRAM. Há modo direto de byte e FIFO com empacotamento
+memória de 32 bits/periférico de 8 bits. O callback UART TX completo espera
+TC serial; a IRQ DMA TX ocorre antes do fim dos bits. TIM2 continua gerando
+cinco callbacks do HAL em paralelo. A CPU não escreve DR para transmitir;
+a leitura inicial SR/DR do HAL para limpar o receptor é conservada.
+
+Os sete casos focados passaram: direto, FIFO, canal TX incorreto, fio
+desconectado, parada com transferência ativa e duas recusas legadas.
+Canal incorreto não publica dados; fio desconectado mantém TX sem receber.
+A parada retira leases e impede novas escritas de memória, IRQs e wakeups.
+O oráculo independente deriva células 8N1, grants HCLK, metade/conclusão
+DMA, invalidations e deadlines TIM2 dos clocks registrados. As bordas do
+circuito são amostradas a **5 ns**; a observação de IRQ pelo dono nativo
+admite até **12 ns** após o deadline nominal, um período de instrução do
+modelo a 84 MHz. Deadline de módulo e publicação de IRQ são distinguidos.
+
+**[M]** A matriz passou **62/62**: cinco cenários nos seis fatores e
+duas origens, mais duas recusas legadas. Os **60 traces temporais** passaram
+no oráculo e são idênticos entre fatores/origens no mesmo cenário. O build
+levou **19,77 s**, com **1.180 entradas congeladas**. A regressão completa
+das IPs modificadas passou **1.988/1.988**; congelou **1.170 entradas**,
+reutilizou **152 objetos** e compilou em **55,23 s**. O runner
+focado evita compilar os firmwares anteriores, mas só retém um baseline
+por hashes quando suas entradas de produção continuam iguais; as duas
+mudanças acima exigem novos testes da base. Ensaios falhos ficam separados
+dos aceitos, incluindo a colisão inicial do macro de fixture com o campo
+FIFO do CMSIS e as primeiras recusas reais do HAL.
+
+**[M] Fechamento:** `2026-12-22-arm-core-f401-hal-dma-campaign.json` e seu
+`-evidence.zip`, em `engine/integration/qemu-static/results`, auditam
+**2.064 casos**: 62 da nova matriz, sete focados DMA, 1.988 da regressão,
+cinco focados da base e duas verificações com a DLL histórica. O host dessa
+compatibilidade foi religado com as correções atuais. Os modelos C passaram
+nos dois níveis de otimização; as provas independentes anteriores de 85
+modos temporais, 14 DMA, nove bursts e 12 USART/DMA foram novamente
+conferidas, assim como os caminhos HAL/clock do F401. Não apenas se reutilizou
+um resultado antigo para as IPs alteradas.
+
+A auditoria delimita as duas fontes de produção modificadas e confirma
+**340 entradas anteriores de produção idênticas**, além da DLL provedora
+e dos cinco artefatos protegidos. Confere fontes congeladas, objetos,
+executáveis locais, descritor, limites, rotas DMA, versões HAL/CMSIS e
+licenças. O Git recebe somente fontes próprias e evidência textual
+compactada; os binários/objetos de teste e fontes vendor ficam fora dele.
+
+**Limites:** DMA UART normal/direto/FIFO e callbacks HAL no F401. Não aceita
+DMA de timer, circular/double buffer pelo HAL deste chip, demais periféricos,
+latência física do barramento, equivalência de ciclos em silício, vazão
+sustentada ou o chip completo. O requisito de velocidades continua global
+a MCU/FPGA/CLP/gráficos, preservando dados e timestamps virtuais. O objetivo
+integral das etapas permanece em andamento.
+
 ## F401: HAL UART2 e TIM2 por descritor (22/12/2026)
 
 **[C]** `stm32f401re-hal-io.xml` estende o perfil HAL do F401 com USART2,
@@ -407,7 +488,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
 | 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico, TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF, sincronização ITR/TRGO e captura interna TRC, além de USART2/3 assíncronas em full duplex por metadados ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | em andamento: DMA2 M2M com bursts INCR4/8/16, caudas e FE; DMA1 ligado às requisições de USART2/3 por metadados, com FIFO/packing, modo direto, circular/double buffer, prioridades, IRQ e RCC experimentais no Core; bursts de memória INCR4/8 com USART, incluindo circular/double buffer, verificados; INCR16 USART, outros periféricos, matriz de barramento e aceite físico/completo pendentes |
-| 11 | segundo STM32 só por descritor | em andamento: F401RE com memória/pacote, GPIO/EXTI, RCC nominal até 84 MHz, HAL real de clock/GPIO/SysTick com controles FLASH/PWR, UART2 pelo circuito e TIM2 por IRQ; demais funções, periféricos HAL e aceite completo do segundo chip pendentes |
+| 11 | segundo STM32 só por descritor | em andamento: F401RE com memória/pacote, GPIO/EXTI, RCC nominal até 84 MHz, HAL real de clock/GPIO/SysTick com controles FLASH/PWR, UART2 pelo circuito, TIM2 por IRQ e UART/DMA1 direto/FIFO com callbacks HAL; demais funções, periféricos HAL e aceite completo do segundo chip pendentes |
 
 Depois: ESP32, ESP32-S3, AVR e RISC-V.
 

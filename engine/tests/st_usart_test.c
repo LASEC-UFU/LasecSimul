@@ -102,8 +102,17 @@ static void dma(void){
     wr(&u,20,1,160000);u.sr|=8|2;CHECK(!lq_st_usart_irq(&u));wr(&u,20,65,160000);CHECK(lq_st_usart_irq(&u));
     CHECK(lq_st_usart_clock(&u,160001,1000000,1,false,false) && !lq_st_usart_dma_request(&u,true) && !lq_st_usart_dma_request(&u,false));
 }
+static void hal_status_masks(void){
+    LqStUsart u;
+    for(unsigned flags=0;flags<1024;++flags)for(unsigned clear=0;clear<4;++clear){
+        CHECK(lq_st_usart_init(&u,0,1000000,1));CHECK(lq_st_usart_clock(&u,0,1000000,1,true,false));
+        u.sr=flags;const uint32_t mask=((clear&1)?32u:0)|((clear&2)?64u:0);
+        CHECK(lq_st_usart_write(&u,0,~mask,0) && u.sr==(flags&~mask));
+        CHECK(lq_st_usart_write(&u,0,UINT32_MAX,0) && u.sr==(flags&~mask));
+    }
+}
 int main(void){
-    formats();errors();controls();dma();
+    formats();errors();controls();dma();hal_status_masks();
     printf("STM32 USART: checks=%u failures=%u async=1 formats=48 patterns=4 doubleBuffer=1 rx=center errors=PE,FE,ORE gate=1 retime=1 rollback=1\n",checks,failures);
     return failures?1:0;
 }

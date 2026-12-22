@@ -108,4 +108,17 @@ static void clock_and_refusals(void){
     fresh(&d,&b);start(&d,0,0,0,0,2048,4);uint64_t at;CHECK(lq_st_dma_deadline(&d,&at) && at==UINT64_MAX);
     wr(&d,0,0,d.stream[0].cr&~1u);finish(&d,&b);CHECK(d.stream[0].flags==32 && !b.reads && !b.writes);
 }
-int main(void){matrix();arbitration();flags_stop_errors();clock_and_refusals();printf("STM32 DMA: %u checks, %u failures; nominal M2M FIFO/packing/arbitration/IRQ/clock/stop\n",checks,failures);return failures?1:0;}
+static void hal_flag_masks(void){
+    static const unsigned shifts[4]={0,6,16,22};
+    LqStDma d,saved;Bus b;
+    for(unsigned stream=0;stream<8;++stream)for(unsigned mask=0;mask<64;++mask){
+        fresh(&d,&b);for(unsigned i=0;i<8;++i)d.stream[i].flags=0x3d;
+        CHECK(lq_st_dma_write(&d,stream<4?8:12,mask<<shifts[stream%4]));
+        for(unsigned i=0;i<8;++i)CHECK(d.stream[i].flags==(i==stream?(0x3du&~mask):0x3d));
+    }
+    for(unsigned bit=0;bit<32;++bit)if((bit>=12 && bit<16) || bit>=28){
+        fresh(&d,&b);saved=d;CHECK(!lq_st_dma_write(&d,8,1u<<bit) && !memcmp(&d,&saved,sizeof(d)));
+        CHECK(!lq_st_dma_write(&d,12,1u<<bit) && !memcmp(&d,&saved,sizeof(d)));
+    }
+}
+int main(void){matrix();arbitration();flags_stop_errors();clock_and_refusals();hal_flag_masks();printf("STM32 DMA: %u checks, %u failures; nominal M2M FIFO/packing/arbitration/IRQ/clock/stop\n",checks,failures);return failures?1:0;}

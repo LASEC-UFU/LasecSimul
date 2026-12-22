@@ -184,7 +184,9 @@ bool lq_st_dma_write(LqStDma *d,uint32_t offset,uint32_t value){
     if(!d->clocked || d->held_reset)return true;
     LqStDma next=*d;
     if(offset<8)return false;
-    if(offset<16){if(value&~0x0f7d0f7du)return false;const unsigned first=offset==8?0:4;
+    /* HAL clears a complete six-bit stream flag field (0x3f). Bit 1
+     * in each field has no flag and is ignored; gap fields still refuse. */
+    if(offset<16){if(value&~0x0fff0fffu)return false;value&=0x0f7d0f7du;const unsigned first=offset==8?0:4;
         for(unsigned i=first;i<first+4;++i)next.stream[i].flags&=(uint8_t)~(value>>flag_shift(i));
     }else {LqStDmaStream *s=&next.stream[(offset-16)/24];const unsigned reg=(offset-16)%24;
         if(reg==0){
