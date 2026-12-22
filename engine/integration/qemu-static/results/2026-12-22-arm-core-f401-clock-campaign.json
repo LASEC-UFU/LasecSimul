@@ -1,0 +1,301 @@
+{
+  "passed": true,
+  "scope": "Descriptor-backed STM32F401RE nominal RCC: 16/84/42/8/16MHz, GPIO gates, readiness/SysTick IRQ, cancellation and overclock refusal; generic shared model; no full chip/HAL/FLASH-VOS/silicon-latency acceptance",
+  "campaigns": [
+    {
+      "name": "arm-core-f401-clock-first",
+      "cases": 8,
+      "passed": true,
+      "sourceInputs": 1005,
+      "reusedObjects": 100,
+      "sha256": "622b3bb3c58840844fcb326f3e28355e5dc61de0a6d154028e13f2fbcda529e9"
+    },
+    {
+      "name": "arm-core-f401-clock-final",
+      "cases": 1875,
+      "passed": true,
+      "sourceInputs": 1005,
+      "reusedObjects": 149,
+      "sha256": "f9589f82002e82e4f20d7800f4d43cdcbf959913959da7ffdce0e89053d0aa2a"
+    }
+  ],
+  "device": {
+    "cpu": {
+      "resetHz": 16000000,
+      "externalIrqs": 85,
+      "priorityBits": 4
+    },
+    "memories": {
+      "boot": [
+        0,
+        524288,
+        5,
+        4,
+        1
+      ],
+      "flash": [
+        134217728,
+        524288,
+        5,
+        3,
+        4294967295
+      ],
+      "options": [
+        536854528,
+        8,
+        1,
+        2,
+        4294967295
+      ],
+      "sram": [
+        536870912,
+        98304,
+        7,
+        1,
+        4294967295
+      ],
+      "system": [
+        536805376,
+        31248,
+        5,
+        2,
+        4294967295
+      ]
+    },
+    "gpio": {
+      "GPIOA": [
+        1073872896,
+        1024
+      ],
+      "GPIOB": [
+        1073873920,
+        1024
+      ],
+      "GPIOC": [
+        1073874944,
+        1024
+      ],
+      "GPIOD": [
+        1073875968,
+        1024
+      ],
+      "GPIOH": [
+        1073880064,
+        1024
+      ]
+    },
+    "pins": [
+      "NRST",
+      "PA0",
+      "PA1",
+      "PA10",
+      "PA11",
+      "PA12",
+      "PA13",
+      "PA14",
+      "PA15",
+      "PA2",
+      "PA3",
+      "PA4",
+      "PA5",
+      "PA6",
+      "PA7",
+      "PA8",
+      "PA9",
+      "PB0",
+      "PB1",
+      "PB10",
+      "PB12",
+      "PB13",
+      "PB14",
+      "PB15",
+      "PB2",
+      "PB3",
+      "PB4",
+      "PB5",
+      "PB6",
+      "PB7",
+      "PB8",
+      "PB9",
+      "PC0",
+      "PC1",
+      "PC10",
+      "PC11",
+      "PC12",
+      "PC13",
+      "PC14",
+      "PC15",
+      "PC2",
+      "PC3",
+      "PC4",
+      "PC5",
+      "PC6",
+      "PC7",
+      "PC8",
+      "PC9",
+      "PD2",
+      "PH0",
+      "PH1"
+    ]
+  },
+  "proofs": {
+    "gpio": {
+      "cases": 12,
+      "clockModes": [
+        "legacy",
+        "rational"
+      ],
+      "rates": [
+        "1",
+        "1.5",
+        "2",
+        "2.5",
+        "3",
+        "0"
+      ]
+    },
+    "exti": {
+      "cases": 12,
+      "clockModes": [
+        "legacy",
+        "rational"
+      ],
+      "rates": [
+        "1",
+        "1.5",
+        "2",
+        "2.5",
+        "3",
+        "0"
+      ]
+    }
+  },
+  "loader": {
+    "valid": 9,
+    "refused": 37
+  },
+  "unchangedProductionInputs": 335,
+  "rccProductionChanges": [
+    "core/src/mcu/lqemu/CheckedStm32GpioAdapter.cpp",
+    "engine/ip/include/lqemu/st_rcc_clock.h",
+    "engine/ip/src/st_rcc.c",
+    "engine/ip/src/st_rcc_clock.c"
+  ],
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "retainedProofModes": {
+    "timing": 85,
+    "dma": 14,
+    "burst": 9,
+    "usartDma": 12
+  },
+  "memoryModel": {
+    "passed": true,
+    "commands": 8,
+    "sha256": "584aa2b1d4dd2951b9d0651adde79c1a3acdbc3a7be1decd20b8f68b7c2b63c9"
+  },
+  "clockProofs": {
+    "normal": {
+      "changes": [
+        [
+          84000000,
+          3813
+        ],
+        [
+          42000000,
+          4099
+        ],
+        [
+          8000000,
+          4242
+        ],
+        [
+          16000000,
+          4992
+        ]
+      ],
+      "ready": [],
+      "nominal": true
+    },
+    "irq": {
+      "changes": [
+        [
+          84000000,
+          4250
+        ]
+      ],
+      "ready": [
+        [
+          1,
+          2250
+        ],
+        [
+          0,
+          2938
+        ],
+        [
+          1,
+          4250
+        ],
+        [
+          0,
+          4381
+        ]
+      ],
+      "nominal": true
+    },
+    "stop": {
+      "stoppedBeforeReady": true
+    },
+    "bad-pll": {
+      "refused": true
+    },
+    "overclock": {
+      "refused": true
+    }
+  },
+  "rccParameters": {
+    "hsi-start-ns": 500,
+    "hse-start-ns": 1000,
+    "pll-lock-ns": 2000,
+    "sysclk-max-hz": 84000000,
+    "hclk-max-hz": 84000000,
+    "pclk1-max-hz": 42000000,
+    "pclk2-max-hz": 84000000,
+    "pll-n-min": 192,
+    "gpio-mask": 159,
+    "ahb1-fixed-bits": 0
+  },
+  "rccReference": "https://www.st.com/resource/en/reference_manual/rm0368-stm32f401xbc-and-stm32f401xde-advanced-armbased-32bit-mcusstmicroelectronics.pdf",
+  "memoryBudget": {
+    "passed": true,
+    "cases": 3,
+    "sha256": "fe8397f027ec53640f6bdf9c09af926216fd89d02794a8ae58942c17ab7fd9b3"
+  },
+  "sourceArchives": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-f401-clock-first\\prebuild-sources.zip",
+      "sha256": "bf3892912e2b7fd5981bd918e8adbdec6d07a1747f3115b5691599e8d210c4a1",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-f401-clock-final\\prebuild-sources.zip",
+      "sha256": "247577659bd3b5ca8ba6edad576dc2729305088a36ad984fc31cc08bd6bdda23",
+      "distributed": false
+    }
+  ],
+  "experiments": [
+    {
+      "name": "arm-core-f401-first",
+      "passed": false,
+      "accepted": false,
+      "sourceArchiveSha256": "a583982d69a9af7c78402549a88e92e356d1217f1ba5698cde86f93403d65d82"
+    }
+  ],
+  "acceptedCases": 1888,
+  "reference": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf",
+  "evidence": {
+    "path": "engine\\integration\\qemu-static\\results\\2026-12-22-arm-core-f401-clock-evidence.zip",
+    "sha256": "2c43aaf6befba5368a4020aaf742941dbbe50fcb13f83481b893c99f69840f3d",
+    "members": 4548
+  }
+}

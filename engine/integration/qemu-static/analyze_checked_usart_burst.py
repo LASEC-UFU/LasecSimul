@@ -82,6 +82,8 @@ def main(argv=None):
     parser.add_argument('--focused-label', default='first')
     parser.add_argument('--focused-cases', type=int, default=8)
     parser.add_argument('--final-cases', type=int, default=1787)
+    parser.add_argument('--model-name', default='arm-burst-dma-model-accepted')
+    parser.add_argument('--model-commands', type=int, default=20)
     args = parser.parse_args(argv)
     root = Path(__file__).resolve().parents[3]
     items, campaigns, archives, canonical, proofs, matrices = {}, [], [], {}, {}, {}
@@ -152,9 +154,9 @@ def main(argv=None):
         campaigns.append(dict(name=dist.name, passed=True, cases=count, sha256=sha(report), sourceInputs=len(manifest), reusedObjects=len(result['unchangedObjects']), buildDurationsNs=result['buildDurationsNs']))
         archives.append(dict(path=str(dist / 'prebuild-sources.zip'), sha256=result['sourceZipSha256'], distributed=False))
     models = []
-    model_dist = args.root / 'arm-burst-dma-model-accepted'
+    model_dist = args.root / args.model_name
     model = json.loads((model_dist / 'report.json').read_text())
-    assert model['passed'] and len(model['commands']) == 20
+    assert model['passed'] and len(model['commands']) == args.model_commands
     assert sha(model['compiler']['path']) == model['compiler']['sha256']
     for path, digest in model['sourceBindings'].items():
         assert sha(root / path) == digest, path
@@ -164,7 +166,7 @@ def main(argv=None):
         assert sha(model_dist / command['log']) == command['sha256']
         items['model/' + command['log']] = (model_dist / command['log']).read_bytes()
     items['model/report.json'] = (model_dist / 'report.json').read_bytes()
-    models.append(dict(name='arm-burst-dma-model-accepted', passed=True, compiler='GCC -O0/-O2, DMA -Werror', sha256=sha(model_dist / 'report.json')))
+    models.append(dict(name=args.model_name, passed=True, compiler='GCC -O0/-O2; flags retained in command records', sha256=sha(model_dist / 'report.json')))
     memory_proof = audit_memory(result, args.root / (args.campaign_prefix + '-final'))
     from checked_dma_oracle import verify as verify_dma
     dma_proofs, dma_traces, dma_matrices = {}, {}, {}

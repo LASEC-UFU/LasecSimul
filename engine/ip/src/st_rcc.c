@@ -3,7 +3,8 @@
 #define CCM (1u<<20)
 #define SYSCFG (1u<<14)
 bool lq_st_rcc_init(LqStRcc *r,uint32_t hz){
-    if(!r || hz!=16000000)return false;const LqStRcc value={0x83,CCM,0,0,0};*r=value;return true;
+    if(!r || hz!=16000000)return false;
+    const LqStRcc value={0x83,CCM,0,0,0};*r=value;return true;
 }
 bool lq_st_rcc_gpio_access(const LqStRcc *r,unsigned port){return r && port<9 && (r->ahb1enr & (1u<<port)) && !(r->ahb1rstr & (1u<<port));}
 bool lq_st_rcc_syscfg_access(const LqStRcc *r){return r && (r->apb2enr & SYSCFG) && !(r->apb2rstr & SYSCFG);}
@@ -14,7 +15,8 @@ bool lq_st_rcc_read(const LqStRcc *r,uint32_t at,uint32_t *v){
     case 0x30:*v=r->ahb1enr;break;case 0x44:*v=r->apb2enr;break;default:return false;}return true;
 }
 bool lq_st_rcc_write(LqStRcc *r,uint32_t at,uint32_t v,LqStRccEffects *effects){
-    if(!r || !effects)return false;LqStRcc next=*r;LqStRccEffects out={0};
+    if(!r || !effects)return false;
+    LqStRcc next=*r;LqStRccEffects out={0};
     switch(at){
     case 0:if(!(v&1) || (v&~0xfffbu))return false;next.cr=(v&0xf8u)|3;break;
     case 4:if(v!=0x24003010)return false;break;

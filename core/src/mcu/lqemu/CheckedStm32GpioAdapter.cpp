@@ -326,10 +326,17 @@ public:
                     std::map<std::string,uint32_t> params;
                     for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_PARAMETER);++j){const auto* a=lq_chip_record(&view,LQ_CHIP_PARAMETER,j);
                         if(lq_chip_word(a,0)==i && !params.emplace(lq_chip_string(&view,lq_chip_word(a,1)),lq_chip_word(a,2)).second)throw std::runtime_error("duplicate RCC clock parameter");}
-                    if(params.size()!=3 || !params.contains("hsi-start-ns") || !params.contains("hse-start-ns") || !params.contains("pll-lock-ns"))throw std::runtime_error("missing RCC readiness parameters");
+                    if((params.size()!=3 && params.size()!=10) || !params.contains("hsi-start-ns") || !params.contains("hse-start-ns") || !params.contains("pll-lock-ns"))throw std::runtime_error("missing RCC readiness parameters");
                     uint32_t hse=0;for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_CLOCK);++j){const auto* c=lq_chip_record(&view,LQ_CHIP_CLOCK,j);
                         if(std::string_view(lq_chip_string(&view,lq_chip_word(c,0)))=="HSE")hse=lq_chip_word(c,2);}
-                    m_clockConfig={16000000,hse,params.at("hsi-start-ns"),params.at("hse-start-ns"),params.at("pll-lock-ns")};
+                    m_clockConfig={16000000,hse,params.at("hsi-start-ns"),params.at("hse-start-ns"),params.at("pll-lock-ns"),0,0,0,0,0,0,0};
+                    if(params.size()==10){
+                        for(const auto* key:{"sysclk-max-hz","hclk-max-hz","pclk1-max-hz","pclk2-max-hz","pll-n-min","gpio-mask","ahb1-fixed-bits"})if(!params.contains(key))throw std::runtime_error("incomplete RCC limits");
+                        m_clockConfig.sysclk_max_hz=params.at("sysclk-max-hz");m_clockConfig.hclk_max_hz=params.at("hclk-max-hz");
+                        m_clockConfig.pclk1_max_hz=params.at("pclk1-max-hz");m_clockConfig.pclk2_max_hz=params.at("pclk2-max-hz");
+                        m_clockConfig.pll_n_min=params.at("pll-n-min");m_clockConfig.gpio_mask=params.at("gpio-mask");m_clockConfig.ahb1_fixed_bits=params.at("ahb1-fixed-bits");
+                        if(!m_clockConfig.sysclk_max_hz)throw std::runtime_error("empty explicit RCC limits");
+                    }
                     LqStRccClock check{};if(!lq_st_rcc_clock_init(&check,m_clockConfig))throw std::runtime_error("invalid RCC nominal clock parameters");
                     unsigned count=0;for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_IRQ);++j){const auto* a=lq_chip_record(&view,LQ_CHIP_IRQ,j);if(lq_chip_word(a,0)!=i)continue;
                         if(std::string_view(lq_chip_string(&view,lq_chip_word(a,2)))!="ready" || lq_chip_word(a,1)>=cpu.external_irqs)throw std::runtime_error("invalid RCC ready IRQ");

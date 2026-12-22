@@ -44,30 +44,30 @@ public:
         auto result=m_irq->sampleCheckedIrqs(at);for(const auto& irq:result)if(irq.line==5)ready.emplace_back(at,irq.level);return result;
     }
 };
-static uint64_t timeOf(unsigned target){
+static uint64_t timeOf(unsigned target,uint64_t peak=168000000){
     // Independent fixture oracle: integer units of 1/21 ps. One instruction
     // per cycle in this profile; clock writes and readiness charge no cycle.
     uint64_t instant=0,period=1312500;
     for(unsigned cycle=1;cycle<=target;++cycle){
         instant+=period;
-        if(cycle==61)period=125000;
-        if(cycle==85)period=250000;
+        if(cycle==61)period=21000000000000ULL/peak;
+        if(cycle==85)period=42000000000000ULL/peak;
         if(cycle==91)period=2625000;
         if(cycle==97)period=1312500;
     }
     return (instant+20999)/21000;
 }
-static void cold(std::span<const uint8_t> descriptor){
-    auto adapter=makeCheckedStm32ClockAdapter(descriptor);auto modules=adapter->createModules();CHECK(modules.size()==12);
+static void cold(std::span<const uint8_t> descriptor,unsigned ports=9,uint32_t fixed=0x100000){
+    auto adapter=makeCheckedStm32ClockAdapter(descriptor);auto modules=adapter->createModules();CHECK(modules.size()==ports+3);
     auto* clock=dynamic_cast<CheckedClockSource*>(adapter.get());auto* rcc=modules.back().get();auto* gpio=modules.front().get();
     CHECK(clock && clock->requiresCheckedClock() && !clock->clockBoundaryPending());
-    const auto base=rcc->memStart();rcc->writeRegisterAt(base+0x30,0x100001,0);
-    CHECK(rcc->readRegister(base+0x30)==0x100000);
+    const auto base=rcc->memStart();rcc->writeRegisterAt(base+0x30,(fixed|1),0);
+    CHECK(rcc->readRegister(base+0x30)==fixed);
     auto request=clock->prepareClock(0);CHECK(request && !request->nativeChange && request->hz==16000000);
-    clock->finishClock(request->token,false);CHECK(rcc->readRegister(base+0x30)==0x100000);
-    rcc->writeRegisterAt(base+0x30,0x100001,0);request=clock->prepareClock(0);CHECK(request);
+    clock->finishClock(request->token,false);CHECK(rcc->readRegister(base+0x30)==fixed);
+    rcc->writeRegisterAt(base+0x30,(fixed|1),0);request=clock->prepareClock(0);CHECK(request);
     bool refused=false;try{clock->finishClock(request->token+1,true);}catch(const std::logic_error&){refused=true;}CHECK(refused);
-    clock->finishClock(request->token,true);CHECK(rcc->readRegister(base+0x30)==0x100001);
+    clock->finishClock(request->token,true);CHECK(rcc->readRegister(base+0x30)==(fixed|1));
     rcc->writeRegisterAt(base+8,0x80,0);request=clock->prepareClock(0);CHECK(request && request->nativeChange && request->hz==8000000);
     CHECK(rcc->readRegister(base+8)==0);clock->finishClock(request->token,false);CHECK(rcc->readRegister(base+8)==0);
     gpio->writeRegister(gpio->memStart(),1);gpio->writeRegister(gpio->memStart()+24,1);CHECK(gpio->outputLevel(0));
@@ -102,13 +102,13 @@ static void cold(std::span<const uint8_t> descriptor){
 }
 int wmain(int argc,wchar_t** argv){
     try{
-        CHECK(argc==6 || argc==7);const bool irq=argc==7 && std::wstring_view(argv[6])==L"irq",stop=argc==7 && std::wstring_view(argv[6])==L"stop",bad=argc==7 && std::wstring_view(argv[6])==L"bad-pll";const uint64_t origin=std::stoull(argv[5]);
+        CHECK(argc==6 || argc==7 || argc==11);const uint64_t peak=argc==11?std::stoull(argv[7]):168000000;const unsigned ports=argc==11?std::stoul(argv[8]):9,pins=argc==11?std::stoul(argv[9]):51;const uint32_t fixed=argc==11?std::stoul(argv[10]):0x100000;const bool irq=argc>=7 && std::wstring_view(argv[6])==L"irq",stop=argc>=7 && std::wstring_view(argv[6])==L"stop",bad=argc>=7 && std::wstring_view(argv[6])==L"bad-pll";const uint64_t origin=std::stoull(argv[5]);
         const char* mode=std::getenv("LASECSIMUL_LQEMU_CLOCK");
-        const bool unsupported=(argc==7 && std::wstring_view(argv[6])==L"unsupported") || !mode || std::string(mode)!="rational";
+        const bool unsupported=(argc>=7 && std::wstring_view(argv[6])==L"unsupported") || !mode || std::string(mode)!="rational";
         mcu::CheckedFirmwareFile options;options.library=argv[1];options.descriptor=argv[2];options.firmware=argv[3];
-        auto image=mcu::loadCheckedFirmwareFile(options);cold(image.descriptor);
+        auto image=mcu::loadCheckedFirmwareFile(options);cold(image.descriptor,ports,fixed);
         auto adapter=std::make_unique<TracedAdapter>(image.descriptor);auto* trace=adapter.get();
-        CHECK(adapter->memoryRegions().size()==12 && adapter->pinMap().size()==51);
+        CHECK(adapter->memoryRegions().size()==ports+3 && adapter->pinMap().size()==pins);
         uint8_t* ram=nullptr;std::weak_ptr<void> lease;
         for(const auto& m:image.memory)if(m.base==0x20000000){ram=static_cast<uint8_t*>(m.host);lease=m.owner;}CHECK(ram);
         auto word=[&](unsigned at){uint32_t value;std::memcpy(&value,ram+at,4);return value;};
@@ -121,7 +121,7 @@ int wmain(int argc,wchar_t** argv){
         auto* component=session.mcuComponentForTesting(chip);
         unsigned observed=0;
         if(!unsupported && !irq && !stop && !bad){
-            for(const unsigned cycle:{83,89,95,101})session.scheduler().scheduleAt(origin+timeOf(cycle)+1,[&,cycle]{
+            for(const unsigned cycle:{83,89,95,101})session.scheduler().scheduleAt(origin+timeOf(cycle,peak)+1,[&,cycle]{
                 const double v=session.nodeVoltageOfPin(chip,"PA0");CHECK(cycle==83 || cycle==95?v>3.0:v<0.1);++observed;
             });
         }
@@ -151,13 +151,13 @@ int wmain(int argc,wchar_t** argv){
             CHECK(!component->arenaBridge().isOpen() && word(16)==0x5a);
             if(irq){
                 CHECK(word(0)==2 && word(4)==21 && word(24)==1 && word(28)==15);
-                CHECK((word(8)&16) && trace->changes.size()==1 && trace->changes[0].hz==168000000);
+                CHECK((word(8)&16) && trace->changes.size()==1 && trace->changes[0].hz==peak);
                 CHECK(trace->ready.size()==4 && trace->ready[0].second && !trace->ready[1].second && trace->ready[2].second && !trace->ready[3].second);
                 CHECK(trace->ready[2].first-trace->ready[0].first>=1900 && trace->ready[2].first-trace->ready[0].first<=2100);
             }else{
                 CHECK(observed==4 && word(0)==0x940a && word(4)==0x948a && word(8)==0x9405 && word(12)==0x9400);
-                CHECK(trace->changes.size()==4);const uint64_t hz[]={168000000,84000000,8000000,16000000};const unsigned cycles[]={61,85,91,97};
-                for(unsigned i=0;i<4;++i)CHECK(trace->changes[i].hz==hz[i] && trace->changes[i].at==origin+timeOf(cycles[i]));
+                CHECK(trace->changes.size()==4);const uint64_t hz[]={peak,peak/2,8000000,16000000};const unsigned cycles[]={61,85,91,97};
+                for(unsigned i=0;i<4;++i)CHECK(trace->changes[i].hz==hz[i] && trace->changes[i].at==origin+timeOf(cycles[i],peak));
             }
             std::cout<<"clockTrace=";for(const auto& c:trace->changes)std::cout<<c.hz<<"@"<<c.at<<",";
             std::cout<<" readyTrace=";for(const auto& e:trace->ready)std::cout<<e.second<<"@"<<e.first<<",";std::cout<<"\n";

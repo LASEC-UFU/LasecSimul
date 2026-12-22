@@ -3,8 +3,17 @@
 .syntax unified
 .cpu cortex-m4
 .thumb
+#ifndef STACK_TOP
+#define STACK_TOP 0x2001f000
+#endif
+#ifndef RCC_PLL_WORD
+#define RCC_PLL_WORD 0x07405408
+#endif
+#ifndef RCC_AHB_FIXED
+#define RCC_AHB_FIXED 0x100000
+#endif
 .section .text
-.word 0x2001f000
+.word STACK_TOP
 .word reset + 1
 .org 15*4
 .word systick + 1
@@ -28,7 +37,7 @@ reset:
     str r1, [r0]
     ldr r0, =0x1800
     str r0, [r4, #12]
-    ldr r0, =0x07405408
+    ldr r0, =RCC_PLL_WORD
     str r0, [r4, #4]
     ldr r0, =0x9400
     str r0, [r4, #8]
@@ -48,14 +57,14 @@ wait:
     str r0, [r5, #16]
 #else
     ldr r6, =0x40020000              /* 3 */
-    ldr r0, =0x100001
+    ldr r0, =(RCC_AHB_FIXED|1)
     str r0, [r4, #0x30]             /* 5: GPIOA gate */
     movs r0, #1
     str r0, [r6]                    /* 7: PA0 output */
 #ifdef BAD_PLL
     ldr r0, =0x07405401             /* M1: rejected when enabling PLL */
 #else
-    ldr r0, =0x07405408
+    ldr r0, =RCC_PLL_WORD
 #endif
     str r0, [r4, #4]                /* 9: M8 N336 P2 Q7 HSE */
     ldr r0, =0x9400

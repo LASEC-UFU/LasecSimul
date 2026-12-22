@@ -1,4 +1,4 @@
-/* STM32F405 nominal clock tree, independently implemented from RM0090.
+/* STM32F4 nominal clock tree, independently implemented from RM0090/RM0368.
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #ifndef LQEMU_ST_RCC_CLOCK_H
 #define LQEMU_ST_RCC_CLOCK_H
@@ -8,7 +8,13 @@ extern "C" {
 #endif
 typedef struct LqStRccRate {uint64_t num,den;} LqStRccRate;
 typedef struct LqStRccRates {LqStRccRate sysclk,hclk,pclk1,pclk2,apb1_timer,apb2_timer,pll48;} LqStRccRates;
-typedef struct LqStRccClockConfig {uint32_t hsi_hz,hse_hz,hsi_start_ns,hse_start_ns,pll_lock_ns;} LqStRccClockConfig;
+/* All-zero limits preserve the original F405 profile. Custom limits are
+ * supplied as one complete descriptor-backed set, including zero fixed bits. */
+typedef struct LqStRccClockConfig {
+    uint32_t hsi_hz,hse_hz,hsi_start_ns,hse_start_ns,pll_lock_ns;
+    uint32_t sysclk_max_hz,hclk_max_hz,pclk1_max_hz,pclk2_max_hz;
+    uint32_t pll_n_min,gpio_mask,ahb1_fixed_bits;
+} LqStRccClockConfig;
 typedef struct LqStRccClock {
     LqStRcc gates;LqStRccClockConfig config;
     uint32_t cr,pllcfgr,cfgr,cir;

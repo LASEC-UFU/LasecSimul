@@ -19,10 +19,10 @@ static bool ready(const LqStRccClock *r,unsigned s){return s==0?(r->cr&HSI_RDY)!
 static bool pll(const LqStRccClock *r,LqStRccRate *output,LqStRccRate *usb){
     const uint32_t m=r->pllcfgr&63,n=(r->pllcfgr>>6)&511,p=2*(((r->pllcfgr>>16)&3)+1),q=(r->pllcfgr>>24)&15;
     const uint64_t input=(r->pllcfgr&PLL_SRC)?r->config.hse_hz:r->config.hsi_hz;
-    if(m<2 || n<50 || n>432 || q<2 || input<1000000ULL*m || input>2000000ULL*m)return false;
+    if(m<2 || n<r->config.pll_n_min || n>432 || q<2 || input<1000000ULL*m || input>2000000ULL*m)return false;
     const uint64_t vco=input*n;
     if(vco<192000000ULL*m || vco>432000000ULL*m)return false;
-    *output=rate(vco,(uint64_t)m*p);*usb=rate(vco,(uint64_t)m*q);return maximum(*output,168000000);
+    *output=rate(vco,(uint64_t)m*p);*usb=rate(vco,(uint64_t)m*q);return maximum(*output,r->config.sysclk_max_hz);
 }
 bool lq_st_rcc_clock_rates(const LqStRccClock *r,LqStRccRates *out){
     if(!r || !out)return false;
@@ -36,13 +36,18 @@ bool lq_st_rcc_clock_rates(const LqStRccClock *r,LqStRccRates *out){
     rates.hclk=divide(rates.sysclk,a);rates.pclk1=divide(rates.hclk,b1);rates.pclk2=divide(rates.hclk,b2);
     rates.apb1_timer=b1==1?rates.pclk1:rate(rates.pclk1.num*2,rates.pclk1.den);
     rates.apb2_timer=b2==1?rates.pclk2:rate(rates.pclk2.num*2,rates.pclk2.den);
-    if(!maximum(rates.sysclk,168000000) || !maximum(rates.hclk,168000000) || !maximum(rates.pclk1,42000000) || !maximum(rates.pclk2,84000000))return false;
+    if(!maximum(rates.sysclk,r->config.sysclk_max_hz) || !maximum(rates.hclk,r->config.hclk_max_hz) || !maximum(rates.pclk1,r->config.pclk1_max_hz) || !maximum(rates.pclk2,r->config.pclk2_max_hz))return false;
     *out=rates;return true;
 }
 bool lq_st_rcc_clock_init(LqStRccClock *r,LqStRccClockConfig c){
     if(!r || c.hsi_hz!=16000000 || c.hse_hz<4000000 || c.hse_hz>26000000 || !c.hsi_start_ns || !c.hse_start_ns || !c.pll_lock_ns)return false;
+    const bool custom=c.sysclk_max_hz || c.hclk_max_hz || c.pclk1_max_hz || c.pclk2_max_hz || c.pll_n_min || c.gpio_mask || c.ahb1_fixed_bits;
+    if(!custom){c.sysclk_max_hz=c.hclk_max_hz=168000000;c.pclk1_max_hz=42000000;c.pclk2_max_hz=84000000;c.pll_n_min=50;c.gpio_mask=0x1ff;c.ahb1_fixed_bits=1u<<20;}
+    if(c.sysclk_max_hz<16000000 || c.sysclk_max_hz>168000000 || c.hclk_max_hz<16000000 || c.hclk_max_hz>c.sysclk_max_hz ||
+       c.pclk1_max_hz<16000000 || c.pclk1_max_hz>42000000 || c.pclk1_max_hz>c.pclk2_max_hz || c.pclk2_max_hz>84000000 || c.pclk2_max_hz>c.hclk_max_hz ||
+       c.pll_n_min<50 || c.pll_n_min>432 || !c.gpio_mask || (c.gpio_mask&~0x1ffu) || (c.ahb1_fixed_bits&~(1u<<20)))return false;
     LqStRccClock value={0};value.config=c;value.cr=0x83;value.pllcfgr=0x24003010;
-    value.hsi_due=value.hse_due=value.pll_due=UINT64_MAX;if(!lq_st_rcc_init(&value.gates,c.hsi_hz))return false;*r=value;return true;
+    value.hsi_due=value.hse_due=value.pll_due=UINT64_MAX;if(!lq_st_rcc_init(&value.gates,c.hsi_hz))return false;value.gates.ahb1enr=c.ahb1_fixed_bits;*r=value;return true;
 }
 bool lq_st_rcc_clock_init_apb1(LqStRccClock *r,LqStRccClockConfig c,uint32_t mask){
     if(!r || (mask&~15u))return false;
@@ -121,12 +126,11 @@ bool lq_st_rcc_clock_write(const LqStRccClock *r,uint32_t at,uint32_t v,uint64_t
         if(!r->apb1_supported || (v&~r->apb1_supported))return false;
         if(at==0x20)next.apb1rstr=v;else next.apb1enr=v;break;
     case 0x10:case 0x30:
-        if(!r->ahb1_supported){if(!lq_st_rcc_write(&next.gates,at,v,&e))return false;break;}
         if(at==0x10){
-            if(v&~(0x1ffu|r->ahb1_supported))return false;
-            e.gpio_reset=(uint16_t)(v&~r->gates.ahb1rstr&0x1ffu);next.gates.ahb1rstr=v;
+            if(v&~(r->config.gpio_mask|r->ahb1_supported))return false;
+            e.gpio_reset=(uint16_t)(v&~r->gates.ahb1rstr&r->config.gpio_mask);next.gates.ahb1rstr=v;
         }else {
-            if(!(v&(1u<<20)) || (v&~(0x1001ffu|r->ahb1_supported)))return false;
+            if((v&r->config.ahb1_fixed_bits)!=r->config.ahb1_fixed_bits || (v&~(r->config.ahb1_fixed_bits|r->config.gpio_mask|r->ahb1_supported)))return false;
             next.gates.ahb1enr=v;
         }break;
     default:if(!lq_st_rcc_write(&next.gates,at,v,&e))return false;break;

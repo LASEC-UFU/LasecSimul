@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- RM0368 limits; readiness delays are nominal integration parameters. -->
+<chip version="1" name="stm32f401re-clock-profile" extends="stm32f401re.xml">
+  <clocks><clock name="HSE" reset-hz="8000000"/></clocks>
+  <peripherals>
+    <peripheral name="RCC" ip="st-rcc" version="f4" base="0x40023800" size="0x400" clock="AHB">
+      <parameter name="hsi-start-ns" value="500"/>
+      <parameter name="hse-start-ns" value="1000"/>
+      <parameter name="pll-lock-ns" value="2000"/>
+      <parameter name="sysclk-max-hz" value="84000000"/>
+      <parameter name="hclk-max-hz" value="84000000"/>
+      <parameter name="pclk1-max-hz" value="42000000"/>
+      <parameter name="pclk2-max-hz" value="84000000"/>
+      <parameter name="pll-n-min" value="192"/>
+      <parameter name="gpio-mask" value="0x9f"/>
+      <parameter name="ahb1-fixed-bits" value="0"/>
+      <irq name="ready" line="5"/>
+    </peripheral>
+  </peripherals>
+</chip>

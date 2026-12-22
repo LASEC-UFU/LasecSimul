@@ -1,5 +1,57 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## F401: RCC e limites de clock por descritor (22/12/2026)
+
+**[C]** `stm32f401re-clock.xml` acrescenta o perfil nominal de clock ao
+descritor F401RE. Os parâmetros RCC informam máximos de SYSCLK/HCLK,
+PCLK1/PCLK2, mínimo de PLLN, máscara de GPIO e bits fixos de AHB1ENR.
+Não há ramificação por nome de chip no modelo. Os perfis antigos com os
+três parâmetros de prontidão conservam os limites e o estado inicial F405.
+Um conjunto explícito de limites precisa estar completo e ser válido.
+
+No F401, SYSCLK/HCLK ficam limitados a 84 MHz, APB1 a 42 MHz e APB2 a
+84 MHz. AHB1ENR inicia em zero, sem CCM. A máscara RCC aceita os campos
+GPIO previstos pelo RM0368; bancos/pads não selecionados no descritor não
+ganham implementação por isso. Valores reservados, PLL inválido e tentativa
+de ultrapassar o limite são recusados sem publicar o plano candidato.
+Referência funcional: [RM0368, RCC](https://www.st.com/resource/en/reference_manual/rm0368-stm32f401xbc-and-stm32f401xde-advanced-armbased-32bit-mcusstmicroelectronics.pdf).
+
+**[M]** GCC `-O0` e `-O2`, com `-Werror`: **667.491 verificações dos novos
+limites RCC** por otimização, mais as **4.195 verificações RCC anteriores**
+e as matrizes DMA/USART existentes. A enumeração independente cobre PLL,
+divisores APB, gates e atomicidade de recusas. Os warnings antigos de
+indentação em `st_rcc.c` foram corrigidos sem mudança de comportamento.
+
+**[M]** Os oito casos focados do Core passaram. O mesmo firmware/harness
+parametrizado executa **16 → 84 → 42 → 8 → 16 MHz**, com GPIO em circuito
+elétrico, readiness IRQ, SysTick/WFI e parada antes de prontidão. O firmware
+de overclock pede a configuração de 168 MHz usada pelo F405, e o perfil
+F401 a recusa. Um oráculo independente em frações calcula os instantes de
+troca e de IRQ; o harness verifica também rollback de transações e reset
+de GPIO. Os testes preservam os casos originais do F405.
+
+**Limites:** frequências e prontidão nominais, sem FLASH wait states/VOS,
+tolerâncias analógicas ou equivalência de ciclos/latências do silício.
+Não é aceite de firmware HAL completo, dos demais periféricos, da interface
+final, do ciclo de vida global ou de vazão sustentada em 3,00x. A etapa 11
+e o objetivo integral continuam em andamento.
+
+**[M] Fechamento:** campanha completa **1.875/1.875**, focada **8/8**,
+compatibilidade histórica **2/2** e três limites de orçamento aprovados:
+**1.888 casos aceitos**. Os cinco cenários novos de clock totalizam
+**60 execuções nativas** nos seis fatores e duas origens. O oráculo confirma
+as mesmas trocas de frequência e IRQs em tempo virtual em toda a matriz.
+Também permanecem aprovadas as 24 execuções GPIO/EXTI F401 anteriores.
+A campanha congelou **1.005 entradas**, reutilizou **149 objetos** e
+compilou os alvos em **17,49 s**.
+
+O pacote `2026-12-22-arm-core-f401-clock-campaign.json` e seu `-evidence.zip`
+retêm os parâmetros binários RCC, provas de clock, logs e proveniência,
+além dos 85 modos temporais, 14 modos DMA, nove bursts M2M e 12 modos
+USART/DMA anteriores. A auditoria delimita as quatro entradas de produção
+alteradas e confirma **335 entradas de produção inalteradas**. A DLL
+provedora e os cinco artefatos protegidos continuam inalterados.
+
 ## Segundo STM32: base F401RE por descritor (22/12/2026)
 
 **[C]** `engine/chips/stm32f401re.xml` herda somente a família STM32F4,
@@ -227,7 +279,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
 | 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico, TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF, sincronização ITR/TRGO e captura interna TRC, além de USART2/3 assíncronas em full duplex por metadados ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | em andamento: DMA2 M2M com bursts INCR4/8/16, caudas e FE; DMA1 ligado às requisições de USART2/3 por metadados, com FIFO/packing, modo direto, circular/double buffer, prioridades, IRQ e RCC experimentais no Core; bursts de memória INCR4/8 com USART, incluindo circular/double buffer, verificados; INCR16 USART, outros periféricos, matriz de barramento e aceite físico/completo pendentes |
-| 11 | segundo STM32 só por descritor | em andamento: descritor independente STM32F401RE, memória/pacote próprios e GPIO/EXTI com os mesmos adaptadores; clocks/periféricos restantes, HAL e aceite completo do segundo chip pendentes |
+| 11 | segundo STM32 só por descritor | em andamento: STM32F401RE com memória/pacote próprios, GPIO/EXTI e RCC nominal até 84 MHz por parâmetros no modelo compartilhado; demais funções de clock/periféricos, HAL e aceite completo do segundo chip pendentes |
 
 Depois: ESP32, ESP32-S3, AVR e RISC-V.
 

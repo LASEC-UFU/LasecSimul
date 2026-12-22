@@ -4,7 +4,7 @@
 #include <string.h>
 static unsigned checks,failures;
 #define CHECK(x) do{++checks;if(!(x)){fprintf(stderr,"%d: %s\n",__LINE__,#x);++failures;}}while(0)
-static const LqStRccClockConfig config={16000000,8000000,500,1000,2000};
+static const LqStRccClockConfig config={16000000,8000000,500,1000,2000,0,0,0,0,0,0,0};
 static const uint32_t pll168=8u|(336u<<6)|(1u<<22)|(7u<<24);
 static void write32(LqStRccClock *r,uint32_t at,uint32_t v,uint64_t now){
     LqStRccClock next;LqStRccEffects effects;

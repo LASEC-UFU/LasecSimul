@@ -1904,6 +1904,16 @@ padded allocation. `analyze_checked_f401.py` checks literal topology, native
 GPIO/EXTI behavior, provenance and retained timing oracles. This does not
 establish HAL, 84MHz, all peripherals or full second-chip acceptance.
 
+`--stm32-f401-clock` adds descriptor-backed RCC maxima, PLLN minimum and
+GPIO/fixed AHB1 masks for F401 to the retained F401 campaign. Native firmware
+changes HSI/PLL/HCLK/HSE through 16/84/42/8/16MHz, exercises readiness IRQ,
+SysTick, cancellation and explicit 168MHz refusal. The same generic model
+retains legacy F405 defaults. `checked_f401_clock_oracle.py` derives deadlines
+with exact fractions; `analyze_checked_f401_clock.py` verifies the full matrix
+and provenance. The C-model runner now runs 24 build/test commands including
+the independent RCC-limit enumeration, all with GCC O0/O2 and Werror.
+FLASH/VOS, analog/silicon timing, full HAL and sustained throughput remain open.
+
 Controls `ops-ignore-owner`, `ops-skip-watch`, `ops-skip-invalidate` and
 `ops-skip-load` omit instance guards/forwarding. The independent
 `analyze_arm_instance_ops.py` audits snapshots and native replacements,
