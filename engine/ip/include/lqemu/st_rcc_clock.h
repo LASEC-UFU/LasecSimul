@@ -19,6 +19,9 @@ bool lq_st_rcc_clock_init(LqStRccClock *,LqStRccClockConfig);
 /* Explicit descriptor-backed TIM2..5 APB1 gate/reset mask (bits 0..3).
  * The fixed profiles keep mask zero and refuse this register subset. */
 bool lq_st_rcc_clock_init_apb1(LqStRccClock *,LqStRccClockConfig,uint32_t timer_mask);
+/* Explicit owned async USART2/3 (bits 17/18) plus TIM2..5 mask. The older
+ * timer-only initializer keeps rejecting non-timer gate selections. */
+bool lq_st_rcc_clock_init_apb1_devices(LqStRccClock *,LqStRccClockConfig,uint32_t mask);
 bool lq_st_rcc_clock_rates(const LqStRccClock *,LqStRccRates *);
 bool lq_st_rcc_clock_read(const LqStRccClock *,uint32_t offset,uint32_t *);
 /* Pure plan: no input mutation. Caller publishes candidate/effects only after

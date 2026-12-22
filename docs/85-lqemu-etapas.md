@@ -95,7 +95,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
-| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF, sincronização ITR/TRGO por metadados e captura interna TRC ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
+| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico, TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF, sincronização ITR/TRGO e captura interna TRC, além de USART2 assíncrona por metadados ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | a fazer |
 | 11 | segundo STM32 só por descritor | a fazer |
 
@@ -11117,3 +11117,79 @@ MSM, DMA, demais periféricos, reset completo, catálogo/UI, segundo chip,
 lifecycle/fila, licenças e os aceites de precisão física e vazão sustentada
 continuam pendentes. TRC deixa a lista de funções ausentes, mas essa entrega
 não encerra a etapa 9 nem o objetivo das etapas 0–11.
+
+## Etapas 6/7/9: USART assíncrona própria no Core (21/12/2026)
+
+O novo `st_usart` é um modelo C próprio de USART v1, sem dependência dos
+registradores/periféricos do QEMU. Reutiliza o codificador de quadros de
+`signal/uart`. Implementa palavras de 8/9 bits, paridade com 7/8 bits de
+dados, OVER8/16, stops de 0,5/1/1,5/2 bits, preâmbulo idle de TX, TDR e shift
+register separados, TXE/TC/RXNE, PE/FE/ORE e IRQ. Ler SR seguido de DR limpa
+os erros; ler DR limpa RXNE; overrun preserva o dado anterior. O modelo
+recusa mudanças de formato/BRR durante o quadro, admite abortar por UE=0
+e preserva o quadro atual ao retirar TE. A referência de registradores e
+transmissão é o [RM0090, USART](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=974).
+
+O tempo usa quatro ticks racionais por ciclo de **PCLK**, preservando fase
+e progresso parcial ao retimar ou fechar o gate. Isso representa o centro
+de um stop de meio bit mesmo com divisor BRR ímpar, sem arredondar cada bit
+para ns. O tempo do UART não usa a duplicação de clock dos timers APB.
+RX recebe somente snapshots aceitos do circuito, valida o start e amostra
+os dados/paridade/stop no centro nominal. **Não implementa votação, ruído,
+latência CDC ou equivalência em silício.** IDLE, break/LIN, wakeup, modo
+síncrono, smartcard, IrDA, controle de fluxo, DMA e GTPR não foram aceitos.
+
+O adaptador privado constrói os módulos assíncronos selecionados, valida
+versão, faixa, gate, IRQ e rotas AF e publica seus níveis no GPIO. O perfil
+`stm32f405-usart.xml` seleciona USART2, IRQ38, APB1 bit17 e os pads herdados.
+A API adicional de RCC permite gates próprios de USART2/3 e TIM2..5;
+o inicializador anterior continua restrito aos timers. As transações de
+clock preparam cópias e só publicam o novo PCLK/gate/reset após confirmação
+da CPU. O indicador interno RX_BUSY atende ao Scheduler, fora da janela
+de registradores do guest. A DLL candidata e a ABI de CPU não mudaram.
+
+**[M]** Três campanhas C passaram. A aceita executa **64.789 verificações**
+da USART: 48 formatos, quatro padrões, buffer duplo, loopback de modelos,
+erros PE/FE/ORE, falso start, ligação inicial baixa, aborto UE, gate/reset,
+retiming e falhas transacionais. Inclui as suítes anteriores e o codificador
+UART. Só restam os três warnings anteriores de RCC fixo/EXTI.
+
+A campanha Core final passou **1.211 casos**: **1.130 regressões** e **81 novos**
+(72 execuções de seis formatos em seis velocidades e duas origens, duas
+paradas com transmissão em andamento, duas recusas de DMA, dois casos com
+AF incorreto, duas recusas legadas e um IP). O firmware ARM conecta TX/PA2
+a RX/PA3 por um fio real do circuito, atende IRQ38, registra três dados
+na SRAM e retima APB1 de 16 para 4 MHz após a primeira recepção, mantendo
+a CPU em 16 MHz. Não há injeção direta de bytes no receptor.
+
+O oráculo independente constrói a geometria dos quadros com `Fraction`,
+confere as bordas elétricas, os dados na SRAM/DR e as fronteiras RXNE/IRQ
+durante a mudança de PCLK. Traces completos normalizados iguais em
+**1/1,5/2/2,5/3/Livre**, nas origens **0/1234 ns**. Tolerância elétrica de
+**1 ns**, IRQ publicada até o próximo ciclo da CPU. Por exemplo, em 8N1,
+os três RXNE esperados ficam em **22.032, 61.625 e 104.125 ns** relativos à
+origem, com dados **85/166/255**. Os outros 73 modos independentes continuam
+aprovados, totalizando 79 nesta auditoria.
+
+O pacote `2026-12-21-arm-core-stm32-usart-{campaign.json,evidence.zip}` retém
+**2.471 casos**, incluindo duas campanhas completas de 1.211 e as rodadas
+intermediárias com falhas. A repetição final inclui a normalização do fim
+do novo teste, preservando a versão anterior congelada. Primeiro,
+o reset ainda usava a máscara exclusiva dos timers; depois, a consulta
+interna RX_BUSY era recusada. Ambas as pontes foram corrigidas, e a rodada
+de 15 casos passou antes da campanha completa. Duas invocações incorretas
+do novo harness com o argumento `unsupported` foram retidas; o teste de
+compatibilidade apropriado, de startup com clock, passou nas duas origens
+com a DLL histórica sem essa capacidade. Há ainda três campanhas C no pacote.
+
+O build aceito congelou **921 entradas**, reutilizou **138 objetos** e levou
+**33,20 s**, mais **9,15 s** de configuração. São durações incrementais,
+não benchmark de simulação ou prova de 3x sustentados. Os cinco artefatos
+protegidos e a DLL candidata mantêm os hashes anteriores. As fontes completas
+congeladas ficam locais; Git recebe fontes próprias e evidências/metadados.
+
+A integração elétrica validada é de USART2 em um MCU. USART3 por descritor,
+monitor UART/UI, múltiplos MCUs, modos especiais, DMA e aceite físico ainda
+precisam de campanhas próprias. Também seguem abertos os demais periféricos,
+MSM, reset completo, catálogo, segundo chip, lifecycle/fila, licenças e os
+aceites globais de velocidades. A entrega não encerra as etapas 0–11.

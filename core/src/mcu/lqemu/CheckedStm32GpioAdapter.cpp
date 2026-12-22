@@ -5,6 +5,7 @@
 #include "CheckedStm32TimerAdapter.hpp"
 #include "CheckedStm32PwmAdapter.hpp"
 #include "CheckedStm32CaptureAdapter.hpp"
+#include "CheckedStm32UsartAdapter.hpp"
 #include "CheckedAcceptedInputs.hpp"
 #include "CheckedTimedModule.hpp"
 #include "CheckedClockSource.hpp"
@@ -17,6 +18,8 @@
 #include "lqemu/st_rcc_clock.h"
 #include "lqemu/st_timer.h"
 #include "lqemu/st_timer_link.h"
+#include "lqemu/st_usart.h"
+#include "lasecsimul/mcu_abi.h"
 #include <array>
 #include <map>
 #include <set>
@@ -33,13 +36,17 @@ struct Signals {
 struct TimerConfig {uint32_t base,size,index,bits,gate,irq,owner;};
 struct AfRoute {uint32_t port,pin,af,timer,channel;};
 struct TimerState {LqStTimer* data;TimerConfig config;bool published=false;LqStTimer& model(){return *data;}const LqStTimer& model() const{return *data;}};
+struct UsartConfig {uint32_t base,size,index,gate,irq,owner;};
+struct UsartRoute {uint32_t port,pin,af,slot;bool tx;};
+struct UsartState {LqStUsart model{};UsartConfig config;bool published=false;};
 struct ClockSignals:Signals {
     LqStTimerLink link{},candidateLink{};std::vector<LqStTimerRoute> links;
     LqStRccClock clock{},candidate{};LqStRccEffects effects{};
     std::vector<TimerState> timers;std::vector<LqStTimer> candidateTimers;
     std::vector<AfRoute> routes;
+    std::vector<UsartState> usarts;std::vector<LqStUsart> candidateUsarts;std::vector<UsartRoute> usartRoutes;
     bool planned=false,prepared=false,irqPublished=false,stopped=false;uint64_t token=0;
-    explicit ClockSignals(LqStRccClockConfig config,uint32_t mask=0){if(!lq_st_rcc_clock_init_apb1(&clock,config,mask))throw std::runtime_error("invalid RCC clock configuration");rcc=clock.gates;}
+    explicit ClockSignals(LqStRccClockConfig config,uint32_t mask=0){if(!lq_st_rcc_clock_init_apb1_devices(&clock,config,mask))throw std::runtime_error("invalid RCC clock configuration");rcc=clock.gates;}
     bool linked() const {return !links.empty();}
     void initLink(uint64_t origin){
         std::array<unsigned,LQ_ST_TIMER_LINK_MAX> bits{};for(size_t i=0;i<timers.size();++i)bits[i]=timers[i].config.bits;
@@ -57,6 +64,10 @@ struct ClockSignals:Signals {
         for(const auto& r:routes){if(r.channel>=4)continue;const auto& g=gpio[r.port];
             if(((g.moder>>(2*r.pin))&3)==2 && ((g.afr[r.pin/8]>>(4*(r.pin%8)))&15)==r.af)
                 af[r.port][r.pin]=lq_st_timer_output(&timers[r.timer].model(),r.channel);
+        }
+        for(const auto& r:usartRoutes)if(r.tx){const auto& g=gpio[r.port];
+            if(((g.moder>>(2*r.pin))&3)==2 && ((g.afr[r.pin/8]>>(4*(r.pin%8)))&15)==r.af)
+                af[r.port][r.pin]={lq_st_usart_tx_enabled(&usarts[r.slot].model),lq_st_usart_tx_level(&usarts[r.slot].model)};
         }
     }
 };
@@ -130,7 +141,7 @@ public:
     ClockModule(Block b,std::shared_ptr<ClockSignals> signals):QemuModule(ModuleKind::Reset,0,b.base,uint64_t(b.base)+b.size-1),m_signals(std::move(signals)){}
     void reset() override {
         auto& s=*m_signals;const auto config=s.clock.config;
-        if(!lq_st_rcc_clock_init_apb1(&s.clock,config,s.clock.apb1_supported))throw std::logic_error("RCC clock reset failed");
+        if(!lq_st_rcc_clock_init_apb1_devices(&s.clock,config,s.clock.apb1_supported))throw std::logic_error("RCC clock reset failed");
         s.rcc=s.clock.gates;s.planned=s.prepared=s.irqPublished=s.stopped=false;s.irqDirty=true;
     }
     uint64_t readRegister(uint64_t a) override {
@@ -189,6 +200,35 @@ public:
         m_signals->refreshAf();m_signals->irqDirty=true;
     }
 };
+class UsartModule final:public QemuModule,public CheckedTimedModule {
+    std::shared_ptr<ClockSignals> m_signals;size_t m_slot;
+public:
+    UsartModule(const UsartConfig& c,std::shared_ptr<ClockSignals> s,size_t slot):QemuModule(ModuleKind::Usart,c.index,c.base,uint64_t(c.base)+c.size-1),m_signals(std::move(s)),m_slot(slot){reset();}
+    void reset() override {auto& u=m_signals->usarts[m_slot];if(!lq_st_usart_init(&u.model,m_signals->clock.now,16000000,1))throw std::logic_error("USART reset failed");u.published=false;m_signals->irqDirty=true;}
+    uint64_t readRegister(uint64_t a) override {
+        // Core-only scheduling metadata, outside the guest register window.
+        // Guest reads still go exclusively through readCheckedAt().
+        if(a==memStart()+LSDN_USART_CORE_RX_BUSY)return m_signals->usarts[m_slot].model.rx_active;
+        throw std::logic_error("USART read requires accepted timestamp");
+    }
+    uint64_t readCheckedAt(uint64_t a,uint64_t at) override {uint32_t value;
+        if(!owns(a) || !lq_st_usart_read(&m_signals->usarts[m_slot].model,static_cast<uint32_t>(a-memStart()),at,&value))throw std::runtime_error("unsupported checked USART read");
+        m_signals->irqDirty=true;return value;
+    }
+    void writeRegister(uint64_t,uint64_t) override {throw std::logic_error("USART write requires accepted timestamp");}
+    void writeRegisterAt(uint64_t a,uint64_t value,uint64_t at) override {
+        if(!owns(a) || value>UINT32_MAX || !lq_st_usart_write(&m_signals->usarts[m_slot].model,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value),at))throw std::runtime_error("unsupported checked USART control");
+        m_signals->refreshAf();m_signals->irqDirty=m_signals->captureDirty=true;
+    }
+    uint64_t nextWakeupDelayNs(uint64_t now) const override {if(m_signals->stopped)return kNoWakeup;uint64_t due;
+        if(!lq_st_usart_deadline(&m_signals->usarts[m_slot].model,&due))throw std::overflow_error("USART deadline overflow");
+        return due==UINT64_MAX?kNoWakeup:due>now?due-now:0;
+    }
+    void onWakeup(uint64_t at) override {if(m_signals->stopped)return;
+        if(!lq_st_usart_advance(&m_signals->usarts[m_slot].model,at))throw std::overflow_error("USART advance failed");
+        m_signals->refreshAf();m_signals->irqDirty=true;
+    }
+};
 class Adapter final:public IMcuAdapter,public CheckedIrqSource,public CheckedClockSource,public CheckedAcceptedInputs {
     std::string m_name;std::vector<Port> m_ports;std::vector<MemoryRegion> m_regions;std::vector<PinMapping> m_pins;
     bool m_withExti,m_withRcc;Block m_syscfg,m_exti,m_rcc;std::array<uint32_t,7> m_irqs{};mutable std::weak_ptr<Signals> m_signals;
@@ -197,8 +237,9 @@ class Adapter final:public IMcuAdapter,public CheckedIrqSource,public CheckedClo
     std::vector<TimerConfig> m_timers;uint32_t m_timerMask=0;
     bool m_withAf;std::vector<AfRoute> m_afRoutes;
     bool m_withCapture;
+    std::vector<UsartConfig> m_usarts;std::vector<UsartRoute> m_usartRoutes;uint32_t m_usartMask=0;
 public:
-    explicit Adapter(std::span<const uint8_t> descriptor,bool exti=false,bool rcc=false,bool dynamic=false,bool timers=false,bool af=false,bool capture=false):m_withExti(exti),m_withRcc(rcc),m_dynamic(dynamic),m_withAf(af),m_withCapture(capture) {
+    explicit Adapter(std::span<const uint8_t> descriptor,bool exti=false,bool rcc=false,bool dynamic=false,bool timers=false,bool af=false,bool capture=false,bool usarts=false):m_withExti(exti),m_withRcc(rcc),m_dynamic(dynamic),m_withAf(af),m_withCapture(capture) {
         LqChipView view{};if(!lq_chip_open(&view,descriptor.data(),descriptor.size()))throw std::runtime_error("invalid GPIO chip descriptor");
         m_name=lq_chip_name(&view);std::set<unsigned> ports;
         for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PERIPHERAL);++i){
@@ -301,6 +342,26 @@ public:
                 m_timerLinks.push_back({static_cast<uint8_t>(source),static_cast<uint8_t>(target),static_cast<uint8_t>(r[2])});
             }
         }
+        if(usarts){
+            LqChipCpuConfig cpu{};if(!m_dynamic || !m_withAf || !m_withCapture || !lq_chip_cpu_config(descriptor.data(),descriptor.size(),&cpu))throw std::runtime_error("USART requires checked clocks/AF/accepted inputs");
+            std::set<uint32_t> indices,irqs(m_irqs.begin(),m_irqs.end());irqs.insert(m_clockIrq);for(const auto& t:m_timers)irqs.insert(t.irq);
+            for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PERIPHERAL);++i){const auto* row=lq_chip_record(&view,LQ_CHIP_PERIPHERAL,i);
+                if(std::string_view(lq_chip_string(&view,lq_chip_word(row,1)))!="st-usart")continue;
+                std::map<std::string,uint32_t> params;
+                for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_PARAMETER);++j){const auto* p=lq_chip_record(&view,LQ_CHIP_PARAMETER,j);if(lq_chip_word(p,0)==i && !params.emplace(lq_chip_string(&view,lq_chip_word(p,1)),lq_chip_word(p,2)).second)throw std::runtime_error("duplicate USART parameter");}
+                if(!params.contains("checked-async"))continue;
+                const auto* bus=lq_chip_record(&view,LQ_CHIP_CLOCK,lq_chip_word(row,5));
+                if(params.size()!=3 || params.at("checked-async")!=1 || !params.contains("usart-index") || !params.contains("rcc-apb1-bit") || std::string_view(lq_chip_string(&view,lq_chip_word(row,2)))!="v1" || !bus || std::string_view(lq_chip_string(&view,lq_chip_word(bus,0)))!="APB1")throw std::runtime_error("unsupported USART profile/IP/clock");
+                UsartConfig c{lq_chip_word(row,3),lq_chip_word(row,4),params.at("usart-index"),params.at("rcc-apb1-bit"),0,i};
+                if(c.base%4 || c.size<28 || uint64_t(c.base)+c.size>uint64_t(UINT32_MAX)+1 || c.index<2 || c.index>3 || !indices.insert(c.index).second || c.gate<17 || c.gate>18 || (m_usartMask&(1u<<c.gate)))throw std::runtime_error("invalid USART index/range/gate");
+                for(const auto& region:m_regions)if(c.base<=region.end && region.start<uint64_t(c.base)+c.size)throw std::runtime_error("USART register overlap");
+                unsigned found=0;for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_IRQ);++j){const auto* irq=lq_chip_record(&view,LQ_CHIP_IRQ,j);if(lq_chip_word(irq,0)!=i)continue;
+                    if(std::string_view(lq_chip_string(&view,lq_chip_word(irq,2)))!="event" || lq_chip_word(irq,1)>=cpu.external_irqs || !irqs.insert(lq_chip_word(irq,1)).second)throw std::runtime_error("invalid USART IRQ");c.irq=lq_chip_word(irq,1);++found;}
+                if(found!=1)throw std::runtime_error("missing/duplicate USART IRQ");
+                m_usartMask|=1u<<c.gate;m_usarts.push_back(c);m_regions.push_back({c.base,uint64_t(c.base)+c.size-1,ModuleKind::Usart,c.index});
+            }
+            if(m_usarts.empty())throw std::runtime_error("descriptor has no checked USART");
+        }
         std::set<std::string> pins;
         for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PIN);++i){const auto* r=lq_chip_record(&view,LQ_CHIP_PIN,i);
             if(lq_chip_word(r,1)!=LQ_CHIP_NONE)continue;const std::string name=lq_chip_string(&view,lq_chip_word(r,0));
@@ -327,6 +388,14 @@ public:
                 if(etr && !inputRoutes.insert({pin->moduleIndex,pin->bitOrLine,function,static_cast<uint32_t>(timer)}).second)throw std::runtime_error("duplicate timer ETR route");
                 m_afRoutes.push_back({pin->moduleIndex,pin->bitOrLine,function,static_cast<uint32_t>(timer),etr?4u:static_cast<uint32_t>(signal[2]-'1')});
             }
+            for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PIN);++i){const auto* row=lq_chip_record(&view,LQ_CHIP_PIN,i);size_t slot=0;
+                while(slot<m_usarts.size() && m_usarts[slot].owner!=lq_chip_word(row,2))++slot;if(slot==m_usarts.size())continue;
+                const std::string_view signal=lq_chip_string(&view,lq_chip_word(row,3));if(signal!="tx" && signal!="rx")continue;
+                const std::string_view name=lq_chip_string(&view,lq_chip_word(row,0));const PinMapping* pin=nullptr;for(const auto& p:m_pins)if(p.pinId==name){pin=&p;break;}
+                const uint32_t af=lq_chip_word(row,1);if(!pin || af>15 || !used.insert(pin->moduleIndex*256+pin->bitOrLine*16+af).second)throw std::runtime_error("invalid/duplicate USART AF route");
+                m_usartRoutes.push_back({pin->moduleIndex,pin->bitOrLine,af,static_cast<uint32_t>(slot),signal=="tx"});
+            }
+            for(size_t slot=0;slot<m_usarts.size();++slot)for(bool tx:{false,true}){bool found=false;for(const auto& r:m_usartRoutes)if(r.slot==slot && r.tx==tx)found=true;if(!found)throw std::runtime_error("USART needs TX/RX package routes");}
             if(m_afRoutes.empty())throw std::runtime_error("descriptor has no timer AF routes");
         }
     }
@@ -337,10 +406,12 @@ public:
     std::vector<std::unique_ptr<QemuModule>> createModules() const override {
         if(m_withExti && !m_signals.expired())throw std::runtime_error("EXTI adapter already has live modules");
         std::shared_ptr<Signals> signals;
-        if(m_dynamic){auto clock=std::make_shared<ClockSignals>(m_clockConfig,m_timerMask);
+        if(m_dynamic){auto clock=std::make_shared<ClockSignals>(m_clockConfig,m_timerMask|m_usartMask);
             for(const auto& c:m_timers)clock->timers.push_back(TimerState{&clock->link.timer[clock->timers.size()],c,false});
             clock->link.count=static_cast<unsigned>(m_timers.size());clock->links=m_timerLinks;
-            clock->candidateTimers.resize(m_timers.size());clock->withAf=m_withAf;clock->routes=m_afRoutes;m_clockSignals=clock;signals=std::move(clock);}
+            clock->candidateTimers.resize(m_timers.size());clock->withAf=m_withAf;clock->routes=m_afRoutes;
+            for(const auto& c:m_usarts)clock->usarts.push_back(UsartState{{},c,false});clock->candidateUsarts.resize(m_usarts.size());clock->usartRoutes=m_usartRoutes;
+            m_clockSignals=clock;signals=std::move(clock);}
         else signals=std::make_shared<Signals>();m_signals=signals;
         signals->withRcc=m_withRcc;if(m_withRcc && !lq_st_rcc_init(&signals->rcc,16000000))throw std::logic_error("RCC initialization failed");
         std::vector<std::unique_ptr<QemuModule>> out;for(const auto& p:m_ports)out.push_back(std::make_unique<Module>(p,signals));
@@ -348,6 +419,7 @@ public:
         if(m_dynamic)out.push_back(std::make_unique<ClockModule>(m_rcc,m_clockSignals.lock()));
         else if(m_withRcc)out.push_back(std::make_unique<RccModule>(m_rcc,signals));
         for(size_t i=0;i<m_timers.size();++i)out.push_back(std::make_unique<TimerModule>(m_timers[i],m_clockSignals.lock(),i));
+        for(size_t i=0;i<m_usarts.size();++i)out.push_back(std::make_unique<UsartModule>(m_usarts[i],m_clockSignals.lock(),i));
         if(auto clock=m_clockSignals.lock();clock && clock->linked())clock->initLink(clock->clock.now);return out;
     }
     std::vector<CheckedIrq> sampleCheckedIrqs(uint64_t) override {
@@ -357,13 +429,15 @@ public:
         const uint16_t active=lq_st_exti_irq(&signals->exti);const std::array<uint16_t,7> masks={1,2,4,8,16,0x3e0,0xfc00};
         for(size_t i=0;i<masks.size();++i){const bool level=(active&masks[i])!=0;if(level!=signals->published[i]){changes.push_back({m_irqs[i],level});signals->published[i]=level;}}
         if(auto clock=m_clockSignals.lock()){const bool level=lq_st_rcc_clock_irq(&clock->clock);if(level!=clock->irqPublished){changes.push_back({m_clockIrq,level});clock->irqPublished=level;}
-            for(auto& timer:clock->timers){const bool active=lq_st_timer_irq(&timer.model());if(active!=timer.published){changes.push_back({timer.config.irq,active});timer.published=active;}}}
+            for(auto& timer:clock->timers){const bool active=lq_st_timer_irq(&timer.model());if(active!=timer.published){changes.push_back({timer.config.irq,active});timer.published=active;}}
+            for(auto& u:clock->usarts){const bool active=lq_st_usart_irq(&u.model);if(active!=u.published){changes.push_back({u.config.irq,active});u.published=active;}}}
         return changes;
     }
     bool requiresCheckedClock() const override {return m_dynamic;}
     void startClock(uint64_t origin) override {
         if(auto s=m_clockSignals.lock()){
             s->clock.now=origin;
+            for(auto& u:s->usarts)if(!lq_st_usart_init(&u.model,origin,16000000,1))throw std::runtime_error("USART origin invalid");
             if(s->linked()){s->initLink(origin);return;}
             for(auto& t:s->timers)if(!lq_st_timer_init(&t.model(),t.config.bits,origin,16000000,1))throw std::runtime_error("timer origin invalid");
         }
@@ -389,6 +463,8 @@ public:
             if(!lq_st_timer_link_clock(&s->candidateLink,at,after.apb1_timer.num,after.apb1_timer.den,gates,resets))throw std::runtime_error("timer link clock plan rejected");
         }else for(size_t i=0;i<s->timers.size();++i){const auto& t=s->timers[i];auto& candidate=s->candidateTimers[i];candidate=t.model();
             if(!lq_st_timer_clock(&candidate,at,after.apb1_timer.num,after.apb1_timer.den,(s->candidate.apb1enr&(1u<<t.config.gate))!=0,(s->candidate.apb1rstr&(1u<<t.config.gate))!=0))throw std::overflow_error("timer clock plan exceeds numeric domain");}
+        for(size_t i=0;i<s->usarts.size();++i){const auto& u=s->usarts[i];auto& candidate=s->candidateUsarts[i];candidate=u.model;
+            if(!lq_st_usart_clock(&candidate,at,after.pclk1.num,after.pclk1.den,(s->candidate.apb1enr&(1u<<u.config.gate))!=0,(s->candidate.apb1rstr&(1u<<u.config.gate))!=0))throw std::overflow_error("USART clock plan rejected");}
         s->prepared=true;return Request{++s->token,after.hclk.num,before.hclk.num!=after.hclk.num || before.hclk.den!=after.hclk.den};
     }
     void finishClock(uint64_t token,bool success) override {
@@ -396,6 +472,7 @@ public:
         if(success){
             s->clock=s->candidate;s->rcc=s->clock.gates;
             if(s->linked())s->link=s->candidateLink;else for(size_t i=0;i<s->timers.size();++i)s->timers[i].model()=s->candidateTimers[i];
+            for(size_t i=0;i<s->usarts.size();++i)s->usarts[i].model=s->candidateUsarts[i];
             for(unsigned i=0;i<9;++i)if((s->effects.gpio_reset>>i)&1)lq_st_gpio_reset(&s->gpio[i]);
             if(s->effects.syscfg_reset)lq_st_exti_route_reset(&s->exti);
             s->refreshAf();
@@ -424,9 +501,18 @@ public:
             auto& candidate=s->candidateTimers[i];candidate=current;
             if(!lq_st_timer_inputs(&candidate,valid,levels,at))throw std::overflow_error("timer accepted input domain exceeded");
         }
+        for(size_t i=0;i<s->usarts.size();++i){bool valid=false,high=true;
+            for(const auto& r:s->usartRoutes){if(r.tx || r.slot!=i)continue;const auto& g=s->gpio[r.port];
+                if(((g.moder>>(2*r.pin))&3)!=2 || ((g.afr[r.pin/8]>>(4*(r.pin%8)))&15)!=r.af)continue;
+                if(valid)throw std::runtime_error("ambiguous USART RX pads");valid=true;high=(g.pads&(1u<<r.pin))!=0;
+            }
+            auto& candidate=s->candidateUsarts[i];candidate=s->usarts[i].model;
+            if(!lq_st_usart_input(&candidate,valid,high,at))throw std::overflow_error("USART accepted input rejected");
+        }
         if(s->linked()){
             if(!lq_st_timer_link_inputs(&s->link,inputValid.data(),inputLevels.data(),at))throw std::runtime_error("timer link input snapshot rejected");
         }else for(size_t i=0;i<s->timers.size();++i)s->timers[i].model()=s->candidateTimers[i];
+        for(size_t i=0;i<s->usarts.size();++i)s->usarts[i].model=s->candidateUsarts[i];
         s->captureDirty=false;s->irqDirty=true;s->refreshAf();return true;
     }
 };
@@ -438,4 +524,5 @@ std::unique_ptr<IMcuAdapter> makeCheckedStm32ClockAdapter(std::span<const uint8_
 std::unique_ptr<IMcuAdapter> makeCheckedStm32TimerAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true,true,true);}
 std::unique_ptr<IMcuAdapter> makeCheckedStm32PwmAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true,true,true,true);}
 std::unique_ptr<IMcuAdapter> makeCheckedStm32CaptureAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true,true,true,true,true);}
+std::unique_ptr<IMcuAdapter> makeCheckedStm32UsartAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true,true,true,true,true,true);}
 }

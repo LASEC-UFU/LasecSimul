@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<chip version="1" name="stm32f405-usart-profile" extends="stm32f405-linked.xml">
+  <peripherals>
+    <peripheral name="USART2" ip="st-usart" version="v1" base="0x40004400" size="0x400" clock="APB1">
+      <parameter name="checked-async" value="1"/>
+      <parameter name="usart-index" value="2"/>
+      <parameter name="rcc-apb1-bit" value="17"/>
+      <irq name="event" line="38"/>
+    </peripheral>
+  </peripherals>
+</chip>

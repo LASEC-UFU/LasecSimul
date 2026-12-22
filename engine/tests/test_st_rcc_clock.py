@@ -27,7 +27,10 @@ def main():
     parser.add_argument('--slave', action='store_true')
     parser.add_argument('--etr', action='store_true')
     parser.add_argument('--linked', action='store_true')
+    parser.add_argument('--usart', action='store_true')
     args = parser.parse_args()
+    if args.usart:
+        args.linked = True
     if args.linked:
         args.etr = True
     if args.etr:
@@ -63,6 +66,11 @@ def main():
               'limitations': ['model-only campaign; no Core MMIO/CPU clock transaction exercised here',
                               'nominal configurable readiness, no analog startup claim',
                               'no FLASH/VOS/CSS/RTC/PLLI2S/low-power model']}
+    if args.usart:
+        report['usart'] = True
+        report['usartLimitations'] = ['asynchronous single-center RX model, no silicon majority/noise/CDC equivalence',
+                                    'no IDLE/break/LIN/synchronous/flow-control/smartcard/IrDA/DMA',
+                                    'no Core USART module, accepted GPIO routing or native CPU exercised here']
     oracle = None
     if args.timers:
         # Independent arithmetic: accumulate exact input-cycle fractions and
@@ -109,6 +117,8 @@ def main():
                               (args.center,'center'), (args.slave,'slave'), (args.etr,'etr'), (args.linked,'link')):
             if enabled:
                 targets.append('st_timer_'+name+'_test')
+        if args.usart:
+            targets += ['st_usart_test', 'uart_signal_test']
         command(['cmake', '--build', build, '--parallel', '2', '--target', *targets])
         command(['ctest', '--test-dir', build, '--output-on-failure', '-R', '^('+'|'.join(targets)+')$'])
         command([build / 'st_rcc_clock_test.exe'])
@@ -128,6 +138,8 @@ def main():
             command([build/'st_timer_etr_test.exe'])
         if args.linked:
             command([build/'st_timer_link_test.exe'])
+        if args.usart:
+            command([build/'st_usart_test.exe'])
         command([sys.executable, source / 'tools/compile_chip.py', source / 'chips/stm32f405-clock.xml',
                  '--format', '3', '--output', dist / 'clock-profile.lqchip', '--summary', dist / 'clock-profile.json'])
         spec = importlib.util.spec_from_file_location('frozen_chip_compiler', source / 'tools/compile_chip.py')
@@ -163,6 +175,8 @@ def main():
             artifacts.append(build/'st_timer_etr_test.exe')
         if args.linked:
             artifacts.append(build/'st_timer_link_test.exe')
+        if args.usart:
+            artifacts.extend((build/'st_usart_test.exe',build/'uart_signal_test.exe'))
         report['artifacts'] = [{'path': str(p), 'sha256': sha(p)} for p in artifacts]
         report['passed'] = True
     except Exception as error:

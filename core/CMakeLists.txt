@@ -171,10 +171,11 @@ add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp
     src/mcu/lqemu/SessionChecked.cpp src/mcu/lqemu/CheckedFirmwareLoader.cpp
     src/mcu/lqemu/CheckedStm32GpioAdapter.cpp ../engine/ip/src/st_gpio.c ../engine/ip/src/st_exti.c ../engine/ip/src/st_rcc.c ../engine/ip/src/st_rcc_clock.c
     ../engine/ip/src/st_timer.c ../engine/ip/src/st_timer_link.c ../engine/periph/src/tick_clock.c
+    ../engine/ip/src/st_usart.c ../engine/signal/src/uart.c
     ../engine/core/src/time.c ../engine/core/src/memory.c ../engine/core/src/chip_memory.c
     ../engine/chips/src/chip.c ../engine/chips/src/chip_cpu.c)
 target_include_directories(lqemu_checked_host PUBLIC include src ../engine/cpu/include ../engine/core/include ../engine/chips/include)
-target_include_directories(lqemu_checked_host PRIVATE ../engine/ip/include ../engine/periph/include)
+target_include_directories(lqemu_checked_host PRIVATE ../engine/ip/include ../engine/periph/include ../engine/signal/include)
 target_link_libraries(lqemu_checked_host PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_link_libraries(lasecsimul-core PRIVATE lqemu_checked_host)
 # The common IPC dispatcher can select this backend. Common test objects are
@@ -231,6 +232,9 @@ if(WIN32)
     add_executable(checked_st_timer_link_ip_test ../engine/tests/st_timer_link_test.c)
     target_include_directories(checked_st_timer_link_ip_test PRIVATE ../engine/ip/include ../engine/periph/include)
     target_link_libraries(checked_st_timer_link_ip_test PRIVATE lqemu_checked_host)
+    add_executable(checked_st_usart_ip_test ../engine/tests/st_usart_test.c)
+    target_include_directories(checked_st_usart_ip_test PRIVATE ../engine/ip/include ../engine/periph/include)
+    target_link_libraries(checked_st_usart_ip_test PRIVATE lqemu_checked_host)
     add_executable(checked_st_timer_etr_ip_test ../engine/tests/st_timer_etr_test.c)
     target_include_directories(checked_st_timer_etr_ip_test PRIVATE ../engine/ip/include ../engine/periph/include)
     target_link_libraries(checked_st_timer_etr_ip_test PRIVATE lqemu_checked_host)
@@ -377,6 +381,9 @@ if(WIN32)
     add_executable(checked_stm32_link_test test/core/mcu/CheckedStm32LinkTest.cpp ${TEST_COMMON_SOURCES})
     target_include_directories(checked_stm32_link_test PRIVATE include src)
     target_link_libraries(checked_stm32_link_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
+    add_executable(checked_stm32_usart_test test/core/mcu/CheckedStm32UsartTest.cpp ${TEST_COMMON_SOURCES})
+    target_include_directories(checked_stm32_usart_test PRIVATE include src)
+    target_link_libraries(checked_stm32_usart_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     add_executable(checked_stm32_etr_test test/core/mcu/CheckedStm32EtrTest.cpp ${TEST_COMMON_SOURCES})
     target_include_directories(checked_stm32_etr_test PRIVATE include src)
     target_link_libraries(checked_stm32_etr_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)

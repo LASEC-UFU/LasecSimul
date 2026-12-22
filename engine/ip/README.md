@@ -25,3 +25,14 @@ experimentais `stm32f405-timers.xml`, `stm32f405-pwm.xml` e
 selecionam TIM2/TIM3,
 derivam o clock de APB pelo RCC e permitem produtores GPIO pelas rotas AF.
 O registro de integração e evidências está em `docs/85-lqemu-etapas.md` na raiz.
+
+`st_usart` implementa o subconjunto assíncrono de USART v1, reutilizando o
+codificador próprio de `signal/uart`. Inclui palavras de 8/9 bits, paridade,
+OVER8/16, stops de 0,5/1/1,5/2 bits, preâmbulo idle TX, TDR/shift register,
+TXE/TC/RXNE, PE/FE/ORE e IRQ. O clock racional de quatro ticks por PCLK
+preserva posições de quarto de bit nas mudanças de frequência e nos gates.
+RX usa uma amostra central nominal; não reproduz votação, ruído nem CDC
+do silício. IDLE, break/LIN, wakeup, modo síncrono, smartcard, IrDA, controle
+de fluxo e DMA são recusados. O perfil experimental `stm32f405-usart.xml`
+seleciona USART2; o adaptador privado deriva suas rotas AF, IRQ e PCLK dos
+metadados e recebe pads somente depois da convergência elétrica aceita.
