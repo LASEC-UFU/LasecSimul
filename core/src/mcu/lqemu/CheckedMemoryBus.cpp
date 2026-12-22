@@ -16,6 +16,8 @@ void CheckedMemoryBus::release() noexcept {m_writes.clear();m_bus.reset();m_regi
 LqMemStatus CheckedMemoryBus::read(uint32_t address,unsigned size,uint32_t& value){
     if(!m_bus)return LQ_MEM_UNMAPPED;
     if(m_owner!=std::this_thread::get_id())return LQ_MEM_DENIED;
+    if(size!=1 && size!=2 && size!=4)return LQ_MEM_ARGUMENT;
+    if(address%size)return LQ_MEM_ALIGNMENT;
     LqMmioResult result{};return lq_memory_read(m_bus.get(),address,size,0,&value,&result);
 }
 LqMemStatus CheckedMemoryBus::write(uint32_t address,unsigned size,uint32_t value){

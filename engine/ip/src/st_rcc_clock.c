@@ -49,9 +49,12 @@ bool lq_st_rcc_clock_init_apb1(LqStRccClock *r,LqStRccClockConfig c,uint32_t mas
     return lq_st_rcc_clock_init_apb1_devices(r,c,mask);
 }
 bool lq_st_rcc_clock_init_apb1_devices(LqStRccClock *r,LqStRccClockConfig c,uint32_t mask){
-    if(!r || (mask&~0x6000fu))return false;
+    return lq_st_rcc_clock_init_devices(r,c,mask,0);
+}
+bool lq_st_rcc_clock_init_devices(LqStRccClock *r,LqStRccClockConfig c,uint32_t mask,uint32_t ahb){
+    if(!r || (mask&~0x6000fu) || (ahb&~0x600000u))return false;
     LqStRccClock next;if(!lq_st_rcc_clock_init(&next,c))return false;
-    next.apb1_supported=mask;*r=next;return true;
+    next.apb1_supported=mask;next.ahb1_supported=ahb;*r=next;return true;
 }
 static bool due(uint64_t now,uint32_t delay,uint64_t *out){if(now>=UINT64_MAX-delay)return false;*out=now+delay;return true;}
 static bool advance(LqStRccClock *r,uint64_t now){
@@ -117,6 +120,15 @@ bool lq_st_rcc_clock_write(const LqStRccClock *r,uint32_t at,uint32_t v,uint64_t
     case 0x20:case 0x40:
         if(!r->apb1_supported || (v&~r->apb1_supported))return false;
         if(at==0x20)next.apb1rstr=v;else next.apb1enr=v;break;
+    case 0x10:case 0x30:
+        if(!r->ahb1_supported){if(!lq_st_rcc_write(&next.gates,at,v,&e))return false;break;}
+        if(at==0x10){
+            if(v&~(0x1ffu|r->ahb1_supported))return false;
+            e.gpio_reset=(uint16_t)(v&~r->gates.ahb1rstr&0x1ffu);next.gates.ahb1rstr=v;
+        }else {
+            if(!(v&(1u<<20)) || (v&~(0x1001ffu|r->ahb1_supported)))return false;
+            next.gates.ahb1enr=v;
+        }break;
     default:if(!lq_st_rcc_write(&next.gates,at,v,&e))return false;break;
     }
     if(!lq_st_rcc_clock_switch(&next,&next))return false;

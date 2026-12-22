@@ -147,6 +147,13 @@ int main(void){
     write32(&r,0x20,2,0);CHECK(r.apb1rstr==2 && lq_st_rcc_clock_read(&r,0x20,&v) && v==2);
     refused(&r,0x40,4,0);refused(&r,0x20,4,0);
     const LqStRccClock old_apb=r;CHECK(!lq_st_rcc_clock_init_apb1(&r,config,16) && !memcmp(&r,&old_apb,sizeof(r)));
+    /* DMA gate/reset selection is explicit; old profiles still refuse it. */
+    CHECK(lq_st_rcc_clock_init_devices(&r,config,0x6000f,1u<<22));
+    write32(&r,0x30,0x00500001,0);CHECK(r.gates.ahb1enr==0x00500001);
+    write32(&r,0x10,0x00400001,0);CHECK(r.gates.ahb1rstr==0x00400001);
+    refused(&r,0x30,0x00700001,0);refused(&r,0x10,0x00600001,0);
+    const LqStRccClock dma_rcc=r;CHECK(!lq_st_rcc_clock_init_devices(&r,config,0,1u<<23) && !memcmp(&r,&dma_rcc,sizeof(r)));
+    CHECK(lq_st_rcc_clock_init_apb1_devices(&r,config,0x6000f));refused(&r,0x30,0x00500001,0);refused(&r,0x10,1u<<22,0);
     printf("STM32 RCC clock IP: checks=%u failures=%u divider_combinations=1024 plans=atomic readiness=ordered rational=exact\n",checks,failures);
     return failures!=0;
 }

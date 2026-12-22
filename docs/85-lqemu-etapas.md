@@ -96,7 +96,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
 | 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico, TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF, sincronização ITR/TRGO e captura interna TRC, além de USART2/3 assíncronas em full duplex por metadados ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
-| 10 | DMA e periféricos de alto desempenho | em andamento: barramento privado de memória compartilhada e invalidação de código pelo Core verificados como base; controlador DMA, streams/FIFO, requisições e arbitragem pendentes |
+| 10 | DMA e periféricos de alto desempenho | em andamento: memória compartilhada e controlador DMA2 M2M nominal com oito streams, FIFO/packing, prioridades, IRQ e RCC ligados experimentalmente ao Core; requisições de periféricos, DMA1, bursts, circular/double buffer, matriz de barramento e aceite completo pendentes |
 | 11 | segundo STM32 só por descritor | a fazer |
 
 Depois: ESP32, ESP32-S3, AVR e RISC-V.
@@ -11315,3 +11315,105 @@ Continuam abertas as demais entregas das etapas 0–11, incluindo o
 controlador DMA real, periféricos restantes, encerramento das raízes
 globais nativas, auditoria de licenças, integração de interface/catálogo,
 segundo chip e medição de desempenho sustentado.
+
+## Etapas 4/8/9/10: controlador DMA2 nominal de memória a memória (21/12/2026)
+
+**[C]** `st_dma` é uma implementação própria dos registradores do DMA v2
+descritos no RM0090. O perfil privado `stm32f405-dma.xml` seleciona DMA2,
+gate/reset AHB1 bit 22 e as oito IRQs pelo descritor. O Core ganhou o tipo
+de módulo DMA, mantendo os valores dos tipos anteriores. O modelo usa o
+barramento compartilhado e seus leases; cada escrita enfileira invalidação
+das vistas da memória antes da próxima execução nativa.
+
+O modo implementado transfere flash/SRAM para SRAM sem requisição de
+periférico. Cada um dos oito streams tem FIFO de 16 bytes, limiar de
+1/4, 1/2, 3/4 ou cheio, packing little-endian de 8/16/32 bits, PINC,
+MINC e PINCOS. O árbitro de cada porta usa PL e depois o menor número
+de stream. NDTR é recarregado ao reabilitar; os endereços de programação
+permanecem separados dos cursores internos. As flags HT/TC/TE, IRQ por
+nível, limpeza W1C, parada com flush, gate e reset têm estado próprio.
+O HT é gerado apenas ao cruzar a metade e não reaparece após W1C durante
+a mesma transferência. Acesso negado gera TE e encerra somente o stream.
+
+O modelo não permite saltar um deadline com uma operação de memória
+retroativa. O Scheduler agenda cada beat como evento rígido. Clocks
+racionais preservam a fase, inclusive durante gates. O plano de mudança
+do RCC não escreve na memória; o estado candidato é publicado depois
+da aceitação do clock nativo. Perfis anteriores continuam recusando bits
+de DMA no RCC quando o dispositivo não foi selecionado.
+
+**Tempo nominal, pendente de aceite físico:** um beat por porta e por
+HCLK, alternando enchimento/esvaziamento em cada stream. Portas distintas
+podem atender streams distintos no mesmo instante; o destino é processado
+antes da origem. Não há ainda contenção com a CPU, wait states, CDC nem
+prova de latência equivalente ao silício. HT é observado na metade dos
+bytes entregues ao destino. Interromper um packing parcial faz flush da
+largura de destino com preenchimento nominal zero dos bytes indefinidos.
+
+**Limites restantes:** requisições de USART/SPI/ADC/timers, DMA1,
+direct/circular/double buffer, bursts e arbitragem com a matriz completa
+continuam pendentes. Configurações fora do modo suportado são recusadas.
+A integração inicial limita os mestres DMA a SRAM e leitura da flash
+declaradas no descritor, verificando os tamanhos contra o armazenamento.
+CCM, aliases fora dessas janelas, ROM de sistema e MMIO não estão aceitos.
+Essa restrição não representa todas as rotas de memória do chip físico.
+
+Os ensaios adicionais encontraram e corrigiram uma falha na fundação da
+entrega anterior: a leitura direta do barramento não verificava alinhamento,
+embora a escrita verificasse. O wrapper agora recusa leitura desalinhada e
+largura inválida antes de consultar a memória, preservando o valor de saída.
+O teste unitário cobre explicitamente ambos os casos. A transferência DMA
+desalinhada produz TE sem modificar o destino.
+
+O firmware de conformidade também foi corrigido para não perder uma IRQ
+entre consultar o contador e executar WFI: a consulta e a espera usam PRIMASK,
+com retomada das interrupções em seguida. Esse erro era do harness; a campanha
+que o revelou é retida como experimento não aceito. O ensaio focado posterior
+passou **17/17**, incluindo as nove combinações PSIZE/MSIZE, falhas de leitura
+em CCM/MMIO e por alinhamento, tentativa de escrita na flash, parada ativa e
+recusa do modo de clock legado com retirada dos leases.
+
+O oráculo independente usa o instante de EN, a fase de HCLK e a contagem
+de beats de origem/destino para prever TC/TE; compara as IRQs efetivas, além
+dos bytes e da execução de código pela CPU. Os testes C independentes passaram
+em GCC com `-O0` e `-O2`: **924.007 verificações DMA** e **4.195 de RCC** por
+otimização. A extensão de DMDIS descrita abaixo eleva o total DMA para
+**924.020 verificações** por otimização. O DMA compila com `-Werror`; os avisos anteriores de indentação em
+`st_rcc.c` permanecem registrados nos logs dessa compilação de RCC.
+
+A revisão do campo DMDIS do RM0090 acrescentou o comportamento de hardware:
+habilitar M2M **força FIFO ativo**, mesmo se o software deixar DMDIS em zero.
+PFCTRL também é forçado a zero. Isso não implementa transferências em modo
+direto. O teste de registradores do Core e a combinação PSIZE/MSIZE 16/16
+bits exercitam a ativação automática. Os perfis sem DMA não anunciam a
+capacidade de memória compartilhada; assim não recebem um mutex adicional
+de drenagem a cada instrução da CPU.
+
+A extensão de clock do firmware muda HCLK de 16 para 8 MHz por RCC enquanto
+uma transferência está ativa. O oráculo integra os segmentos de frequência
+com frações exatas, preservando a fase parcial e prevendo o instante da IRQ
+depois da mudança. O fator de velocidade do hospedeiro permanece separado
+dessa alteração de frequência pedida pelo firmware.
+
+**[M] Fechamento da entrega:** campanha focada final **18/18**, campanha
+completa **1.505/1.505** e recusa/limpeza com DLL histórica **2/2**. A versão
+final congelou **940 entradas**, reutilizou **146 objetos**, configurou em
+**9,18 s** e compilou em **19,74 s**. A primeira campanha completa anterior
+à extensão de DMDIS/HCLK também passou **1.493/1.493** e permanece retida
+como experimento anterior, sem substituir a validação das fontes finais.
+
+O pacote `2026-12-21-arm-core-stm32-dma-campaign.json` e seu `-evidence.zip`,
+em `engine/integration/qemu-static/results`, registram **1.525 casos aceitos**,
+**14 modos DMA** conferidos independentemente e as provas dos **85 modos
+temporais anteriores**. Cada modo DMA compara os seis fatores e as duas
+origens; o modo de HCLK produz a primeira IRQ em **8.125 ns** depois da troca
+16→8 MHz, conforme o oráculo. Os bytes, a ordem de IRQ e a execução das
+duas vistas da RAM coincidem entre fatores. Isso valida tempo virtual e
+estado, não a vazão sustentada de 3,00x no hospedeiro.
+
+As fontes completas congeladas ficam nos arquivos locais indicados pelo
+relatório; o Git recebe metadados, oráculos e logs, sem DLLs ou executáveis.
+Os cinco artefatos protegidos e a DLL nativa permanecem inalterados.
+O plano das etapas 0–11 continua em andamento nos itens ainda pendentes; a próxima
+integração do DMA exige requisições reais de periféricos e seus cenários
+de comunicação, além dos modos e critérios físicos listados acima.

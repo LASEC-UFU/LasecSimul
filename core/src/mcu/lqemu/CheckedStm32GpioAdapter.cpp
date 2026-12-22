@@ -6,6 +6,8 @@
 #include "CheckedStm32PwmAdapter.hpp"
 #include "CheckedStm32CaptureAdapter.hpp"
 #include "CheckedStm32UsartAdapter.hpp"
+#include "CheckedStm32DmaAdapter.hpp"
+#include "CheckedMemoryBus.hpp"
 #include "CheckedAcceptedInputs.hpp"
 #include "CheckedTimedModule.hpp"
 #include "CheckedClockSource.hpp"
@@ -19,6 +21,7 @@
 #include "lqemu/st_timer.h"
 #include "lqemu/st_timer_link.h"
 #include "lqemu/st_usart.h"
+#include "lqemu/st_dma.h"
 #include "lasecsimul/mcu_abi.h"
 #include <array>
 #include <map>
@@ -39,14 +42,29 @@ struct TimerState {LqStTimer* data;TimerConfig config;bool published=false;LqStT
 struct UsartConfig {uint32_t base,size,index,gate,irq,owner;};
 struct UsartRoute {uint32_t port,pin,af,slot;bool tx;};
 struct UsartState {LqStUsart model{};UsartConfig config;bool published=false;};
+struct DmaConfig {uint32_t base,size,index,gate,sramBase,sramSize,flashBase,flashSize;std::array<uint32_t,8> irqs{};};
+struct DmaState {LqStDma model{};DmaConfig config;std::array<bool,8> published{};};
 struct ClockSignals:Signals {
     LqStTimerLink link{},candidateLink{};std::vector<LqStTimerRoute> links;
     LqStRccClock clock{},candidate{};LqStRccEffects effects{};
     std::vector<TimerState> timers;std::vector<LqStTimer> candidateTimers;
     std::vector<AfRoute> routes;
     std::vector<UsartState> usarts;std::vector<LqStUsart> candidateUsarts;std::vector<UsartRoute> usartRoutes;
+    CheckedMemoryBus memory;std::vector<DmaState> dmas;std::vector<LqStDma> candidateDmas;
     bool planned=false,prepared=false,irqPublished=false,stopped=false;uint64_t token=0;
-    explicit ClockSignals(LqStRccClockConfig config,uint32_t mask=0){if(!lq_st_rcc_clock_init_apb1_devices(&clock,config,mask))throw std::runtime_error("invalid RCC clock configuration");rcc=clock.gates;}
+    explicit ClockSignals(LqStRccClockConfig config,uint32_t mask=0,uint32_t ahb=0){if(!lq_st_rcc_clock_init_devices(&clock,config,mask,ahb))throw std::runtime_error("invalid RCC clock configuration");rcc=clock.gates;}
+    static bool reachable(const DmaConfig& c,uint32_t a,unsigned size,bool write){
+        const uint64_t end=uint64_t(a)+size;
+        return (a>=c.sramBase && end<=uint64_t(c.sramBase)+c.sramSize) || (!write && a>=c.flashBase && end<=uint64_t(c.flashBase)+c.flashSize);
+    }
+    struct DmaAccess {ClockSignals& signals;const DmaConfig& config;};
+    void advanceDma(uint64_t at){for(auto& d:dmas){DmaAccess access{*this,d.config};
+        const LqStDmaBus bus{&access,
+            [](void* p,uint32_t a,unsigned size,uint32_t* value,uint64_t){auto& x=*static_cast<DmaAccess*>(p);return reachable(x.config,a,size,false) && x.signals.memory.read(a,size,*value)==LQ_MEM_OK;},
+            [](void* p,uint32_t a,unsigned size,uint32_t value,uint64_t){auto& x=*static_cast<DmaAccess*>(p);return reachable(x.config,a,size,true) && x.signals.memory.write(a,size,value)==LQ_MEM_OK;}};
+        if(!lq_st_dma_advance(&d.model,at,bus))throw std::runtime_error("DMA deadline skipped or invalid bus state");
+        irqDirty=true;
+    }}
     bool linked() const {return !links.empty();}
     void initLink(uint64_t origin){
         std::array<unsigned,LQ_ST_TIMER_LINK_MAX> bits{};for(size_t i=0;i<timers.size();++i)bits[i]=timers[i].config.bits;
@@ -141,7 +159,7 @@ public:
     ClockModule(Block b,std::shared_ptr<ClockSignals> signals):QemuModule(ModuleKind::Reset,0,b.base,uint64_t(b.base)+b.size-1),m_signals(std::move(signals)){}
     void reset() override {
         auto& s=*m_signals;const auto config=s.clock.config;
-        if(!lq_st_rcc_clock_init_apb1_devices(&s.clock,config,s.clock.apb1_supported))throw std::logic_error("RCC clock reset failed");
+        if(!lq_st_rcc_clock_init_devices(&s.clock,config,s.clock.apb1_supported,s.clock.ahb1_supported))throw std::logic_error("RCC clock reset failed");
         s.rcc=s.clock.gates;s.planned=s.prepared=s.irqPublished=s.stopped=false;s.irqDirty=true;
     }
     uint64_t readRegister(uint64_t a) override {
@@ -149,7 +167,7 @@ public:
     }
     void writeRegister(uint64_t,uint64_t) override {throw std::logic_error("RCC clock write requires accepted timestamp");}
     void writeRegisterAt(uint64_t a,uint64_t v,uint64_t at) override {
-        auto& s=*m_signals;s.advanceLink(at);
+        auto& s=*m_signals;s.advanceLink(at);s.advanceDma(at);
         if(s.planned || s.prepared)throw std::logic_error("overlapping RCC clock transaction");
         if(!owns(a) || !lq_st_rcc_clock_write(&s.clock,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(v),at,&s.candidate,&s.effects))throw std::runtime_error("unsupported checked RCC clock/peripheral change");
         s.planned=true;
@@ -229,7 +247,22 @@ public:
         m_signals->refreshAf();m_signals->irqDirty=true;
     }
 };
-class Adapter final:public IMcuAdapter,public CheckedIrqSource,public CheckedClockSource,public CheckedAcceptedInputs {
+class DmaModule final:public QemuModule,public CheckedTimedModule {
+    std::shared_ptr<ClockSignals> m_signals;size_t m_slot;
+public:
+    DmaModule(const DmaConfig& c,std::shared_ptr<ClockSignals> s,size_t slot):QemuModule(ModuleKind::Dma,c.index,c.base,uint64_t(c.base)+c.size-1),m_signals(std::move(s)),m_slot(slot){reset();}
+    void reset() override {auto& d=m_signals->dmas[m_slot];if(!lq_st_dma_init(&d.model,d.config.index,m_signals->clock.now,16000000,1))throw std::logic_error("DMA reset failed");d.published={};m_signals->irqDirty=true;}
+    uint64_t readRegister(uint64_t) override {throw std::logic_error("DMA read requires accepted timestamp");}
+    uint64_t readCheckedAt(uint64_t a,uint64_t at) override {m_signals->advanceDma(at);uint32_t value;
+        if(!owns(a) || !lq_st_dma_read(&m_signals->dmas[m_slot].model,static_cast<uint32_t>(a-memStart()),&value))throw std::runtime_error("unsupported checked DMA register read");return value;}
+    void writeRegister(uint64_t,uint64_t) override {throw std::logic_error("DMA write requires accepted timestamp");}
+    void writeRegisterAt(uint64_t a,uint64_t value,uint64_t at) override {m_signals->advanceDma(at);
+        if(!owns(a) || value>UINT32_MAX || !lq_st_dma_write(&m_signals->dmas[m_slot].model,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value)))throw std::runtime_error("unsupported checked DMA configuration");m_signals->irqDirty=true;}
+    uint64_t nextWakeupDelayNs(uint64_t now) const override {if(m_signals->stopped)return kNoWakeup;uint64_t due;
+        if(!lq_st_dma_deadline(&m_signals->dmas[m_slot].model,&due))throw std::overflow_error("DMA deadline overflow");return due==UINT64_MAX?kNoWakeup:due>now?due-now:0;}
+    void onWakeup(uint64_t at) override {if(!m_signals->stopped)m_signals->advanceDma(at);}
+};
+class Adapter:public IMcuAdapter,public CheckedIrqSource,public CheckedClockSource,public CheckedAcceptedInputs {
     std::string m_name;std::vector<Port> m_ports;std::vector<MemoryRegion> m_regions;std::vector<PinMapping> m_pins;
     bool m_withExti,m_withRcc;Block m_syscfg,m_exti,m_rcc;std::array<uint32_t,7> m_irqs{};mutable std::weak_ptr<Signals> m_signals;
     bool m_dynamic;LqStRccClockConfig m_clockConfig{};uint32_t m_clockIrq=0;mutable std::weak_ptr<ClockSignals> m_clockSignals;
@@ -238,8 +271,9 @@ class Adapter final:public IMcuAdapter,public CheckedIrqSource,public CheckedClo
     bool m_withAf;std::vector<AfRoute> m_afRoutes;
     bool m_withCapture;
     std::vector<UsartConfig> m_usarts;std::vector<UsartRoute> m_usartRoutes;uint32_t m_usartMask=0;
+    std::vector<DmaConfig> m_dmas;uint32_t m_dmaMask=0;
 public:
-    explicit Adapter(std::span<const uint8_t> descriptor,bool exti=false,bool rcc=false,bool dynamic=false,bool timers=false,bool af=false,bool capture=false,bool usarts=false):m_withExti(exti),m_withRcc(rcc),m_dynamic(dynamic),m_withAf(af),m_withCapture(capture) {
+    explicit Adapter(std::span<const uint8_t> descriptor,bool exti=false,bool rcc=false,bool dynamic=false,bool timers=false,bool af=false,bool capture=false,bool usarts=false,bool dma=false):m_withExti(exti),m_withRcc(rcc),m_dynamic(dynamic),m_withAf(af),m_withCapture(capture) {
         LqChipView view{};if(!lq_chip_open(&view,descriptor.data(),descriptor.size()))throw std::runtime_error("invalid GPIO chip descriptor");
         m_name=lq_chip_name(&view);std::set<unsigned> ports;
         for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PERIPHERAL);++i){
@@ -362,6 +396,33 @@ public:
             }
             if(m_usarts.empty())throw std::runtime_error("descriptor has no checked USART");
         }
+        if(dma){
+            LqChipCpuConfig cpu{};if(!m_dynamic || !lq_chip_cpu_config(descriptor.data(),descriptor.size(),&cpu))throw std::runtime_error("DMA requires checked clock/CPU topology");
+            std::set<uint32_t> irqs(m_irqs.begin(),m_irqs.end());irqs.insert(m_clockIrq);for(const auto& t:m_timers)irqs.insert(t.irq);for(const auto& u:m_usarts)irqs.insert(u.irq);
+            for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PERIPHERAL);++i){const auto* row=lq_chip_record(&view,LQ_CHIP_PERIPHERAL,i);
+                if(std::string_view(lq_chip_string(&view,lq_chip_word(row,1)))!="st-dma")continue;
+                std::map<std::string,uint32_t> p;for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_PARAMETER);++j){const auto* a=lq_chip_record(&view,LQ_CHIP_PARAMETER,j);if(lq_chip_word(a,0)==i && !p.emplace(lq_chip_string(&view,lq_chip_word(a,1)),lq_chip_word(a,2)).second)throw std::runtime_error("duplicate DMA parameter");}
+                if(!p.contains("checked-m2m"))continue;
+                for(const auto* key:{"checked-m2m","dma-index","rcc-ahb1-bit","dma-sram-base","dma-sram-size","dma-flash-base","dma-flash-size"})if(!p.contains(key))throw std::runtime_error("missing DMA parameter");
+                const auto* clock=lq_chip_record(&view,LQ_CHIP_CLOCK,lq_chip_word(row,5));
+                if(p.size()!=7 || p.at("checked-m2m")!=1 || p.at("dma-index")!=2 || p.at("rcc-ahb1-bit")!=22 || !clock || std::string_view(lq_chip_string(&view,lq_chip_word(clock,0)))!="AHB" || std::string_view(lq_chip_string(&view,lq_chip_word(row,2)))!="f4")throw std::runtime_error("unsupported DMA IP/profile/clock");
+                DmaConfig c{lq_chip_word(row,3),lq_chip_word(row,4),p.at("dma-index"),p.at("rcc-ahb1-bit"),p.at("dma-sram-base"),p.at("dma-sram-size"),p.at("dma-flash-base"),p.at("dma-flash-size")};
+                if(c.base%4 || c.size<0xd0 || uint64_t(c.base)+c.size>uint64_t(UINT32_MAX)+1 || !m_dmas.empty())throw std::runtime_error("invalid/duplicate DMA register range");
+                for(const auto& region:m_regions)if(c.base<=region.end && region.start<uint64_t(c.base)+c.size)throw std::runtime_error("DMA register overlap");
+                // Restrict the first F405 integration to the documented bus-matrix
+                // SRAM/flash windows. In particular CCM and MMIO are excluded.
+                if(c.sramBase!=0x20000000 || c.sramSize>0x20000 || !c.sramSize || c.flashBase!=0x08000000 || c.flashSize>0x100000 || !c.flashSize)throw std::runtime_error("unsupported F405 DMA reachability window");
+                bool ram=false,flash=false;for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_MEMORY);++j){const auto* r=lq_chip_record(&view,LQ_CHIP_MEMORY,j);
+                    if(lq_chip_word(r,1)==c.sramBase && lq_chip_word(r,2)==c.sramSize && (lq_chip_word(r,3)&3)==3 && lq_chip_word(r,4)==1)ram=true;
+                    if(lq_chip_word(r,1)==c.flashBase && lq_chip_word(r,2)==c.flashSize && (lq_chip_word(r,3)&1) && lq_chip_word(r,4)==3)flash=true;
+                }if(!ram || !flash)throw std::runtime_error("DMA windows disagree with chip storage");
+                std::array<bool,8> seen{};for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_IRQ);++j){const auto* r=lq_chip_record(&view,LQ_CHIP_IRQ,j);if(lq_chip_word(r,0)!=i)continue;const std::string name=lq_chip_string(&view,lq_chip_word(r,2));
+                    if(name.size()!=7 || name.substr(0,6)!="stream" || name[6]<'0' || name[6]>'7')throw std::runtime_error("invalid DMA IRQ name");const unsigned s=name[6]-'0',irq=lq_chip_word(r,1);
+                    if(seen[s] || irq>=cpu.external_irqs || !irqs.insert(irq).second)throw std::runtime_error("invalid/overlapping DMA IRQ");seen[s]=true;c.irqs[s]=irq;
+                }for(bool present:seen)if(!present)throw std::runtime_error("missing DMA stream IRQ");
+                m_dmaMask|=1u<<c.gate;m_dmas.push_back(c);m_regions.push_back({c.base,uint64_t(c.base)+c.size-1,ModuleKind::Dma,c.index});
+            }if(m_dmas.empty())throw std::runtime_error("descriptor has no checked DMA");
+        }
         std::set<std::string> pins;
         for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PIN);++i){const auto* r=lq_chip_record(&view,LQ_CHIP_PIN,i);
             if(lq_chip_word(r,1)!=LQ_CHIP_NONE)continue;const std::string name=lq_chip_string(&view,lq_chip_word(r,0));
@@ -406,11 +467,12 @@ public:
     std::vector<std::unique_ptr<QemuModule>> createModules() const override {
         if(m_withExti && !m_signals.expired())throw std::runtime_error("EXTI adapter already has live modules");
         std::shared_ptr<Signals> signals;
-        if(m_dynamic){auto clock=std::make_shared<ClockSignals>(m_clockConfig,m_timerMask|m_usartMask);
+        if(m_dynamic){auto clock=std::make_shared<ClockSignals>(m_clockConfig,m_timerMask|m_usartMask,m_dmaMask);
             for(const auto& c:m_timers)clock->timers.push_back(TimerState{&clock->link.timer[clock->timers.size()],c,false});
             clock->link.count=static_cast<unsigned>(m_timers.size());clock->links=m_timerLinks;
             clock->candidateTimers.resize(m_timers.size());clock->withAf=m_withAf;clock->routes=m_afRoutes;
             for(const auto& c:m_usarts)clock->usarts.push_back(UsartState{{},c,false});clock->candidateUsarts.resize(m_usarts.size());clock->usartRoutes=m_usartRoutes;
+            for(const auto& c:m_dmas)clock->dmas.push_back(DmaState{{},c,{}});clock->candidateDmas.resize(m_dmas.size());
             m_clockSignals=clock;signals=std::move(clock);}
         else signals=std::make_shared<Signals>();m_signals=signals;
         signals->withRcc=m_withRcc;if(m_withRcc && !lq_st_rcc_init(&signals->rcc,16000000))throw std::logic_error("RCC initialization failed");
@@ -420,6 +482,7 @@ public:
         else if(m_withRcc)out.push_back(std::make_unique<RccModule>(m_rcc,signals));
         for(size_t i=0;i<m_timers.size();++i)out.push_back(std::make_unique<TimerModule>(m_timers[i],m_clockSignals.lock(),i));
         for(size_t i=0;i<m_usarts.size();++i)out.push_back(std::make_unique<UsartModule>(m_usarts[i],m_clockSignals.lock(),i));
+        for(size_t i=0;i<m_dmas.size();++i)out.push_back(std::make_unique<DmaModule>(m_dmas[i],m_clockSignals.lock(),i));
         if(auto clock=m_clockSignals.lock();clock && clock->linked())clock->initLink(clock->clock.now);return out;
     }
     std::vector<CheckedIrq> sampleCheckedIrqs(uint64_t) override {
@@ -430,13 +493,15 @@ public:
         for(size_t i=0;i<masks.size();++i){const bool level=(active&masks[i])!=0;if(level!=signals->published[i]){changes.push_back({m_irqs[i],level});signals->published[i]=level;}}
         if(auto clock=m_clockSignals.lock()){const bool level=lq_st_rcc_clock_irq(&clock->clock);if(level!=clock->irqPublished){changes.push_back({m_clockIrq,level});clock->irqPublished=level;}
             for(auto& timer:clock->timers){const bool active=lq_st_timer_irq(&timer.model());if(active!=timer.published){changes.push_back({timer.config.irq,active});timer.published=active;}}
-            for(auto& u:clock->usarts){const bool active=lq_st_usart_irq(&u.model);if(active!=u.published){changes.push_back({u.config.irq,active});u.published=active;}}}
+            for(auto& u:clock->usarts){const bool active=lq_st_usart_irq(&u.model);if(active!=u.published){changes.push_back({u.config.irq,active});u.published=active;}}
+            for(auto& d:clock->dmas)for(unsigned i=0;i<8;++i){const bool active=lq_st_dma_irq(&d.model,i);if(active!=d.published[i]){changes.push_back({d.config.irqs[i],active});d.published[i]=active;}}}
         return changes;
     }
     bool requiresCheckedClock() const override {return m_dynamic;}
     void startClock(uint64_t origin) override {
         if(auto s=m_clockSignals.lock()){
             s->clock.now=origin;
+            for(auto& d:s->dmas)if(!lq_st_dma_init(&d.model,d.config.index,origin,16000000,1))throw std::runtime_error("DMA origin invalid");
             for(auto& u:s->usarts)if(!lq_st_usart_init(&u.model,origin,16000000,1))throw std::runtime_error("USART origin invalid");
             if(s->linked()){s->initLink(origin);return;}
             for(auto& t:s->timers)if(!lq_st_timer_init(&t.model(),t.config.bits,origin,16000000,1))throw std::runtime_error("timer origin invalid");
@@ -448,6 +513,7 @@ public:
     std::optional<Request> prepareClock(uint64_t at) override {
         auto s=m_clockSignals.lock();if(!s || s->stopped)return {};
         if(s->prepared)throw std::logic_error("RCC clock transaction already prepared");
+        s->advanceDma(at);
         if(!s->planned){
             if(!lq_st_rcc_clock_pending(&s->clock))return {};
             if(!lq_st_rcc_clock_switch(&s->clock,&s->candidate))throw std::runtime_error("RCC ready source exceeds bus limits");
@@ -465,6 +531,8 @@ public:
             if(!lq_st_timer_clock(&candidate,at,after.apb1_timer.num,after.apb1_timer.den,(s->candidate.apb1enr&(1u<<t.config.gate))!=0,(s->candidate.apb1rstr&(1u<<t.config.gate))!=0))throw std::overflow_error("timer clock plan exceeds numeric domain");}
         for(size_t i=0;i<s->usarts.size();++i){const auto& u=s->usarts[i];auto& candidate=s->candidateUsarts[i];candidate=u.model;
             if(!lq_st_usart_clock(&candidate,at,after.pclk1.num,after.pclk1.den,(s->candidate.apb1enr&(1u<<u.config.gate))!=0,(s->candidate.apb1rstr&(1u<<u.config.gate))!=0))throw std::overflow_error("USART clock plan rejected");}
+        for(size_t i=0;i<s->dmas.size();++i){const auto& d=s->dmas[i];auto& candidate=s->candidateDmas[i];candidate=d.model;
+            if(!lq_st_dma_clock(&candidate,at,after.hclk.num,after.hclk.den,(s->candidate.gates.ahb1enr&(1u<<d.config.gate))!=0,(s->candidate.gates.ahb1rstr&(1u<<d.config.gate))!=0))throw std::overflow_error("DMA clock plan rejected");}
         s->prepared=true;return Request{++s->token,after.hclk.num,before.hclk.num!=after.hclk.num || before.hclk.den!=after.hclk.den};
     }
     void finishClock(uint64_t token,bool success) override {
@@ -473,6 +541,7 @@ public:
             s->clock=s->candidate;s->rcc=s->clock.gates;
             if(s->linked())s->link=s->candidateLink;else for(size_t i=0;i<s->timers.size();++i)s->timers[i].model()=s->candidateTimers[i];
             for(size_t i=0;i<s->usarts.size();++i)s->usarts[i].model=s->candidateUsarts[i];
+            for(size_t i=0;i<s->dmas.size();++i)s->dmas[i].model=s->candidateDmas[i];
             for(unsigned i=0;i<9;++i)if((s->effects.gpio_reset>>i)&1)lq_st_gpio_reset(&s->gpio[i]);
             if(s->effects.syscfg_reset)lq_st_exti_route_reset(&s->exti);
             s->refreshAf();
@@ -481,6 +550,9 @@ public:
         s->prepared=s->planned=false;
     }
     void stopClock() override {if(auto s=m_clockSignals.lock()){s->stopped=true;s->planned=s->prepared=false;}}
+    void bindMemory(std::span<const CheckedMemoryRegion> regions) {if(auto s=m_clockSignals.lock();s && !s->dmas.empty())s->memory.bind(regions);}
+    std::vector<CheckedMemoryRange> takeMemoryWrites() {if(auto s=m_clockSignals.lock();s && !s->dmas.empty())return s->memory.takeWrites();return {};}
+    void releaseMemory() noexcept {if(auto s=m_clockSignals.lock())s->memory.release();}
     bool usesAcceptedInputs() const override {return m_withCapture;}
     bool acceptInputs(uint64_t at) override {
         auto s=m_clockSignals.lock();if(!m_withCapture || !s || s->stopped || !s->captureDirty)return false;
@@ -516,6 +588,15 @@ public:
         s->captureDirty=false;s->irqDirty=true;s->refreshAf();return true;
     }
 };
+// Only DMA profiles advertise memory access. Other profiles keep the previous
+// CPU pump path, with no extra memory-drain mutex on every instruction.
+class DmaAdapter final:public Adapter,public CheckedMemorySource {
+public:
+    explicit DmaAdapter(std::span<const uint8_t> d):Adapter(d,true,true,true,true,true,true,true,true){}
+    void bindCheckedMemory(std::span<const CheckedMemoryRegion> regions) override {bindMemory(regions);}
+    std::vector<CheckedMemoryRange> takeCheckedMemoryWrites() override {return takeMemoryWrites();}
+    void releaseCheckedMemory() noexcept override {releaseMemory();}
+};
 }
 std::unique_ptr<IMcuAdapter> makeCheckedStm32GpioAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor);}
 std::unique_ptr<IMcuAdapter> makeCheckedStm32ExtiAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true);}
@@ -525,4 +606,5 @@ std::unique_ptr<IMcuAdapter> makeCheckedStm32TimerAdapter(std::span<const uint8_
 std::unique_ptr<IMcuAdapter> makeCheckedStm32PwmAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true,true,true,true);}
 std::unique_ptr<IMcuAdapter> makeCheckedStm32CaptureAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true,true,true,true,true);}
 std::unique_ptr<IMcuAdapter> makeCheckedStm32UsartAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true,true,true,true,true,true);}
+std::unique_ptr<IMcuAdapter> makeCheckedStm32DmaAdapter(std::span<const uint8_t> descriptor){return std::make_unique<DmaAdapter>(descriptor);}
 }

@@ -12,7 +12,7 @@ typedef struct LqStRccClockConfig {uint32_t hsi_hz,hse_hz,hsi_start_ns,hse_start
 typedef struct LqStRccClock {
     LqStRcc gates;LqStRccClockConfig config;
     uint32_t cr,pllcfgr,cfgr,cir;
-    uint32_t apb1_supported,apb1enr,apb1rstr;
+    uint32_t apb1_supported,apb1enr,apb1rstr,ahb1_supported;
     uint64_t now,hsi_due,hse_due,pll_due;
 } LqStRccClock;
 bool lq_st_rcc_clock_init(LqStRccClock *,LqStRccClockConfig);
@@ -22,6 +22,9 @@ bool lq_st_rcc_clock_init_apb1(LqStRccClock *,LqStRccClockConfig,uint32_t timer_
 /* Explicit owned async USART2/3 (bits 17/18) plus TIM2..5 mask. The older
  * timer-only initializer keeps rejecting non-timer gate selections. */
 bool lq_st_rcc_clock_init_apb1_devices(LqStRccClock *,LqStRccClockConfig,uint32_t mask);
+/* Explicit DMA1/2 AHB1 gate/reset bits 21/22. No unselected device is enabled
+ * implicitly. The existing initializers keep their original refusal policy. */
+bool lq_st_rcc_clock_init_devices(LqStRccClock *,LqStRccClockConfig,uint32_t apb1_mask,uint32_t ahb1_mask);
 bool lq_st_rcc_clock_rates(const LqStRccClock *,LqStRccRates *);
 bool lq_st_rcc_clock_read(const LqStRccClock *,uint32_t offset,uint32_t *);
 /* Pure plan: no input mutation. Caller publishes candidate/effects only after

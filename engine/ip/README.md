@@ -39,3 +39,21 @@ metadados e recebe pads somente depois da convergência elétrica aceita.
 `stm32f405-usart-pair.xml` seleciona também USART3. A campanha full duplex
 liga PA2 a PB11 e PB10 a PA3, com resposta por IRQ e gates/resets separados.
 O perfil usa as mesmas implementações C e o mesmo adaptador privado.
+
+`st_dma` implementa o primeiro modo do controlador DMA v2: DMA2 de memória
+a memória, com oito streams, FIFO de 16 bytes, quatro limiares, packing
+little-endian entre 8/16/32 bits, incrementos e PINCOS. O árbitro usa PL e,
+no empate, o menor stream. Cada porta AHB serve um beat por HCLK no modelo
+nominal; portas distintas podem servir streams distintos no mesmo instante.
+Isso ainda não representa a contenção da CPU, wait states ou latência física.
+O Scheduler deve visitar cada deadline antes de permitir novos acessos da CPU.
+O perfil `stm32f405-dma.xml` seleciona os gates/resets e as oito IRQs por
+metadados. Seu barramento permite SRAM e leitura da flash; CCM e MMIO ficam
+fora desta primeira integração. A escrita passa pelo barramento compartilhado,
+incluindo invalidação das vistas executáveis antes de retomar a CPU.
+Requisições de periféricos, DMA1, circular/double buffer e bursts continuam
+como trabalho da etapa 10. Configurações ainda não suportadas são recusadas.
+M2M força DMDIS para usar FIFO e PFCTRL para usar o próprio DMA como
+controlador de fluxo. A campanha inclui mudança de HCLK durante transferência,
+além dos seis fatores de ritmo do Scheduler e da execução de código alterado
+nas vistas primária e alias da RAM.

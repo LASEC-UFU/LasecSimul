@@ -25,6 +25,10 @@ int main(){
     assert(bus.write(0x20000000,3,0)==LQ_MEM_ARGUMENT);
     assert(bus.write(0xffffffff,1,0)==LQ_MEM_UNMAPPED);
     value=123;assert(bus.read(0x20001000,4,value)==LQ_MEM_UNMAPPED && value==123);
+    assert(bus.read(0x20000001,4,value)==LQ_MEM_ALIGNMENT && value==123);
+    assert(bus.read(0x20000001,2,value)==LQ_MEM_ALIGNMENT && value==123);
+    assert(bus.read(0x20000000,3,value)==LQ_MEM_ARGUMENT && value==123);
+    assert(bus.read(0x20000000,0,value)==LQ_MEM_ARGUMENT && value==123);
     assert(*data==previous && bus.takeWrites().empty());
     std::thread foreign([&]{uint32_t untouched=321;assert(bus.read(0x20000000,4,untouched)==LQ_MEM_DENIED && untouched==321);assert(bus.write(0x20000000,4,0)==LQ_MEM_DENIED);});foreign.join();
     assert(*data==previous);
