@@ -9,7 +9,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for key in ('library','descriptor','fractional','build','dist','output','preserved'):p.add_argument('--'+key,type=Path,required=True)
     p.add_argument('--stm32-usart',action='store_true')
+    p.add_argument('--stm32-usart-pair',action='store_true')
     p.add_argument('--smoke',action='store_true');p.add_argument('--files',action='store_true');p.add_argument('--stm32-gpio',action='store_true');p.add_argument('--stm32-exti',action='store_true');p.add_argument('--stm32-rcc',action='store_true');p.add_argument('--cpu-frequency',action='store_true');p.add_argument('--stm32-clock',action='store_true');p.add_argument('--stm32-timer',action='store_true');p.add_argument('--stm32-pwm',action='store_true');p.add_argument('--stm32-capture',action='store_true');p.add_argument('--stm32-center',action='store_true');p.add_argument('--stm32-slave',action='store_true');p.add_argument('--stm32-etr',action='store_true');p.add_argument('--stm32-linked',action='store_true');p.add_argument('--tick-oracle',type=Path);a=p.parse_args()
+    if a.stm32_usart_pair:a.stm32_usart=True
     if a.stm32_usart:a.stm32_linked=True
     if a.stm32_linked:a.stm32_etr=True
     if a.stm32_etr:a.stm32_slave=True
@@ -59,6 +61,7 @@ def main():
     if a.stm32_linked:paths.extend([ROOT/'engine/tests/st_timer_link_test.c',ROOT/'engine/tests/fixtures/st_link_core.S'])
     paths.extend([ROOT/'engine/signal/src/uart.c',ROOT/'engine/signal/include/lqemu/uart.h'])
     if a.stm32_usart:paths.extend([ROOT/'engine/tests/st_usart_test.c',ROOT/'engine/tests/fixtures/st_usart_core.S'])
+    if a.stm32_usart_pair:paths.extend([ROOT/'engine/tests/fixtures/st_usart_pair_core.S',Path(__file__).with_name('checked_usart_pair_oracle.py'),Path(__file__).with_name('checked_usart_oracle.py')])
     for folder in (ROOT/'core/src',ROOT/'core/include',ROOT/'core/cmake',ROOT/'core/test/core/mcu',
                    ROOT/'project/schema/block-library',ROOT/'engine/cpu/include',ROOT/'engine/core/include',ROOT/'engine/chips/include',
                    a.build/'_deps/eigen-src/Eigen',a.build/'_deps/nlohmann_json-src/include'):
@@ -85,6 +88,7 @@ def main():
     if a.stm32_etr:targets+=['checked_st_timer_etr_ip_test','checked_stm32_etr_test']
     if a.stm32_linked:targets+=['checked_st_timer_link_ip_test','checked_stm32_link_test']
     if a.stm32_usart:targets+=['checked_st_usart_ip_test','checked_stm32_usart_test']
+    if a.stm32_usart_pair:targets+=['checked_stm32_usart_pair_test']
     if a.smoke:targets=['checked_firmware_loader_test',targets[0],'checked_firmware_ipc_test'] if a.files else targets[:1]
     if a.smoke and a.stm32_gpio:targets=['checked_st_gpio_ip_test','checked_stm32_gpio_test']
     if a.smoke and a.stm32_exti:targets=['checked_st_exti_ip_test','checked_stm32_exti_test']
@@ -99,6 +103,7 @@ def main():
     if a.smoke and a.stm32_etr:targets=['checked_st_timer_etr_ip_test','checked_stm32_etr_test']
     if a.smoke and a.stm32_linked:targets=['checked_st_timer_link_ip_test','checked_stm32_link_test']
     if a.smoke and a.stm32_usart:targets=['checked_st_usart_ip_test','checked_stm32_usart_test']
+    if a.smoke and a.stm32_usart_pair:targets=['checked_stm32_usart_pair_test']
     object_roots=[a.build/(target+'.dir')/'Release' for target in ['lasecsimul_test_common','lqemu_checked_host','checked_scheduler_runtime',*targets]]
     before={str(p.resolve()):sha(p) for folder in object_roots for p in folder.rglob('*.obj')}
     (dist/'prebuild-objects.json').write_text(json.dumps(before,indent=2))
@@ -173,6 +178,13 @@ def main():
         for mode,fmt,stop,brr,extra in configs:
             usart_firmware[mode]=dist/('usart-'+mode+'.elf')
             commands.insert(0,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib','-DUSART_FORMAT='+str(fmt),'-DUSART_STOP='+str(stop),'-DUSART_BRR='+str(brr),*extra,'-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_usart_core.S'),'-o',str(usart_firmware[mode])])
+    if a.stm32_usart_pair:
+        pair_descriptor=dist/'pair-profile.lqchip';pair_firmware={}
+        commands.insert(0,[str(Path(os.sys.executable)),str(ROOT/'engine/tools/compile_chip.py'),str(ROOT/'engine/chips/stm32f405-usart-pair.xml'),'--format','3','--output',str(pair_descriptor)])
+        configs=(('n81',0,0,17,[]),('e72',0x400,0x2000,17,[]),('o815',0x1600,0x3000,17,[]),('n905',0x1000,0x1000,17,[]),('over8',0x8000,0,0x21,[]),('n82',0,0x2000,17,[]),('ambiguous',0,0,17,['-DAMBIGUOUS=1']),('wrong-af',0,0,17,['-DWRONG_AF=1']))
+        for mode,fmt,stop,brr,extra in configs:
+            pair_firmware[mode]=dist/('pair-'+mode+'.elf')
+            commands.insert(0,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib','-DUSART_FORMAT='+str(fmt),'-DUSART_STOP='+str(stop),'-DUSART_BRR='+str(brr),*extra,'-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_usart_pair_core.S'),'-o',str(pair_firmware[mode])])
     build_durations=[]
     for i,command in enumerate(commands):
         started=time.monotonic_ns()
@@ -280,6 +292,11 @@ def main():
         extras.extend(('usart','rational','0',mode,usart_descriptor,16000000,origin) for origin in (0,1234) for mode in ('stop','dma','wrong-af'))
         extras.extend(('usart','legacy','0','n81',usart_descriptor,16000000,origin) for origin in (0,1234))
         cases=[extras[0],*extras[1:7],*extras[-8:]] if a.smoke else extras+cases
+    if a.stm32_usart_pair:
+        extras=[('pair','rational',rate,mode,pair_descriptor,16000000,origin) for origin in (0,1234) for rate in ('1','1.5','2','2.5','3','0') for mode in pair_firmware if mode not in ('ambiguous','wrong-af')]
+        extras.extend(('pair','rational','0',mode,pair_descriptor,16000000,origin) for origin in (0,1234) for mode in ('stop','ambiguous','wrong-af'))
+        extras.extend(('pair','legacy','0','n81',pair_descriptor,16000000,origin) for origin in (0,1234))
+        cases=[*extras[:6],*extras[-8:]] if a.smoke else extras+cases
     names=dict(mcu='checked_mcu_session_test',continuous='checked_cpu_continuous_test',driver='checked_cpu_driver_test',session='checked_cpu_scheduler_test',scheduler='scheduler_test',cold='checked_firmware_loader_test',ipc='checked_firmware_ipc_test',**{'legacy-mcu':'mcu_component_test','file-mcu':'checked_mcu_session_test'})
     names.update({'gpio':'checked_stm32_gpio_test','gpio-ip':'checked_st_gpio_ip_test'})
     names.update({'exti':'checked_stm32_exti_test','exti-ip':'checked_st_exti_ip_test'})
@@ -294,10 +311,12 @@ def main():
     names.update({'etr':'checked_stm32_etr_test','etr-ip':'checked_st_timer_etr_ip_test'})
     names.update({'link':'checked_stm32_link_test','link-ip':'checked_st_timer_link_ip_test'})
     names.update({'usart':'checked_stm32_usart_test','usart-ip':'checked_st_usart_ip_test'})
+    names.update({'pair':'checked_stm32_usart_pair_test'})
     runs=[]
     for kind,clock,rate,mode,descriptor,hz,origin in cases:
         command=[executables[names[kind]]['path']]
-        if kind=='usart':command+=[str(dll),str(descriptor),str(usart_firmware.get(mode,usart_firmware['n81'])),rate,str(origin),mode]
+        if kind=='pair':command+=[str(dll),str(descriptor),str(pair_firmware.get(mode,pair_firmware['n81'])),rate,str(origin),mode]
+        elif kind=='usart':command+=[str(dll),str(descriptor),str(usart_firmware.get(mode,usart_firmware['n81'])),rate,str(origin),mode]
         elif kind=='link':command+=[str(dll),str(descriptor),str(link_firmware.get(mode,link_firmware['trc-ch1-div1'] if mode=='trc-stop' else link_firmware['update-clock'])),rate,str(origin),mode]
         elif kind=='etr':command+=[str(dll),str(descriptor),str(etr_firmware.get(mode,etr_firmware['mode2'])),rate,str(origin),mode]
         elif kind=='slave':command+=[str(dll),str(descriptor),str(slave_firmware.get(mode,slave_firmware['enc3'])),rate,str(origin),mode]
@@ -360,5 +379,7 @@ def main():
         result['stm32Linked']=True;result['linkInputs']={name:dict(path=str(path),sha256=sha(path)) for name,path in [('descriptor',link_descriptor),*link_firmware.items()]}
     if a.stm32_usart:
         result['stm32Usart']=True;result['usartInputs']={name:dict(path=str(path),sha256=sha(path)) for name,path in [('descriptor',usart_descriptor),*usart_firmware.items()]}
+    if a.stm32_usart_pair:
+        result['stm32UsartPair']=True;result['pairInputs']={name:dict(path=str(path),sha256=sha(path)) for name,path in [('descriptor',pair_descriptor),*pair_firmware.items()]}
     a.output.write_text(json.dumps(result,indent=2)+'\n');return 0 if result['passed'] else 1
 if __name__=='__main__':raise SystemExit(main())

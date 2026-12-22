@@ -95,7 +95,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
-| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico, TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF, sincronização ITR/TRGO e captura interna TRC, além de USART2 assíncrona por metadados ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
+| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico, TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF, sincronização ITR/TRGO e captura interna TRC, além de USART2/3 assíncronas em full duplex por metadados ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | a fazer |
 | 11 | segundo STM32 só por descritor | a fazer |
 
@@ -11193,3 +11193,57 @@ monitor UART/UI, múltiplos MCUs, modos especiais, DMA e aceite físico ainda
 precisam de campanhas próprias. Também seguem abertos os demais periféricos,
 MSM, reset completo, catálogo, segundo chip, lifecycle/fila, licenças e os
 aceites globais de velocidades. A entrega não encerra as etapas 0–11.
+
+## Etapas 5/7/9: duas USARTs por descritor em full duplex (21/12/2026)
+
+O perfil `stm32f405-usart-pair.xml` acrescenta USART3 à seleção de USART2,
+usando a IP v1 e o adaptador privado existentes. Os modelos C, o adaptador
+de produção e a DLL candidata mantêm os mesmos hashes. A seleção traz
+separadamente base MMIO, gate APB1 bit18, IRQ39 e rotas AF de USART3.
+
+O firmware liga **USART2 TX/PA2 → USART3 RX/PB11** e
+**USART3 TX/PB10 → USART2 RX/PA3** por dois fios elétricos. USART2 envia
+três dados; a ISR de USART3 lê DR, registra SR/dado na SRAM e transmite a
+resposta `dado XOR 0x5A`. A ISR de USART2 registra as respostas. Os dados
+atravessam os pinos e os receptores dos dois periféricos. Após a primeira
+recepção, APB1 muda de 16 para 4 MHz durante o tráfego, mantendo a CPU em
+16 MHz. As duas IRQs são observadas e os dois contadores da SRAM chegam a 3.
+Em 8N1, a ida contém **85/166/255** e a volta **15/252/165**.
+
+Um ensaio direto do adaptador fecha somente o gate de USART3 entre
+1.000 e 5.000 ns: seu fim de preâmbulo passa de **20.000 para 24.000 ns**,
+enquanto o de USART2 permanece em **10.625 ns**. Resetar USART3 limpa seu
+BRR e mantém o BRR e o prazo de USART2. A construção aceita as duas
+instâncias e o backend entrega IRQ38/IRQ39 separadamente.
+
+**[M]** Passaram **1.291 casos Core**: **1.211 regressões** e **80 novos**,
+com 72 execuções full duplex (seis formatos, seis velocidades e duas origens),
+duas paradas durante tráfego, dois casos com AF errado, duas recusas de
+RX ambíguo e duas recusas legadas. O AF errado impede a recepção de USART3
+e, por consequência, a resposta. Habilitar PB11 e PC11 simultaneamente como
+RX de USART3 gera diagnóstico explícito. Na parada, os callbacks futuros
+dos dois periféricos ficam inertes e os buffers são retirados.
+
+O oráculo independente isola as duas direções físicas e usa a geometria
+racional de quadros já validada para conferir bordas, DR, IRQs e SRAM de
+cada receptor. Também confere a relação XOR e que cada resposta é escrita
+depois da leitura correspondente. Os traces completos normalizados são
+iguais em **1/1,5/2/2,5/3/Livre**, nas origens **0/1234 ns**. Mantêm-se
+1 ns de tolerância elétrica e até um ciclo da CPU para publicar IRQ.
+A auditoria agora cobre **85 modos**, incluindo seis novos full duplex.
+
+O pacote `2026-12-21-arm-core-stm32-usart-pair-{campaign.json,evidence.zip}`
+retém **1.307 casos**: 14 iniciais, 1.291 finais e duas recusas corretas com
+a DLL histórica sem API de clock. A campanha C anterior é reutilizada;
+seus arquivos C, cabeçalhos e CMake do motor permanecem com os mesmos hashes.
+O build final congelou **926 entradas**, reutilizou **140 objetos** e levou
+**2,67 s**, mais **9,14 s** de configuração. São durações incrementais de
+build. Os cinco artefatos protegidos preservam seus hashes, e as fontes
+completas congeladas ficam locais.
+
+O ensaio cobre duas USARTs de **um MCU**, com RX central nominal. Múltiplos
+MCUs, equivalência em silício, monitor UART/UI, modos especiais, DMA,
+demais periféricos, MSM, reset completo, catálogo, segundo chip,
+lifecycle/fila, licenças e os aceites globais de vazão/velocidades continuam
+pendentes. A seleção por metadados avança as etapas 5/9; não encerra o
+primeiro chip nem a etapa 11 de um segundo STM32.

@@ -36,3 +36,6 @@ do silício. IDLE, break/LIN, wakeup, modo síncrono, smartcard, IrDA, controle
 de fluxo e DMA são recusados. O perfil experimental `stm32f405-usart.xml`
 seleciona USART2; o adaptador privado deriva suas rotas AF, IRQ e PCLK dos
 metadados e recebe pads somente depois da convergência elétrica aceita.
+`stm32f405-usart-pair.xml` seleciona também USART3. A campanha full duplex
+liga PA2 a PB11 e PB10 a PA3, com resposta por IRQ e gates/resets separados.
+O perfil usa as mesmas implementações C e o mesmo adaptador privado.
