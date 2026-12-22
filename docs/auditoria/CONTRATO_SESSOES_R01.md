@@ -50,3 +50,9 @@ O runner usa evento Windows com nome único e aguarda ambos os avisos de prontid
 O [fixture privado de dois contextos](EXPERIMENTO_DOIS_CONTEXTOS_R01.md) criou duas instâncias ARMv7M no mesmo bootstrap e executou Thumb/TCG com mapas, registradores, RAM e callbacks MMIO distintos. Houve recusa de thread estrangeira com saídas preservadas e três controles negativos. O close do contexto 0 retornou `-ENOTSUP`, deixando-o `CLOSING`; o contexto 1 ainda executou outra instrução. O worker terminou por `_exit`, com o serviço retido: isso não é prova de liberação ou reutilização.
 
 A API checked normal dessa DLL privada também foi exercitada em 12 observações GCC/MSVC e conservou as recusas descritas acima. Portanto a prova nova vale para a fronteira interna experimental, não para uma capacidade multi-instância publicada. A DLL de referência aceita permanece inalterada; R01 ainda precisa do lifecycle e da integração suportados.
+
+## Avanço posterior: owner-close e grupo terminal
+
+No [protocolo de encerramento do grupo](ENCERRAMENTO_GRUPO_R01.md), o contexto 0 alcançou `OWNER_CLOSED`, com seus mapas/AS reclamados e backing marcado como inacessível, enquanto o contexto 1 ainda executou. Os objetos CPU/core só foram liberados depois da saída permanente do RR owner. O grupo então terminou I/O/RCU/TCG e liberou os quatro buffers. Passaram 22 workers positivos, cinco controles negativos e 12 observações da API normal; as repetições foram em processos novos.
+
+A liberação do grupo passou; sessões sequenciais reutilizando o mesmo serviço e destruição individual completa com owner vivo continuam sem implementação. A política ensaiada é privada, fixa em dois cores M4 homogêneos e sem outros produtores. Não muda os requisitos de exclusão, causalidade, capacidades, falhas ou testes prolongados. A interpretação numérica do log antigo de close foi corrigida no documento: `-95` era literal; a prova anterior sustentava a comparação simbólica com `ENOTSUP`.
