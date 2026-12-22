@@ -2,3 +2,4 @@
 CheckedFirmware.hpp text eol=lf
 CheckedFirmwareLoader.hpp text eol=lf
 McuComponent.hpp text eol=lf
+McuComponent.cpp text eol=lf

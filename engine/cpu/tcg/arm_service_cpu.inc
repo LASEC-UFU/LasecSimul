@@ -8,7 +8,7 @@ typedef struct ServiceCpu {
 static int service_dispatch(LqTcgArmInstance *instance,void *opaque)
 {
     Call *call=opaque;
-    if(call->op==CLOCK_GET || call->op==CLOCK_SET || call->op==SAVE || call->op==LOAD || call->op==HOLD || call->op==RELEASE)return -ENOTSUP;
+    if(call->op==CLOCK_GET || call->op==CLOCK_SET || call->op==SAVE || call->op==LOAD || call->op==HOLD || call->op==RELEASE || call->op==IDLE_QUERY)return -ENOTSUP;
     if(call->op==IDLE)return lq_tcg_arm_instance_service_idle(instance,call->value,&call->idle.cycles,&call->idle.wakeup);
     if(call->op==RUN) {
         LqTcgArmRunResult answer;int status=lq_tcg_arm_instance_run(instance,call->value,tcg_cpu_exec,&answer);

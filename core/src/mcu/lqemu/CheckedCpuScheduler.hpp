@@ -63,7 +63,7 @@ public:
     CheckedCpuScheduler(simulation::Scheduler&,const std::filesystem::path& library,
                         const std::string& model,std::span<const uint8_t> descriptor,
                         Board,Stopped,uint64_t maximumCycles=4096,Inputs inputs=Inputs::Discrete,
-                        std::function<void(uint64_t)> progress={});
+                        std::function<void(uint64_t)> progress={},bool idlePlanning=false);
     // Settled one-instruction grants: other MCU outputs can become inputs at
     // every completion edge. Native idle/clock capabilities are still needed
     // for WFI/clock changes; absence fails explicitly, never invents time.
@@ -75,6 +75,8 @@ public:
     // prepare maps/resets but must execute no guest instructions.
     int start(const std::function<int(CheckedCpuSession&)>& prepare);
     bool requestStop(); // thread-safe; retirement remains on the worker
+    bool defersIdleIrq() const { return m_idlePlanning && m_sleeping; } // owner-only
+    void wakeForInput(); // queues an owner boundary; safe while Core/component locks are held
     uint64_t positionNs() const { return m_position.load(std::memory_order_acquire); }
     int close(); // only once stopped, on the worker; retryable
     // Owner-thread teardown, including while paused/holding the Core command
@@ -100,9 +102,13 @@ private:
     uint64_t m_hz=0,m_maximum=0,m_version=0;
     bool m_started=false,m_active=false,m_sleeping=false,m_terminal=false;
     bool m_wakeJoin=false;
+    bool m_idlePlanning=false;
+    std::atomic<bool> m_wakeTaskPending{false};
+    std::atomic<bool> m_inputWakePending{false};
     const bool m_continuous;
     std::function<void(uint64_t)> m_progress;
     unsigned m_stalls=0;
+    bool planIdle(uint64_t now,uint64_t horizon);
     std::atomic<bool> m_cancel{false};
     std::atomic<uint64_t> m_position{0};
     Result m_result;

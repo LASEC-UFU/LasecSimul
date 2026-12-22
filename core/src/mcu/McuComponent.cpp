@@ -1261,6 +1261,7 @@ void McuComponent::runModuleWakeupLocked(size_t moduleIndex, std::vector<Deferre
     // Antes do despertar: o SPI fecha nele o bloco, com a resposta que os escravos ja' deram a cada byte.
     advanceWiresLocked(nowNs, WireMoment::Event);
     m_modules[moduleIndex]->onWakeup(nowNs);
+    if(m_checkedRuntime)m_checkedRuntime->noteModuleChange();
     if (m_modules[moduleIndex]->kind() == ModuleKind::Usart) forwardUartFramesLocked(&schedulerCalls);
     if (m_modules[moduleIndex]->kind() == ModuleKind::Spi) {
         collectSpiWireLocked(*m_modules[moduleIndex]);
@@ -1865,6 +1866,7 @@ bool McuComponent::refreshPinStatesLocked() {
 bool McuComponent::feedPinVoltagesLocked(PinBatch& batch) {
     if (batch.inputBits.empty()) return false;
     batch.module->setInputVoltagesAt(batch.inputBits, batch.inputVoltages, m_scheduler.nowNsUnlocked());
+    if(m_checkedRuntime)m_checkedRuntime->noteInputVoltages(batch.module,batch.inputBits,batch.inputVoltages);
     batch.inputBits.clear();
     batch.inputVoltages.clear();
     m_guestInputsFresh = false;

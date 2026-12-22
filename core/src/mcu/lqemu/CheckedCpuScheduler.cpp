@@ -3,8 +3,10 @@
 #include "lqemu/chip_cpu.h"
 #include <algorithm>
 #include <cerrno>
+#include <cstdlib>
 #include <limits>
 #include <stdexcept>
+#include <string_view>
 
 namespace lasecsimul::mcu::lqemu {
 using simulation::LockstepSync;
@@ -29,13 +31,15 @@ std::shared_ptr<const CheckedCpuScheduler::ServiceEpoch> CheckedCpuScheduler::se
 }
 CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,
     const std::filesystem::path& library,const std::string& model,std::span<const uint8_t> descriptor,
-    Board board,Stopped stopped,uint64_t maximumCycles,Inputs inputs,std::function<void(uint64_t)> progress)
+    Board board,Stopped stopped,uint64_t maximumCycles,Inputs inputs,std::function<void(uint64_t)> progress,bool idlePlanning)
     :m_scheduler(scheduler),m_board(std::move(board)),m_stopped(std::move(stopped)),
      m_cpu(library,model,descriptor,callbacks()),m_maximum(maximumCycles),m_continuous(inputs==Inputs::Continuous),m_progress(std::move(progress))
 {
     LqChipCpuConfig config{};
     if(!lq_chip_cpu_config(descriptor.data(),descriptor.size(),&config) || model!=config.model || !config.reset_hz)
         throw std::invalid_argument("invalid checked board descriptor");
+    const char* retained=std::getenv("LASECSIMUL_LQEMU_IDLE_HORIZON");
+    m_idlePlanning=idlePlanning && m_continuous && (!retained || std::string_view(retained)!="0");
     m_hz=config.reset_hz;initializeTimer();
 }
 CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,std::shared_ptr<const ServiceEpoch> epoch,uint32_t core,
@@ -109,6 +113,9 @@ int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& pre
     status=prepare(m_cpu);if(status)return status;
     uint64_t cycles=1;status=m_cpu.cycles(cycles);if(status)return status;
     if(cycles)return -EINVAL;
+    if(m_idlePlanning){LqCpuIdleState sample{};const int query=m_cpu.queryIdle(sample);
+        if(query && query!=-ENOTSUP)return query;
+        m_idlePlanning=query==0;}
     if(m_epoch) {
         LqCpuServiceTimeSample sample{};status=m_epoch->service->sampleTime(m_core,sample);if(status)return status;
         if(!sample.bound || sample.generation!=m_epoch->initial[m_core].generation+1 || sample.session_cycles)return -EPROTO;
@@ -118,7 +125,39 @@ int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& pre
     m_position.store(now,std::memory_order_release);m_active=true;arm(now);return 0;
 }
 bool CheckedCpuScheduler::requestStop()
-{m_cancel.store(true,std::memory_order_release);return m_cpu.requestExit();}
+{m_cancel.store(true,std::memory_order_release);const bool requested=m_cpu.requestExit();if(requested)try{wakeForInput();}catch(...){}return requested;}
+void CheckedCpuScheduler::wakeForInput()
+{
+    m_inputWakePending.store(true,std::memory_order_release);
+    if(m_wakeTaskPending.exchange(true,std::memory_order_acq_rel))return;
+    const std::weak_ptr<std::atomic<bool>> live=m_live;
+    try{(void)m_scheduler.submitOwnerTask([this,live]{
+        const auto state=live.lock();if(!state || !state->load(std::memory_order_acquire))return;
+        m_wakeTaskPending.store(false,std::memory_order_release);if(m_active)arm(m_scheduler.nowNs());
+    });}catch(...){m_wakeTaskPending.store(false,std::memory_order_release);throw;}
+}
+bool CheckedCpuScheduler::planIdle(uint64_t now,uint64_t horizon)
+{
+    LqCpuIdleState sample{};const int status=m_cpu.queryIdle(sample);
+    if(status)throw std::runtime_error("checked idle deadline query refused: "+std::to_string(status));
+    LqClock own{sample.own.now_ps,sample.own.denominator,sample.own.phase,sample.own.period_num};
+    if(own.now_ps<0 || own.now_ps>LQ_TIME_NEVER-1-m_originPs)throw std::overflow_error("idle query clock range");
+    own.now_ps+=m_originPs;
+    if(sample.own.frequency_hz!=m_hz || lq_clock_compare(&own,&m_clock))throw std::runtime_error("idle query clock diverged");
+    if(!sample.sleeping){m_sleeping=false;return false;}
+    // This is only a maximum bookkeeping interval, never a timer rounding or
+    // input latency. Native/Core deadlines and external wakes take precedence.
+    uint64_t next=std::min(horizon,now+std::min<uint64_t>(1000000,maximumNs-now));
+    if(m_inputWakePending.load(std::memory_order_acquire))next=std::min(next,edgeNs(1));
+    if(m_board.boundaryPending && m_board.boundaryPending())next=std::min(next,edgeNs(1));
+    if(sample.deadline_ps!=LQ_TIME_NEVER){
+        if(sample.deadline_ps<0 || sample.deadline_ps>LQ_TIME_NEVER-1-m_originPs)throw std::overflow_error("idle deadline range");
+        const auto due=sample.deadline_ps+m_originPs;
+        next=std::min(next,edgeNs(std::max<uint64_t>(1,lq_clock_cycles_to(&m_clock,due))));
+    }
+    if(next<=now && horizon>now)throw std::overflow_error("checked idle timeline exhausted");
+    arm(next);return true;
+}
 int CheckedCpuScheduler::close()
 {
     if(!m_scheduler.isCurrentThreadWorker())return -EPERM;
@@ -253,8 +292,38 @@ void CheckedCpuScheduler::step()
     if(horizon<=now){arm(now);return;}
     if(m_cancel.load(std::memory_order_acquire)){m_result.cancelled=true;m_terminal=true;}
     if(m_terminal){complete();return;}
+    const bool plannedIdle=m_idlePlanning && m_sleeping;
+    if(plannedIdle){
+        if(now>maximumNs)throw std::overflow_error("checked idle timeline exhausted");
+        // Catch up sleeping time BEFORE publishing inputs that arrived at
+        // this accepted Core instant. External writers queue those IRQs.
+        const uint64_t available=lq_clock_budget(&m_clock,static_cast<LqTime>(now*1000));
+        const bool atGrid=edgeNs(available)==now;
+        const uint64_t elapsed=atGrid && available?available-1:available;
+        if(elapsed){LqCpuIdleResult idle{};const int status=m_cpu.idle(elapsed,idle);
+            if(status)throw std::runtime_error("checked idle catch-up refused: "+std::to_string(status));
+            account(idle.cycles,0,elapsed);m_sleeping=!idle.wakeup;
+            if(idle.wakeup && edgeNs(0)<now)throw std::runtime_error("idle wake preceded its accepted boundary");}
+        // Preserve the existing IRQ admission grid. A producer deadline
+        // between CPU edges is observed at the next completed CPU edge.
+        if(!atGrid){arm(edgeNs(1));return;}
+    }
     if(m_board.afterAdvance && m_board.boundaryPending && m_board.boundaryPending() && edgeNs(0)==now)
         m_board.afterAdvance(now);
+    if(plannedIdle){
+        const uint64_t remaining=lq_clock_budget(&m_clock,static_cast<LqTime>(now*1000));
+        if(remaining){
+            if(m_board.beforeRun)m_board.beforeRun(now);
+            m_inputWakePending.store(false,std::memory_order_release);
+            // The final cycle belongs to an external IRQ's first guest
+            // instruction when work is pending; otherwise it is still idle.
+            if(m_sleeping){LqCpuIdleResult idle{};const int status=m_cpu.idle(remaining,idle);
+                if(status==-EAGAIN)m_sleeping=false;
+                else {if(status)throw std::runtime_error("checked final idle cycle refused: "+std::to_string(status));
+                    account(idle.cycles,0,remaining);m_sleeping=!idle.wakeup;}}
+        }
+        if(m_sleeping && planIdle(now,m_scheduler.nextLoudEventSnapshotNs()))return;
+    }
     const LqTime deadline=horizon>maximumNs?LQ_TIME_NEVER-1:static_cast<LqTime>(horizon*1000);
     if(m_continuous && now>maximumNs)throw std::overflow_error("checked CPU timeline exhausted");
     // Continuous sources may change at every accepted solver step. Execute
@@ -267,7 +336,7 @@ void CheckedCpuScheduler::step()
         if(horizon>maximumNs)throw std::overflow_error("checked CPU timeline exhausted");
         arm(horizon);return;
     }
-    if(m_board.beforeRun)m_board.beforeRun(now);
+    if(!plannedIdle){if(m_board.beforeRun)m_board.beforeRun(now);m_inputWakePending.store(false,std::memory_order_release);}
     if(m_sleeping){
         LqCpuIdleResult idle{};const int status=m_cpu.idle(budget,idle);
         if(!status){account(idle.cycles,0,budget,m_epoch && idle.wakeup);m_sleeping=!idle.wakeup;m_wakeJoin=m_epoch && idle.wakeup;arm(edgeNs(0));return;}

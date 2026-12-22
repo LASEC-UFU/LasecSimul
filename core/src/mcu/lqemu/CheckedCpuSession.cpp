@@ -19,6 +19,7 @@ namespace lasecsimul::mcu::lqemu {
 struct CheckedCpuSession::State {
     const LqCpuEngineChecked* api=nullptr;
     const LqCpuClockApi* clockApi=nullptr;
+    const LqCpuIdleApi* idleApi=nullptr;
     LqCpu* cpu=nullptr;
     void* module=nullptr; // deliberately no FreeLibrary: global roots still exist
     std::filesystem::path library;
@@ -74,6 +75,12 @@ int CheckedCpuSession::start()
        !api->breakpoint || !api->watchpoint || !api->invalidate || !api->save || !api->load || !api->idle)
         throw std::runtime_error("checked CPU library has an incomplete or incompatible v2 table");
     m_state->api=api;
+    using IdleLookup=const LqCpuIdleApi*(*)(const char*,uint32_t);
+    const auto idleLookup=reinterpret_cast<IdleLookup>(GetProcAddress(module,"lq_cpu_idle_api"));
+    if(idleLookup){const auto* idleApi=idleLookup("tcg-arm",LQ_CPU_IDLE_API_VERSION);
+        if(!idleApi || idleApi->api_version!=LQ_CPU_IDLE_API_VERSION || idleApi->struct_size<sizeof(LqCpuIdleApi) || !idleApi->query)
+            throw std::runtime_error("checked CPU library has an incompatible idle query capability");
+        m_state->idleApi=idleApi;}
     using ClockLookup=const LqCpuClockApi*(*)(const char*,uint32_t);
     const auto clockLookup=reinterpret_cast<ClockLookup>(GetProcAddress(module,"lq_cpu_clock_api"));
     if(clockLookup){const auto* clockApi=clockLookup("tcg-arm",LQ_CPU_CLOCK_API_VERSION);
@@ -149,6 +156,8 @@ int CheckedCpuSession::run(uint64_t budget,LqCpuCheckedRun& result)
 {if(const int s=ownerStatus())return s;return m_state->api->run(m_state->cpu,budget,&result);}
 int CheckedCpuSession::idle(uint64_t maximum,LqCpuIdleResult& result)
 {if(const int s=ownerStatus())return s;return m_state->api->idle(m_state->cpu,maximum,&result);}
+int CheckedCpuSession::queryIdle(LqCpuIdleState& result)
+{if(const int s=ownerStatus())return s;return m_state->idleApi?m_state->idleApi->query(m_state->cpu,&result):-ENOTSUP;}
 int CheckedCpuSession::clock(LqCpuClockState& result)
 {if(const int s=ownerStatus())return s;return m_state->clockApi?m_state->clockApi->get(m_state->cpu,&result):-ENOTSUP;}
 int CheckedCpuSession::setFrequency(uint64_t hz,LqCpuClockState& result)

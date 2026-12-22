@@ -3,8 +3,10 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
+namespace lasecsimul {class QemuModule;}
 namespace lasecsimul::mcu {
 namespace lqemu {struct CheckedServiceBinding;}
 /** Explicit experimental CPU-library image. Backing allocations cannot be
@@ -36,6 +38,8 @@ public:
     virtual std::string logs() const=0;
     virtual bool usesAcceptedInputs() const {return false;}
     virtual void acceptInputs(uint64_t) {}
+    virtual void noteInputVoltages(QemuModule*,std::span<const uint32_t>,std::span<const double>) {}
+    virtual void noteModuleChange() {}
     virtual bool reusableService() const {return false;}
 };
 }

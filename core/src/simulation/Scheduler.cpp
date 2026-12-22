@@ -319,7 +319,8 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
 
     const bool tracing = mcu::diag::traceEnabled(); // LASECSIMUL_MCU_CONSUMER_TRACE=1, ver ConsumerTrace.hpp
     const auto interrupted = [&] {
-        return m_stopRequested.load(std::memory_order_acquire) || m_paused.load(std::memory_order_acquire);
+        return m_stopRequested.load(std::memory_order_acquire) || m_paused.load(std::memory_order_acquire) ||
+            (isRunning() && isCurrentThreadWorker() && m_ownerTaskPending.load(std::memory_order_acquire));
     };
     const auto tracedSettle = [&](uint64_t& settleNs) {
         if (!tracing) {

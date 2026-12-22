@@ -2,6 +2,8 @@
 
 Atualização de execução: a [baseline checked/Core](BASELINE_IRQ_CHECKED_R10.md) mede outro caminho, com firmware HSI de 16 MHz e contagem exata de IRQ. Expõe idle por ciclo como gargalo (mediana 0,02461x a 100 kHz), sem atribuir comparação causal aos números históricos de 1,11x/1,71x abaixo. A correção de desempenho permanece aberta.
 
+A [comparação posterior de idle](IDLE_PLANEJADO_R04.md) usa o mesmo binário e alterna somente o controle por ciclo/deadline. A mediana a 100 kHz passou de 0,03610x para 0,25908x; a 10 kHz foi 2,57816x e a 1 kHz 22,57133x. Esse ganho do recorte WFI não encerra a regressão histórica de outro backend, nem entrega tempo real a 100 kHz ou aceite global de 3x.
+
 ## Medido versus proposto
 
 | Evidência | Resultado | O que não comprova |

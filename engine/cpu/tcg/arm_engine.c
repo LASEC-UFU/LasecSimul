@@ -14,7 +14,7 @@ struct LqCpu {
     int accepts_exit;
 };
 typedef enum Operation {
-    HOLD,RELEASE,RESET,MAP,RUN,IRQ,CYCLES,GET,SET,DEBUG,BREAK,WATCH,INVALIDATE,SAVE,LOAD,IDLE,CLOCK_GET,CLOCK_SET
+    HOLD,RELEASE,RESET,MAP,RUN,IRQ,CYCLES,GET,SET,DEBUG,BREAK,WATCH,INVALIDATE,SAVE,LOAD,IDLE,CLOCK_GET,CLOCK_SET,IDLE_QUERY
 } Operation;
 typedef struct Call {
     Operation op;
@@ -30,6 +30,7 @@ typedef struct Call {
     size_t *needed;
     LqCpuCheckedRun run;
     LqCpuIdleResult idle;
+    LqCpuIdleState idle_state;
     LqClock clock;
     uint64_t physical_hz;
 } Call;
@@ -55,6 +56,7 @@ static int dispatch(LqTcgArmInstance *in,void *opaque)
     case SAVE:return lq_tcg_arm_instance_save(in,c->buffer,c->length,c->needed);
     case LOAD:return lq_tcg_arm_instance_load(in,c->input,c->length);
     case CLOCK_GET:case CLOCK_SET:return lq_tcg_arm_instance_frequency(in,c->value,c->op==CLOCK_SET,&c->clock,&c->physical_hz);
+    case IDLE_QUERY:return lq_tcg_arm_instance_idle_query(in,&c->idle_state);
     case RUN: {
         int status=lq_tcg_arm_instance_native_sync(in);if(status)return status;
         LqTcgArmRunResult answer;
@@ -155,6 +157,17 @@ static int engine_idle(LqCpu *cpu,uint64_t maximum,LqCpuIdleResult *out)
     return status;
 }
 static const char *const models[]={"cortex-m4f",NULL};
+static int engine_idle_query(LqCpu *cpu,LqCpuIdleState *out)
+{
+    if(!out)return -EINVAL;
+    Call call={.op=IDLE_QUERY};const int status=invoke(cpu,&call);
+    if(!status)*out=call.idle_state;return status;
+}
+__declspec(dllexport) const LqCpuIdleApi *lq_cpu_idle_api(const char *engine,uint32_t version)
+{
+    static const LqCpuIdleApi api={LQ_CPU_IDLE_API_VERSION,sizeof(LqCpuIdleApi),engine_idle_query};
+    return engine && !strcmp(engine,"tcg-arm") && version==LQ_CPU_IDLE_API_VERSION?&api:NULL;
+}
 static int clock_call(LqCpu *cpu,uint64_t hz,bool change,LqCpuClockState *out)
 {
     if(!out)return -EINVAL;

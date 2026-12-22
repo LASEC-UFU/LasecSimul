@@ -1,0 +1,2 @@
+.gitattributes text eol=lf
+checked_irq.S text eol=lf

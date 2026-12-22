@@ -8,8 +8,8 @@ from test_context_retirement import verify
 ROOT=Path(__file__).resolve().parents[3]
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def save(p,d):p.write_bytes((json.dumps(d,indent=2)+'\n').encode())
-NATIVE=['engine/cpu/tcg/'+n for n in ('arm_core.c','arm_instance.c','arm_instance.h','arm_session.h','arm_engine.c','arm_runtime.c','arm_service.h','arm_service.inc','arm_service_cpu.inc','arm_address_space.inc','arm_retire_tcg.inc','clock_idle.inc','clock_idle.h')]+['engine/cpu/include/lqemu/'+n for n in ('cpu_service.h','cpu_service_time.h','cpu_checked.h','cpu.h','cpu_clock.h')]
-HOST=['core/src/mcu/lqemu/'+n for n in ('CheckedCpuSession.cpp','CheckedCpuSession.hpp','CheckedCpuService.cpp','CheckedCpuService.hpp')]+['core/test/core/mcu/CheckedCpuServiceTest.cpp','engine/tests/cpu_service_dll_client.c','engine/cpu/include/lqemu/cpu_checked.h','engine/cpu/include/lqemu/cpu.h','engine/cpu/include/lqemu/cpu_clock.h','core/CMakeLists.txt']
+NATIVE=['engine/cpu/tcg/'+n for n in ('arm_core.c','arm_instance.c','arm_instance.h','arm_session.h','arm_engine.c','arm_runtime.c','arm_service.h','arm_service.inc','arm_service_cpu.inc','arm_address_space.inc','arm_retire_tcg.inc','clock_idle.inc','clock_idle.h')]+['engine/cpu/include/lqemu/'+n for n in ('cpu_service.h','cpu_service_time.h','cpu_checked.h','cpu.h','cpu_clock.h','cpu_idle.h')]
+HOST=['core/src/mcu/lqemu/'+n for n in ('CheckedCpuSession.cpp','CheckedCpuSession.hpp','CheckedCpuService.cpp','CheckedCpuService.hpp')]+['core/test/core/mcu/CheckedCpuServiceTest.cpp','engine/tests/cpu_service_dll_client.c','engine/tests/cpu_checked_dll_client.c','engine/cpu/include/lqemu/cpu_checked.h','engine/cpu/include/lqemu/cpu.h','engine/cpu/include/lqemu/cpu_clock.h','core/CMakeLists.txt']
 def vc_environment():
     path=Path('C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars64.bat')
     result=subprocess.run('cmd /d /s /c "call "'+str(path)+'" >nul && set"',stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
@@ -51,7 +51,7 @@ def main():
     host_build=[];hosts={};msvc=vc_environment()
     for compiler in ('gcc','msvc'):
         directory=a.output/('host-'+compiler);directory.mkdir();exe=directory/'service.exe'
-        if compiler=='gcc':cmd=[str(Path('C:/SourceCode/tools/msys64/ucrt64/bin/g++.exe')),'-std=c++20','-O2','-static','-municode',*['-I'+str(p) for p in include],*[str(p) for p in host_sources],'-o',str(exe)];env=dict(os.environ)
+        if compiler=='gcc':cmd=[str(Path('C:/SourceCode/tools/msys64/ucrt64/bin/g++.exe')),'-std=c++20','-O2','-static','-municode',*['-I'+str(p) for p in include],*[str(p) for p in host_sources],'-o',str(exe)];env=dict(os.environ);env['PATH']='C:/SourceCode/tools/msys64/ucrt64/bin;'+env['PATH']
         else:cmd=[shutil.which('cl',path=msvc['PATH']),'/nologo','/std:c++20','/EHsc','/O2',*['/I'+str(p) for p in include],*[str(p) for p in host_sources],'/Fe'+str(exe),'/Fo'+str(directory)+'/'];env=msvc
         with (directory/'build.log').open('wb') as log:r=subprocess.run(cmd,env=env,stdout=log,stderr=subprocess.STDOUT)
         host_build.append(dict(compiler=compiler,command=cmd,returncode=r.returncode,log=str(directory/'build.log')));save(a.output/'host-build.json',host_build)
@@ -61,6 +61,11 @@ def main():
         else:cmd=[shutil.which('cl',path=msvc['PATH']),'/nologo','/std:c11','/O2','/D_CRT_SECURE_NO_WARNINGS','/I'+str(ROOT/'engine/cpu/include'),str(source),'/Fe'+str(abi),'/Fo'+str(directory)+'/']
         with (directory/'abi-build.log').open('wb') as log:r=subprocess.run(cmd,env=env,stdout=log,stderr=subprocess.STDOUT)
         host_build.append(dict(compiler=compiler+'-abi',command=cmd,returncode=r.returncode,log=str(directory/'abi-build.log')));save(a.output/'host-build.json',host_build);assert r.returncode==0,('ABI compile',compiler)
+        idle=directory/'idle-client.exe';source=ROOT/'engine/tests/cpu_checked_dll_client.c'
+        if compiler=='gcc':cmd=[str(Path('C:/SourceCode/tools/msys64/ucrt64/bin/gcc.exe')),'-std=c11','-O2','-municode','-I'+str(ROOT/'engine/cpu/include'),str(source),'-o',str(idle)]
+        else:cmd=[shutil.which('cl',path=msvc['PATH']),'/nologo','/std:c11','/O2','/I'+str(ROOT/'engine/cpu/include'),str(source),'/Fe'+str(idle),'/Fo'+str(directory)+'/']
+        with (directory/'idle-build.log').open('wb') as log:r=subprocess.run(cmd,env=env,stdout=log,stderr=subprocess.STDOUT)
+        host_build.append(dict(compiler=compiler+'-idle',command=cmd,returncode=r.returncode,log=str(directory/'idle-build.log')));save(a.output/'host-build.json',host_build);assert r.returncode==0,('idle client compile',compiler)
     if a.full:
         packet=a.output/'packet';shutil.copytree(a.baseline/'packet',packet);recipe=json.loads((packet/'recipe.json').read_text())
         for name in NATIVE:
@@ -117,6 +122,8 @@ def main():
             log=a.output/(compiler+'-'+mode+suffix+'.log');log.write_bytes(raw);runs.append(dict(compiler=compiler,mode=mode,clock=clock,command=command,returncode=code,passed=code==0 and b'CORE_SERVICE sessions=65 cores=2 reusable=1' in raw,log=log.name,logSha256=sha(log)));save(a.output/'runs.json',runs)
         command=[str(exe.parent/'abi.exe'),str(provider),str(a.descriptor.resolve())];r=subprocess.run(command,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30)
         log=a.output/(compiler+'-abi'+suffix+'.log');log.write_bytes(r.stdout);runs.append(dict(compiler=compiler,mode='abi',clock=clock,command=command,returncode=r.returncode,passed=r.returncode==0 and b'SERVICE_ABI size=64 version=1' in r.stdout,log=log.name,logSha256=sha(log)));save(a.output/'runs.json',runs)
+        command=[str(exe.parent/'idle-client.exe'),str(provider),str(a.descriptor.resolve())];r=subprocess.run(command,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30)
+        log=a.output/(compiler+'-idle-query'+suffix+'.log');log.write_bytes(r.stdout);runs.append(dict(compiler=compiler,mode='idle-query',clock=clock,command=command,returncode=r.returncode,passed=r.returncode==0 and b'Idle query client: capability=1 queries=2 readonly=1' in r.stdout,log=log.name,logSha256=sha(log)));save(a.output/'runs.json',runs)
     verify(base)
     for path,digest in sources.items():assert sha(path)==digest,path
     result=dict(passed=all(r['passed'] for r in runs),full=a.full,abiOnly=a.abi_only,timeControl=a.time_control,nativeObjectReuse=not a.full,provider=str(provider),providerSha256=sha(provider),epochSha256=sha(a.output/'epoch.json'),hostExecutables={str(p):sha(p) for p in hosts.values()},runs=runs,scope='Production service build and selected baseline low-level host clients, read-only timeline and idle refusal preflights. Dedicated idle/timer/Scheduler campaign required; no full circuit/hardware or complete R01 acceptance.')

@@ -8,3 +8,7 @@ st_clock_control_test.c text eol=lf
 st_rcc_limits_test.c text eol=lf
 core_resident_owner.cpp text eol=lf
 core_checked_irq_bench.cpp text eol=lf
+cpu_checked_dll_client.c text eol=lf
+core_idle_inputs.cpp text eol=lf
+core_idle_systick.cpp text eol=lf
+cpu_idle_query_client.cpp text eol=lf

@@ -11,6 +11,7 @@
 #include <cerrno>
 #include <chrono>
 #include <thread>
+#include <unordered_map>
 namespace lasecsimul::mcu {
 static lqemu::CheckedClockSource* checkedClockSource(IMcuAdapter* adapter){
     auto* source=dynamic_cast<lqemu::CheckedClockSource*>(adapter);return source && source->requiresCheckedClock()?source:nullptr;
@@ -26,6 +27,9 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
     std::atomic<bool> m_failed{false};
     bool m_reading=false;
     std::vector<std::pair<unsigned,bool>> m_readIrqs;
+    std::vector<std::pair<unsigned,bool>> m_sleepIrqs;
+    std::unordered_map<QemuModule*,std::unordered_map<uint32_t,double>> m_idleVoltages;
+    bool m_idleInputChanged=false;
     mutable std::mutex m_logMutex;std::string m_log;
     std::unique_ptr<lqemu::CheckedCpuScheduler> m_driver;
     std::unique_ptr<lqemu::CheckedCpuScheduler> makeDriver(lqemu::CheckedCpuScheduler::Board board,lqemu::CheckedCpuScheduler::Stopped stopped) {
@@ -35,7 +39,7 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
             if(!binding.accepts(m_image.library,m_image.model,m_image.descriptor))throw std::invalid_argument("checked service profile does not match firmware");
             return std::make_unique<lqemu::CheckedCpuScheduler>(m_owner.m_scheduler,binding.epoch,binding.core,std::move(board),std::move(stopped),std::move(progress));
         }
-        return std::make_unique<lqemu::CheckedCpuScheduler>(m_owner.m_scheduler,m_image.library,m_image.model,m_image.descriptor,std::move(board),std::move(stopped),4096,lqemu::CheckedCpuScheduler::Inputs::Continuous,std::move(progress));
+        return std::make_unique<lqemu::CheckedCpuScheduler>(m_owner.m_scheduler,m_image.library,m_image.model,m_image.descriptor,std::move(board),std::move(stopped),4096,lqemu::CheckedCpuScheduler::Inputs::Continuous,std::move(progress),true);
     }
     void append(std::string message) {std::lock_guard lock(m_logMutex);m_log+=std::move(message)+"\n";}
     void publishPosition(uint64_t position) {
@@ -106,6 +110,9 @@ public:
                 afterIo(at);
             },[this](uint64_t at){
                 if(m_inputFailure)std::rethrow_exception(m_inputFailure);
+                for(const auto& [line,level]:m_sleepIrqs){const int status=m_driver->session().setIrq(line,level);
+                    if(status)throw std::runtime_error("checked sleeping IRQ publication failed: "+std::to_string(status));}
+                m_sleepIrqs.clear();
                 if(m_memory){
                     std::vector<lqemu::CheckedMemoryRange> writes;
                     {std::lock_guard lock(m_owner.m_callbackState->mutex);writes=m_memory->takeCheckedMemoryWrites();}
@@ -165,11 +172,14 @@ public:
     void acceptInputs(uint64_t at) override {
         if(!running() || m_inputFailure)return;
         try{
-            if(m_inputs->acceptInputs(at)){
+            if(m_inputs && m_inputs->usesAcceptedInputs() && m_inputs->acceptInputs(at)){
                 if(m_owner.refreshPinStatesLocked())
                     m_owner.m_scheduler.dirtySet().insert(m_owner.m_componentIndex);
                 m_owner.scheduleWakeupsForAllModules(at,true);
+                if(m_driver->defersIdleIrq())m_driver->wakeForInput();
             }
+            if(std::exchange(m_idleInputChanged,false) && m_driver->defersIdleIrq())m_driver->wakeForInput();
+            m_owner.m_hasAcceptedCheckedInputs.store(usesAcceptedInputs(),std::memory_order_release);
         }catch(...){
             m_inputFailure=std::current_exception();m_failed.store(true,std::memory_order_release);
             try{std::rethrow_exception(m_inputFailure);}catch(const std::exception& e){append(std::string("checked accepted inputs failed: ")+e.what());}catch(...){append("checked accepted inputs failed");}
@@ -178,9 +188,20 @@ public:
         }
     }
     bool failed() const override {return m_failed.load(std::memory_order_acquire);}
+    void noteInputVoltages(QemuModule* module,std::span<const uint32_t> bits,std::span<const double> volts) override {
+        if(!m_driver->defersIdleIrq())return;
+        bool changed=false;auto& saved=m_idleVoltages[module];
+        for(size_t i=0;i<bits.size();++i){const auto old=saved.find(bits[i]);
+            if(old==saved.end() || old->second!=volts[i]){saved[bits[i]]=volts[i];changed=true;}}
+        // A voltage can belong to a trial step which is later rejected.
+        // Request its CPU wake only from Session's accepted-input callback.
+        if(changed){m_idleInputChanged=true;m_owner.m_hasAcceptedCheckedInputs.store(true,std::memory_order_release);}
+    }
+    void noteModuleChange() override {if(m_driver->defersIdleIrq())m_driver->wakeForInput();}
     uint64_t positionNs() const override {return m_driver->positionNs();}
     int irq(unsigned line,bool level) override {
         if(m_reading){m_readIrqs.emplace_back(line,level);return 0;}
+        if(m_driver->defersIdleIrq()){m_sleepIrqs.emplace_back(line,level);m_driver->wakeForInput();return 0;}
         return m_driver->session().setIrq(line,level);
     }
     int stop() override {

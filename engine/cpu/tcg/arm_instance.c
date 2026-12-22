@@ -261,6 +261,29 @@ int lq_tcg_arm_instance_frequency(LqTcgArmInstance *instance,uint64_t hz,bool ch
     if(!status){*out=change?next:sample.own;*physical=instance->config.clock_hz;}
     bql_unlock();return status;
 }
+int lq_tcg_arm_instance_idle_query(LqTcgArmInstance *instance,LqCpuIdleState *out)
+{
+    if(!out)return -EINVAL;
+    int status=operation_begin(instance);if(status)return status;
+    CPUState *cpu=instance->cpu;LqTcgClockSample sample;LqCpuIdleState state={0};
+    if(first_cpu!=cpu || CPU_NEXT(cpu))status=-ENOTSUP;
+    else status=lq_tcg_clock_capture(cpu,&sample);
+    if(!status && sample.mode!=LQ_TCG_CLOCK_RATIONAL)status=-ENOTSUP;
+    if(!status) {
+        state.own=(LqCpuClockState){sample.own.now_ps,sample.own.period_num,sample.own.hz,sample.own.phase,instance->config.clock_hz};
+        state.deadline_ps=LQ_TIME_NEVER;
+        state.sleeping=cpu->halted && !cpu->stop && !cpu->stopped && cpu_work_list_empty(cpu) &&
+            !qatomic_read(&instance->runner.exit_requested) && !cpu_has_work(cpu);
+        const int64_t delta=qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,QEMU_TIMER_ATTR_ALL);
+        if(delta>=0) {
+            int64_t absolute,raw;
+            if(__builtin_add_overflow(sample.reported_global_ns,delta,&absolute) ||
+               __builtin_sub_overflow(absolute,sample.bias_ns,&raw) || raw<0 || raw>=LQ_TIME_NEVER/1000)status=-ERANGE;
+            else state.deadline_ps=raw*1000;
+        }
+    }
+    bql_unlock();if(!status)*out=state;return status;
+}
 static int native_idle_locked(LqTcgArmInstance *instance,uint64_t maximum,uint64_t *elapsed,bool *wake,bool service)
 {
     CPUState *cpu=instance->cpu;

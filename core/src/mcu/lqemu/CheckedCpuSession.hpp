@@ -10,6 +10,7 @@
 #include <vector>
 #include "lqemu/cpu_checked.h"
 #include "lqemu/cpu_clock.h"
+#include "lqemu/cpu_idle.h"
 
 namespace lasecsimul::mcu::lqemu {
 class CheckedCpuService;
@@ -44,6 +45,7 @@ public:
     int reset(LqReset kind);
     int run(uint64_t budget,LqCpuCheckedRun& result);
     int idle(uint64_t maximum,LqCpuIdleResult& result);
+    int queryIdle(LqCpuIdleState& result);
     int clock(LqCpuClockState& result);
     int setFrequency(uint64_t hz,LqCpuClockState& result);
     int setIrq(unsigned line,bool level);

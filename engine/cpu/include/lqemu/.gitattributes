@@ -4,3 +4,4 @@ cpu_checked.h text eol=lf
 cpu_clock.h text eol=lf
 cpu_service.h text eol=lf
 cpu_service_time.h text eol=lf
+cpu_idle.h text eol=lf

@@ -48,5 +48,12 @@ int main(){try{
     while(!entered.load()){CHECK(std::chrono::steady_clock::now()<deadline);std::this_thread::yield();}
     feedback.pause();finish(feedback.submitOwnerTask([&]{feedback.parkOwnerAndReset();}));
     CHECK(!feedback.isRunning() && feedback.hasOwnerWorker() && feedback.dirtyCount()==0 && feedback.nowNs()==0);feedback.stop();
+    // An owner request created by an event must preempt the rest of a long
+    // runUntil horizon, before a later virtual-time event can be consumed.
+    Scheduler boundary(1,[]{return false;});boundary.setMaximumTimeStepNs(1000);boundary.pause();boundary.start();
+    std::promise<void> boundaryDone;auto ready=boundaryDone.get_future();std::atomic<bool> late{false};uint64_t admittedAt=0;
+    boundary.scheduleAt(10,[&]{(void)boundary.submitOwnerTask([&]{admittedAt=boundary.nowNs();boundary.pause();boundaryDone.set_value();});});
+    boundary.scheduleAt(100,[&]{late=true;});boundary.resume();finish(std::move(ready));
+    CHECK(admittedAt==10 && !late);boundary.stop();
     std::cout<<"Scheduler resident owner: identity=stable commands=drained events=held stale=cleared startFailure=parked explicitStep=owner nonconvergent=paused hardStop=joined\n";return 0;
 }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}}
