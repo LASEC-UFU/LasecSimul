@@ -33,6 +33,8 @@ Fontes: `engine/tests/cpu_checked_lifecycle_probe.c`, reutilizando o cliente ABI
 
 São seis casos por toolchain, 12 observações aceitas no total, incluindo recusas esperadas. Cada build também passou em 46 testes portáteis. A primeira sonda supôs que a recusa sequencial aconteceria em start; o ensaio mostrou que ela já ocorre em create. A sonda foi corrigida para verificar a saída preservada e registrar exatamente essa limitação. O ensaio exploratório anterior fica separado e não recebe aceite.
 
+Proveniência dos fontes: a comparação final encontrou CRLF no CMake do worktree compilado e LF no blob Git. Os outros três fontes comparados são byte a byte idênticos. `execucao/r01-lifecycle/source-validation.json` registra ambas as identidades e a igualdade após normalização de LF; `compiled-source-snapshot.zip` conserva os quatro arquivos exatos usados nos builds, com SHA conferido contra o manifesto anterior. Os logs e manifests originais não foram reescritos para ocultar essa diferença.
+
 O runner usa evento Windows com nome único e aguarda ambos os avisos de prontidão com processos vivos, antes de liberar a barreira. Lê stdout continuamente, aplica prazos, finaliza processos restantes em falha e não chama FreeLibrary. Logs/inputs/executáveis são vinculados por SHA em `execucao/r01-lifecycle/`. Tempos de execução do harness são diagnósticos de startup e teste curto; não medem throughput de firmware, RSS, custo de IPC ou latência do circuito.
 
 ## Decisão e próximos gates
