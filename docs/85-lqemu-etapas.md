@@ -1,5 +1,78 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## Etapas 4/8: retirada dos espaços globais antes de encerrar RCU (22/12/2026)
+
+**[M]** O novo probe usa os objetos nativos imutáveis da biblioteca aceita,
+executa o runtime próprio, suas 16 instruções/IRQ/reset e a sequência real
+de parada. A inspeção após essa parada encontrou os espaços globais de
+memória e I/O ainda ativos, sem listeners/clientes/eventfds. A vista vazia
+de memória tinha três referências legítimas: espaço, cache e referência
+permanente. A vista de I/O tinha duas: espaço e cache. Também persistiam a
+máquina QOM, seus três contêineres, duas regiões de memória, o barramento
+System e o acelerador. Portanto liberar só CPU/TCG não autorizava recriação
+nem unload; há trabalho posterior obrigatório.
+
+**[C]** `runtime_spaces.h` e `memory-global-space-retire.inc` acrescentam
+uma fase privada **antes** de `runtime_shutdown` encerrar RCU. Exige BQL,
+CPU/instância retiradas, fibra dona retornada e limpeza de I/O sincronizada.
+O preflight verifica os dois espaços esperados, ausência de usuários ativos
+e as referências das vistas atuais. A primeira recusa preserva estado e
+saída. Depois de aceitar, fecha a construção de novos cores, retira os dois
+espaços e retorna progresso parcial enquanto espera as barreiras RCU.
+
+Os callbacks de retirada podem enfileirar a destruição de FlatViews; por isso
+há uma segunda barreira, com outro nó RCU. Só depois são apagados os ponteiros
+obsoletos dos descritores estáticos. Uma referência devolvida tardiamente
+mantém o fechamento pendente. O cache perde sua posse, e a referência
+permanente da vista vazia é retirada por CAS em um caminho terminal próprio;
+o `flatview_unref` comum conserva sua proibição de destruir essa vista.
+Outra barreira confirma a destruição antes de continuar o shutdown. Repetir
+o sucesso é idempotente. A primeira aceitação vincula a thread de retirada;
+as chamadas seguintes de outra thread são recusadas. A composição conserva
+a guarda original de owner do `runtime_close` antes de entrar nessa fase.
+
+**[M]** `test_tcg_arm_machine.py` compõe somente os objetos de fixture,
+runtime e memória em diretórios novos. Não altera os objetos aceitos nem
+a DLL provedora. Antes de compilar, usa os mesmos flags de preprocessamento
+para descobrir e congelar cabeçalhos, fontes e compilador; os insumos nativos
+conhecidos são conferidos contra o inventário aceito. O caso positivo congela
+**731 entradas** e liga **457 objetos**, dos quais apenas três são novos.
+O conjunto reúne **630 entradas de compilação distintas**, incluindo fontes,
+cabeçalhos, arquivos gerados e compilador; não são 630 bibliotecas.
+
+**[M]** Nos relógios legado e racional, um leitor RCU real conserva a vista
+de I/O enquanto os espaços são destacados. Os frees monitorados não ocorrem
+até esse leitor sair; ele então se desregistra e é unido antes do shutdown.
+Pins explícitos e listener causam recusa inicial. Outro pin criado durante
+a espera impede concluir a retirada do cache até ser devolvido. Wrappers de
+allocator confirmam os frees dos dois nomes e de **dois alvos de FlatView
+monitorados** — isso não é a contagem de todas as vistas transitórias criadas
+pelas republicações. Os descritores globais terminam zerados. RCU drena e
+une sua thread, e TCG libera código/contextos como antes.
+
+**[M] Fechamento:** `2026-12-22-arm-global-spaces-campaign.json` e seu
+`-evidence.zip` auditam **dez casos**: duas observações da base, duas
+retiradas corretas e seis detecções de controles negativos. Omitir a proteção
+do pin, a barreira de graça ou o free da vista vazia é detectado nos dois
+relógios. Todas as execuções mantêm os quatro timestamps MMIO
+**250/312/812/875 ns**. A auditoria confere objetos, dependências efetivamente
+incluídas, snapshots, logs, recibos e os cinco artefatos protegidos. A primeira
+compilação recusou nós RCU que não estavam no início de sua estrutura; a
+correção usa wrappers distintos com o nó no offset zero. Essa tentativa e
+uma falha de leitura do depfile Windows são retidas sem aceite de runtime.
+
+**Limites:** fase experimental após bootstrap privado concluído com sucesso
+e teste de sua composição; falhas parciais de bootstrap ainda exigem sua
+própria matriz de integração dessa fase. Não se promoveu essa composição:
+a DLL pública aceita permanece inalterada. Exige produtores externos
+quiescentes e devolução de todos os handles, incluindo históricos; a
+inventariação geral de vistas históricas externas ainda não está aceita.
+Não libera as regiões globais, máquina, barramento, acelerador, tipos QOM
+ou todas as demais raízes de QEMU/GLib. Não autoriza recriação/unload e não
+encerra o requisito de quatro modelos de execução, licenças ou velocidade
+global. As 247 pendências do inventário continuam iguais e não representam
+uma contagem de bibliotecas. O plano completo permanece em andamento.
+
 ## F401: HAL UART por DMA e máscaras de flags (22/12/2026)
 
 **[C]** `stm32f401re-hal-dma.xml` seleciona DMA1, stream 5/canal 4 para

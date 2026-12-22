@@ -1,0 +1,5 @@
+.gitattributes text eol=lf
+memory-global-space-retire.inc text eol=lf
+tcg-arm-machine-test.c text eol=lf
+test_tcg_arm_machine.py text eol=lf
+analyze_tcg_arm_machine.py text eol=lf

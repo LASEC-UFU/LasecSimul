@@ -1932,3 +1932,28 @@ Controls `ops-ignore-owner`, `ops-skip-watch`, `ops-skip-invalidate` and
 `ops-skip-load` omit instance guards/forwarding. The independent
 `analyze_arm_instance_ops.py` audits snapshots and native replacements,
 positive/negative cases and runtime/failure/prepared/restore regressions.
+
+`test_tcg_arm_machine.py` reuses the immutable accepted ARM native objects
+to observe global machine roots after the actual private runtime closes.
+It requires `--library`, `--candidate`, `--build`, `--inventory`, `--preserved`,
+`--dist` and `--output`; the candidate is the native probe from which the
+checked library was linked. Every output directory must be fresh.
+
+`--retire-spaces` composes three replacement test objects (fixture, runtime,
+memory) to retire the global memory/I/O address spaces and view cache before
+RCU shutdown. Initial pin/listener refusals preserve state; accepted teardown
+is terminal, retains partial progress and waits for real RCU readers and late
+pins. It checks two watched view frees, both space-name frees, cleared static
+descriptors and idempotence. The private runtime's original owner guard still
+runs before this phase. This does not release the machine, global regions,
+bus, accelerator or QOM type roots, and does not enable restart or unload.
+
+`--control ignore-pin`, `--control skip-grace` and `--control keep-empty`
+deliberately remove one protection/release. A negative case passes only when
+the native executable fails at its specific expected assertion, never on a
+timeout or an unrelated error. Header dependencies are discovered with the
+actual preprocessing flags and frozen before compilation; known native inputs
+are matched against the accepted inventory. The original objects, DLL and
+protected artifacts remain unchanged. `analyze_tcg_arm_machine.py` verifies
+both clock modes, native timing, frozen inputs, linked objects, controls and
+the retained observation baseline, producing text-only review evidence.

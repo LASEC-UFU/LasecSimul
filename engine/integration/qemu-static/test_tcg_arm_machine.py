@@ -1,0 +1,125 @@
+"""Inspect/retire global machine roots using immutable accepted native objects.
+SPDX-License-Identifier: GPL-3.0-or-later
+"""
+import argparse,hashlib,json,os,re,shlex,shutil,subprocess,time,zipfile
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[3]
+def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    for name in ('library','candidate','build','inventory','preserved','dist','output'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--retire-spaces',action='store_true')
+    p.add_argument('--control',choices=('normal','ignore-pin','skip-grace','keep-empty'),default='normal')
+    a=p.parse_args();assert a.retire_spaces or a.control=='normal'
+    lib=json.loads(a.library.read_text());candidate=json.loads(a.candidate.read_text());assert lib['passed'] and candidate['passed']
+    assert sha(a.candidate)==lib['sourceCandidateSha256'] and sha(lib['dll'])==lib['dllSha256']
+    for path,digest in lib['sourceBindings'].items():assert sha(path)==digest,path
+    for path,digest in lib['objectBindings'].items():assert sha(path)==digest,path
+    protected={x['path']:x['sha256'] for x in json.loads(a.preserved.read_text())}
+    for path,digest in protected.items():assert sha(path)==digest,path
+    assert sha(a.inventory)==candidate['inventorySha256']
+    dist=a.dist.resolve();dist.mkdir(parents=True,exist_ok=False)
+    fixture=Path(__file__).with_name('tcg-arm-machine-test.c');obj=dist/'machine-test.obj'
+    command=list(candidate['commands'][0])
+    for flag,value in (('-c',str(fixture.resolve())),('-o',str(obj)),('-MF',str(obj)+'.d'),('-MQ',str(obj))):command[command.index(flag)+1]=value
+    command[1:1]=['-I'+str(Path(__file__).parent.resolve()),'-DLQ_SPACE_RETIRE='+str(int(a.retire_spaces))]
+    old_fixture=candidate['commands'][0][candidate['commands'][0].index('-o')+1]
+    rsp=Path(next(s[1:] for s in candidate['linkCommand'] if s.startswith('@')))
+    objects=shlex.split(rsp.read_text());assert objects.count(old_fixture)==1;objects[objects.index(old_fixture)]=str(obj)
+    baseline={str((a.build/path).resolve() if not Path(path).is_absolute() else Path(path)):sha(a.build/path if not Path(path).is_absolute() else path) for path in objects if path!=str(obj)}
+    extra_commands=[];extra_paths=[];inventory=json.loads(a.inventory.read_text())
+    native_record=inventory['sources']['system/memory.c'];entries=json.loads((a.build/'compile_commands.json').read_text())
+    native_row=next(row for row in entries if row.get('output','').replace('\\','/')==native_record['objects'][0])
+    native_root=(Path(native_row['directory'])/native_row['file']).resolve().parents[1]
+    if a.retire_spaces:
+        own=ROOT/'engine/cpu/tcg';glue=Path(__file__).with_name('memory-global-space-retire.inc');header=own/'runtime_spaces.h'
+        original_glue=glue
+        if a.control!='normal':
+            text=glue.read_text();before,after={
+                'ignore-pin':('qatomic_load_acquire(&io->ref)==2','true /* deliberately ignore external pin */'),
+                'skip-grace':('if(!qatomic_load_acquire(&state->spaces_done))','if(false /* deliberately skip AS/view grace */)'),
+                'keep-empty':('call_rcu(empty,lqemu_view_retire,rcu);','/* deliberately retain rootless FlatView */'),
+            }[a.control]
+            assert text.count(before)==1;glue=dist/'space-control.inc';glue.write_text(text.replace(before,after))
+        old_core=Path(__file__).with_name('tcg-arm-core-test.c');old_test=Path(__file__).with_name('tcg-arm-runtime-test.inc')
+        test_copy=dist/'runtime-test.inc';test_text=old_test.read_text()
+        probe_anchor='LqTcgArmRuntime *r=opaque;instance=in;core=lq_tcg_arm_instance_core(in);'
+        assert test_text.count(probe_anchor)==1;test_copy.write_text(test_text.replace(probe_anchor,probe_anchor+'\n    machine_spaces_live();'))
+        core_copy=dist/'core-test.c';core_text=old_core.read_text();test_include='#include "tcg-arm-runtime-test.inc"'
+        assert core_text.count(test_include)==1;core_copy.write_text(core_text.replace(test_include,'#include "'+test_copy.as_posix()+'"'))
+        fixture_copy=dist/'machine-test.c';fixture_copy.write_text(fixture.read_text().replace('#include "tcg-arm-core-test.c"','#include "'+core_copy.as_posix()+'"'))
+        command[command.index('-c')+1]=str(fixture_copy)
+        inventory=json.loads(a.inventory.read_text());record=inventory['sources']['system/memory.c'];assert len(record['objects'])==1
+        entries=json.loads((a.build/'compile_commands.json').read_text());row=next(r for r in entries if r.get('output','').replace('\\','/')==record['objects'][0])
+        memory_source=(Path(row['directory'])/row['file']).resolve();assert sha(memory_source)==record['sha256']
+        memory_copy=dist/'memory-global.c';memory_copy.write_text('#include "'+memory_source.as_posix()+'"\n#include "'+glue.resolve().as_posix()+'"\n')
+        memory_obj=dist/'memory-global.obj';memory_command=list(row.get('arguments') or shlex.split(row['command']))
+        for flag,value in (('-c',str(memory_copy)),('-o',str(memory_obj)),('-MF',str(memory_obj)+'.d'),('-MQ',str(memory_obj))):memory_command[memory_command.index(flag)+1]=value
+        memory_command[1:1]=['-I'+str(own.resolve())]
+        assert objects.count(record['objects'][0])==1;objects[objects.index(record['objects'][0])]=str(memory_obj)
+        runtime_source=own/'arm_runtime.c';runtime_copy=dist/'runtime-global.c';runtime_text=runtime_source.read_text()
+        runtime_anchor='qemu_sem_post(&r->shutdown_request);qemu_sem_wait(&r->shutdown_ready);'
+        assert runtime_text.count(runtime_anchor)==1
+        runtime_copy.write_text('#include "runtime_spaces.h"\nextern void machine_space_before(void);\nextern void machine_space_after(int,const LqTcgGlobalSpaces *);\n'+runtime_text.replace(runtime_anchor,'''bql_lock();machine_space_before();
+        LqTcgGlobalSpaces spaces={0};int spaces_status=lq_tcg_retire_global_spaces(&spaces);
+        bql_unlock();machine_space_after(spaces_status,&spaces);if(spaces_status)return spaces_status;
+        '''+runtime_anchor))
+        runtime_command=list(next(c for c in candidate['commands'] if c[c.index('-c')+1].endswith('arm_runtime.c')))
+        runtime_old=runtime_command[runtime_command.index('-o')+1];runtime_obj=dist/'runtime-global.obj'
+        for flag,value in (('-c',str(runtime_copy)),('-o',str(runtime_obj)),('-MF',str(runtime_obj)+'.d'),('-MQ',str(runtime_obj))):runtime_command[runtime_command.index(flag)+1]=value
+        assert objects.count(runtime_old)==1;objects[objects.index(runtime_old)]=str(runtime_obj)
+        extra_commands=[memory_command,runtime_command]
+        extra_paths=[original_glue,glue,header,old_core,old_test,test_copy,core_copy,fixture_copy,memory_source,memory_copy,runtime_source,runtime_copy]
+    new_rsp=dist/'machine.rsp';new_rsp.write_text('\n'.join(shlex.quote(path) for path in objects)+'\n')
+    exe=dist/'machine-test.exe';link=list(candidate['linkCommand']);link[link.index('@'+str(rsp))]='@'+str(new_rsp);link[link.index('-o')+1]=str(exe)
+    link=[('-Wl,-Map,'+str(dist/'machine-test.map')) if arg.startswith('-Wl,-Map,') else arg for arg in link]
+    # Discover every header with the actual preprocessing flags before
+    # compiling any object. Inventory-known native files must match too.
+    dependency_commands=[];dependencies={};native_verified=0
+    for i,compile_command in enumerate([command,*extra_commands]):
+        dep=[];skip=False
+        for arg in compile_command:
+            if skip:skip=False;continue
+            if arg in ('-o','-MF','-MQ','-MT'):skip=True;continue
+            if arg in ('-c','-MD','-MMD','-MP'):continue
+            dep.append(arg)
+        dep+=['-M','-MT','lqdeps'];dependency_commands.append(dep)
+        scan=subprocess.run(dep,cwd=a.build,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        (dist/f'dependencies-{i}.log').write_bytes(scan.stdout);(dist/f'dependencies-{i}-diagnostics.log').write_bytes(scan.stderr)
+        assert scan.returncode==0,('dependencies',i)
+        payload=scan.stdout.decode().replace('\r\n','\n').replace('\\\n',' ').split(':',1)[1]
+        names=[re.sub(r'\\([ \t#])',r'\1',name).replace('$$','$') for name in re.findall(r'(?:\\[ \t#]|[^\s])+',payload)]
+        for name in names:
+            path=Path(name);path=path.resolve() if path.is_absolute() else (a.build/path).resolve()
+            assert path.is_file(),path;digest=sha(path);dependencies[path]=digest
+            relative=path.relative_to(native_root).as_posix() if path.is_relative_to(native_root) else path.relative_to(a.build.resolve()).as_posix() if path.is_relative_to(a.build.resolve()) else None
+            record=inventory['includes'].get(relative) or inventory['sources'].get(relative)
+            if record:assert digest==record['sha256'],relative;native_verified+=1
+    compiler=Path(shutil.which(command[0])).resolve();dependencies[compiler]=sha(compiler)
+    paths=[Path(path) for path in lib['sourceBindings']]+[Path(__file__),fixture,a.library,a.candidate,a.inventory,a.preserved,new_rsp,*extra_paths,*dependencies]
+    data={path.resolve():path.read_bytes() for path in paths};bindings={str(path):hashlib.sha256(raw).hexdigest() for path,raw in data.items()}
+    (dist/'prebuild-sources.json').write_text(json.dumps(bindings,indent=2));(dist/'prebuild-source-members.json').write_text(json.dumps({str(p):str(i) for i,p in enumerate(data)},indent=2))
+    with zipfile.ZipFile(dist/'prebuild-sources.zip','x',zipfile.ZIP_DEFLATED) as z:
+        for i,raw in enumerate(data.values()):z.writestr(str(i),raw)
+    commands=[command,*extra_commands,link]
+    for i,cmd in enumerate(commands):
+        with (dist/f'build-{i}.log').open('wb') as log:r=subprocess.run(cmd,cwd=a.build,stdout=log,stderr=subprocess.STDOUT)
+        assert r.returncode==0,('build',i)
+    env=os.environ.copy();env.update({name:'1' for name in ('LASECSIMUL_LQEMU_DRAIN_THROUGH_IO','LASECSIMUL_LQEMU_IO_CLEANUP','LASECSIMUL_LQEMU_RCU_STOP','LASECSIMUL_LQEMU_RCU_SELFTEST','LASECSIMUL_LQEMU_TCG_RELEASE','LASECSIMUL_LQEMU_CPU_TCG_RELEASE','LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE','LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST','LASECSIMUL_LQEMU_CORE_RUNTIME_BRIDGE','LASECSIMUL_LQEMU_CORE_INSTANCE','LASECSIMUL_LQEMU_CORE_RETIRE','LASECSIMUL_LQEMU_CORE_RETIRE_AS','LASECSIMUL_LQEMU_CORE_OWNER_FIBER','LASECSIMUL_LQEMU_CORE_RETIRE_CPU','LASECSIMUL_LQEMU_CORE_DISPOSE_GRAPH','LASECSIMUL_LQEMU_CORE_CHIP_CONFIG','LASECSIMUL_LQEMU_CORE_RELEASE_RUNTIME','LASECSIMUL_LQEMU_CORE_OWNED_MAPPINGS')})
+    env.update({name:'0' for name in ('LASECSIMUL_LQEMU_CPU_AS_RELEASE','LASECSIMUL_LQEMU_CPU_UNREALIZE','LASECSIMUL_LQEMU_ARM_MPU_RELEASE','LASECSIMUL_LQEMU_PUBLIC_ENGINE','LASECSIMUL_LQEMU_PUBLIC_FREQUENCY')})
+    runs=[]
+    for clock in ('legacy','rational'):
+        env['LASECSIMUL_LQEMU_CLOCK']=clock;cmd=[str(exe),*candidate['runs'][0]['command'][1:]]
+        try:r=subprocess.run(cmd,cwd=a.build,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60);code=r.returncode;out=r.stdout;timed_out=False
+        except subprocess.TimeoutExpired as e:code=None;out=e.stdout or b'';timed_out=True
+        expected={'ignore-pin':'lq_tcg_retire_global_spaces(&value)==-EBUSY','skip-grace':'status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete','keep-empty':'qatomic_read(&observed_free[i])==1'}.get(a.control)
+        log=dist/(clock+'.log');log.write_bytes(out)
+        ok=(not timed_out and code!=0 and expected.encode() in out) if expected else code==0 and (b'ARM global spaces: spaces=2' if a.retire_spaces else b'ARM machine roots: observed=1') in out
+        runs.append(dict(clock=clock,control=a.control,expectedFault=expected,passed=ok,command=cmd,returncode=code,timedOut=timed_out,output=out.decode(errors='replace'),logSha256=sha(log)))
+        print(clock,'negative detected' if ok and expected else 'passed' if ok else 'FAILED',flush=True)
+    for path,raw in data.items():assert path.read_bytes()==raw,path
+    for path,digest in baseline.items():assert sha(path)==digest,path
+    for path,digest in protected.items():assert sha(path)==digest,path
+    report=dict(passed=all(r['passed'] for r in runs),control=a.control,dependencyCommands=dependency_commands,headerBindings={str(path):digest for path,digest in dependencies.items()},inventoryInputsVerified=native_verified,runs=runs,commands=commands,sourceBindings=bindings,sourceZipSha256=sha(dist/'prebuild-sources.zip'),objects=baseline,linkedObjects={str((a.build/path).resolve() if not Path(path).is_absolute() else Path(path)):sha(a.build/path if not Path(path).is_absolute() else path) for path in objects},executableSha256=sha(exe),preserved=protected,providerSha256=lib['dllSha256'],retireSpaces=a.retire_spaces,scope='Observe roots and optionally retire global spaces/cache before RCU shutdown; no machine/QOM/type retirement, restart or unload acceptance')
+    a.output.write_text(json.dumps(report,indent=2)+'\n');return 0 if report['passed'] else 1
+if __name__=='__main__':raise SystemExit(main())
