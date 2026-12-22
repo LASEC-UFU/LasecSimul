@@ -4028,6 +4028,7 @@ void SimulationSession::stopSimulation() {
         runViaCommandQueue([](SimulationSession& self) {
             for (uint32_t index : self.m_mcuComponentIndices)
                 static_cast<mcu::McuComponent*>(self.m_componentInstances[index].get())->stopFirmware();
+            self.closeCheckedMcuService();
         });
     }
     // Primeiro interrompe a worker: nenhum componente pode voltar a agendar trabalho enquanto as

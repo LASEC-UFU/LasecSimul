@@ -1,0 +1,4 @@
+.gitattributes text eol=lf
+CoreApplication.cpp text eol=lf
+CheckedMcuGroupIpc.cpp text eol=lf
+CheckedMcuGroupIpc.hpp text eol=lf

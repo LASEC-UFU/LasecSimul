@@ -168,7 +168,7 @@ set(CORE_SOURCES
 add_executable(lasecsimul-core ${CORE_SOURCES})
 add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp src/mcu/lqemu/CheckedCpuService.cpp
     src/mcu/lqemu/CheckedCpuScheduler.cpp src/mcu/lqemu/McuComponentChecked.cpp
-    src/mcu/lqemu/SessionChecked.cpp src/mcu/lqemu/CheckedFirmwareLoader.cpp
+    src/mcu/lqemu/SessionChecked.cpp src/mcu/lqemu/CheckedFirmwareLoader.cpp src/app/CheckedMcuGroupIpc.cpp
     src/mcu/lqemu/CheckedMemoryBus.cpp
     src/mcu/lqemu/CheckedStm32GpioAdapter.cpp ../engine/ip/src/st_gpio.c ../engine/ip/src/st_exti.c ../engine/ip/src/st_rcc.c ../engine/ip/src/st_rcc_clock.c
     ../engine/ip/src/st_timer.c ../engine/ip/src/st_timer_link.c ../engine/periph/src/tick_clock.c
@@ -390,7 +390,17 @@ if(WIN32)
     add_executable(checked_mcu_session_test test/core/mcu/CheckedMcuSessionTest.cpp ${TEST_COMMON_SOURCES})
     target_include_directories(checked_mcu_session_test PRIVATE include src)
     target_link_libraries(checked_mcu_session_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
+    add_executable(checked_mcu_group_test test/core/mcu/CheckedMcuGroupTest.cpp ${TEST_COMMON_SOURCES})
+    target_include_directories(checked_mcu_group_test PRIVATE include src)
+    target_link_libraries(checked_mcu_group_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
+    if(MINGW)
+        target_link_options(checked_mcu_group_test PRIVATE -municode)
+        target_link_options(checked_mcu_session_test PRIVATE -municode)
+    endif()
     add_executable(checked_firmware_ipc_test test/core/mcu/CheckedFirmwareIpcTest.cpp ${TEST_COMMON_SOURCES})
+    if(MINGW)
+        target_link_options(checked_firmware_ipc_test PRIVATE -municode)
+    endif()
     target_include_directories(checked_firmware_ipc_test PRIVATE include src)
     target_link_libraries(checked_firmware_ipc_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     add_executable(checked_stm32_gpio_test test/core/mcu/CheckedStm32GpioTest.cpp ${TEST_COMMON_SOURCES})

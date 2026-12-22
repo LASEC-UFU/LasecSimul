@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "CheckedCpuService.hpp"
+#include <algorithm>
 #include <cerrno>
 #include <chrono>
 #include <cstdio>
@@ -102,6 +103,11 @@ bool CheckedCpuService::closed() const{return !m_state->service;}
 uint32_t CheckedCpuService::flags() const{return m_state->api?m_state->api->flags:0;}
 uint64_t CheckedCpuService::supportedOperations() const{return m_state->api?m_state->api->supported_cpu_ops:0;}
 uint32_t CheckedCpuService::coreCount() const{return static_cast<uint32_t>(m_state->cores.size());}
+bool CheckedCpuService::acceptsCore(uint32_t index,const std::filesystem::path& library,const std::string& model,std::span<const uint8_t> descriptor) const
+{
+    if(index>=m_state->cores.size() || std::filesystem::absolute(library).lexically_normal()!=m_state->library.lexically_normal())return false;
+    const auto& core=m_state->cores[index];return model==core.model && descriptor.size()==core.descriptor.size() && std::equal(descriptor.begin(),descriptor.end(),core.descriptor.begin());
+}
 int CheckedCpuService::sampleTime(uint32_t core,LqCpuServiceTimeSample& out) const
 {
     auto& s=*m_state;

@@ -7,6 +7,7 @@
 #include "CheckedSubwordModule.hpp"
 #include "CheckedAcceptedInputs.hpp"
 #include "CheckedMemorySource.hpp"
+#include "lqemu/chip_cpu.h"
 #include <cerrno>
 #include <chrono>
 #include <thread>
@@ -26,7 +27,16 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
     bool m_reading=false;
     std::vector<std::pair<unsigned,bool>> m_readIrqs;
     mutable std::mutex m_logMutex;std::string m_log;
-    lqemu::CheckedCpuScheduler m_driver;
+    std::unique_ptr<lqemu::CheckedCpuScheduler> m_driver;
+    std::unique_ptr<lqemu::CheckedCpuScheduler> makeDriver(lqemu::CheckedCpuScheduler::Board board,lqemu::CheckedCpuScheduler::Stopped stopped) {
+        auto progress=[this](uint64_t at){publishPosition(at);};
+        if(m_image.serviceBinding){
+            const auto& binding=*m_image.serviceBinding;
+            if(!binding.accepts(m_image.library,m_image.model,m_image.descriptor))throw std::invalid_argument("checked service profile does not match firmware");
+            return std::make_unique<lqemu::CheckedCpuScheduler>(m_owner.m_scheduler,binding.epoch,binding.core,std::move(board),std::move(stopped),std::move(progress));
+        }
+        return std::make_unique<lqemu::CheckedCpuScheduler>(m_owner.m_scheduler,m_image.library,m_image.model,m_image.descriptor,std::move(board),std::move(stopped),4096,lqemu::CheckedCpuScheduler::Inputs::Continuous,std::move(progress));
+    }
     void append(std::string message) {std::lock_guard lock(m_logMutex);m_log+=std::move(message)+"\n";}
     void publishPosition(uint64_t position) {
         const uint64_t origin=m_owner.m_qemuTimeOriginNs.load(std::memory_order_relaxed);
@@ -38,7 +48,7 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
             {std::lock_guard lock(m_owner.m_callbackState->mutex);request=m_clockSource->prepareClock(at);}
             if(request){
                 int status=0;
-                try{if(request->nativeChange)status=m_driver.setFrequency(request->hz);}
+                try{if(request->nativeChange)status=m_driver->setFrequency(request->hz);}
                 catch(...){std::lock_guard lock(m_owner.m_callbackState->mutex);m_clockSource->finishClock(request->token,false);throw;}
                 {std::lock_guard lock(m_owner.m_callbackState->mutex);m_clockSource->finishClock(request->token,status==0);}
                 if(status)throw std::runtime_error("checked RCC clock transaction refused: "+std::to_string(status));
@@ -47,7 +57,7 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
         // Read-side IRQ changes precede pin refresh/wakeups, which may create
         // newer IRQ levels of their own at this same accepted instant.
         for(const auto& [line,level]:m_readIrqs) {
-            const int status=m_driver.session().setIrq(line,level);
+            const int status=m_driver->session().setIrq(line,level);
             if(status)throw std::runtime_error("checked module IRQ failed: "+std::to_string(status));
         }
         m_readIrqs.clear();
@@ -66,7 +76,7 @@ public:
         :m_owner(owner),m_image(std::move(image)),m_irqSource(dynamic_cast<lqemu::CheckedIrqSource*>(owner.m_adapter.get())),
          m_clockSource(checkedClockSource(owner.m_adapter.get())),m_inputs(dynamic_cast<lqemu::CheckedAcceptedInputs*>(owner.m_adapter.get())),
          m_memory(dynamic_cast<lqemu::CheckedMemorySource*>(owner.m_adapter.get())),
-         m_driver(owner.m_scheduler,m_image.library,m_image.model,m_image.descriptor,{
+         m_driver(makeDriver({
             [this](uint32_t address,unsigned size,uint64_t at){
                 if((size!=1 && size!=2 && size!=4) || m_owner.m_scheduler.nowNs()!=at)throw std::runtime_error("checked MCU requires settled 32-bit module reads");
                 uint32_t value;
@@ -99,23 +109,23 @@ public:
                 if(m_memory){
                     std::vector<lqemu::CheckedMemoryRange> writes;
                     {std::lock_guard lock(m_owner.m_callbackState->mutex);writes=m_memory->takeCheckedMemoryWrites();}
-                    for(const auto& r:writes)if(m_driver.session().invalidate(r.address,r.size))
+                    for(const auto& r:writes)if(m_driver->session().invalidate(r.address,r.size))
                         throw std::runtime_error("checked peripheral memory invalidation failed");
                 }
                 if(!m_irqSource)return;
                 std::vector<lqemu::CheckedIrqSource::CheckedIrq> changes;
                 {std::lock_guard lock(m_owner.m_callbackState->mutex);changes=m_irqSource->sampleCheckedIrqs(at);}
-                for(const auto& irq:changes){const int status=m_driver.session().setIrq(irq.line,irq.level);
+                for(const auto& irq:changes){const int status=m_driver->session().setIrq(irq.line,irq.level);
                     if(status)throw std::runtime_error("checked adapter IRQ failed: "+std::to_string(status));}
             },m_clockSource && m_clockSource->requiresCheckedClock()?std::function<void(uint64_t)>{[this](uint64_t at){afterIo(at);}}:std::function<void(uint64_t)>{},
             m_clockSource && m_clockSource->requiresCheckedClock()?std::function<bool()>{[this]{std::lock_guard lock(m_owner.m_callbackState->mutex);return m_clockSource->clockBoundaryPending();}}:std::function<bool()>{}
             },[this](const lqemu::CheckedCpuScheduler::Result& result){
-                publishPosition(m_driver.positionNs());m_running.store(false,std::memory_order_release);
+                publishPosition(m_driver->positionNs());m_running.store(false,std::memory_order_release);
                 m_failed.store(bool(m_inputFailure) || result.status!=0 || (result.hasStop && result.stop==LQ_STOP_FAULT),std::memory_order_release);
                 append("checked CPU stopped status="+std::to_string(result.status)+" cycles="+std::to_string(result.cycles));
                 if(result.exception){try{std::rethrow_exception(result.exception);}catch(const std::exception& e){append(e.what());}catch(...){append("non-standard callback failure");}}
                 const int status=stop();if(status)append("retirement status="+std::to_string(status));
-            },4096,lqemu::CheckedCpuScheduler::Inputs::Continuous,[this](uint64_t at){publishPosition(at);}) {}
+            })) {}
     int start() {
         int status;
         try{
@@ -130,7 +140,7 @@ public:
                 }
                 std::lock_guard lock(m_owner.m_callbackState->mutex);m_memory->bindCheckedMemory(regions);
             }
-            status=m_driver.start([this](lqemu::CheckedCpuSession& cpu){
+            status=m_driver->start([this](lqemu::CheckedCpuSession& cpu){
             if(m_clockSource && m_clockSource->requiresCheckedClock()){
                 LqCpuClockState clock{};const int s=cpu.clock(clock);if(s)return s;
                 if(clock.frequency_hz!=16000000)return -EINVAL;
@@ -150,6 +160,7 @@ public:
         m_running.store(true,std::memory_order_release);append("checked CPU started on Scheduler worker");return 0;
     }
     bool running() const override {return m_running.load(std::memory_order_acquire);}
+    bool reusableService() const override {return static_cast<bool>(m_image.serviceBinding);}
     bool usesAcceptedInputs() const override {return m_inputs && m_inputs->usesAcceptedInputs();}
     void acceptInputs(uint64_t at) override {
         if(!running() || m_inputFailure)return;
@@ -167,36 +178,58 @@ public:
         }
     }
     bool failed() const override {return m_failed.load(std::memory_order_acquire);}
-    uint64_t positionNs() const override {return m_driver.positionNs();}
+    uint64_t positionNs() const override {return m_driver->positionNs();}
     int irq(unsigned line,bool level) override {
         if(m_reading){m_readIrqs.emplace_back(line,level);return 0;}
-        return m_driver.session().setIrq(line,level);
+        return m_driver->session().setIrq(line,level);
     }
     int stop() override {
         const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);int status;
-        do{status=m_driver.abort();if(!status){
+        do{status=m_driver->abort();if(!status){
             if(m_memory){std::lock_guard lock(m_owner.m_callbackState->mutex);m_memory->releaseCheckedMemory();}
-            if(m_clockSource && m_clockSource->requiresCheckedClock()){
-                std::lock_guard lock(m_owner.m_callbackState->mutex);m_clockSource->stopClock();
+            {
+                std::lock_guard lock(m_owner.m_callbackState->mutex);
+                if(m_clockSource && m_clockSource->requiresCheckedClock())m_clockSource->stopClock();
                 for(auto& wakeup:m_owner.m_moduleWakeups)wakeup.forget();
                 for(auto& wakeup:m_owner.m_moduleHardWakeups)wakeup.forget();
                 m_owner.m_wakeupsEpoch.reset();
             }
-            m_image.memory.clear();publishPosition(m_driver.positionNs());m_running.store(false,std::memory_order_release);return 0;}
+            m_image.memory.clear();publishPosition(m_driver->positionNs());m_running.store(false,std::memory_order_release);return 0;}
             if(status!=-EAGAIN && status!=-EBUSY)return status;
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }while(std::chrono::steady_clock::now()<deadline);return status;
     }
     std::string logs() const override {std::lock_guard lock(m_logMutex);return m_log;}
 };
+void McuComponent::validateCheckedFirmware(const CheckedFirmware& image,bool sharedService) const {
+    std::lock_guard lock(m_callbackState->mutex);
+    const bool service=sharedService || static_cast<bool>(image.serviceBinding);
+    if(m_controller.isRunning() || m_controller.arenaBridge().isOpen() ||
+       (m_checkedRuntime && (!service || !m_checkedRuntime->reusableService() || m_checkedRuntime->running())))
+        throw std::runtime_error("MCU already has an execution backend");
+    LqChipCpuConfig config{};
+    if(image.library.empty() || image.model.empty() || !lq_chip_cpu_config(image.descriptor.data(),image.descriptor.size(),&config) || image.model!=config.model || image.memory.empty())
+        throw std::invalid_argument("invalid checked firmware profile/memory");
+    std::vector<std::pair<uint64_t,uint64_t>> ranges;
+    for(const auto& map:image.memory){
+        const uint64_t size=map.bytes?map.bytes->size():map.size;
+        if(!size || size>UINT32_MAX || static_cast<uint64_t>(map.base)+size>0x100000000ULL || !map.access || (map.access&~7u) ||
+           (map.bytes?(map.owner || map.host || map.size):(!map.owner || !map.host)))throw std::invalid_argument("invalid checked firmware memory mapping");
+        for(const auto& range:ranges)if(map.base<range.second && range.first<static_cast<uint64_t>(map.base)+size)throw std::invalid_argument("overlapping checked firmware memory");
+        ranges.emplace_back(map.base,static_cast<uint64_t>(map.base)+size);
+    }
+    if(service && checkedClockSource(m_adapter.get()))throw std::runtime_error("checked shared service does not support this adapter's clock changes");
+    if(image.serviceBinding && !image.serviceBinding->accepts(image.library,image.model,image.descriptor))throw std::invalid_argument("checked service profile does not match firmware");
+}
 void McuComponent::loadCheckedFirmware(CheckedFirmware image) {
     if(!m_scheduler.isCurrentThreadWorker())throw std::runtime_error("checked firmware must start on Scheduler worker outside its lock");
     CheckedRuntime* runtime;
     {
         std::lock_guard lock(m_callbackState->mutex);
-        if(m_checkedRuntime || m_controller.isRunning() || m_controller.arenaBridge().isOpen())throw std::runtime_error("MCU already has an execution backend");
+        validateCheckedFirmware(image);
         // Validate/copy metadata before mutating the existing module state.
         auto created=std::make_unique<CheckedRuntime>(*this,std::move(image));
+        if(m_checkedRuntime){const int status=m_checkedRuntime->stop();if(status)throw std::runtime_error("checked service binding retirement failed: "+std::to_string(status));m_checkedRuntime.reset();}
         stopPolling();for(const auto& module:m_modules)module->reset();
         m_feedAllPins=true;m_pinStatesEpoch.reset();m_wakeupsEpoch.reset();
         m_checkedVirtualTimeNs.store(0,std::memory_order_release);

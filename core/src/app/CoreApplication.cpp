@@ -1,4 +1,5 @@
 #include "CoreApplication.hpp"
+#include "CheckedMcuGroupIpc.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -2928,6 +2929,7 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
         }
         return resp;
     }
+    if (msg.type == "loadMcuFirmwareGroup") return loadCheckedMcuGroup(session,msg);
     if (msg.type == "loadMcuFirmware") {
         try {
             const nlohmann::json payload =

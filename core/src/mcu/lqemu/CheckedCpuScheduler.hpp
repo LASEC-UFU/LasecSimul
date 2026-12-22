@@ -7,6 +7,7 @@
 #include <atomic>
 
 namespace lasecsimul::mcu::lqemu {
+struct CheckedServiceBinding;
 /** Experimental board driver. All external input scheduling
  * and board mutation must be serialized on the Scheduler worker; external
  * threads marshal commands there. Quiet events cannot reach CPU inputs.
@@ -47,6 +48,7 @@ public:
     using Stopped=std::function<void(const Result&)>;
     class ServiceEpoch {
         friend class CheckedCpuScheduler;
+        friend struct CheckedServiceBinding;
         simulation::Scheduler *scheduler=nullptr;
         std::shared_ptr<CheckedCpuService> service;
         uint64_t originNs=0;
@@ -116,5 +118,12 @@ private:
     void initializeTimer();
     LqClock serviceClock(const LqCpuClockState&) const;
     void joinServiceWake();
+};
+struct CheckedServiceBinding {
+    std::shared_ptr<const CheckedCpuScheduler::ServiceEpoch> epoch;
+    uint32_t core;
+    bool accepts(const std::filesystem::path& library,const std::string& model,std::span<const uint8_t> descriptor) const {
+        return epoch && epoch->service && epoch->service->acceptsCore(core,library,model,descriptor);
+    }
 };
 }

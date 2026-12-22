@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <filesystem>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 #include "lqemu/cpu_service.h"
@@ -26,6 +27,7 @@ public:
     uint32_t flags() const;
     uint64_t supportedOperations() const;
     uint32_t coreCount() const;
+    bool acceptsCore(uint32_t,const std::filesystem::path&,const std::string&,std::span<const uint8_t>) const;
     int sampleTime(uint32_t core,LqCpuServiceTimeSample&) const;
     int joinTime(uint32_t core,LqCpuServiceTimeSample&);
     int beginTime(LqCpuServiceTimeSample&);

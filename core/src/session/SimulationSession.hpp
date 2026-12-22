@@ -48,6 +48,7 @@
 
 namespace lasecsimul::mcu {
 class McuComponent;
+namespace lqemu {class CheckedCpuService;}
 } // namespace lasecsimul::mcu
 
 namespace lasecsimul::plc {
@@ -450,6 +451,8 @@ public:
     // paused). No UI-thread DLL load, shared arena, or external QEMU process.
     RuntimeLaunchIdentity loadCheckedMcuFirmware(uint32_t componentIndex,mcu::CheckedFirmware image);
     RuntimeLaunchIdentity loadCheckedMcuFirmwareFile(uint32_t componentIndex,const mcu::CheckedFirmwareFile& file);
+    std::vector<RuntimeLaunchIdentity> loadCheckedMcuFirmwareGroup(std::vector<mcu::CheckedMcuLaunch>);
+    std::vector<RuntimeLaunchIdentity> loadCheckedMcuFirmwareFileGroup(const std::vector<mcu::CheckedMcuFileLaunch>&);
     /** Atualiza sources/top/standard de uma instância `digital.generic_fpga` já criada, pra uso no
      * PRÓXIMO `runFpga`/`restartFpga` (verbo IPC `setFpgaConfig`) -- mesmo papel de
      * `loadMcuFirmware` pra MCU, mas sem (re)compilar/rodar imediatamente (isso é `runFpga`,
@@ -994,6 +997,9 @@ private:
     std::function<void(uint64_t, const std::string&)> m_pythonFaultCallback;
 
     std::vector<std::unique_ptr<IComponentModel>> m_componentInstances;
+    std::shared_ptr<mcu::lqemu::CheckedCpuService> m_checkedCpuService;
+    std::vector<uint32_t> m_checkedServiceComponents;
+    void closeCheckedMcuService(); // owner, after every component binding closed
     simulation::RuntimeState m_runtimeState;
     /** Resolução (larguras/taxa herdadas) de cada bloco `sl.*` na última materialização do Signal
      * Graph -- base de `retuneLibraryBlockUnlocked`. */

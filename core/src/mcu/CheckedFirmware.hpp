@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 namespace lasecsimul::mcu {
+namespace lqemu {struct CheckedServiceBinding;}
 /** Explicit experimental CPU-library image. Backing allocations cannot be
  * resized until retirement. Board MMIO/pins still come from IMcuAdapter.
  * This describes an already loaded image, not an ELF/raw-file decoder. */
@@ -19,7 +20,10 @@ struct CheckedFirmware {
     std::string model;
     std::vector<uint8_t> descriptor;
     std::vector<Mapping> memory;
+    // Assigned by the owner's shared-service group loader, never by a file.
+    std::shared_ptr<const lqemu::CheckedServiceBinding> serviceBinding;
 };
+struct CheckedMcuLaunch {uint32_t componentIndex;CheckedFirmware image;};
 /** Core-only lifetime boundary; public component headers need no CPU/QEMU ABI. */
 class CheckedMcuRuntime {
 public:
@@ -32,5 +36,6 @@ public:
     virtual std::string logs() const=0;
     virtual bool usesAcceptedInputs() const {return false;}
     virtual void acceptInputs(uint64_t) {}
+    virtual bool reusableService() const {return false;}
 };
 }

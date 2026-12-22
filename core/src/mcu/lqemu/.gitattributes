@@ -5,3 +5,5 @@ CheckedCpuService.cpp text eol=lf
 CheckedCpuService.hpp text eol=lf
 CheckedCpuScheduler.cpp text eol=lf
 CheckedCpuScheduler.hpp text eol=lf
+McuComponentChecked.cpp text eol=lf
+SessionChecked.cpp text eol=lf

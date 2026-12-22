@@ -11,6 +11,7 @@ struct CheckedFirmwareFile {
     size_t maximumFileBytes=64u*1024*1024;
     uint64_t maximumMemoryBytes=256u*1024*1024;
 };
+struct CheckedMcuFileLaunch {uint32_t componentIndex;CheckedFirmwareFile file;};
 // Cold path: validates the complete load plan, physical placement and M4
 // vectors before publishing an image. Never loads/executes the provider DLL.
 CheckedFirmware loadCheckedFirmwareFile(const CheckedFirmwareFile&);

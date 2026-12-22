@@ -2,3 +2,5 @@
 CheckedCpuServiceTest.cpp text eol=lf
 CheckedCpuServiceSchedulerTest.cpp text eol=lf
 CheckedCpuServiceIdleTest.cpp text eol=lf
+CheckedMcuGroupTest.cpp text eol=lf
+CheckedMcuGroupBoard.hpp text eol=lf
