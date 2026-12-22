@@ -1,0 +1,52 @@
+{
+  "source": "engine/integration/qemu-static/results/2026-12-19-host-audio-full-notice-audit.json",
+  "sha256": "f522c9c33b2c147636ed252c2369e604f2dca8e89f011a42cad3cc6f6ed1082c",
+  "scope": "notice classification of measured QEMU source/header inputs; not complete license or distribution approval",
+  "counts": {
+    "sources": {
+      "(GPL-2.0-only OR GPL-3.0-only)": 5,
+      "BSD-style-notice": 1,
+      "GPL-2.0-or-later": 174,
+      "GPL-3.0-or-later": 29,
+      "LGPL-2.0-only": 151,
+      "LGPL-2.0-or-later": 20,
+      "LGPL-2.1-or-later": 81,
+      "MIT": 1,
+      "MIT-style-notice": 128,
+      "generated-no-explicit-notice": 56,
+      "mixed-GNU-permissive-notices": 5,
+      "mixed-or-unresolved-text": 7,
+      "no-explicit-notice": 14,
+      "unresolved-notice": 9
+    },
+    "includes": {
+      "(GPL-2.0-only OR GPL-3.0-only)": 4,
+      "(GPL-2.0-or-later OR BSD-2-Clause)": 3,
+      "BSD-3-Clause": 1,
+      "BSD-style-notice": 10,
+      "GPL-2.0 WITH Linux-syscall-note": 2,
+      "GPL-2.0-only WITH Linux-syscall-note": 1,
+      "GPL-2.0-or-later": 224,
+      "GPL-3.0-or-later": 104,
+      "LGPL-2.0-only": 35,
+      "LGPL-2.0-or-later": 11,
+      "LGPL-2.1+": 2,
+      "LGPL-2.1-or-later": 88,
+      "MIT": 9,
+      "MIT-style-notice": 76,
+      "mixed-or-unresolved-text": 5,
+      "no-explicit-notice": 125,
+      "unresolved-notice": 20
+    }
+  },
+  "attention": {
+    "generated-review": 56,
+    "inheritance-review": 139,
+    "none": 1154,
+    "review": 46,
+    "review-expression": 6
+  },
+  "unresolvedObjects": [
+    "version.rc_version.o"
+  ]
+}

@@ -1,0 +1,52 @@
+# Desempenho, precisão e custo
+
+## Medido versus proposto
+
+| Evidência | Resultado | O que não comprova |
+|---|---|---|
+| doc 84, referência de dezembro | tradução abaixo de 0,5% nas cargas então medidas; execução/helpers 17–56%; MMIO, sincronização e bordas relevantes | perfil de qualquer novo firmware, host ou ISA |
+| `2026-12-20-irq-owner-rearm-pinned-index.json` | medianas: próprio 1,759299x; nativo 1,724419x; rearme anterior 1,432138x; ganho 22,84% sobre o anterior | 3x sustentados, composição atual inteira ou causa exata da amostra histórica isolada 1,714x |
+| campanhas recentes de close QOM | descarte de recursos e recusa de liberações inseguras, com hashes e negativos | melhoria de throughput, RSS final nulo ou restart/unload |
+| auditoria atual | 46 testes portáteis, 2,84 s CTest no log; build agregado falhou | benchmark TCG/CPU guest; tempo CTest não é taxa de simulação |
+
+O ensaio IRQ fixou owner na CPU lógica 4, intercalou três repetições por caminho e usou a mesma DLL/Core/firmware. Não comparar diretamente com 1,11x de outra composição para atribuir um ganho causal. Não somar casos nem percentuais entre campanhas cumulativas. A composição experimental de rearme ainda não equivale a promoção de produção.
+
+## Auditoria do caminho de instruções
+
+O backend ARM passa por `engine_run` → invoke/owner → `lq_tcg_arm_instance_run` → executor TCG. Prepared run limita orçamento; icount/contadores e publicação em MMIO exigem distinção entre instruções, unidades de orçamento e ciclos físicos. `cpu.h` expõe `cycles_per_instruction_exact`; precisão temporal nominal não significa exatidão microarquitetural.
+
+TCG traduz blocos e reutiliza código/cache; encadeamento evita retornos desnecessários ao laço. Mudanças relevantes de estado/IRQ e escrita em código exigem saídas e invalidação corretas. Essas otimizações estão descritas na [documentação do tradutor QEMU](https://www.qemu.org/docs/master/devel/tcg.html). Reduzir verificações de IRQ/estado sem identificar seu papel pode quebrar firmware mesmo quando um laço aritmético fica mais rápido.
+
+Não foi feito profiling novo de TB, chamadas indiretas, misses de cache, instruções guest por TB ou alocações por fatia. São lacunas, não custos já quantificados. A invalidação deve cobrir escrita CPU, DMA em região executável e reprogramação de Flash; a memória de Harvard AVR exige domínio Flash separado de dados e instruções próprias de programação.
+
+## Gargalos e experimentos necessários
+
+| Caminho | Evidência/risco | Experimento reproduzível proposto |
+|---|---|---|
+| rearme de timer/MMIO | campanha anterior isolou pedido de saída redundante; não era tradução | repetir A/B intercalado na composição final, com fases/prazos e contagem de TB exits |
+| espera e IPC | Scheduler mantém política de spin condicionada; processo separado tem sincronização | WFI sem eventos, SysTick 1k/10k, polling sem efeitos e clear-on-read; CPU ocupado/ocioso e host saturado |
+| bordas, UART e gráficos | observação pode dominar CPU; agrupar altera instante de disponibilidade | sem observador/com analisador/gráfico lento; comparar dados completos, timestamps, backlog e RSS |
+| memória e alocação | registros de ownership têm custo; cache JIT reservado não equivale a RSS | medir commit/reserva/RSS e alocações depois de aquecimento, executar 1000 ciclos de sessão |
+| locks, owner e multicore | BQL/fibers e global singleton; Xtensa dual-core ainda não aprovado | dois núcleos com memória/IRQ compartilhados; determinismo e saídas concorrentes antes de paralelizar |
+| mapa MMIO | dispatch e modelos por acesso | separar lookup, callback e periférico, coletar histograma por endereço; não presumir que menos camadas é sempre mais rápido |
+
+Protocolo: hashes de binário/firmware/descritivo/entradas; máquina, compiler, plano de energia e afinidade registrados/restaurados; warmup separado; pelo menos sete pares intercalados e mediana/dispersão. Não medir throughput com tracing pesado misturado à execução normal. Mostrar tempo guest/tempo real, CPU do host, instruções, eventos, backlog e perdas. Limite de regressão deve ser aprovado por carga; ponto inicial H é tolerância de 5% na mediana com investigação de dispersão, nunca aceitar erro funcional por esse limite.
+
+## Estratégias de execução por ISA
+
+| Mecanismo | Potencial | Custo/risco e decisão |
+|---|---|---|
+| interpretação direta | bootstrap simples, stepping claro | dispatch por instrução; não há medida AVR local que a aprove |
+| interpretação otimizada | tabelas/pré-decode e agrupamento podem reduzir dispatch | invalidação/Flash e interrupções limitam blocos; protótipo AVR diferencial obrigatório |
+| tradução dinâmica | blocos amortizam decode em trechos quentes | JIT/cache/exceções e manutenção; ARM já tem evidência funcional |
+| TCG seletivo | preserva ISA/cache maduros, troca a plataforma em volta | extrair sem runtime genérico não é automaticamente pequeno ou barato |
+| híbrida | escolhe backend por ISA/capacidade e compartilha periféricos | deve manter uma semântica de tempo, debug e orçamento |
+| por família | ARM/Xtensa TCG provisório; AVR em comparação; Due reaproveita ISA ARM se perfil suportar | nenhum vencedor AVR/SAM foi medido nesta auditoria |
+
+O [MTTCG](https://www.qemu.org/docs/master/devel/multi-thread-tcg.html) tem sincronização própria e restrições de execução; o runtime atual seleciona single-thread/icount. Não extrapolar seus resultados para ESP32 dual-core nem ligar paralelismo sem contrato determinístico.
+
+## Fidelidade proposta
+
+**Funcional:** ISA/registradores/efeitos laterais corretos; tempos nominais explicitamente limitados. **Temporal:** clocks, fase, eventos, IRQ e comunicações observáveis coerentes, sem afirmar caches/wait states/arbitragem de silício completos. **Detalhada:** modelos adicionais por IP/carga somente após comparação física. Os níveis são proposta H, não opções já disponíveis.
+
+Nunca trocar silenciosamente de nível para sustentar 3x. API/UI devem publicar capacidades/limitações por chip e modelo. Livre remove pacing do host, não eventos, amostras ou resolução virtual. Taxa solicitada e obtida devem ser distintas; backpressure pode reduzir taxa real, preservando os dados.

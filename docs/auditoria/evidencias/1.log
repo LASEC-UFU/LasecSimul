@@ -1,0 +1,127 @@
+[1/128] Building C object CMakeFiles/lqemu_st_rcc.dir/ip/src/st_rcc.c.obj
+[2/128] Building C object CMakeFiles/lqemu_chip.dir/chips/src/chip_cpu.c.obj
+[3/128] Building C object CMakeFiles/lqemu_uart.dir/signal/src/uart.c.obj
+[4/128] Building C object CMakeFiles/lqemu_time.dir/core/src/time.c.obj
+[5/128] Building C object CMakeFiles/lqemu_tick_clock.dir/periph/src/tick_clock.c.obj
+[6/128] Building C object CMakeFiles/lqemu_chip.dir/chips/src/chip.c.obj
+[7/128] Building C object CMakeFiles/lqemu_time.dir/core/src/events.c.obj
+[8/128] Building C object CMakeFiles/lqemu_dbgmcu.dir/ip/src/dbgmcu.c.obj
+[9/128] Linking C static library liblqemu_chip.a
+[10/128] Building C object CMakeFiles/lqemu_st_exti.dir/ip/src/st_exti.c.obj
+C:/SourceCode/LasecSimul/engine/ip/src/st_exti.c: In function 'lq_st_exti_reset':
+C:/SourceCode/LasecSimul/engine/ip/src/st_exti.c:14:5: warning: this 'if' clause does not guard... [-Wmisleading-indentation]
+   14 |     if(!e)return;uint16_t ports[9];memcpy(ports,e->ports,sizeof(ports));
+      |     ^~
+C:/SourceCode/LasecSimul/engine/ip/src/st_exti.c:14:18: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'
+   14 |     if(!e)return;uint16_t ports[9];memcpy(ports,e->ports,sizeof(ports));
+      |                  ^~~~~~~~
+[11/128] Building C object CMakeFiles/lqemu_st_gpio.dir/ip/src/st_gpio.c.obj
+[12/128] Building C object CMakeFiles/lqemu_cpu.dir/cpu/src/engines.c.obj
+[13/128] Building C object CMakeFiles/lqemu_memory.dir/core/src/memory.c.obj
+[14/128] Linking C static library liblqemu_st_rcc.a
+[15/128] Linking C static library liblqemu_time.a
+[16/128] Building C object CMakeFiles/lqemu_cpu.dir/cpu/test/lqemu_test_cpu.c.obj
+[17/128] Linking C static library liblqemu_tick_clock.a
+[18/128] Linking C static library liblqemu_memory.a
+[19/128] Building C object CMakeFiles/lqemu_st_clock_control.dir/ip/src/st_clock_control.c.obj
+[20/128] Building C object CMakeFiles/lqemu_chip_memory.dir/core/src/chip_memory.c.obj
+[21/128] Building C object CMakeFiles/lqemu_register_bank.dir/core/src/register_bank.c.obj
+[22/128] Building C object CMakeFiles/lqemu_st_rcc_clock.dir/ip/src/st_rcc_clock.c.obj
+[23/128] Building C object CMakeFiles/lqemu_init.dir/core/src/init_registry.c.obj
+[24/128] Building C object CMakeFiles/lqemu_st_timer.dir/ip/src/st_timer_link.c.obj
+[25/128] Building C object CMakeFiles/lqemu_notify.dir/integration/qemu-static/notify.c.obj
+[26/128] Linking C static library liblqemu_uart.a
+[27/128] Generating chips/stm32f405.lqchip
+[28/128] Building C object CMakeFiles/lqemu_spi.dir/signal/src/spi.c.obj
+[29/128] Generating chips/stm32f405-v1.lqchip
+[30/128] Linking C static library liblqemu_cpu.a
+[31/128] Building C object CMakeFiles/lqemu_st_usart.dir/ip/src/st_usart.c.obj
+[32/128] Building C object CMakeFiles/lqemu_st_dma.dir/ip/src/st_dma.c.obj
+[33/128] Generating chips/stm32f405-v3.lqchip
+[34/128] Building C object CMakeFiles/lqemu_bitmap.dir/core/src/bitmap.c.obj
+[35/128] Building C object CMakeFiles/cpu_api_test.dir/tests/cpu_api_test.c.obj
+[36/128] Linking C static library liblqemu_dbgmcu.a
+[37/128] Building C object CMakeFiles/lqemu_iov.dir/integration/qemu-static/iov.c.obj
+[38/128] Linking C static library liblqemu_st_gpio.a
+[39/128] Building C object CMakeFiles/dbgmcu_test.dir/tests/dbgmcu_test.c.obj
+[40/128] Building C object CMakeFiles/memory_tail_test.dir/tests/memory_tail_test.c.obj
+[41/128] Linking C static library liblqemu_st_exti.a
+[42/128] Linking C static library liblqemu_st_rcc_clock.a
+[43/128] Building C object CMakeFiles/memory_test.dir/tests/memory_test.c.obj
+[44/128] Building C object CMakeFiles/st_gpio_test.dir/tests/st_gpio_test.c.obj
+[45/128] Building C object CMakeFiles/lqemu_st_timer.dir/ip/src/st_timer.c.obj
+[46/128] Building C object CMakeFiles/st_exti_test.dir/tests/st_exti_test.c.obj
+[47/128] Building C object CMakeFiles/st_rcc_test.dir/tests/st_rcc_test.c.obj
+[48/128] Linking C static library liblqemu_st_clock_control.a
+[49/128] Linking C static library liblqemu_st_timer.a
+[50/128] Linking C static library liblqemu_st_dma.a
+[51/128] Building C object CMakeFiles/tick_clock_test.dir/tests/tick_clock_test.c.obj
+[52/128] Building C object CMakeFiles/st_clock_control_test.dir/tests/st_clock_control_test.c.obj
+[53/128] Building C object CMakeFiles/st_rcc_clock_test.dir/tests/st_rcc_clock_test.c.obj
+[54/128] Building C object CMakeFiles/st_rcc_limits_test.dir/tests/st_rcc_limits_test.c.obj
+[55/128] Building C object CMakeFiles/st_timer_test.dir/tests/st_timer_test.c.obj
+[56/128] Linking C static library liblqemu_register_bank.a
+[57/128] Linking C static library liblqemu_chip_memory.a
+[58/128] Linking C static library liblqemu_init.a
+[59/128] Building C object CMakeFiles/st_timer_pwm_test.dir/tests/st_timer_pwm_test.c.obj
+[60/128] Building C object CMakeFiles/st_dma_test.dir/tests/st_dma_test.c.obj
+[61/128] Building C object CMakeFiles/st_dma_peripheral_test.dir/tests/st_dma_peripheral_test.c.obj
+[62/128] Building C object CMakeFiles/cpu_checked_dll_client.dir/tests/cpu_checked_dll_client.c.obj
+[63/128] Linking C static library liblqemu_notify.a
+[64/128] Building C object CMakeFiles/st_timer_capture_test.dir/tests/st_timer_capture_test.c.obj
+[65/128] Building C object CMakeFiles/init_registry_test.dir/tests/init_registry_test.c.obj
+[66/128] Building C object CMakeFiles/st_dma_burst_test.dir/tests/st_dma_burst_test.c.obj
+[67/128] Building C object CMakeFiles/notify_test.dir/tests/notify_test.c.obj
+[68/128] Building C object CMakeFiles/time_events_test.dir/tests/time_events_test.c.obj
+[69/128] Linking C static library liblqemu_bitmap.a
+[70/128] Building C object CMakeFiles/bitmap_test.dir/tests/bitmap_test.c.obj
+[71/128] Linking C static library liblqemu_iov.a
+[72/128] Building C object CMakeFiles/field_test.dir/tests/field_test.c.obj
+[73/128] Linking C static library liblqemu_spi.a
+[74/128] Linking C static library liblqemu_st_usart.a
+[75/128] Building C object CMakeFiles/iov_test.dir/tests/iov_test.c.obj
+[76/128] Building C object CMakeFiles/spi_test.dir/tests/spi_test.c.obj
+[77/128] Building C object CMakeFiles/iov_socket_test.dir/tests/iov_socket_test.c.obj
+[78/128] Building C object CMakeFiles/uart_signal_test.dir/tests/uart_signal_test.c.obj
+[79/128] Building C object CMakeFiles/st_usart_test.dir/tests/st_usart_test.c.obj
+[80/128] Building C object CMakeFiles/iov_socket_test.dir/integration/qemu-static/iov.c.obj
+[81/128] Building C object CMakeFiles/chip_memory_test.dir/tests/chip_memory_test.c.obj
+[82/128] Building C object CMakeFiles/chip_image_test.dir/tests/chip_image_test.c.obj
+[83/128] Building C object CMakeFiles/chip_cpu_test.dir/tests/chip_cpu_test.c.obj
+[84/128] Building C object CMakeFiles/st_timer_slave_test.dir/tests/st_timer_slave_test.c.obj
+[85/128] Building C object CMakeFiles/st_timer_link_test.dir/tests/st_timer_link_test.c.obj
+[86/128] Building C object CMakeFiles/st_timer_center_test.dir/tests/st_timer_center_test.c.obj
+[87/128] Building C object CMakeFiles/st_timer_etr_test.dir/tests/st_timer_etr_test.c.obj
+[88/128] Building C object CMakeFiles/sync_bench.dir/integration/bench/sync_bench.c.obj
+C:/SourceCode/LasecSimul/engine/integration/bench/sync_bench.c: In function 'processes':
+C:/SourceCode/LasecSimul/engine/integration/bench/sync_bench.c:143:5: warning: missing initializer for field 'lpReserved' of 'STARTUPINFOA' [-Wmissing-field-initializers]
+  143 |     STARTUPINFOA si = { sizeof si };
+      |     ^~~~~~~~~~~~
+In file included from C:/SourceCode/tools/msys64/ucrt64/include/winbase.h:29,
+                 from C:/SourceCode/tools/msys64/ucrt64/include/windows.h:70,
+                 from C:/SourceCode/LasecSimul/engine/integration/bench/sync_bench.c:11:
+C:/SourceCode/tools/msys64/ucrt64/include/processthreadsapi.h:53:11: note: 'lpReserved' declared here
+   53 |     LPSTR lpReserved;
+      |           ^~~~~~~~~~
+C:/SourceCode/LasecSimul/engine/integration/bench/sync_bench.c: In function 'processes2':
+C:/SourceCode/LasecSimul/engine/integration/bench/sync_bench.c:213:5: warning: missing initializer for field 'lpReserved' of 'STARTUPINFOA' [-Wmissing-field-initializers]
+  213 |     STARTUPINFOA si = { sizeof si };
+      |     ^~~~~~~~~~~~
+C:/SourceCode/tools/msys64/ucrt64/include/processthreadsapi.h:53:11: note: 'lpReserved' declared here
+   53 |     LPSTR lpReserved;
+      |           ^~~~~~~~~~
+[89/128] Building C object CMakeFiles/register_bank_test.dir/tests/register_bank_test.c.obj
+[90/128] Linking C executable cpu_api_test.exe
+[91/128] Linking C executable cpu_checked_dll_client.exe
+FAILED: [code=1] cpu_checked_dll_client.exe 
+C:\WINDOWS\system32\cmd.exe /C "cd . && C:\SourceCode\tools\msys64\ucrt64\bin\gcc.exe -O3 -DNDEBUG  CMakeFiles/cpu_checked_dll_client.dir/tests/cpu_checked_dll_client.c.obj -o cpu_checked_dll_client.exe -Wl,--out-implib,libcpu_checked_dll_client.dll.a -Wl,--major-image-version,0,--minor-image-version,0  -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 && cd ."
+C:/SourceCode/tools/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe: C:/SourceCode/tools/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/libmingw32.a(lib64_libmingw32_a-crtexewin.o):crtexewin.c:(.text.startup+0xc6): undefined reference to `WinMain'
+collect2.exe: error: ld returned 1 exit status
+[92/128] Linking C executable chip_cpu_test.exe
+[93/128] Linking C executable chip_image_test.exe
+[94/128] Linking C executable memory_test.exe
+[95/128] Linking C executable memory_tail_test.exe
+[96/128] Linking C executable dbgmcu_test.exe
+[97/128] Linking C executable st_gpio_test.exe
+[98/128] Building CXX object CMakeFiles/chip_cpu_cpp_test.dir/tests/chip_cpu_cpp_test.cpp.obj
+ninja: build stopped: subcommand failed.

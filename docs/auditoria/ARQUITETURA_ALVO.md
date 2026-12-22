@@ -1,0 +1,54 @@
+# Proposta de arquitetura especializada
+
+Proposta H derivada dos achados A02–A06 da [auditoria](AUDITORIA_ARQUITETURAL_LQEMU.md), não implementação aprovada.
+
+```mermaid
+flowchart TD
+ HOST[LasecSimul: sessão / gráficos / FPGA / CLP] --> API[API MCU estável por capacidades]
+ API --> CTX[Contexto MCU: estado e domínio de vida]
+ CTX --> MAP[Mapa compilado Flash / SRAM / ROM / MMIO]
+ CTX --> TIME[Contrato comum de tempo e próximo evento]
+ CTX --> CHIP[Modelo e descritor do chip]
+ CHIP --> IP[IP compartilhável + IP específico]
+ CTX --> ISA[Backend de ISA selecionável]
+ ISA --> AT[ARM: TCG preservado inicialmente]
+ ISA --> XT[Xtensa: TCG e perfil próprio]
+ ISA --> AV[AVR: escolha após comparação]
+ IP --> TIME
+ TIME --> SIGNAL[Sinais observáveis / transações / backpressure]
+ SIGNAL --> HOST
+ API --> DBG[Debug opcional por capacidade]
+ REF[QEMU de referência e firmware físico] -. oráculos .-> TEST[Testes diferenciais e benchmarks]
+ TEST -. valida .-> CTX
+```
+
+## Fronteiras mínimas
+
+API com criar/configurar/carregar, executar orçamento, consultar próximo evento/estado, IRQ/entrada, pausa/resume/reset, acesso debug, cancelar/fechar e consultar capacidades. Todas retornam status explícito. `request_exit` continua sendo operação concorrente especial com garantia de vida do handle; não tornar qualquer método thread-safe por promessa. Bibliotecas da ISA não expõem ObjectClass/CPUState/BQL ao Core.
+
+O contexto possui memória, eventos, leases e estado do chip. Registradores não precisam de reflexão QOM genérica em runtime. Descritores são compilados em tabelas verificadas antes da execução. CPU traduzida acessa RAM estável diretamente quando seguro; MMIO entra em IP com timestamp e horizonte. Registros com efeitos laterais não podem ser tratados como RAM nem como polling repetível sem prova.
+
+Um contrato comum de tempo define unidade, fase racional, ordenação, cancelamento, horizontes e conversão de orçamento. Não exige que um único heap físico sirva todos os domínios; exige equivalência observável entre filas. SysTick, timers, IRQ, DMA, fios e gráficos não podem discordar sobre o instante de um evento. Em idle, saltar só até o mínimo de eventos internos/externos admissíveis; WFI não autoriza saltar sobre entrada de outro MCU.
+
+Firmware loader valida arquitetura, limites, segmentos e permissões antes de publicar a imagem. Suportar código em SRAM e reprogramação de Flash exige invalidar blocos traduzidos. Debug usa capacidades explícitas, inclusive limitações de stepping temporal e watchpoints. EEPROM AVR e Harvard ficam no modelo, não num alias artificial único de RAM.
+
+## Contrato de vida a decidir primeiro
+
+| Alternativa | Vantagem | Bloqueio/prova necessária |
+|---|---|---|
+| módulo/contextos reiniciáveis no processo Core | menor custo de IPC e bom objetivo final | retirar singleton/estado terminal ou reconstruir contexto; múltiplas instâncias, reset, falha parcial e repetição; custo não medido |
+| processo isolado por sessão usando referência | término do processo recupera estado global; isolamento de falhas | transporte/latência e integração ainda precisam cumprir tempo/dados; não equivale ao objetivo final de biblioteca |
+| módulo fixado no processo com sessão reutilizável | dispensa unload frequente | precisa ainda de reset/recriação da sessão; o runtime atual não se torna reutilizável apenas evitando FreeLibrary |
+
+Recomenda-se experimentar primeiro duas sessões sequenciais e duas instâncias sob a API, com critérios de produto definidos. Se contexto reiniciável for viável, manter objetivo in-process; se não, quantificar custo de fallback isolado antes de investir em remover todo QOM. A estratégia de distribuição não deve esconder vazamentos reiniciando processos silenciosamente.
+
+## Destino dos componentes
+
+- **Preservar:** ISA, TCG/TB/chaining/invalidação, oráculos, descritores e IPs que passam no corpus.
+- **Simplificar:** bootstrap de MCU, recipes, configuração e propriedade de recursos; módulos independentes de Windows/QEMU quando possível.
+- **Substituir condicionalmente:** QOM/Machine/qdev do perfil por contexto explícito; fila nativa apenas após migrar produtores e provar equivalência.
+- **Isolar:** GDB/debug, tracing pesado, transporte legado, suporte de dispositivo opcional, bibliotecas externas necessárias a capacidades específicas.
+- **Candidatos a excluir do perfil:** serviços de VM/PC sem consumidor, preservados no Git; não excluir mecanismos compartilhados pela ISA por associação nominal.
+- **Desenvolver:** backend/SoC Xtensa Light, decisão AVR, perfis F411/SAM/ATmega, periféricos ausentes, embalagem e aceite global.
+
+Camadas adicionais precisam justificar custo: preferir tabelas C e interfaces existentes a um novo framework universal de plugins. Versões de ABI e bits de capacidade devem permitir diferenças reais entre famílias sem uma chamada por instrução.

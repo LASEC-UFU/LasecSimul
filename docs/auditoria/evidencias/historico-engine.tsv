@@ -1,0 +1,171 @@
+65b04f42df89b7951be18130343d487ce2004690	dc581b6af1d45ced43742cda37ec129e1b32f56d	2026-12-22T07:13:21-03:00	feat(lqemu): retire terminal QOM class properties
+dc581b6af1d45ced43742cda37ec129e1b32f56d	2ebe8e3aa76ef80a821da32acf02dcb6cee0d8c7	2026-12-22T06:49:58-03:00	feat(lqemu): inventory QOM type and class-property ownership
+2ebe8e3aa76ef80a821da32acf02dcb6cee0d8c7	09ef9deb7f4b7a3e7ece3c2eb1f439f990ca96a5	2026-12-22T06:22:27-03:00	feat(lqemu): seal QOM instance lifetimes after terminal cleanup
+09ef9deb7f4b7a3e7ece3c2eb1f439f990ca96a5	e08c24a1ce08b54fac602827ea6b4b17fc0ad128	2026-12-22T05:48:55-03:00	feat(lqemu): retire terminal QOM container roots
+e08c24a1ce08b54fac602827ea6b4b17fc0ad128	5c868d9e82399f897f5296236d8f3ea3a4f94d2c	2026-12-22T05:23:55-03:00	feat(lqemu): retire roots after injected bootstrap failures
+5c868d9e82399f897f5296236d8f3ea3a4f94d2c	92c68b061cc6b0c37f087e6706d7637d863db9b7	2026-12-22T05:06:07-03:00	feat(lqemu): integrate resumable root retirement into runtime close
+92c68b061cc6b0c37f087e6706d7637d863db9b7	52b467d569517db8b66473a1264b469265a4c16b	2026-12-22T04:50:40-03:00	feat(lqemu): own reset container and retire terminal reset root
+52b467d569517db8b66473a1264b469265a4c16b	6a43b91683fd49a1b849c1b9daf6cacfb7dab920	2026-12-22T04:35:16-03:00	feat(lqemu): retire terminal machine bus and accelerator
+6a43b91683fd49a1b849c1b9daf6cacfb7dab920	38f5d1b21d7f754aebb66fb7efa83be04efe537a	2026-12-22T04:23:42-03:00	feat(lqemu): release terminal global memory regions
+38f5d1b21d7f754aebb66fb7efa83be04efe537a	1b25b0ec705afffb05feb7cdf7fd84c74f0b8c89	2026-12-22T04:14:07-03:00	feat(lqemu): guard teardown against historical memory views
+1b25b0ec705afffb05feb7cdf7fd84c74f0b8c89	b5670c7b7a08628ee10e12171f0a278514ba721f	2026-12-22T04:02:16-03:00	feat(lqemu): retire global memory spaces before terminal RCU shutdown
+b5670c7b7a08628ee10e12171f0a278514ba721f	97a069fd534f8e8fbb862214169fb7794ec1f49d	2026-12-22T03:20:29-03:00	fix(lqemu): accept HAL flag clears and exercise F401 UART DMA
+97a069fd534f8e8fbb862214169fb7794ec1f49d	628f6cb814ea3163926af5f5a88e3ef337d8c6b8	2026-12-22T02:55:26-03:00	feat(lqemu): validate F401 HAL UART and timer through Core wires
+628f6cb814ea3163926af5f5a88e3ef337d8c6b8	193ca42c13b90c186a65719d04c1dab8fcc4aea0	2026-12-22T02:28:29-03:00	feat(lqemu): run real F401 HAL with owned FLASH/PWR and scoped subword MMIO
+193ca42c13b90c186a65719d04c1dab8fcc4aea0	28c2fc4dc4b889c91898c01a1def202fe334fe40	2026-12-22T01:42:00-03:00	feat(lqemu): parameterize RCC limits and validate F401 clocks to 84MHz
+28c2fc4dc4b889c91898c01a1def202fe334fe40	10d26f0e2f83f5c937e18f3093ef392684926d51	2026-12-22T01:25:51-03:00	feat(lqemu): add F401RE descriptor and exact memory tail boundaries
+10d26f0e2f83f5c937e18f3093ef392684926d51	4d07220e989b2528c074bdfba66f684e6c7ad10a	2026-12-22T01:05:18-03:00	test(lqemu): validate USART memory bursts through physical Core wires
+4d07220e989b2528c074bdfba66f684e6c7ad10a	fed8af7fa2203752e245cd3ee95c2c00bbc3c4cf	2026-12-22T00:55:45-03:00	feat(lqemu): integrate DMA bursts and port arbitration with Core validation
+fed8af7fa2203752e245cd3ee95c2c00bbc3c4cf	f5a9ce19af87373ac40933fa4016ade0ed014f78	2026-12-22T00:26:02-03:00	Route USART DMA requests through Core memory, FIFO and buffer modes
+f5a9ce19af87373ac40933fa4016ade0ed014f78	3b4fd9e0ad2d52f5d3ebdf5b5da3d27d8f039a5c	2026-12-21T23:52:37-03:00	Integrate nominal DMA2 FIFO transfers, clocks and IRQs in checked Core
+3b4fd9e0ad2d52f5d3ebdf5b5da3d27d8f039a5c	62ddf099c6fce43084851e746706771588784d75	2026-12-21T23:13:11-03:00	Bind checked peripheral memory and invalidate code before CPU execution
+62ddf099c6fce43084851e746706771588784d75	02804b0c51205d1460be354f09ca52d0ba05af43	2026-12-21T22:43:03-03:00	Validate descriptor-selected USART peers across Core electrical wires
+02804b0c51205d1460be354f09ca52d0ba05af43	fa56d1214e4e39e642b1eb35578c7d5093fb16a2	2026-12-21T22:30:20-03:00	Integrate owned asynchronous STM32 USART with Core electrical pins
+fa56d1214e4e39e642b1eb35578c7d5093fb16a2	cf22d3f2bff9238d5d4417ca4a16072a2d645666	2026-12-21T21:53:35-03:00	Integrate internal TRC capture across STM32 timer channels
+cf22d3f2bff9238d5d4417ca4a16072a2d645666	46ca23d12be399edaabe130c312802f72c84eff1	2026-12-21T21:39:17-03:00	Reconcile accepted MCU inputs before publishing circuit outputs
+46ca23d12be399edaabe130c312802f72c84eff1	34cad81d7a32b0d0102bae4a88e87221667edc95	2026-12-21T21:11:11-03:00	Integrate metadata-driven STM32 TRGO and ITR timer groups
+34cad81d7a32b0d0102bae4a88e87221667edc95	b8afa43ec90725d0d36665956b91bf677c234507	2026-12-21T20:38:38-03:00	Integrate STM32 ETR clocks, filters and latched OCREF clearing
+b8afa43ec90725d0d36665956b91bf677c234507	9a1379e177b3764dbdba27ecac587255c321392b	2026-12-21T20:19:08-03:00	Integrate STM32 TI slave and encoder modes with Core circuits
+9a1379e177b3764dbdba27ecac587255c321392b	9c340e3e7fdaa438252389885631c3d94a542e7f	2026-12-21T20:02:05-03:00	Integrate center-aligned STM32 PWM and CMS interrupt directions
+9c340e3e7fdaa438252389885631c3d94a542e7f	dfba36f229d021ddfbd1553c8f5d22f11752e8c8	2026-12-21T19:49:41-03:00	Integrate STM32 input capture with accepted Core electrical state
+dfba36f229d021ddfbd1553c8f5d22f11752e8c8	61fa935e6a5d33687e1a03510e535b099a6c9295	2026-12-21T19:14:37-03:00	Connect STM32 compare and PWM outputs to GPIO AF and Core circuits
+61fa935e6a5d33687e1a03510e535b099a6c9295	8ef42c45a40879b07bc66ea9193566692c7f1062	2026-12-21T18:42:07-03:00	Integrate owned STM32 timer counters and APB clock consumers in Core
+8ef42c45a40879b07bc66ea9193566692c7f1062	c6c86fb97565f97b932a8eb15761241d6ebeb603	2026-12-21T18:11:07-03:00	Integrate transactional STM32 RCC clocks and readiness with Core
+c6c86fb97565f97b932a8eb15761241d6ebeb603	c1d471e751fbc3f194db1a56b4b2788a0447ade4	2026-12-21T17:51:37-03:00	Add transactional STM32 RCC clock model and nominal readiness profile
+c1d471e751fbc3f194db1a56b4b2788a0447ade4	9104abd33ecf9b3d0a41aa92ebf3815d554bb153	2026-12-21T17:35:41-03:00	Preserve exact native clock phase across frequency changes in Core
+9104abd33ecf9b3d0a41aa92ebf3815d554bb153	e8961d4ca7566e0bc909037edda81b8da726602a	2026-12-21T17:07:36-03:00	Integrate STM32 RCC peripheral gates and resets at fixed HSI
+e8961d4ca7566e0bc909037edda81b8da726602a	fd90428611240387ced6f3e6e1e0d6389bba0c05	2026-12-21T16:56:11-03:00	Connect STM32 EXTI and descriptor IRQs to the checked Core runtime
+fd90428611240387ced6f3e6e1e0d6389bba0c05	c4db5293d6d01a404f836522c5790ae0932382a5	2026-12-21T16:42:29-03:00	Integrate descriptor-driven STM32 GPIO IP with real Core circuits
+c4db5293d6d01a404f836522c5790ae0932382a5	0185f02a5ddd536a28c74eacfe45b639af0f006a	2026-12-21T16:31:05-03:00	Integrate checked ARM ELF/bin loading through Core IPC and client
+0185f02a5ddd536a28c74eacfe45b639af0f006a	f4d5aef874e0caab21176da78b6682f27f5fe97e	2026-12-21T15:56:20-03:00	Run checked ARM backend through real MCU components and sessions
+f4d5aef874e0caab21176da78b6682f27f5fe97e	7c9ef1b83eb642cf47e39c78ca5e30a90825065d	2026-12-21T15:11:52-03:00	Integrate checked CPU with accepted continuous solver steps
+7c9ef1b83eb642cf47e39c78ca5e30a90825065d	04b293445a1a54364a16dac382cedd690adf7a2f	2026-12-21T14:53:04-03:00	Drive checked ARM CPU from Core event deadlines and defer MMIO commits
+04b293445a1a54364a16dac382cedd690adf7a2f	2194e4bee2693fa9ccc703f37d4d10ffed10ae88	2026-12-21T14:38:03-03:00	Integrate checked ARM host session with Core Scheduler worker
+2194e4bee2693fa9ccc703f37d4d10ffed10ae88	3f7490fe4504b276d39aa294e06fa5740f655721	2026-12-21T14:18:09-03:00	Build checked ARM provider DLL and verify external MSVC ABI
+3f7490fe4504b276d39aa294e06fa5740f655721	75fd34dedf9f6f4acb09b9408e5cbfd25761bee6	2026-12-21T13:52:13-03:00	Add checked public ARM engine API with bounded native time and idle
+75fd34dedf9f6f4acb09b9408e5cbfd25761bee6	b726fb718ca4ad881ce8274976d73ed699be812a	2026-12-21T13:10:35-03:00	Connect checked ARM instance debugging and snapshot operations
+b726fb718ca4ad881ce8274976d73ed699be812a	72a44aece917020fdd82586244539a1c34813219	2026-12-21T12:47:28-03:00	Add owned ARM runtime bridge and verify terminal cleanup
+72a44aece917020fdd82586244539a1c34813219	eba50651833f5536f89347c5dbedf71a4a4f103e	2026-12-21T12:00:38-03:00	Retire runtimes without a CPU owner and guard live graph lifetimes
+eba50651833f5536f89347c5dbedf71a4a4f103e	5ec9c2b45d434985ec5e6a825d2065866ae93fd6	2026-12-21T11:37:47-03:00	Retire M4 CPU handler failures after AS and vCPU creation
+5ec9c2b45d434985ec5e6a825d2065866ae93fd6	2054eb4b8e3df1848bd0f229dcb45d01c99dcb2e	2026-12-21T11:26:37-03:00	Retire partial M4 core devices and exact memory overlays across failure stages
+2054eb4b8e3df1848bd0f229dcb45d01c99dcb2e	e6a650d57fdf651d4b24a5a86f2cb5fd520e4126	2026-12-21T11:11:04-03:00	Close failed ARM instances through prepared roots and permanent owner shutdown
+e6a650d57fdf651d4b24a5a86f2cb5fd520e4126	deb31b730b2619bc772d6b42e31e374be8cd31cd	2026-12-21T10:50:54-03:00	Retire registered ARM CPU failures with RCU receipts and close CPU timers
+deb31b730b2619bc772d6b42e31e374be8cd31cd	08f8728d4d1b52787c2e9cc6415e1a1a2314fae9	2026-12-21T10:36:46-03:00	Roll back allocated ARM CPUs before native realization starts
+08f8728d4d1b52787c2e9cc6415e1a1a2314fae9	87a8d97a38ac0b9ea93bc9698bb22ac9fdd7f555	2026-12-21T10:26:05-03:00	Roll back failed ARM instances before CPU creation with RCU-safe disposal
+87a8d97a38ac0b9ea93bc9698bb22ac9fdd7f555	ced4a2923724fe65a956cbb20a9c575809e4bec0	2026-12-21T09:52:26-03:00	Coordinate descriptor-owned ARM instance lifecycle across owner and host
+ced4a2923724fe65a956cbb20a9c575809e4bec0	eec50b2aeeeca05b968e1c5253ec826dc18294b5	2026-12-21T09:18:47-03:00	Own ARM slice preparation, CPU work and completion transactions
+eec50b2aeeeca05b968e1c5253ec826dc18294b5	81bbb9f8f08f4118676467214bc7e2dcccd79518	2026-12-21T08:52:16-03:00	Reserve outstanding MCU grants before native history admission
+81bbb9f8f08f4118676467214bc7e2dcccd79518	8f7bb6e2bcfddf3e2680623767eb5efd2c622d35	2026-12-21T07:26:52-03:00	Schedule native acquisition boundaries and verify retained mixed-engine histories
+8f7bb6e2bcfddf3e2680623767eb5efd2c622d35	239393440e9f01f46825837bed7f36b427d85cda	2026-12-21T06:33:57-03:00	Acknowledge native electrical history only after Webview storage
+239393440e9f01f46825837bed7f36b427d85cda	5debecb0da4f5756bd35babfce5a6915ea92ed57	2026-12-21T06:12:25-03:00	Retain native instrument histories until delivered rows are acknowledged
+5debecb0da4f5756bd35babfce5a6915ea92ed57	1aafd4c527408c8ecc7237d8401bbced0db31a3b	2026-12-21T05:26:32-03:00	Bound Core and MCU grants by explicit consumer deadlines
+1aafd4c527408c8ecc7237d8401bbced0db31a3b	be4b7dd181e7bdf8ced5e2918618c449f0df16fb	2026-12-21T04:44:08-03:00	Integrate processed electrical history pages and retain stop tails
+be4b7dd181e7bdf8ced5e2918618c449f0df16fb	ab23d2c535c3311a1dfcecaa44128d2cdf8e4780	2026-12-21T04:05:41-03:00	Seal native logic analyzer tail on stop and reopen capture explicitly
+ab23d2c535c3311a1dfcecaa44128d2cdf8e4780	3735158366a3fd4f722c52d7c2d192b5ecd84320	2026-12-21T03:46:51-03:00	Capture native instrument histories with sealed cursors and precise Oscope sampling
+3735158366a3fd4f722c52d7c2d192b5ecd84320	310b60c60f8291fe44860945cb116ebbfac8b744	2026-12-21T02:55:06-03:00	Confirm Scope batches after processing and restart signal sampling at zero
+310b60c60f8291fe44860945cb116ebbfac8b744	829c2d53b20c97cbf39af1d10b84d237c846358c	2026-12-21T02:28:24-03:00	Retain signal series until acknowledged and hold global simulation time
+829c2d53b20c97cbf39af1d10b84d237c846358c	8aa4d2cdf25c2b643be3304d9128ab038818de12	2026-12-21T01:58:57-03:00	Restart logic analyzer capture on clock rewind and account for ring loss
+8aa4d2cdf25c2b643be3304d9128ab038818de12	081a9a4e496e614310ab4be03d6484784b302baa	2026-12-21T01:42:32-03:00	Verify coupled MCU FPGA and PLC signals across global speeds
+081a9a4e496e614310ab4be03d6484784b302baa	3a234cc315e9a5810430e7238d319a10001d8f86	2026-12-21T01:29:04-03:00	Verify global speeds with real PLC and FPGA workers and coupled signals
+3a234cc315e9a5810430e7238d319a10001d8f86	5d2f1ae486a39032ea83d3cb109b20da52561f85	2026-12-21T01:14:39-03:00	Stage and validate the owned timer in a complete MCU producer
+5d2f1ae486a39032ea83d3cb109b20da52561f85	595767e032730d4947569a76288fb68ecdbe6d6b	2026-12-21T00:56:14-03:00	Preserve periodic timer counts across host limiting and wide ranges
+595767e032730d4947569a76288fb68ecdbe6d6b	0876b68d132b6bd4345fd586303dae55e9f1f0cf	2026-12-21T00:49:33-03:00	Validate an owned periodic timer in the private ARM Core
+0876b68d132b6bd4345fd586303dae55e9f1f0cf	4af069feea5a9de5e7fabe8301162f7f7ce61564	2026-12-21T00:19:39-03:00	Construct private ARM cores from validated chip CPU descriptors
+4af069feea5a9de5e7fabe8301162f7f7ce61564	99eb51729006b97e1caa7838fca89f779f1875e1	2026-12-20T23:54:43-03:00	Restore Core-bound ARM v3 state and replay fractional epochs
+99eb51729006b97e1caa7838fca89f779f1875e1	218ea6843c6102bc1a154abbf7556d19204eaf37	2026-12-20T23:40:51-03:00	Encode Core-bound ARM snapshots and share the logical DWT clock
+218ea6843c6102bc1a154abbf7556d19204eaf37	7ab4d5375c4ca2e6cc3f6fdb1495be80d24b3769	2026-12-20T23:26:14-03:00	Capture and restore Core-bound ptimers with fractional clock phase
+7ab4d5375c4ca2e6cc3f6fdb1495be80d24b3769	6f868bc78b5dde5f737668dee26dba250df8aeff	2026-12-20T23:06:24-03:00	Restore native ARM controllers with clock isolation and pending IRQ teardown
+6f868bc78b5dde5f737668dee26dba250df8aeff	f703eb1b4188f5a5a60dcc8b01283c93249ff22d	2026-12-20T22:22:32-03:00	Apply decoded ARM CPU state with native byte roundtrip and resume checks
+f703eb1b4188f5a5a60dcc8b01283c93249ff22d	57bc1901934ed8e00fb6c982f05ad28be41b5ab1	2026-12-20T22:04:04-03:00	Integrate owned ARM mappings and track nested RCU reclamation
+57bc1901934ed8e00fb6c982f05ad28be41b5ab1	4b42cc81e32b9a36b08a122c2cb6aceaf1647eba	2026-12-20T21:50:22-03:00	Release private runtime TCG storage after coordinated owner and RCU shutdown
+4b42cc81e32b9a36b08a122c2cb6aceaf1647eba	b990165041b945d003b59937dca21ee3acda96e1	2026-12-20T21:37:55-03:00	Dispose private ARM graph after view and child reference drain
+b990165041b945d003b59937dca21ee3acda96e1	be06c4b1cfc1a86118b5e3f3a0ea59c3cf5e9365	2026-12-20T21:20:30-03:00	Release stopped ARM CPU after TB retirement and RCU completion
+be06c4b1cfc1a86118b5e3f3a0ea59c3cf5e9365	e9a34867039fae006c40e907fd32dc7356ae7ed7	2026-12-20T20:54:39-03:00	Prove private ARM owner fiber exits before IO cleanup
+e9a34867039fae006c40e907fd32dc7356ae7ed7	18e980474ee036e76afcbb283dec1bae42e12434	2026-12-20T20:46:26-03:00	Retire private ARM address space after owner commit and RCU readers
+18e980474ee036e76afcbb283dec1bae42e12434	b8daad4b0d5dd90de293f5c1f63d1511c4ad1b0b	2026-12-20T20:36:15-03:00	Quiesce ARM core timer clock IRQ and reset producers
+b8daad4b0d5dd90de293f5c1f63d1511c4ad1b0b	26c4185f129e3c56d50fc5382667ea4d31922e60	2026-12-20T20:24:08-03:00	Bootstrap private ARM core and revalidate held exit draining
+26c4185f129e3c56d50fc5382667ea4d31922e60	131363bae6dd8166431dd4527d5218f042b19e7e	2026-12-20T20:18:21-03:00	Bound owner timer rearm without redundant CPU kick
+131363bae6dd8166431dd4527d5218f042b19e7e	b5a7f6f4bda4ebfc4e9fab8c37ac65c916a01df7	2026-12-20T19:45:59-03:00	Consolidate owned idle accounting and trace IRQ throughput variance
+b5a7f6f4bda4ebfc4e9fab8c37ac65c916a01df7	32fc0b5c603679b8bad8ac8f33f16fc656639c1f	2026-12-20T18:55:23-03:00	Reduce owned IRQ runner clock overhead and validate Livre signal timing
+32fc0b5c603679b8bad8ac8f33f16fc656639c1f	0a32a5c528fb492a695125a233fad61cbe21676e	2026-12-20T18:39:35-03:00	Add Livre simulation speed and record system-wide virtual-time requirements
+0a32a5c528fb492a695125a233fad61cbe21676e	148063d0e21bbd1e72476be2cc0ef4489caae5d1	2026-12-20T18:01:26-03:00	Fence runner exit requests and wait for owner quiescence before I/O shutdown
+148063d0e21bbd1e72476be2cc0ef4489caae5d1	e60c34870859338d45ef80a074aa204dc225cd21	2026-12-20T17:31:18-03:00	Bound ARM event budgets efficiently and verify WFI phase conservation
+e60c34870859338d45ef80a074aa204dc225cd21	d973867152bd099ae318642ea6f539e585548c3b	2026-12-20T16:07:10-03:00	Measure owned-runner speed and pin timing with retained-path controls
+d973867152bd099ae318642ea6f539e585548c3b	07b8893e049ae9b29e863b44e63d1124b9d29dfb	2026-12-20T15:59:09-03:00	Integrate opt-in ARM runner and Core SysTick queue on owner fiber
+07b8893e049ae9b29e863b44e63d1124b9d29dfb	2bb99bd0946de29105a8610cdd93050b59605dfd	2026-12-20T15:13:21-03:00	Validate Core wake lifetime with real negotiated QEMU cleanup
+2bb99bd0946de29105a8610cdd93050b59605dfd	ba735e430fb2f002f0089cf3288b1f48c9a598ea	2026-12-20T15:03:59-03:00	Drain Core wake callbacks before retiring their destination
+ba735e430fb2f002f0089cf3288b1f48c9a598ea	a9c4f9459cc8ef29bba6bb28f65917231fe2edf7	2026-12-20T14:50:57-03:00	Advance halted ARM clocks through Core events without retiring instructions
+a9c4f9459cc8ef29bba6bb28f65917231fe2edf7	c008010136451e81896edf9f717f6269a16cb841	2026-12-20T14:35:32-03:00	Bound real ARM execution slices by Core timer events
+c008010136451e81896edf9f717f6269a16cb841	2cdc9bcffbf722249154c1969f56af1511c62506	2026-12-20T14:22:20-03:00	Bind actual ARM SysTick to Core events on CPU owner
+2cdc9bcffbf722249154c1969f56af1511c62506	d9946e95758cd8daa079ebc2b03de5e48bcc0139	2026-12-20T13:32:39-03:00	Route native ptimer callbacks through owned Core event queue
+d9946e95758cd8daa079ebc2b03de5e48bcc0139	55061fb99ed41bb131bf198ee1246a63852eba4c	2026-12-20T13:12:10-03:00	Validate snapshot timer causality and plan fractional Core deadlines
+55061fb99ed41bb131bf198ee1246a63852eba4c	3e85f0a5da758201e192d5e570718fe0f2f72da2	2026-12-20T12:41:16-03:00	Validate joined ARM snapshot IRQ state without publishing events
+3e85f0a5da758201e192d5e570718fe0f2f72da2	030d847783ef3dc27fead13b7b6e3f465644665a	2026-12-20T12:18:01-03:00	Restore native CPU clocks without rewinding shared time
+030d847783ef3dc27fead13b7b6e3f465644665a	1dfd6654131b842ec30c297945339bcfeccf9625	2026-12-20T11:59:32-03:00	Preserve exact native clocks in ARM snapshot v2
+1dfd6654131b842ec30c297945339bcfeccf9625	500358f20385b18d05eb538ac82c863bdae15c5a	2026-12-20T11:45:02-03:00	Capture native TCG CPU and global clocks before snapshot restore
+500358f20385b18d05eb538ac82c863bdae15c5a	abfcce73295396eeea4316a4bb64092c5c36e866	2026-12-20T04:42:49-03:00	feat(lqemu): decode Cortex-M4 CPU snapshot grammar with owned section copies
+abfcce73295396eeea4316a4bb64092c5c36e866	e3e2deb9497fb4a3bb32838b1ff96034c70a3646	2026-12-20T04:18:00-03:00	feat(lqemu): decode native controller snapshot payloads and project timestamps
+e3e2deb9497fb4a3bb32838b1ff96034c70a3646	94a11448730da0c0af33db4fad670a1f092706e2	2026-12-20T03:58:19-03:00	feat(lqemu): preflight CPU snapshot envelopes without state mutation
+94a11448730da0c0af33db4fad670a1f092706e2	9a3137ad54fe7f57b342a58236730ed6ad221e47	2026-12-20T03:41:32-03:00	feat(lqemu): serialize ARM CPU and internal controller snapshots
+9a3137ad54fe7f57b342a58236730ed6ad221e47	ba727b6b6648418b70d6b156c207bf898a14a545	2026-12-20T03:27:01-03:00	feat(lqemu): preserve native ptimer phase across isolated restore
+ba727b6b6648418b70d6b156c207bf898a14a545	f6281411998674e472e66689debe5d59a7ea6695	2026-12-20T03:10:50-03:00	feat(lqemu): resolve native atomic fallback within CPU slices
+f6281411998674e472e66689debe5d59a7ea6695	7b442eb40e1e52641b10ca73e3437c8ca8e87eae	2026-12-20T02:53:39-03:00	feat(lqemu): invalidate translated code after backing updates
+7b442eb40e1e52641b10ca73e3437c8ca8e87eae	928b19bbd8ab2417691bc7fc7f262e3ac3d1b1a0	2026-12-19T20:44:00-03:00	feat(lqemu): reset ARM core while preserving board state
+928b19bbd8ab2417691bc7fc7f262e3ac3d1b1a0	5441599830e62fca3fa41f560d01b61e2e335f90	2026-12-19T20:29:38-03:00	feat(lqemu): compose ARM run results and stop reasons
+5441599830e62fca3fa41f560d01b61e2e335f90	1410cfd85414df9c2050d7ab4511a82327dc3815	2026-12-19T20:18:36-03:00	feat(lqemu): separate TCG instruction counts from idle time
+1410cfd85414df9c2050d7ab4511a82327dc3815	aa3209cf49933ea5128c9ad94048911f74d7f4c6	2026-12-19T20:08:57-03:00	feat(lqemu): map ARM RAM and MMIO with TLB permissions
+aa3209cf49933ea5128c9ad94048911f74d7f4c6	92d9461ca0700284a1daa283a4b7b9dc7eb7998f	2026-12-19T19:56:46-03:00	feat(lqemu): bridge timed host MMIO callbacks to TCG
+92d9461ca0700284a1daa283a4b7b9dc7eb7998f	f52ac2884c33690e9e48164b93a50d8c08d82c33	2026-12-19T19:49:00-03:00	feat(lqemu): add owner-controlled TCG debug points
+f52ac2884c33690e9e48164b93a50d8c08d82c33	bf0e928a6eea767a290c8ab2d06de9bae39ac225	2026-12-19T19:44:37-03:00	feat(lqemu): support ARMv7-M system register debug writes
+bf0e928a6eea767a290c8ab2d06de9bae39ac225	8c336ef3ef0b6a1c74315b4488af2f66f1b130e1	2026-12-19T19:28:46-03:00	feat(lqemu): bridge scalar registers through real GDB callbacks
+8c336ef3ef0b6a1c74315b4488af2f66f1b130e1	54abaaa901e9252de4a267557e357da4322aa2b9	2026-12-19T19:12:55-03:00	feat(lqemu): add MMIO-free CPU debug memory access
+54abaaa901e9252de4a267557e357da4322aa2b9	6829577b964923eff5ca361ef542eb30ecfde729	2026-12-19T19:00:50-03:00	feat(lqemu): add owner IRQ and cross-thread TCG exit controls
+6829577b964923eff5ca361ef542eb30ecfde729	add154eced72a2ac14441179d846ac4041402a74	2026-12-19T18:42:46-03:00	feat(lqemu): add bounded prepared TCG execution primitive
+add154eced72a2ac14441179d846ac4041402a74	3eb423e0d4858eb2052e3900c65398e444497a1b	2026-12-19T18:30:38-03:00	test(lqemu): accept composed host audio exclusion profile
+3eb423e0d4858eb2052e3900c65398e444497a1b	9a2b670f784e566cdeb31d9f1b77c4cd5f856083	2026-12-19T18:09:19-03:00	feat(lqemu): exclude host audio services from MCU profile
+9a2b670f784e566cdeb31d9f1b77c4cd5f856083	20089cdf51bed9b6a66cfb6206d24e3dce92fd0d	2026-12-19T18:02:21-03:00	docs(lqemu): map linked host audio dependencies before exclusion
+20089cdf51bed9b6a66cfb6206d24e3dce92fd0d	9b7247bad612e89c5d7c4a32ea91bddcae8aa5e6	2026-12-19T17:57:04-03:00	fix(lqemu): recognize complete GNU notices without hiding mixed grants
+9b7247bad612e89c5d7c4a32ea91bddcae8aa5e6	70f8abb2b43d51e36e92ac1d62164c193e6df7a6	2026-12-19T17:49:48-03:00	test(lqemu): accept composed debug retirement with EOF observer controls
+70f8abb2b43d51e36e92ac1d62164c193e6df7a6	f4fb3f97a96714230ad8cbde0c4ee9327d6fc6f6	2026-12-19T14:10:14-03:00	test(lqemu): drain GDB socket probes and require fresh reload readiness
+f4fb3f97a96714230ad8cbde0c4ee9327d6fc6f6	5aad6fc6894fc57fbaef0180eda88fd8c2207a5a	2026-12-19T13:51:25-03:00	feat(lqemu): retire CPU debug lists and ARM aliases on stopped owner
+5aad6fc6894fc57fbaef0180eda88fd8c2207a5a	1591e5a5c3fb4e1b0a999f23a26f802d039b551f	2026-12-19T13:29:35-03:00	test(lqemu): accept composed profile with MPU table retirement
+1591e5a5c3fb4e1b0a999f23a26f802d039b551f	981b12245345b50f1cfc0ba5b6145939d0caabc1	2026-12-19T13:10:43-03:00	feat(lqemu): retire PMSAv7 table storage after CPU and RCU shutdown
+981b12245345b50f1cfc0ba5b6145939d0caabc1	6bbbd938e8759d5fd850998283ea4dcbbfa8240f	2026-12-19T13:00:01-03:00	fix(simulation): disable instruction dilation by default
+6bbbd938e8759d5fd850998283ea4dcbbfa8240f	389319d12d0c9bb42c0b6979f741b451415c7770	2026-12-19T12:49:23-03:00	test(lqemu): measure integrated circuit and MCU speed across five factors
+6dba10e05954b28ec5633e616badf378f1eb3fd1	0e79d4adff8784cefeef9ffaac0c9535291dfab7	2026-12-19T12:35:15-03:00	fix(lqemu): service CPU-AS probe callbacks before freeing owner state
+0e79d4adff8784cefeef9ffaac0c9535291dfab7	ae405f66228ec984d631dcb5682f6f79c29c46f1	2026-12-19T12:30:32-03:00	test(lqemu): integrate CPU registration gate and preserve CPU-AS failure
+ae405f66228ec984d631dcb5682f6f79c29c46f1	4a288a5910eb65dd354524e8fae9ddb9cc18572b	2026-12-19T12:25:38-03:00	feat(lqemu): checkpoint experimental CPU registration retirement
+4a288a5910eb65dd354524e8fae9ddb9cc18572b	6483edf0b863f278f9014e8cd62c122e288cb264	2026-12-19T10:32:59-03:00	fix(lqemu): retire CPU address spaces after owner barriers
+6483edf0b863f278f9014e8cd62c122e288cb264	73181056ece27caad539ba90daa8844ee9d46765	2026-12-19T10:10:47-03:00	fix(lqemu): release Windows vNext transport views and handles
+73181056ece27caad539ba90daa8844ee9d46765	70d758e023c491fcd9826faeda594e2d5d307905	2026-12-19T09:53:17-03:00	fix(lqemu): service CPU work through I/O shutdown
+70d758e023c491fcd9826faeda594e2d5d307905	dbb83b42c7ed37bf1d5341a3ecc33319e9bcc1b5	2026-12-19T09:31:10-03:00	fix(lqemu): clean I/O services before final RCU shutdown
+dbb83b42c7ed37bf1d5341a3ecc33319e9bcc1b5	f785327bc53d0d455a12f694a12f08fe73b3e3b3	2026-12-19T09:14:04-03:00	fix(lqemu): drain CPU work before cooperative fiber exit
+f785327bc53d0d455a12f694a12f08fe73b3e3b3	cf175d8c9f82dbf3eac15187d3697f03e9d1be3f	2026-12-19T08:50:11-03:00	fix(lqemu): separate CPU address-space RCU retirement nodes
+cf175d8c9f82dbf3eac15187d3697f03e9d1be3f	79615ce12e9bad75b841b1ea2b0fd6cc1ecfb7b4	2026-12-19T08:18:48-03:00	feat(lqemu): retire quiescent TCG context storage
+79615ce12e9bad75b841b1ea2b0fd6cc1ecfb7b4	987a28878e7860a1e86ea9044a8f216e5c258ee5	2026-12-19T08:00:07-03:00	fix(lqemu): join native main thread and preserve capture diagnostics
+987a28878e7860a1e86ea9044a8f216e5c258ee5	c9bcdcde189ea6b2d79d198c899a139b89270b3c	2026-12-19T07:36:45-03:00	feat(lqemu): replace private serializer header and prune unused interfaces
+c9bcdcde189ea6b2d79d198c899a139b89270b3c	b2af5e142dff55584506cad88cade23a93c3ad9f	2026-12-19T07:28:41-03:00	test(lqemu): freeze registration and Ethernet interface contracts
+b2af5e142dff55584506cad88cade23a93c3ad9f	17d302a502585b809a933ded045e2ad2e1e1617f	2026-12-19T07:17:40-03:00	feat(lqemu): decouple host IOMMU layouts and inactive Xen mappings
+17d302a502585b809a933ded045e2ad2e1e1617f	ab1ca05bc03578fb16d98fe770d4cc8b3df025e3	2026-12-19T06:58:54-03:00	feat(lqemu): exclude unused VM balloon and cryptodev services
+ab1ca05bc03578fb16d98fe770d4cc8b3df025e3	35bdc25aebf99e9a6c45bb84fca0e0ce85028076	2026-12-18T17:24:19-03:00	feat(lqemu): prune unused PCI and virtio device layout dependencies
+35bdc25aebf99e9a6c45bb84fca0e0ce85028076	8d482ec42368880ee63bb1727b654b6d027efb7b	2026-12-18T17:11:45-03:00	feat(lqemu): exclude unused CXL and eBPF platform dependencies
+8d482ec42368880ee63bb1727b654b6d027efb7b	a19f9707272cb3c5547b89e8e2ff4a36aa601f3d	2026-12-18T16:50:01-03:00	feat(lqemu): exclude NEON runtime from the Cortex-M frontend
+a19f9707272cb3c5547b89e8e2ff4a36aa601f3d	edcbdeeda4756969c6afe7cf13089ed3eb3a8690	2026-12-18T16:33:39-03:00	feat(lqemu): exclude NBD transport from the MCU library
+edcbdeeda4756969c6afe7cf13089ed3eb3a8690	d0a1d001449f711f2cf51d16bba642059ee2ffea	2026-12-18T16:18:39-03:00	feat(lqemu): replace the public memory interface headers
+d0a1d001449f711f2cf51d16bba642059ee2ffea	8b8dc601994b1f43df104d9d646f3ea2c8428951	2026-12-18T15:37:12-03:00	feat(lqemu): replace memory runtime root with owned composition
+8b8dc601994b1f43df104d9d646f3ea2c8428951	c66048a7f068ca5dc7783d4d7d1420227d002bbc	2026-12-18T15:23:12-03:00	feat(lqemu): replace private memory support and notifications
+c66048a7f068ca5dc7783d4d7d1420227d002bbc	91d8bed7fa59c61db61e21ccb41a45b891bbc161	2026-12-18T15:12:27-03:00	feat(lqemu): replace discard and translation validation
+91d8bed7fa59c61db61e21ccb41a45b891bbc161	ae8bcd0626fbf6e0c43f291f2125aca51e4ad446	2026-12-18T15:02:26-03:00	feat(lqemu): replace IOMMU region notifier policy
+ae8bcd0626fbf6e0c43f291f2125aca51e4ad446	318e28ddb74f682ab2acb9972038626af189d5a2	2026-12-18T14:53:17-03:00	feat(lqemu): replace region RAM service bridge
+318e28ddb74f682ab2acb9972038626af189d5a2	265a3abe7e4a9e3b31c32300a6b8ecc53ce42e11	2026-12-18T14:45:25-03:00	feat(lqemu): replace global dirty logging lifecycle
+265a3abe7e4a9e3b31c32300a6b8ecc53ce42e11	84a1337b4d1bd43526141fd22571509e8d519a22	2026-12-18T14:38:43-03:00	feat(lqemu): replace region dirty tracking policy
+84a1337b4d1bd43526141fd22571509e8d519a22	9a6653f33a61370b46483803ace8451673ae967d	2026-12-18T14:27:24-03:00	feat(lqemu): replace the MMIO dispatch engine
+9a6653f33a61370b46483803ace8451673ae967d	a7afd1946699254aecb5279b16a6c5bed4b0a2a2	2026-12-18T14:14:20-03:00	feat(lqemu): advance owned MCU infrastructure and integration profile
+a7afd1946699254aecb5279b16a6c5bed4b0a2a2	d20dc28b9a276adf26819add6dddf9ac59f5ea30	2026-12-17T18:33:55-03:00	feat(lqemu): a transmitter whose pin reaches only other MCUs no longer stops per byte
+d20dc28b9a276adf26819add6dddf9ac59f5ea30	d65df4abfe148b1c136feded8cf7ab8d62f14422	2026-12-17T17:49:19-03:00	feat(lqemu): boards connected by a UART run ahead of each other by a frame
+d65df4abfe148b1c136feded8cf7ab8d62f14422	fb93ff6c6bbe18900a47623aea24baf54d708384	2026-12-17T13:55:07-03:00	test(lqemu): two-board UART timing is exact and repeatable
+fb93ff6c6bbe18900a47623aea24baf54d708384	eec842a781c143aa7e519090867e9173eb4e29d8	2026-12-17T13:52:52-03:00	feat(qemu): phase A of the connection map in the bundled QEMU
+eec842a781c143aa7e519090867e9173eb4e29d8	e2e17e257eda8534cf331091deaf6d544a263649	2026-12-17T13:33:04-03:00	feat(lqemu): quiet outputs on the ESP32 too; transport snapshot of 256 bytes
+e2e17e257eda8534cf331091deaf6d544a263649	ab4b09e3d712573492b8c4a53b237e01552b45f4	2026-12-17T13:01:38-03:00	feat(lqemu): a quiet module no longer stops an MCU that has a pin interrupt armed
+ab4b09e3d712573492b8c4a53b237e01552b45f4	3433dec9adbe412798ef37a38988cbc393664a06	2026-12-17T12:40:37-03:00	feat(lqemu): outputs that come back to nobody no longer stop the MCU
+3433dec9adbe412798ef37a38988cbc393664a06	3b78a10f07c87acffee9145711b6a2f139fb0381	2026-12-17T11:21:38-03:00	feat(lqemu): benchmarks, idle and sync-cost work, in-process QEMU prototype

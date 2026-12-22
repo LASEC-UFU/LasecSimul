@@ -1,0 +1,22 @@
+{
+  "baselineCommit": "65b04f42df89b7951be18130343d487ce2004690",
+  "productSourceHashesUnchanged": 879,
+  "userStudyHashesUnchanged": true,
+  "protectedFiles": {
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json": true,
+    "C:\\SourceCode\\LasecSimul\\engine\\build\\audit\\p5-host-audio-inventory.json": true,
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe": true,
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll": true,
+    "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\lasecsimul-core.exe": true
+  },
+  "markdownDocuments": 11,
+  "relativeLinksVerified": true,
+  "portableTests": {
+    "passed": 46,
+    "total": 46,
+    "fullBuildPassed": false,
+    "failure": "cpu_checked_dll_client wmain / WinMain link"
+  },
+  "nativeGuestRerun": false,
+  "architectureRecommendationsImplemented": false
+}

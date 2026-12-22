@@ -1,0 +1,29 @@
+[
+  {
+    "command": [
+      "cmake",
+      "-S",
+      "engine",
+      "-B",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-auditoria-xe974y8z\\build",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin/gcc.exe",
+      "-DCMAKE_CXX_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin/g++.exe"
+    ],
+    "returncode": 0,
+    "log": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-auditoria-xe974y8z\\0.log"
+  },
+  {
+    "command": [
+      "cmake",
+      "--build",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-auditoria-xe974y8z\\build",
+      "-j",
+      "8"
+    ],
+    "returncode": 1,
+    "log": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-auditoria-xe974y8z\\1.log"
+  }
+]

@@ -1,0 +1,633 @@
+# AUDITORIA TÉCNICA E ARQUITETURAL DO LQEMU
+## Especialização, simplificação, desempenho e planejamento de conclusão
+
+### 1. Contextualização e mudança de direcionamento
+
+Você está trabalhando há aproximadamente dois dias no desenvolvimento do LQEMU, tendo realizado diversas atividades de implementação, análise, adaptação, investigação e testes, utilizando o QEMU original como uma das principais referências.
+
+Neste momento, precisamos realizar uma auditoria técnica e arquitetural profunda de todo o trabalho desenvolvido, incluindo aquilo que está atualmente em implementação e aquilo que ainda está previsto para ser desenvolvido.
+
+Existe uma mudança importante no direcionamento estratégico do projeto:
+
+**O objetivo do LQEMU não é construir um substituto genérico para o QEMU.**
+
+O objetivo é desenvolver uma ferramenta de emulação altamente especializada em microcontroladores, com uma arquitetura enxuta, eficiente, rápida, modular e de fácil manutenção.
+
+O nome LQEMU pode representar tanto **LASEC QEMU** quanto **Light QEMU**, sendo essa segunda interpretação particularmente importante para orientar as decisões arquiteturais daqui para frente.
+
+Não queremos reproduzir funcionalidades do QEMU simplesmente porque elas existem no projeto original. Cada funcionalidade deverá justificar sua existência dentro do escopo específico do LQEMU.
+
+### 2. Escopo prioritário de hardware
+
+Considere como escopo prioritário do projeto as seguintes famílias e plataformas:
+
+| Plataforma | Microcontrolador | Arquitetura |
+|---|---|---|
+| STM32 Black Pill | STM32F411 | ARM Cortex-M4F |
+| ESP32 convencional | ESP32 clássico | Xtensa LX6 |
+| ESP32-S3 | ESP32-S3 | Xtensa LX7 |
+| Arduino Uno R3 | ATmega328P | AVR 8 bits |
+| Arduino Leonardo | ATmega32U4 | AVR 8 bits |
+| Arduino Due | SAM3X8E | ARM Cortex-M3 |
+| Outros Arduinos AVR | Família ATmega | AVR 8 bits |
+
+Outros microcontroladores poderão ser incorporados futuramente, mas essa possibilidade não deverá justificar, neste momento, a manutenção ou implementação de uma infraestrutura genérica excessivamente complexa.
+
+A expansão futura deverá ocorrer por meio de uma arquitetura modular, e não pela antecipação indiscriminada de funcionalidades que talvez nunca sejam utilizadas.
+
+### 3. Objetivo principal da auditoria
+
+Realize um verdadeiro pente-fino em todo o projeto, considerando:
+
+- Todo o código já implementado.
+- Código atualmente em desenvolvimento.
+- Código herdado, adaptado ou inspirado no QEMU.
+- Componentes parcialmente implementados.
+- Dependências internas e externas.
+- Decisões arquiteturais já tomadas.
+- Histórico de alterações e commits.
+- Documentação técnica existente.
+- Testes realizados e respectivos resultados.
+- Problemas encontrados durante o desenvolvimento.
+- Soluções alternativas investigadas.
+- Funcionalidades ainda não implementadas.
+- Atividades planejadas para as próximas etapas.
+- Conhecimento técnico adquirido durante o desenvolvimento que ainda não foi formalmente documentado.
+
+A auditoria não deverá se limitar à identificação de erros. Seu objetivo central é questionar a necessidade, a eficiência e a adequação de cada componente ao propósito real do LQEMU.
+
+### 4. Restrição fundamental: não executar a refatoração neste momento
+
+Nesta etapa, não realize alterações estruturais, exclusões de código ou refatorações abrangentes.
+
+Não descarte implementações existentes antes de compreender completamente sua função, suas dependências e suas consequências.
+
+O objetivo imediato é produzir uma análise técnica suficientemente detalhada para que outro agente independente possa revisar suas conclusões.
+
+Somente após essa segunda análise deverá ser definida a estratégia definitiva de implementação e simplificação.
+
+Preserve o estado atual do projeto, inclusive alterações ainda não consolidadas, e identifique claramente o commit, branch e estado da árvore de trabalho utilizados como referência para a auditoria.
+
+### 5. Inventário completo da arquitetura atual
+
+Mapeie todos os subsistemas existentes no LQEMU.
+
+Para cada subsistema, identifique:
+
+- Finalidade.
+- Arquivos e diretórios envolvidos.
+- Principais classes, estruturas e funções.
+- Dependências.
+- Origem da implementação.
+- Relação com o QEMU original.
+- Microcontroladores que efetivamente utilizam o componente.
+- Estado atual de implementação.
+- Cobertura de testes.
+- Complexidade arquitetural.
+- Impacto potencial no desempenho.
+- Possibilidade de simplificação.
+- Consequências de uma eventual remoção.
+
+Produza também um mapa das dependências entre os subsistemas, identificando acoplamentos desnecessários, abstrações excessivas e dependências circulares.
+
+Não considere um componente necessário apenas porque outros componentes atualmente dependem dele. Investigue se essas dependências também poderiam ser eliminadas ou simplificadas.
+
+### 6. Auditoria crítica das funcionalidades herdadas do QEMU
+
+O QEMU foi desenvolvido para atender a uma ampla variedade de arquiteturas, sistemas operacionais, computadores, servidores, dispositivos e cenários de virtualização.
+
+Grande parte dessa infraestrutura pode ser desnecessária para a finalidade do LQEMU.
+
+Investigue especialmente:
+
+- Virtualização de computadores de propósito geral.
+- Suporte a arquiteturas de processadores fora do escopo.
+- Infraestrutura de virtualização de sistemas operacionais complexos.
+- PCI e PCI Express.
+- ACPI.
+- UEFI e BIOS convencionais.
+- Controladores de armazenamento de computadores.
+- Virtualização genérica de dispositivos gráficos.
+- Migração de máquinas virtuais.
+- Infraestrutura de virtualização de servidores.
+- KVM e outros aceleradores de virtualização de sistemas completos.
+- Backends genéricos de rede.
+- Infraestrutura de dispositivos hot-plug.
+- NUMA.
+- Gerenciamento genérico de máquinas.
+- Sistemas complexos de configuração.
+- Camadas de abstração de objetos.
+- Sistemas genéricos de barramentos.
+- Mecanismos de gerenciamento de memória excessivamente abrangentes.
+- Sistemas de eventos e temporização genéricos.
+- Infraestrutura de logging, monitoramento e depuração.
+- Dependências utilizadas exclusivamente por funcionalidades fora do escopo.
+- Abstrações e mecanismos de compatibilidade que não atendem a nenhuma necessidade concreta do LQEMU.
+
+Essa relação representa pontos de investigação, e não uma autorização para remoção.
+
+Algumas dessas infraestruturas podem possuir partes fundamentais para a execução correta dos microcontroladores, como o gerenciamento de memória, temporização, depuração, comunicação e modelagem de dispositivos.
+
+Avalie cada caso individualmente.
+
+### 7. Classificação obrigatória dos componentes
+
+Classifique cada componente auditado conforme a tabela:
+
+| Classificação | Significado |
+|---|---|
+| A — Essencial | Indispensável para o funcionamento correto do LQEMU. |
+| B — Essencial, mas simplificável | Necessário, porém implementado com complexidade superior à requerida. |
+| C — Substituível | Pode ser substituído por uma implementação especializada e mais eficiente. |
+| D — Opcional | Útil em determinados cenários, mas não precisa integrar o núcleo principal. |
+| E — Desnecessário | Não possui aplicação concreta dentro do escopo atual. |
+| F — Incompleto | Necessário, mas ainda não foi concluído. |
+| G — Indeterminado | Exige investigação adicional antes de qualquer decisão. |
+
+Para cada classificação, apresente evidências técnicas, justificativas, referências aos arquivos e funções envolvidos, riscos e impactos esperados.
+
+Não utilize classificações baseadas exclusivamente em suposições.
+
+### 8. Auditoria do núcleo de execução
+
+Realize uma análise especialmente aprofundada do núcleo responsável pela execução das instruções dos microcontroladores.
+
+Investigue:
+
+- Decodificação de instruções.
+- Interpretação de instruções.
+- Tradução dinâmica de código.
+- TCG, caso esteja sendo utilizado ou considerado.
+- Cache de instruções e blocos traduzidos.
+- Encadeamento de blocos de execução.
+- Acesso à memória.
+- Registradores.
+- Interrupções.
+- Exceções.
+- Mudanças de contexto.
+- Sincronização.
+- Execução multicore.
+- Invalidação de código traduzido.
+- Chamadas indiretas.
+- Alocações dinâmicas.
+- Verificações redundantes.
+- Conversões desnecessárias.
+- Operações executadas repetidamente.
+- Caminhos críticos de execução.
+
+Determine quais mecanismos do QEMU original são suficientemente eficientes para serem preservados e quais poderiam ser substituídos por implementações especializadas.
+
+Não proponha a reescrita de um mecanismo comprovadamente eficiente apenas para reduzir a quantidade de código herdado.
+
+Compare, quando tecnicamente aplicável:
+
+1. Interpretação direta de instruções.
+2. Interpretação otimizada.
+3. Tradução dinâmica.
+4. Aproveitamento seletivo do TCG.
+5. Arquitetura híbrida.
+6. Estratégias específicas para cada família de processadores.
+
+A arquitetura final não precisa utilizar exatamente a mesma estratégia de execução para ARM, Xtensa e AVR.
+
+A escolha deverá ser fundamentada em desempenho, complexidade, precisão e manutenção.
+
+### 9. Especialização em microcontroladores
+
+Investigue como a arquitetura pode ser simplificada considerando que o LQEMU trabalhará predominantemente com sistemas embarcados.
+
+Analise a possibilidade de desenvolver mecanismos especializados para:
+
+- Memória Flash.
+- SRAM.
+- ROM.
+- EEPROM.
+- Registradores de periféricos.
+- MMIO.
+- GPIO.
+- Timers.
+- PWM.
+- ADC e DAC.
+- UART.
+- SPI.
+- I2C.
+- DMA.
+- Watchdog.
+- Controladores de interrupções.
+- Sistemas de clock.
+- Reset.
+- Modos de baixo consumo.
+- Comunicação entre núcleos.
+- Carregamento de firmware.
+- Depuração de firmware.
+
+Avalie quais componentes podem ser compartilhados entre diferentes microcontroladores e quais exigem implementações específicas.
+
+Considere as particularidades de cada família, incluindo NVIC e SysTick nos Cortex-M, execução multicore e mecanismos de memória dos ESP32, além das características específicas da arquitetura Harvard dos AVR.
+
+Não simplifique mecanismos que sejam necessários para preservar a execução correta de firmwares reais.
+
+### 10. Auditoria de desempenho
+
+O objetivo não é apenas reduzir a quantidade de linhas de código, mas aumentar a eficiência real da ferramenta.
+
+Identifique:
+
+- Gargalos computacionais.
+- Consumo excessivo de memória.
+- Alocações desnecessárias.
+- Cópias redundantes de dados.
+- Excesso de chamadas de funções.
+- Abstrações com custo elevado.
+- Sincronizações desnecessárias.
+- Threads ociosas.
+- Busy waiting.
+- Polling excessivo.
+- Processamento de eventos inexistentes.
+- Temporizações desnecessárias.
+- Verificações repetitivas.
+- Estruturas de dados inadequadas.
+- Uso excessivo de locks.
+- Operações que poderiam ser realizadas durante a inicialização em vez de durante a execução.
+
+Avalie especialmente a possibilidade de utilizar uma arquitetura orientada a eventos para evitar o processamento contínuo de periféricos que não possuem atividades pendentes.
+
+Investigue a possibilidade de avançar o tempo virtual diretamente até o próximo evento relevante quando o microcontrolador estiver em estado ocioso, respeitando as exigências de precisão temporal.
+
+Quando possível, apresente medições reais de desempenho.
+
+Caso não existam medições suficientes, proponha benchmarks reproduzíveis e não apresente estimativas como resultados comprovados.
+
+### 11. Definição de níveis de fidelidade
+
+Avalie se o LQEMU precisa reproduzir todos os detalhes internos do hardware físico ou apenas aqueles necessários para executar corretamente os firmwares e suas interações com os periféricos.
+
+Considere a possibilidade de estabelecer níveis de fidelidade:
+
+- **Nível funcional:** execução correta do firmware e comportamento observável dos periféricos.
+- **Nível temporal:** reprodução adequada das temporizações relevantes para aplicações embarcadas.
+- **Nível detalhado:** reprodução de comportamentos específicos quando exigidos por determinada aplicação.
+
+Investigue se esses níveis poderiam ser configuráveis, evitando que todos os usuários paguem o custo computacional de uma emulação extremamente detalhada quando não necessitam dela.
+
+Entretanto, não proponha simplificações que comprometam silenciosamente a validade das simulações.
+
+Identifique explicitamente as limitações de cada nível.
+
+### 12. Integração com o ecossistema LASEC
+
+Considere a finalidade do LQEMU dentro do ecossistema de ferramentas do LASEC, especialmente sua utilização como mecanismo de emulação de microcontroladores associado a ambientes de simulação.
+
+Avalie a arquitetura necessária para:
+
+- Carregamento de firmwares.
+- Controle da execução.
+- Pausa e retomada.
+- Reset.
+- Execução passo a passo.
+- Inspeção de registradores.
+- Inspeção de memória.
+- Interação com periféricos virtuais.
+- Comunicação com componentes externos.
+- Sincronização com simuladores.
+- Depuração.
+- Integração com o LasecSimul, quando aplicável.
+
+Investigue se essas necessidades podem ser atendidas por uma interface especializada e mais leve do que as interfaces genéricas do QEMU.
+
+Analise também a necessidade de manter uma API estável e independente dos detalhes internos de cada arquitetura de processador.
+
+### 13. Preservação do código potencialmente reutilizável
+
+Não é necessário eliminar definitivamente todas as funcionalidades que forem consideradas desnecessárias neste momento.
+
+Avalie diferentes estratégias de preservação:
+
+- Manutenção no histórico Git.
+- Criação de branches de referência.
+- Tags de versões anteriores.
+- Módulos opcionais.
+- Flags de compilação.
+- Componentes isolados.
+- Arquivamento de implementações experimentais.
+- Documentação das funcionalidades removidas.
+- Comentários pontuais explicando decisões arquiteturais.
+
+Evite manter grandes blocos de código comentado dentro dos arquivos principais, pois isso prejudica a legibilidade e a manutenção.
+
+Sempre que possível, utilize o controle de versão para preservar implementações que possam ser recuperadas futuramente.
+
+O código principal deverá conter predominantemente aquilo que é efetivamente utilizado.
+
+Para cada componente candidato à remoção, indique como ele poderia ser recuperado ou reimplementado no futuro.
+
+### 14. Auditoria das atividades já realizadas
+
+Reconstrua o histórico técnico de todo o desenvolvimento realizado até o momento.
+
+Identifique:
+
+- Quais atividades foram concluídas.
+- Quais atividades estão parcialmente concluídas.
+- Quais soluções foram tentadas e abandonadas.
+- Quais decisões foram tomadas e por quê.
+- Quais problemas foram resolvidos.
+- Quais problemas permanecem abertos.
+- Quais implementações foram realizadas apenas para reproduzir o comportamento do QEMU.
+- Quais implementações foram realizadas sem uma necessidade concreta identificada.
+- Quais componentes foram desenvolvidos considerando requisitos que não fazem mais parte do direcionamento atual.
+- Quais conhecimentos adquiridos ainda não foram registrados.
+
+Se não for possível reconstruir alguma decisão com base em commits, documentação, logs ou registros disponíveis, sinalize essa limitação.
+
+Não invente justificativas retrospectivas.
+
+### 15. Identificação das funcionalidades ainda pendentes
+
+Elabore um inventário completo de tudo aquilo que ainda precisa ser desenvolvido para que o LQEMU possa ser considerado funcional dentro do escopo prioritário.
+
+Organize as pendências por:
+
+- Arquitetura de processador.
+- Microcontrolador.
+- Periférico.
+- Infraestrutura compartilhada.
+- Integração.
+- Desempenho.
+- Testes.
+- Documentação.
+- Compilação e distribuição.
+- Compatibilidade com firmwares reais.
+
+Para cada pendência, indique:
+
+- Descrição.
+- Estado atual.
+- Dependências.
+- Criticidade.
+- Complexidade estimada.
+- Riscos.
+- Critérios objetivos de conclusão.
+- Relação com as possíveis simplificações arquiteturais.
+
+Diferencie claramente o que é indispensável para a primeira versão funcional daquilo que pode ser incorporado posteriormente.
+
+### 16. Decisão estratégica: simplificar agora ou concluir primeiro?
+
+Esta é uma das questões mais importantes da auditoria.
+
+Avalie comparativamente pelo menos quatro estratégias.
+
+**Estratégia A — Simplificação imediata**
+
+Interromper o desenvolvimento de novas funcionalidades e realizar primeiro a simplificação arquitetural.
+
+**Estratégia B — Conclusão da implementação atual**
+
+Finalizar aquilo que já está planejado e somente depois realizar uma auditoria de simplificação e refatoração.
+
+**Estratégia C — Abordagem híbrida**
+
+Realizar imediatamente apenas as simplificações estruturais que evitariam retrabalho significativo, continuar o desenvolvimento das funcionalidades essenciais e posteriormente executar uma segunda etapa de otimização.
+
+**Estratégia D — Novo núcleo especializado**
+
+Preservar o desenvolvimento atual como referência funcional e construir seletivamente um núcleo especializado, reaproveitando os componentes comprovadamente eficientes.
+
+Para cada estratégia, avalie:
+
+- Tempo estimado de desenvolvimento.
+- Volume de retrabalho.
+- Risco de regressões.
+- Risco de perda de conhecimento.
+- Complexidade.
+- Impacto sobre funcionalidades pendentes.
+- Impacto sobre o desempenho.
+- Facilidade de manutenção.
+- Possibilidade de validação incremental.
+- Aproveitamento do trabalho já realizado.
+- Dependência de componentes genéricos do QEMU.
+- Custo de implementação e manutenção futura.
+
+Apresente uma matriz comparativa e uma recomendação fundamentada.
+
+Não escolha uma estratégia apenas porque ela parece mais elegante do ponto de vista arquitetural.
+
+Considere o estado real do código e o investimento de desenvolvimento já realizado.
+
+### 17. Preservação contínua do conhecimento
+
+Caso a recomendação seja continuar a implementação antes de realizar a simplificação definitiva, estabeleça imediatamente um protocolo de documentação contínua.
+
+A partir deste momento, cada nova atividade deverá registrar:
+
+- Objetivo da implementação.
+- Necessidade concreta da funcionalidade.
+- Microcontroladores beneficiados.
+- Arquivos modificados.
+- Dependências introduzidas.
+- Alternativas consideradas.
+- Motivo da decisão arquitetural.
+- Possibilidades futuras de simplificação.
+- Partes herdadas ou inspiradas no QEMU.
+- Impacto potencial no desempenho.
+- Testes realizados.
+- Resultados obtidos.
+- Limitações conhecidas.
+- Débitos técnicos introduzidos.
+- Componentes que poderão ser removidos futuramente.
+
+Esse registro deverá ser mantido independentemente da memória contextual do agente.
+
+Proponha uma estrutura de documentação persistente dentro do repositório, permitindo que outros agentes retomem o desenvolvimento sem precisar reconstruir todo o conhecimento adquirido.
+
+### 18. Validação e prevenção de regressões
+
+Antes de qualquer simplificação futura, determine quais testes deverão ser utilizados como referência para comprovar que o comportamento existente foi preservado.
+
+Considere:
+
+- Testes unitários de instruções.
+- Testes de registradores.
+- Testes de acesso à memória.
+- Testes de interrupções.
+- Testes de temporização.
+- Testes de periféricos.
+- Testes de execução de firmwares reais.
+- Testes de integração.
+- Testes diferenciais com o QEMU original, quando aplicáveis.
+- Comparação com hardware físico, quando disponível.
+- Benchmarks de desempenho.
+- Testes de consumo de memória.
+- Testes de determinismo.
+- Testes de execução prolongada.
+
+Estabeleça uma linha de base de desempenho e comportamento antes de propor alterações.
+
+A redução de código não deverá ser considerada um sucesso se resultar em perda de compatibilidade, precisão ou desempenho.
+
+### 19. Auditoria de dependências e licenciamento
+
+Analise todas as dependências do projeto, incluindo aquelas provenientes do QEMU.
+
+Identifique:
+
+- Dependências indispensáveis.
+- Dependências substituíveis.
+- Dependências utilizadas apenas por funcionalidades desnecessárias.
+- Bibliotecas que poderiam ser isoladas.
+- Impacto sobre compilação e distribuição.
+- Licenças aplicáveis.
+- Obrigações relacionadas ao reaproveitamento de código.
+- Rastreabilidade da origem dos componentes.
+- Compatibilidade entre as licenças utilizadas.
+
+A simplificação ou reescrita parcial do código não deverá ser utilizada como justificativa automática para desconsiderar obrigações de licenciamento.
+
+### 20. Proposta de arquitetura-alvo
+
+Com base nas evidências encontradas, proponha uma arquitetura-alvo para o LQEMU.
+
+Avalie a possibilidade de organizar o projeto em:
+
+- Núcleo mínimo de emulação.
+- Motores de execução específicos por arquitetura.
+- Modelos de microcontroladores.
+- Periféricos compartilháveis.
+- Periféricos específicos.
+- Gerenciador especializado de memória.
+- Gerenciador de eventos e tempo virtual.
+- Interface de integração com simuladores.
+- Infraestrutura de depuração.
+- Módulos opcionais.
+- Infraestrutura de testes e benchmarks.
+
+Apresente diagramas da arquitetura atual e da arquitetura proposta.
+
+Identifique claramente:
+
+- O que será preservado.
+- O que será simplificado.
+- O que será substituído.
+- O que será isolado.
+- O que poderá ser removido.
+- O que ainda deverá ser desenvolvido.
+
+A arquitetura proposta deverá ser consequência da auditoria, e não uma imposição antecipada.
+
+### 21. Planejamento das próximas etapas
+
+Elabore um roteiro completo de desenvolvimento, desde o estado atual até a conclusão da primeira versão estável do LQEMU.
+
+Para cada etapa, apresente:
+
+- Identificador.
+- Objetivo.
+- Justificativa.
+- Atividades.
+- Arquivos e subsistemas afetados.
+- Dependências.
+- Prioridade.
+- Complexidade estimada.
+- Riscos.
+- Critérios de aceitação.
+- Testes obrigatórios.
+- Estratégia de recuperação em caso de regressão.
+
+Organize as etapas em uma sequência lógica, indicando quais podem ser realizadas paralelamente e quais exigem conclusão prévia de outras atividades.
+
+Identifique explicitamente o caminho crítico para a conclusão do projeto.
+
+### 22. Documentos obrigatórios da auditoria
+
+Produza um documento principal denominado:
+
+`docs/auditoria/AUDITORIA_ARQUITETURAL_LQEMU.md`
+
+Esse documento deverá ser completo, refinado, tecnicamente fundamentado e suficientemente autossuficiente para ser encaminhado a outro agente que não participou do desenvolvimento anterior.
+
+Além do documento principal, produza os seguintes documentos complementares:
+
+| Documento | Finalidade |
+|---|---|
+| `INVENTARIO_COMPONENTES.md` | Inventário e classificação de todos os componentes. |
+| `ESTADO_ATUAL.md` | Consolidação do estado real do desenvolvimento. |
+| `MAPA_DEPENDENCIAS.md` | Dependências e acoplamentos arquiteturais. |
+| `ANALISE_DESEMPENHO.md` | Gargalos, medições e oportunidades de otimização. |
+| `MATRIZ_SUPORTE_HARDWARE.md` | Suporte atual e pendências por microcontrolador. |
+| `ARQUITETURA_ALVO.md` | Proposta fundamentada de arquitetura especializada. |
+| `ROADMAP_CONCLUSAO.md` | Planejamento das próximas etapas. |
+| `REGISTRO_DECISOES.md` | Decisões arquiteturais e justificativas. |
+| `PLANO_TESTES_REGRESSAO.md` | Estratégia de validação e benchmarks. |
+| `HANDOFF_SEGUNDA_AUDITORIA.md` | Orientações para o agente responsável pela revisão independente. |
+
+Utilize referências cruzadas entre os documentos, evitando duplicação desnecessária de informações.
+
+Sempre que possível, associe as conclusões a evidências concretas, incluindo caminhos de arquivos, símbolos, commits, testes e resultados de execução.
+
+### 23. Preparação para uma segunda auditoria independente
+
+O documento `HANDOFF_SEGUNDA_AUDITORIA.md` deverá permitir que outro agente realize uma revisão crítica de todo o trabalho.
+
+Inclua:
+
+- Contexto completo do projeto.
+- Estado atual.
+- Escopo prioritário.
+- Decisões já tomadas.
+- Evidências utilizadas.
+- Principais conclusões.
+- Hipóteses ainda não comprovadas.
+- Pontos de incerteza.
+- Riscos identificados.
+- Alternativas descartadas e justificativas.
+- Questões que exigem validação independente.
+- Estratégia recomendada.
+- Argumentos contrários à própria estratégia recomendada.
+- Arquivos e componentes que merecem atenção especial.
+
+Não procure induzir o segundo agente a concordar com suas conclusões.
+
+O objetivo é permitir que ele questione suas decisões, identifique possíveis erros, proponha alternativas e contribua para uma estratégia final mais robusta.
+
+### 24. Princípios obrigatórios
+
+Durante toda a auditoria, considere os seguintes princípios:
+
+1. O LQEMU é um emulador especializado, não um virtualizador genérico.
+2. A existência de uma funcionalidade no QEMU não justifica sua existência no LQEMU.
+3. Código menor não significa necessariamente código mais rápido.
+4. Desempenho deverá ser demonstrado por medições.
+5. Funcionalidades futuras não justificam complexidade presente sem necessidade concreta.
+6. Modularidade não deverá resultar em abstrações excessivas.
+7. Precisão funcional e temporal deverá ser preservada conforme os requisitos.
+8. Implementações eficientes do QEMU deverão ser aproveitadas quando justificadas.
+9. O trabalho já realizado deverá ser preservado e valorizado.
+10. Conhecimento técnico deverá permanecer documentado no repositório.
+11. Nenhuma alteração estrutural deverá ser executada antes da revisão independente.
+12. Toda decisão deverá considerar o custo de manutenção futura.
+
+### 25. Resultado final esperado
+
+Ao concluir a auditoria, apresente um resumo executivo respondendo objetivamente às seguintes perguntas:
+
+1. O que já foi efetivamente desenvolvido?
+2. O que ainda falta desenvolver?
+3. Quanto da arquitetura atual é realmente necessário?
+4. Quais componentes possuem complexidade desnecessária?
+5. Quais componentes podem ser removidos?
+6. Quais componentes precisam ser reescritos ou simplificados?
+7. Quais mecanismos do QEMU devem ser preservados?
+8. Quais são os principais gargalos de desempenho?
+9. Qual arquitetura é mais adequada ao escopo do LQEMU?
+10. Devemos simplificar agora ou finalizar primeiro?
+11. Quais informações precisam ser preservadas durante a continuidade do desenvolvimento?
+12. Qual é a sequência recomendada de atividades até a conclusão do projeto?
+13. Quais decisões precisam ser validadas pelo segundo agente?
+14. Quais evidências ainda precisam ser produzidas?
+
+A conclusão deverá estabelecer um direcionamento técnico claro, sem ocultar incertezas, limitações ou riscos.
+
+**Não inicie a implementação das recomendações. Finalize a auditoria, entregue os documentos e aguarde a revisão independente e a aprovação da estratégia definitiva.**
+
+O objetivo final é transformar o LQEMU em uma ferramenta especializada, leve, rápida, confiável e sustentável, evitando reproduzir desnecessariamente a complexidade de décadas de desenvolvimento de um virtualizador de propósito geral como o QEMU.

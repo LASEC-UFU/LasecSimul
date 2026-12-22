@@ -1,0 +1,31 @@
+{
+  "requestSha256": "424734c510f963e99526335c093c2fb7b41ee489ae832429763b1f8a56d5777e",
+  "sections": {
+    "1": "AUDITORIA_ARQUITETURAL_LQEMU.md",
+    "2": "MATRIZ_SUPORTE_HARDWARE.md",
+    "3": "INVENTARIO_COMPONENTES.md",
+    "4": "ESTADO_ATUAL.md",
+    "5": "INVENTARIO_COMPONENTES.md",
+    "6": "INVENTARIO_COMPONENTES.md",
+    "7": "INVENTARIO_COMPONENTES.md",
+    "8": "ANALISE_DESEMPENHO.md",
+    "9": "MATRIZ_SUPORTE_HARDWARE.md",
+    "10": "ANALISE_DESEMPENHO.md",
+    "11": "ANALISE_DESEMPENHO.md",
+    "12": "ARQUITETURA_ALVO.md",
+    "13": "INVENTARIO_COMPONENTES.md",
+    "14": "REGISTRO_DECISOES.md",
+    "15": "ROADMAP_CONCLUSAO.md",
+    "16": "AUDITORIA_ARQUITETURAL_LQEMU.md",
+    "17": "REGISTRO_DECISOES.md",
+    "18": "PLANO_TESTES_REGRESSAO.md",
+    "19": "INVENTARIO_COMPONENTES.md",
+    "20": "ARQUITETURA_ALVO.md",
+    "21": "ROADMAP_CONCLUSAO.md",
+    "22": "AUDITORIA_ARQUITETURAL_LQEMU.md",
+    "23": "HANDOFF_SEGUNDA_AUDITORIA.md",
+    "24": "AUDITORIA_ARQUITETURAL_LQEMU.md",
+    "25": "AUDITORIA_ARQUITETURAL_LQEMU.md"
+  },
+  "meaning": "Document coverage, not semantic certification of every source file; limitations and G states remain explicit"
+}

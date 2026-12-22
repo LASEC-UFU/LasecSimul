@@ -1,0 +1,39 @@
+# Roteiro até uma primeira versão estável
+
+Este roteiro substitui a prioridade automática de “terminar etapas 0–11” como proposta, aguardando revisão. Não altera o código ou o status formal das etapas antigas. Prioridades P0 bloqueiam decisões/distribuição; P1 formam a primeira versão; P2 ampliam escopo. Complexidade baixa/média/alta é estimativa H, não prazo contratado.
+
+## Caminho crítico
+
+Revisão independente → definição finita de v1 e ciclo de vida → build reproduzível/API → piloto F411 → aceite de fidelidade/velocidade e distribuição. Se v1 exigir simultaneamente todas as plataformas solicitadas, os gates Xtensa/AVR/SAM também pertencem ao caminho crítico; não chamar piloto F411 de conclusão multiarquitetura.
+
+| ID / prioridade | Objetivo e atividades; arquivos afetados | Dependências / complexidade | Risco e aceite objetivo / testes / recuperação |
+|---|---|---|---|
+| R00 P0 | segunda auditoria e decisão registrada; docs/auditoria | nenhuma; média | estratégia errada; parecer independente com divergências resolvidas, escopo de v1 explícito; preservar commit e rejeitar recomendações sem mexer no produto |
+| R01 P0 | contrato sessão/processo/contexto, concorrência, close e capacidades; cpu_checked.h, runtime, CheckedCpuSession | R00; alta | singleton e registries terminais; duas sessões sequenciais, duas instâncias e falha parcial sem UAF/estado cruzado; baseline legado recuperável |
+| R02 P0 | recipe reconstruível e corrigir futuramente entrada Windows; CMake, scripts, notices | R00; média/alta | dependências externas ocultas; build/test/package limpos em máquina sem q9 e duas toolchains acordadas; publicar fontes/avisos; rollback da recipe por versão |
+| R03 P1 | vertical F411: descritor, loader, mapa, clock, IRQ, GPIO, timer e UART; chips/ip/Core | R01/R02; alta | F405 indevidamente renomeado; firmware F411 real, endereços inválidos e reset/clock/fase; comparação corpus/ref/hardware; fallback explícito |
+| R04 P1 | consolidar tempo/memória/IP compartilháveis; events, arm_events, CheckedCpuScheduler | R01, paralelo a R03 por contratos; alta | perda de causalidade; mesmos traces com reset, cancelamento, WFI, IRQ, DMA e mudança de clock; reter caminho anterior selecionável até gate |
+| R05 P1 | completar perfil finito F411: DMA, Flash, watchdog/baixo consumo e IPs usados pelo corpus | R03/R04; alta | flags/clock/AF incorretos; matriz por IP, erros e HAL real, limitações publicadas; rollback por módulo/descritor |
+| R06 P1 | Xtensa LX6 e LX7 em trilhas separadas; backend/SoC/adaptadores | R01/R02; muito alta | multicore/memória/boot; ESP-IDF real, intercore/IRQ, compartilhamento, debug e determinismo; referência legada preservada |
+| R07 P1 | AVR: protótipos interpretador/TCG e escolha; cpu/avr, ATmega descriptors/IP | R01/R02; muito alta | flags/Harvard/SPM/EEPROM; instruções diferenciais, IRQ/timers, Arduino Uno e Leonardo, USB conforme perfil; trocar backend sem mudar API |
+| R08 P1 | SAM3X/Due: perfil M3, IPs e Arduino SAM | R01/R02; alta | tratar SAM como STM32; mapas/clock/IRQ/PIO/PDC próprios e corpus real; reverter descritor/IP isoladamente |
+| R09 P1 | suporte de gráficos/FPGA/CLP/áudio, fatores e Livre; Scheduler/SignalEngine/extensão | R04 + backends pertinentes; alta | throughput aparente por descarte; dados/timestamps/ordem idênticos, taxa real, pausa/troca/backpressure; restaurar pacing anterior sem alterar tempo virtual |
+| R10 P1 | validação prolongada, debug, RSS, falhas e distribuição assinada/versionada conforme projeto | R02/R05/R06/R07/R08/R09 se todos em v1; alta | green unitário sem produto; corpus completo, 1000 ciclos de sessão e soak, ABI/capability incompatível recusada, rebuild independente e notices; release candidate anterior recuperável |
+| R11 P2 | precisão detalhada e IPs opcionais adicionais | v1 aprovada; variável | complexidade sem consumidor; demanda concreta + bancada/oráculo + benchmark por funcionalidade; módulo opcional |
+
+R02 pode avançar em paralelo ao experimento de R01. R06/R07/R08 podem ser paralelos após contratos, mas devem gerar evidências próprias. Não exigem concluir todo modo avançado de timer ST. Otimização global depende de perfis reais: não antepor uma reescrita do TCG aos gates de produto sem prova.
+
+## Pendências transversais
+
+- **CPU:** conformidade e instruções por ISA; orçamento não significa ciclos físicos exatos. Critério: corpus/oráculos versionados, exceções/IRQ, debug e invalidação.
+- **Chips/IP:** matriz de registradores/mapas/pinos/clocks/reset e capacidades; variantes finitas de ATmega e Black Pill definidas. Critério: firmware real mais testes negativos, não boot isolado.
+- **Infraestrutura:** memória, leases, filas, lifecycle e concorrência. Critério: isolamento entre sessões, close retomável/falhas sem corrupção e todos os produtores identificados.
+- **Desempenho:** mediana/dispersão, CPU/RSS/backlog e comportamento observado; recursos compartilhados não podem ser afinados apenas para microbenchmark.
+- **Testes/documentação:** executar corpus por capacidade; registrar limitações e origem, promover somente após revisão.
+- **Build/licenças:** fontes correspondentes completas, recipes, ferramentas, dependências transitivas e ROM/firmware redistribuível; excluir incompatibilidade comprovada por arquitetura, não por contagem de arquivos.
+
+## Critério de versão estável
+
+Escopo assinado por placa/capacidade, API publicada e sem dependência de tipos internos QEMU, ciclo de sessão suportado e testado, package reproduzível, notices revisados, corpus de firmware e limites de fidelidade visíveis. Para cada taxa, mostrar resultado real; capacidade insuficiente é um estado suportado, erro temporal silencioso não é. Desempenho não tem meta universal de 3x em qualquer PC/carga.
+
+As estimativas da auditoria principal referem-se apenas a piloto delimitado. Não existe base honesta para um prazo total das sete plataformas com fidelidade aberta. Reestimar após R01/R03/R06/R07; registrar capacidade da equipe, corpus e riscos restantes.

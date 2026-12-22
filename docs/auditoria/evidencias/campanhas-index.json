@@ -1,0 +1,1114 @@
+[
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-19-tcg-accounting-campaign.json",
+    "sha256": "5cb4f10a7e424aee181772caaf4e2706feb42107b2a71880e2c80615369e8657",
+    "passed": true,
+    "cases": null,
+    "scope": "native instruction counter separated from virtual skip time; 18 positive component runs and four fixture-only counter defects rejected; not full API, hardware retirement or production acceptance",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-19-tcg-debug-memory-campaign.json",
+    "sha256": "20fff3820006b8adff4451209ffee6804b6d8fcef2c50f5baa964bfda67a0976",
+    "passed": true,
+    "cases": null,
+    "scope": "debug-memory adapter component; not production or complete CPU API acceptance",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-19-tcg-host-io-campaign.json",
+    "sha256": "13479e0651d2a63af1c241152d573b294215b34cb70b711494913bda4a3e7a03",
+    "passed": true,
+    "cases": null,
+    "scope": "two positive component runs, six fixture-only defects rejected; negative executions keep passed=false; setup failure preserved",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-19-tcg-mapping-campaign.json",
+    "sha256": "564c773ca2f550d5d64ccf743b285ac58488d04928a79921c49b6b93b10852b1",
+    "passed": true,
+    "cases": null,
+    "scope": "two positive ARM mapping component runs and six fixture-only mapping defects rejected; negatives retain passed=false",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-19-tcg-owner-campaign.json",
+    "sha256": "69c433d54317f5abd1726b9dbcadcd1d1e773205c7e04ee5bb237f6ce3918546",
+    "passed": true,
+    "cases": null,
+    "scope": "TCG adapter internal exit/IRQ component tests; not the complete public CPU API, production integration, unload or 3x acceptance",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-19-tcg-points-campaign.json",
+    "sha256": "1e3ffffb394ab3530fd2349e82a09d6dcd61a45992392fe570c8dd02a2f343df",
+    "passed": true,
+    "cases": null,
+    "scope": "two positive component runs and six fixture-only insertion defects rejected; negative execution reports retain passed=false",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-19-tcg-registers-campaign.json",
+    "sha256": "5c46ed0b53283c8f4a2bfda00275bade85296f83fc23c1c899194f33fff38196",
+    "passed": true,
+    "cases": null,
+    "scope": "little-endian scalar register bridge component; no production or complete public CPU API acceptance",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-19-tcg-reset-campaign.json",
+    "sha256": "6a3fe5f00fd5d36bc9311578ecb0f2fa40a1551e574dd6008b9e9f77c2403574",
+    "passed": true,
+    "cases": null,
+    "scope": "two positive native ARM reset component runs and ten fixture-only defects rejected; not whole-board reset, full API, foreign-producer admission, production or lifecycle acceptance",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-19-tcg-run-campaign.json",
+    "sha256": "4d323c8f9296ec3bb0f985904a05fec5a70a6e94721d0c847524ca6f4b7dd384",
+    "passed": true,
+    "cases": null,
+    "scope": "two positive prepared-run composition probes and eight fixture-only defects rejected; native service test uses a synthetic EXCP_ATOMIC return, not completion of a guest atomic fallback; not full API or production",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-arm-core-as-campaign.json",
+    "sha256": "a518c2be80694e41ef7454e22888cff1474f8f703bcbf1e8aa71683236e90c35",
+    "passed": true,
+    "cases": null,
+    "scope": "One private Cortex-M4F AS: last listener commit precedes slot free; a held reader prevents AS/storage reclamation; actual g_free calls precede receipt. Two clocks, three negative controls and both prior paths. CPU/TCG/backing, nested FlatView callbacks, module unload and partial-realization rollback are not accepted here.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-arm-core-bootstrap-campaign.json",
+    "sha256": "4b4de50d40748e1c669ea0e1b80db94370db6987196a4aa0c236eeec02f55ccb",
+    "passed": true,
+    "cases": null,
+    "scope": "Frozen exact inputs for every bootstrap revision, including failed development and final negative controls. Only final normal/wrong-model/double-clock are the accepted bootstrap campaign; no public factory/destroy acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-arm-core-bound-archive-campaign.json",
+    "sha256": "c5eb94bcf73ad836d9ab12609499058210ccbcdfc8905651921f52235c9c554e",
+    "passed": true,
+    "cases": null,
+    "scope": "Private M4F Core-bound numeric SysTick archive/save, bounded CPU/controller decoding and fractional deadline planning. Native DWT uses the binding logical clock. Controlled queue-domain advance/rebase tests that bridge, without synchronizing or executing CPU in that controlled interval. Native v2 aggregate restore then replays real instructions and completes full retirement. v3 aggregate application is refused, with no native load. Not complete Core-bound CPU restore, public backend, full queue restore, licensing or global speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-arm-core-bound-campaign.json",
+    "sha256": "603e4f1e6a166a8ce6dd6eaa489bd4beffad2f893975b78c26ec9800ad4dbd37",
+    "passed": true,
+    "cases": null,
+    "scope": "Owned numeric native-ptimer capture/restore into the same Core event queue. Active, stopped, periodic, one-shot, SysTick policies and fractional period; 375 ps phase, future-only queue clock, fresh sequence and exact real callbacks. No CPU execution, aggregate CPU/controller/clock load, full queue ordering restore, public API, licensing or global speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-arm-core-cpu-campaign.json",
+    "sha256": "f790b1075cad695f9b2d7fcc9f92b8ac50511b85d756ae2d0f70b6e202224ede",
+    "passed": true,
+    "cases": null,
+    "scope": "One bootstrap Cortex-M4F: owner return, real TB table emptied, CPU/VMState/GDB unregistered, TLB/cache retired, MPU and aligned CPU object freed after held RCU reader; late run/exit rejected after actual free. Prior paths unchanged. Global TCG contexts/JIT, graph/backing, partial-realization rollback, restart and public backend remain unaccepted.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-arm-core-fiber-campaign.json",
+    "sha256": "7faec132d0e5a9704d1d0f898733382214d83d15627bb9320a09cb70e63bfc94",
+    "passed": true,
+    "cases": null,
+    "scope": "Minimal private core on a real Windows owner fiber, distinct IO thread, observed real RCU reader exit, joined IO and detected missing-stop control. Prior thread path unchanged. CPU/TCG/backing remain retained; no full Core IO-producer protocol, complete destroy or rollback acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-arm-core-graph-campaign.json",
+    "sha256": "b352077c4d9ec7398ba38e872f43130460184c6c697ce118b73ff58baf7b525e",
+    "passed": true,
+    "cases": null,
+    "scope": "Successful private Cortex-M4F bootstrap graph: retained real FlatView and external references refuse disposal; four embedded devices finalized; observed container/clock/IRQ heap frees and cleared slot. Caller RAM wrappers/blocks/preallocated buffers reclaimed after a held reader. Two clocks, four controls and two prior paths. Global runtime/TCG/JIT, failed realization rollback, restart and public backend are not accepted here.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-arm-core-map-campaign.json",
+    "sha256": "1fd62fbb153c6d6bcf69b4fbc09a7f3d525c4e09612d1a1ad1f770ff5992212f",
+    "passed": true,
+    "cases": null,
+    "scope": "Owned flash/RAM/MMIO mappings on private Cortex-M4F AS, real reset/Thumb/IRQ and timestamp oracle, overlap/PPB refusal, tracked retirement after a retained FlatView and external RAM-region QOM pin, observed three metadata/two RAMBlock/two caller-buffer frees, registered-empty-map quiescence refusal. Two clocks, three controls, standalone graph path and prior runtime/disabled paths. Not a public CPU table, full Core/descriptor integration, restart/rollback, licensing or multi-engine speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-arm-core-restore-campaign.json",
+    "sha256": "1457caf9ccfd4286546e9fe8284ae9e00a7a2ab951325497c313d339e3d99cc9",
+    "passed": true,
+    "cases": null,
+    "scope": "CPU leg only: bounded decoding before owned CPU/common/ARM writes, native full-archive byte roundtrips after deliberately mutating register/FPU/MPU state, five real execution boundaries including active IRQ and exception return, 45 unchanged-state refusals per clock, nativeLoads=0, debug-hit cleanup with point configuration retained, canceled allowance and unchanged full clock/raw icount. Real guest resumes through owned map/RCU/TCG teardown. Not aggregate CPU/controller/clock restore, past-epoch translation, services/board IRQ policy, public CPU backend, Core/descriptor integration, licensing or multi-engine speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-arm-core-retire-campaign.json",
+    "sha256": "4ce3cda52398347e494ad14e4ac1d0f0494f0c5d10ba35a870859e2cf840c3ad",
+    "passed": true,
+    "cases": null,
+    "scope": "Core-device producer/registration/mapping quiescence, two clocks, same Thumb/MMIO oracle and four detected controls. CPU/AS/TCG/backing/RCU and partial-realization rollback remain outside this acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-arm-core-runtime-campaign.json",
+    "sha256": "55733193c2007491e8d1f513c1259874fd1de22919f2ad805003a0128f6b89be",
+    "passed": true,
+    "cases": null,
+    "scope": "Private single-owner bootstrap terminal shutdown: coordinated native protocol 2 I/O cleanup, actual owner return, private CPU/graph/backing retirement, foreign quiescent-reader refusal, actual callback-thread join, executable VirtualQuery MEM_FREE and observed context/pool/constraint frees. Two clocks, three controls and two older paths. Other runtime roots, arbitrary unload, restart, failed realization rollback, public backend, descriptor MCU and licensing/speed acceptance remain open.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-arm-core-state-campaign.json",
+    "sha256": "65956b4129972face20e813e0427daf586ec632fb873e88156bea363a32b479d",
+    "passed": true,
+    "cases": null,
+    "scope": "Private M4F native-timer aggregate CPU/NVIC/SysTick/DWT/own-clock restore with owned preflight, exact-ns epochs, matching board levels and explicit pending-service refusal. Same-epoch byte roundtrip, +125 ns IRQ replay without dropping raw instructions/RAM, second +750 ns restore after power reset and actual SysTick firing at 2125 ns with DWT=139. Nested automatic-warp suspension and completed single-CPU frontier publication; low old NVIC CPU input before graph retirement and refuse open warp holds. Two clocks, nine controls and prior CPU/disabled paths. Not Core-bound/fractional-origin aggregate load, arbitrary services/event queues, public CPU backend, full Core/descriptor integration, licensing or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-arm-core-v3-campaign.json",
+    "sha256": "9af7092e9015f6930a2bcd15387e98a8bac696de8dcd686863cb4ebb8bc17434",
+    "passed": true,
+    "cases": null,
+    "scope": "Experimental single-private-M4F v3 aggregate CPU/NVIC/SysTick/DWT/own-clock restore at synchronized completed frontiers. Real external IRQ instruction replay after +62.5 ns restore with Core binding alive, and actual Core SysTick callback/pending IRQ after reset and +687.5 ns restore at 2062.5 ns. Caller supplies persistent affine mapping, deferred notification, no native load, no global/queue/raw/RAM rewind. Whole-queue ticket history, multi-CPU scheduling, arbitrary services, board state, public backend/Core descriptor integration, licensing and global speed acceptance remain outside this acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-exit-gate-held-life-campaign.json",
+    "sha256": "6ae387d1279f9170cff8175fa179f867929439d89edae352f0367ee537525403",
+    "passed": false,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-exit-gate-legacy-dll-campaign.json",
+    "sha256": "dba59884f70257dd7a7370c4d7b73cd4e6bbb4e19af6412a69ddbdc944b302fc",
+    "passed": true,
+    "cases": null,
+    "scope": "Unwrapped experimental full Core with accepted real DLL: reload, owner/RCU/I/O teardown and host callback compatibility. Controlled regression separately forces the admitted-callback race; no forced race in real DLL, module unload, new CPU API/Core queue installation, production promotion or whole-system speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-exit-gate-native-life-campaign.json",
+    "sha256": "ae3079cfceb8163d1434ee7326022ce16a50f360d8109d2870ed6eab7672434f",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-exit-gate-protocol3-held-life-campaign.json",
+    "sha256": "b1182813084d3677d941432cfe34e234fcf1b70b3caa53e325984f7c098c1edb",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-exit-gate-protocol3-native-life-campaign.json",
+    "sha256": "87f41de8f82596c0640a5ed182e81a9a5d3ea2783ceeed2e227670c04111ed30",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-inproc-wake-native-campaign.json",
+    "sha256": "3f4203a0059078328783a89dd9a5f48bce2eab24a1e63bca3f287460eca38e49",
+    "passed": true,
+    "cases": null,
+    "scope": "Unwrapped experimental full Core with accepted real DLL: reload, owner/RCU/I/O teardown and host callback compatibility. Controlled regression separately forces the admitted-callback race; no forced race in real DLL, module unload, new CPU API/Core queue installation, production promotion or whole-system speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-irq-coherent-native-life-campaign.json",
+    "sha256": "0a30492819118e678098dba7630003c09df0495333d942f001f9cc3542ff35c4",
+    "passed": false,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-irq-coherent-rate-native-life-campaign.json",
+    "sha256": "1897c6fdff15f6aa8c17e58e7d745c6895f8e4fff44b34a3d50e49e12a8b5cd1",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-irq-finish-native-life-campaign.json",
+    "sha256": "39e1a0c950ad295b9ebd2581f30135519132d590af14fd07c56a7921e46619ec",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-irq-idle-next-native-life-campaign.json",
+    "sha256": "16d3070edaad81ed80930e2967ecaa78bf0a1ec0aaa6148ad92e9bc427886463",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-irq-owned-o3-native-life-campaign.json",
+    "sha256": "8f5f8847b00e14b1853f1e19d26a8183b5fc875edd6f42a7659c3fc4baaf6a69",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-irq-owner-rearm-held-life-campaign.json",
+    "sha256": "078da8b763199b4663fcd68ddd75e648b3a7e38c4ab9a10d26553fc2a34a4997",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-irq-owner-rearm-native-life-campaign.json",
+    "sha256": "69fd12d758edbd802f3f5d78be893d2e417fb95daca61f81b8acbe3a78d99c93",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-irq-rebudget-native-life-campaign.json",
+    "sha256": "cd85f6435f73b210fedd44ad6cb20ba772f6f9dfd8ee5ee43ff0980da005b946",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-irq-snapshot-native-life-campaign.json",
+    "sha256": "7783b94c28778f28dd40ea06f8f7b380cf779c0723abbad7b3cd67fec7440873",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-owned-budget-life-campaign.json",
+    "sha256": "67ee81a30981d33b6a37751fad976e3f3ffc169707d46cb871845e6cd373f06b",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-owned-runner-final-campaign.json",
+    "sha256": "a4bcb9918a0554b6c8052db5e89b7db8ccd2ab5de8df40517a4cfe5c508bcbb1",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-owned-runner-firmware-campaign.json",
+    "sha256": "a168a19d5807ce99ba00f2c398f6df18910fdb08a44d4f474c80f3d9d360857d",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-owned-runner-native-campaign.json",
+    "sha256": "d04443676b0f1335a7e5824938bb49436bce0e7c10cdf366d1b2ee8850b29c71",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-owned-speed-campaign.json",
+    "sha256": "d6f671d3eef33fa51531eaea71a51310b400854d971c0e4764fe08728ecc712a",
+    "passed": false,
+    "cases": null,
+    "scope": "Same-DLL disabled/enabled controls: five dynamic pacing factors on one MCU, SysTick/UART/PWM virtual pin intervals, idle and IRQ100k achieved rates. Performance shortfall remains explicit, independently of functional pass. No full event-trace equivalence, audio/DMA/multiple-board or production acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-owned-steady-life-campaign.json",
+    "sha256": "1017232145cb287bb985c781950c14c24646f61ba52d5139faebe64b9d7745c5",
+    "passed": true,
+    "cases": null,
+    "scope": "Opt-in real Core fiber with ARM runner, Core SysTick queue, WFI and synchronous foreign SysTick operations. Same-DLL disabled control; no public CPU table, whole-system timing equivalence, complete teardown, production promotion or speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-events-campaign.json",
+    "sha256": "d31518dbea5d3e73ba7cfc8e0947879f821019056e07b9630ba4f42b1c2117f5",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-idle-campaign.json",
+    "sha256": "b3cc829d6f0c95a33499da76f0ef5ed9c9e902b4b286b7abd1b75f1c53cf2e3a",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-atomic-campaign.json",
+    "sha256": "f3494a1a64128c58b1a7039ad72b05ae375b4037499480a16f04f88d1739a326",
+    "passed": true,
+    "cases": null,
+    "scope": "real native EXCP_ATOMIC and exclusive fallback on one CPU with conservative parallel generation; eight fixture-only defects rejected and original raw-run/reset regressions; not multi-vCPU parallel scheduling, full API or production",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-clock-capture-campaign.json",
+    "sha256": "7df39ae62f58cfe8c8b2998e818a5de755ec6fa4d1d50e0381caca8997ab1dec",
+    "passed": true,
+    "cases": null,
+    "scope": "read-only native owner CPU/global clock sample, mode-specific phase and rate; composed icount component plus original-runtime snapshot regressions; not serialization of CPU clocks, clock restoration, complete load, production or full CPU API",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-clock-restore-campaign.json",
+    "sha256": "0cd39335737ed3f8b81402f73d24634b27e7e59cc59e04806eb942a4fa362594",
+    "passed": true,
+    "cases": null,
+    "scope": "native owner CPU own-clock restoration preserving global/bias/raw count; exact rational and correctly rounded binary64 translation with Fraction oracle, guards and snapshot regressions; not aggregate CPU/device load or IRQ/temporal/pending-service validation, full API, lifecycle or production",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-controllers-campaign.json",
+    "sha256": "5822277167fed45dc05f35d47d115c7696e03e31f5a324bbfa91869b39eb2ddf",
+    "passed": true,
+    "cases": null,
+    "scope": "nonmutating native NVIC/SysTick/DWT payload decoder and timestamp projection; real snapshot states, independent binary oracle and reset/atomic regressions; not CPU payload validation, state application, complete load or production integration",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-cpu-state-campaign.json",
+    "sha256": "71523a956c79437db4a5a765425ed0a5fe58cd14c7e28b80e9482437d17cefae",
+    "passed": true,
+    "cases": null,
+    "scope": "Cortex-M4 CPU/common and ARM-v22 grammar and selected register invariants, owned native section copies and independent binary oracle; not aggregate temporal/IRQ or pending-service execution policy, state application, complete load, other CPU models or production integration",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-envelope-campaign.json",
+    "sha256": "83e79329678ea78a0730069d88be09be298d8793bd1a80e7f40c7abad420b1ce",
+    "passed": true,
+    "cases": null,
+    "scope": "owner snapshot envelope compatibility/bounds/output preservation, producer controls and real Thumb/WFI/lockup/reset/atomic regressions; not native payload validation, public load, later-time restoration, production or complete CPU API",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-invalidate-campaign.json",
+    "sha256": "a14110365ea4a50d654509ab55f2201191cfeb7908e7e88c809a316b621765df",
+    "passed": true,
+    "cases": null,
+    "scope": "two positive explicit-invalidation runs, four fixture-only defects rejected, two original debug-access regressions; not dirty tracking, full API or production acceptance",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-ptimer-campaign.json",
+    "sha256": "48bab2b54056d8fb5c05556865fa6c46dbdd7413ad17741bbc79d0ce7673e430",
+    "passed": true,
+    "cases": null,
+    "scope": "component timer rebase with controlled virtual clock; real CPU reset regressions; not full CPU save/load, scheduler integration or production acceptance",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-ptimer-core-campaign.json",
+    "sha256": "db76d4e70bbe093e98aacdc636fa19634c75df4bd85d57dcb4aae441faab4a23",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-snapshot-campaign.json",
+    "sha256": "131ea7ed44a8c9256572623e7c028b189337e90a2a59eec41b0c1dd733d2db21",
+    "passed": true,
+    "cases": null,
+    "scope": "ARMv7-M snapshot producer with native state sections, real Thumb/WFI/lockup, trusted same-time diagnostic roundtrips and reset/atomic regressions; not public load, hostile input validation, later-time restore, production or complete CPU API",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-snapshot-state-campaign.json",
+    "sha256": "a9ca5bf356722fabdc6e21ada5aa52974a9374a6d9bab90688a47831bcbe2e76",
+    "passed": true,
+    "cases": null,
+    "scope": "joined owned CPU/controller/clock decoding with selected native NVIC priority and HARD consistency, nested native exception entry, guest SHCSR active-bit states, all priority groups and nonexecuting service classification; not complete temporal/resume-service policy, aggregate load, production, full API or lifecycle",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-snapshot-v2-campaign.json",
+    "sha256": "5a147613ea801165ea56ce2de5d4a2eeef93dfa199ae9d1df3f3bbec1774342a",
+    "passed": true,
+    "cases": null,
+    "scope": "snapshot-v2 CPU/global clock serialization and nonmutating validation; native WFI/lockup gaps, fractional rate codec roundtrips and malformed records; CPU/controller/envelope regressions; not clock restoration, aggregate IRQ/temporal/pending-service policy, complete load, full API or production",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-systick-core-campaign.json",
+    "sha256": "9c04709a3ecd557957a799bf96efff1c138516f44f5d61efc6defc662d3f61d3",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-20-tcg-temporal-campaign.json",
+    "sha256": "a2ac122378b0d5dc327b304724f34d053956c82fa8d5225e14a0b5b1eab4715d",
+    "passed": true,
+    "cases": null,
+    "scope": "causal SysTick/DWT timestamps, active native interval shapes and ceil Core-ps scheduling deadlines preserving fractional-origin shifts; due events and disabled histories; synthetic variants explicitly labeled; no event enqueue, complete timer load, production, full API or lifecycle",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-accepted-inputs-campaign.json",
+    "sha256": "91250616d338305cd8cc884d9e6f11ee9fa6433507677e65119f5b4ad899a49d",
+    "passed": true,
+    "cases": null,
+    "scope": "Accepted electrical inputs reconciled before instruments and settled CPU timers; experimental STM32 circuit evidence, no silicon or sustained throughput acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-checked-library-campaign.json",
+    "sha256": "e6f9f84ef5ed5c0cf20dd254951ff11902221671cd6fac28930aa04a81639448",
+    "passed": true,
+    "cases": null,
+    "scope": "Experimental GNU DLL loaded by public-header-only MSVC client; fixed lifecycle profile and unchanged native objects/reference; Core integration, owned queue, global-root unload, licensing and full stages remain open",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-consumer-horizon-campaign.json",
+    "sha256": "53598d4860e04dc0a16e796ef84985de04faf4c1740e522af44fd7071b42dcbd",
+    "passed": true,
+    "cases": null,
+    "scope": "Strict owner-thread Core consumer deadlines, advertised as non-soft MCU horizons. New API is not yet bound to native instrument retention credits. Synchronous, worker and real MCU/FPGA/PLC coupled gates, including owner commands and firmware stop while held. Fences at 50 ms and 250 ms; no general instruction/subcycle rounding, earlier-grant retraction, future wire-batch, audio/DMA, active native instrument retention, all-transport, public TCG, achieved-rate or licensing acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-continuous-campaign.json",
+    "sha256": "1e1e5835c9e910597bde1992458da91e2d16901b0d5b37e7dc58f2cb52f242dc",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-cpu-handler-campaign.json",
+    "sha256": "cc87b4f90073a2d556101d38eefc812dc424ac4ffb542be5c6f14d8f715d728f",
+    "passed": true,
+    "cases": null,
+    "scope": "Validated pre-qdev CPU handler failure with AS/vCPU; unsupported shapes, public factory and recreation remain open",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-driver-campaign.json",
+    "sha256": "4a90cff9f6d6d85c4e8b2ce48cb1134b436b49e3436c3b68a23d5875224ca8a1",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-electrical-panel-campaign.json",
+    "sha256": "daed617c2c49b53a4573f40c82d6b96a4682b7f0dfbf6988fa242bc2888e0ff2",
+    "passed": true,
+    "cases": null,
+    "scope": "Floating native electrical panels: processed read cursors, bounded pending pages, idempotent retry, exact64 values and exports, drawing pause, native final-page retention across component removal and stopped/Run rebind. Actual HTML and adapter in VM with simulated DOM plus native IPC. Not manual VS Code rendering, native retention ACK/backpressure, prevention of source overwrite, durable recording, draining across new captures, active mixed instruments, sustained rate, audio/DMA, public TCG or licensing acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-electrical-panel-final-campaign.json",
+    "sha256": "677cf7212aad2fd89a75ca7e151018e9191dfa0ad6e2ef50f17ea392ecb9c2a7",
+    "passed": true,
+    "cases": null,
+    "scope": "Floating native electrical panels: processed read cursors, bounded pending pages, idempotent retry, exact64 values and exports, drawing pause, native final-page retention across component removal and stopped/Run rebind. Actual HTML and adapter in VM with simulated DOM plus native IPC. Not manual VS Code rendering, native retention ACK/backpressure, prevention of source overwrite, durable recording, draining across new captures, active mixed instruments, sustained rate, audio/DMA, public TCG or licensing acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-empty-rollback-campaign.json",
+    "sha256": "91ce8d54684d99fd6a350515a262608ca0d76aeb8a6351787f5b60852a36d188",
+    "passed": true,
+    "cases": null,
+    "scope": "Rollback before CPU creation only; CPU-bearing failures and runtime recreation remain open",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-empty-runtime-campaign.json",
+    "sha256": "f49068c87b9c52391e94cdff9546e3554cd0254db1c4d6621ceaf397e57ef9ec",
+    "passed": true,
+    "cases": null,
+    "scope": "Empty-owner terminal IO/RCU/TCG retirement; module unload, public factory and recreation remain open",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-failed-owner-campaign.json",
+    "sha256": "433bd6536705030360d88fa309850cecf64f31e6c2e9af717c444c188f851169",
+    "passed": true,
+    "cases": null,
+    "scope": "Terminal failed NVIC shutdown after realized CPU/AS/vCPU; later device shapes, public factory and recreation remain open",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-firmware-files-campaign.json",
+    "sha256": "9672fd9f8cba0a2bb7d38bc98e0398bc1efe6c2e0310433701d4aa2bc9400218",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-frequency-campaign.json",
+    "sha256": "82b689ab6136eb3510c8ab2c992ebf0001b914a622db38e6117112458bc9728e",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-global-speed-fpga-campaign.json",
+    "sha256": "a7cff1b6c0f23775102b3509c7c36bc37a247dd5cef3332b7794dc72e9d4658b",
+    "passed": true,
+    "cases": null,
+    "scope": "Real GHDL/FPGA, circuit and Scheduler: five factors/Livre, live rate changes, pause/resume, counter/combinational outputs and eight virtual samples. Not achieved rate, UI transport, mixed MCU/PLC or global product acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-global-speed-mixed-campaign.json",
+    "sha256": "042673ef1d89748f28444cc79ceb63fc42c809ba3a2d4ab8c30e522e7cef3c51",
+    "passed": true,
+    "cases": null,
+    "scope": "Real PLC worker and real GHDL, separately and in a bidirectional FPGA/PLC circuit under one Scheduler. Exact recorded virtual timestamps, values, TON, counter, dynamic speed and pause/resume. No MCU in mixed session, achieved-rate benchmark, full graphical transport, audio/DMA or global product acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-global-speed-plc-campaign.json",
+    "sha256": "222e5851f321220224b956a8852e973700a85eef75a7c76b88cf2241eec227f5",
+    "passed": true,
+    "cases": null,
+    "scope": "Real PLC worker, Scheduler and Signal Engine: five factors/Livre, live rate changes, pause/resume, TON and eight exact virtual samples. Not achieved-rate measurement, graphical transport, FPGA/MCU mixed session or global product acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-instance-campaign.json",
+    "sha256": "62790ee32108a0500c57154cb917b7c676c33bc24c71f2414b74e262a8de354e",
+    "passed": true,
+    "cases": null,
+    "scope": "Private ARM instance success lifecycle; public factory, partial-realization rollback and runtime recreation remain open",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-instance-ops-campaign.json",
+    "sha256": "21fcfc091258998064f3310e634f1d02e0efb12747e2567c6839906cd1a22f5b",
+    "passed": true,
+    "cases": null,
+    "scope": "Checked instance register/debug/point/snapshot forwarding through the owned runtime; public factory/configuration and complete Core integration remain open",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-instrument-cursor-campaign.json",
+    "sha256": "198f9c9201ddc708e2e0d56c8c8d6a8b38eb44dd09c66f62f3cd9fb9f2122ecb",
+    "passed": true,
+    "cases": null,
+    "scope": "Native read-only instrument history endpoint: atomic owner-command snapshot, generations/global sequences, sealed sample prefix, explicit gaps, exact packed 64-bit channels, bounded budget-aware pagination. Oscope now samples accepted solver steps including t=0 rather than 60 Hz visual ticks; wire lead does not imply clock rewind. Ten CTest suites, eight JS suites, desktop/shared-host connected 3.3 V rigs, 80 paused captures and twelve live requested modes, plus Scope and 14 three-engine regressions. Negative servers reproduce missing initial samples and undersized snapshot reads. Intentionally overloaded rings still overwrite and report loss. Electrical panel migration, ACK/retention/backpressure, final mutable-tail sealing on Stop, achieved-rate/audio/DMA/public-TCG/lifecycle/distribution acceptance remain pending.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-instrument-cursor-final-campaign.json",
+    "sha256": "2fdb4efbbf74f56dc10b5cb271cb33c6e38183ee4ce07ad94cd69e3d66365ca5",
+    "passed": true,
+    "cases": null,
+    "scope": "Native read-only instrument history endpoint: atomic owner-command snapshot, generations/global sequences, sealed sample prefix, explicit gaps, exact packed 64-bit channels, bounded budget-aware pagination. Oscope now samples accepted solver steps including t=0 rather than 60 Hz visual ticks; wire lead does not imply clock rewind. Ten CTest suites, eight JS suites, desktop/shared-host connected 3.3 V rigs, 80 paused captures and twelve live requested modes, plus Scope and 14 three-engine regressions. Negative servers reproduce missing initial samples and undersized snapshot reads. Intentionally overloaded rings still overwrite and report loss. Electrical panel migration, ACK/retention/backpressure, final mutable-tail sealing on Stop, achieved-rate/audio/DMA/public-TCG/lifecycle/distribution acceptance remain pending. Final revision also starts a fresh generation on descriptor/layout change before acquiring a new row. Negative observations use the byte-identical JS client against immutable earlier servers; prior intermediate campaign remains preserved.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-instrument-epoch-campaign.json",
+    "sha256": "1add368c3ed731f17d1979126a18e74c4e559d0f67186e66c841a1fa1776c2f9",
+    "passed": true,
+    "cases": null,
+    "scope": "Logic analyzer capture epochs, ring accounting, scalar restore/channel reconfiguration, old wire batches and synchronous/asynchronous native Session telemetry. V2 payload unchanged. Counters do not by themselves provide lossless UI transport, flow control or full speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-instrument-stop-campaign.json",
+    "sha256": "a521b5a5e0e19b6b2d25a0c418b982b1cb9ff0e54499a614924df4260facbd01",
+    "passed": true,
+    "cases": null,
+    "scope": "Native LogicAnalyzer final tail after stop, immutable acquired bytes and cursor readback, explicit restart generation including time zero, reset wire ownership, pause/resume and coherent IPC profiles. Not Webview ACK/drain, retention/backpressure, active mixed instruments, achieved speed, public TCG or licensing acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-mcu-session-campaign.json",
+    "sha256": "9a44eb2cfda296431025490d0d4bd4efb0eb8a413cd403232ae2a68e22340851",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-mixed-native-capture-campaign.json",
+    "sha256": "905eb99afede00b807ce60b46f9e20cffe411cacc1a551d48b5456d65bac5092",
+    "passed": true,
+    "cases": 28,
+    "scope": "Real private ARM MCU/DLL fiber, FPGA/GHDL, PLC and native analog/digital history retention; direct C++ consumers. Panel/Webview IPC checked separately. Initial subscriptions precede execution; 100 us cadence, VNEXT_B transport. No general late MCU-grant admission, future SPI/I2C capture, subcycle/all-device, sustained-rate, durable browser storage, multi-epoch/hot-removal, audio/DMA, public TCG, production promotion or licensing acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-mixed-native-capture-fifth-campaign.json",
+    "sha256": "905eb99afede00b807ce60b46f9e20cffe411cacc1a551d48b5456d65bac5092",
+    "passed": true,
+    "cases": 28,
+    "scope": "Real private ARM MCU/DLL fiber, FPGA/GHDL, PLC and native analog/digital history retention; direct C++ consumers. Panel/Webview IPC checked separately. Initial subscriptions precede execution; 100 us cadence, VNEXT_B transport. No general late MCU-grant admission, future SPI/I2C capture, subcycle/all-device, sustained-rate, durable browser storage, multi-epoch/hot-removal, audio/DMA, public TCG, production promotion or licensing acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-admission-campaign.json",
+    "sha256": "296130d8ffc847005cde8f9e9e9ea1c8a49d471114142c9876673fa4441653d7",
+    "passed": true,
+    "cases": 14,
+    "scope": "Late live ARM/VNEXT_B native capture at 125 ns; not sustained-rate or full LQEMU acceptance",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-campaign.json",
+    "sha256": "ae602c6f28296eb3a0c4b4d1983049cf44cc6f0aa5c9b7420a1342fa94e7cd85",
+    "passed": true,
+    "cases": null,
+    "scope": "Native capture backend and IPC only. Production electrical panel still uses read-only cursors. Mixed regression has no active native retention subscriptions. No old-grant admission, arbitrary subcycle, sustained rate, durable browser storage, public TCG, license or production-promotion acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-final-campaign.json",
+    "sha256": "ae602c6f28296eb3a0c4b4d1983049cf44cc6f0aa5c9b7420a1342fa94e7cd85",
+    "passed": true,
+    "cases": null,
+    "scope": "Native capture backend and IPC only. Production electrical panel still uses read-only cursors. Mixed regression has no active native retention subscriptions. No old-grant admission, arbitrary subcycle, sustained rate, durable browser storage, public TCG, license or production-promotion acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-campaign.json",
+    "sha256": "68cfb61462c56139317aeb0e692238bea11640000fc629ed5d3bdbaecb4268c8",
+    "passed": true,
+    "cases": null,
+    "scope": "Actual emitted panel adapter in VM, production flow/decoder/buffer and real Core IPC. No manual VS Code visual acceptance. Mixed MCU/FPGA/PLC regression has no active native retention subscription. Cadence/schema closure remains explicit; continuous multi-epoch recording, durable browser storage/budget, old MCU grant admission, future SPI/I2C traffic, subcycle/all-transport, sustained-rate, audio/DMA, public TCG, production promotion and licensing acceptance remain open.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-campaign.json",
+    "sha256": "68cfb61462c56139317aeb0e692238bea11640000fc629ed5d3bdbaecb4268c8",
+    "passed": true,
+    "cases": null,
+    "scope": "Actual emitted panel adapter in VM, production flow/decoder/buffer and real Core IPC. No manual VS Code visual acceptance. Mixed MCU/FPGA/PLC regression has no active native retention subscription. Cadence/schema closure remains explicit; continuous multi-epoch recording, durable browser storage/budget, old MCU grant admission, future SPI/I2C traffic, subcycle/all-transport, sustained-rate, audio/DMA, public TCG, production promotion and licensing acceptance remain open.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-partial-devices-campaign.json",
+    "sha256": "2782f3115b58119ac5a6d8698938d57911961e28af361234ff97c75e0a52d5ad",
+    "passed": true,
+    "cases": null,
+    "scope": "Six partial M4 core-device stages; unsupported CPU failure shapes, public factory and recreation remain open",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-peripheral-memory-campaign.json",
+    "sha256": "5628484706aeb17425066320bce66f579eedcfcfd180e69dc85c10595c787a73",
+    "passed": true,
+    "cases": null,
+    "scope": "Checked direct peripheral memory source: shared storage, permissions, ownership and pre-run native code invalidation; private conformance module only, no STM32 DMA controller or bus arbitration acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-profile-campaign.json",
+    "sha256": "a4a5064b3c9643924b0117c1ac8e6d8a8417468574d85d544f5d4a8f2da9a702",
+    "passed": true,
+    "cases": null,
+    "scope": "Owned v3 descriptor CPU construction on the native private M4F, with strict model/architecture/clock/IRQ/priority preflight before graph writes. Reference profile plus Core-bound v3 restore and synthetic changed topology/rate with real Thumb/MMIO/IRQ/reset and full retirement. Standalone C/C++ descriptor tests pass; earlier native observations before the C++ linkage guard are preserved separately. The retained TLB-owned v2 reader remains untouched; only the new profile consumer binds the v3 reader namespace. No public LqCpuEngine factory/table, complete MCU/peripheral construction, second real MCU, rollback/restart, licensing reduction or global speed acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-ptimer-campaign.json",
+    "sha256": "92556c0abe55c6f1b734cf19946e16145351e8f19e728334f39123bd320f8412",
+    "passed": true,
+    "cases": 576,
+    "scope": "Private MCU timer, upstream mock contract and observable transaction traces; real Core v3 replay/IRQ/DWT and terminal retirement in two clock modes. Not full timer input-domain equivalence, production replacement, performance acceptance or license clearance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-ptimer-producer-campaign.json",
+    "sha256": "5e64e47c0aea0f5340c8b9c9161ca24ac50cb7826f51047e93ba29fcc798f1de",
+    "passed": true,
+    "cases": null,
+    "scope": "Experimental complete ARM MCU producer with owned timer and Windows trace path adapters; exact real SysTick/DWT firmware comparison in Core fiber mode. Not production promotion, all-device equivalence, general migration, speed acceptance or license clearance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-ptimer-wide-campaign.json",
+    "sha256": "dda6fa375381818ee10d199a49005ca0931d06629fabb272b30834dbf9503bc4",
+    "passed": true,
+    "cases": null,
+    "scope": "Private MCU timer: observed host limiter and representable wide integer/fractional domains, two real Core restore paths/two clock modes. Wide matrix deliberately excludes reference signed fractional overflow. No full input-domain proof, general native migration, production replacement, speed acceptance or license clearance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-public-engine-campaign.json",
+    "sha256": "94e33420e5a62fa77fbb21ea7be79b70b62680b743448889ab7fb5e64cde8cc5",
+    "passed": true,
+    "cases": null,
+    "scope": "Experimental checked API v2 ARM provider, exclusive native time/idle/SysTick and terminal closure; production Core/owned queue/multiple runtimes/licensing and global stage acceptance remain open",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-registered-rollback-campaign.json",
+    "sha256": "f277800490201a5bf2bc96ea80fcfff9ae384e7bd90ecff629f3e625659a93ee",
+    "passed": true,
+    "cases": null,
+    "scope": "Registered TCG CPU before AS/vCPU creation; later failures and runtime recreation remain open",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-runtime-bridge-campaign.json",
+    "sha256": "c6851c5d6e20815c8aba320f0931c8eb46b42ebabde86e7b26e4473b2837977d",
+    "passed": true,
+    "cases": null,
+    "scope": "Private native IO/CPU-owner bridge and terminal cleanup; public vtable, recreation, module unload and complete Core integration remain open",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-scheduler-campaign.json",
+    "sha256": "44c07f5a226ca7cfaaf65124630b2b87b893da5581fcbdedd4ef651a0bc12a6d",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-scope-flow-campaign.json",
+    "sha256": "e42f0007bcd80707c7685904df302ff08bd1c08e0f039f8670b7e93ce84ee17c",
+    "passed": true,
+    "cases": null,
+    "scope": "Scope signal plot uses explicit processed receipts, one pending batch, idempotent retry, captured consumer/client identities and native lossless subscription. Eight headless JS suites include emitted panel adapter and emitted window handler with fake DOM/chart. Real native CoreApplication IPC, CoreClient, host flow and panel buffer pass six rates, pause, lost ACK reply and restart. Preceding native server reproduces delayed restart at 24000 ns; corrected native retains t=0 and holds at 4000 ns. Fourteen real MCU/FPGA/PLC regressions preserve 112 samples in two clocks, without enabling Scope flow in those mixed cases. Not a live VSCode UI inspection, achieved-rate benchmark, lossless electrical LogicAnalyzer/Oscope transport, stop-tail flush acceptance, audio/DMA/public-TCG/lifecycle/distribution acceptance. Explicit window close/rebind ends a capture; only explicit recording policy limits/decimates data. Unlimited user recording still consumes growing memory.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-series-flow-campaign.json",
+    "sha256": "70ee75c1260a5ae3789d8ae7072afc0e83f3a7bb8b1496434e46496dc26f0bcb",
+    "passed": true,
+    "cases": null,
+    "scope": "Optional SignalRecorder lossless retention with explicit generation/sequence acknowledgements, bounded native Scheduler flow, six fixed/free modes plus held rate changes, pause/restart, multiple consumers, synchronous boundaries, native Core IPC and CoreClient mock protocol. Defined recorder sampling and maximum four rows per instant remain. Explicit new execution discards the prior generation. Existing UI subscribers do not opt in yet. No acceptance of lossless LogicAnalyzer/Oscope UI transport, achieved whole-system rates, mixed-engine flow capacity, audio/DMA, public TCG lifecycle or distribution.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-slice-campaign.json",
+    "sha256": "cabe60b5da346662301a984a1e5609d9e22a9033a09b95e92b4563bcbfc74a92",
+    "passed": true,
+    "cases": null,
+    "scope": "Private ARM transaction, owned mappings and full terminal teardown; public CPU factory and runtime recreation remain open",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-stm32-capture-campaign.json",
+    "sha256": "7664a758e2ed2cbacadb08abe1dba9b6156126c5c2483b0357936fab99efab79",
+    "passed": true,
+    "cases": null,
+    "scope": "experimental nominal input capture via accepted Core electrical state; no full-board or throughput acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-stm32-center-campaign.json",
+    "sha256": "f0ec6fdf5cadac09f4741f7c83f30ea348a1f558beaa1ca50d20410d25996ce0",
+    "passed": true,
+    "cases": null,
+    "scope": "experimental center-aligned PWM via Core AF circuits, CMS IRQs and nominal dynamic clock; no full-board or throughput acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-stm32-clock-campaign.json",
+    "sha256": "e23470dbcc85491930fcdbbdf0df5e14c73a848a2745b3cb466845209290b07b",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-stm32-dma-campaign.json",
+    "sha256": "3fe14ee3c4ab79481b855d557d74f1a1889091c121f1d639746bbaa80515bbcb",
+    "passed": true,
+    "cases": null,
+    "scope": "Nominal STM32F405 DMA2 M2M, eight streams, FIFO packing, register-driven Core IRQ and executable SRAM; no peripheral requests, bursts, CPU contention or silicon latency acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-stm32-etr-campaign.json",
+    "sha256": "5c7f44567c75f0ba2ed0be2eb56219115b45805b1df27b254f5031e883801d9e",
+    "passed": true,
+    "cases": null,
+    "scope": "experimental ETR AF, mode1/mode2, divider-before-filter and OCREF clear through accepted Core circuits; divider phase nominal, no silicon or throughput acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-stm32-exti-campaign.json",
+    "sha256": "e3e95540d887db8082aed272542ce00df395e51035f3b389408c53e31afea1b0",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-stm32-gpio-campaign.json",
+    "sha256": "87f71d422a0b5a2cde89e0a057a06993173fdd1b8698c148d3706ac1d923ab83",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-stm32-link-campaign.json",
+    "sha256": "fe41fb4ff6915d6c3f4e5f64d95460d28baa9bbe49b6a9c97c4adc954bdbfeee",
+    "passed": true,
+    "cases": null,
+    "scope": "experimental metadata TRGO/ITR group through Core circuits; nominal simultaneous-kernel ordering and one-cycle reset relay, no MSM/TRC or silicon/throughput acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-stm32-pwm-campaign.json",
+    "sha256": "6403dfa6ab3144e5f4e037508bdc1bf313efe397e4e2dd5f67d416cf48d1e80b",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-stm32-rcc-campaign.json",
+    "sha256": "06d8c18aa667a56a2b7d8348290899d87f1815c6b3b3a1273fc2e0dd314617d7",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-stm32-slave-campaign.json",
+    "sha256": "135062f493880beedceb038746da01bc99fde981e4115c29d253984e4075e4de",
+    "passed": true,
+    "cases": null,
+    "scope": "experimental TI slave and encoder through accepted Core inputs, physical PWM, IRQ and nominal dynamic clock; no full-board or throughput acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-stm32-timer-campaign.json",
+    "sha256": "063c4f1c5f05e50fb7f156478683d9f63cf0f387411cd0f10ac9f9f2d70598b5",
+    "passed": true,
+    "cases": null,
+    "scope": null,
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-stm32-trc-campaign.json",
+    "sha256": "34c8f8f38f2df1de08c0cbe5f0e45c831f1fae6babf9ebc558a8f95403cad923",
+    "passed": true,
+    "cases": null,
+    "scope": "Experimental ITR-selected TRC capture on all four channels, nominal same-kernel event ordering; no MSM, DMA, silicon equivalence or sustained throughput acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-stm32-usart-campaign.json",
+    "sha256": "ccf99c9c625beb6b3f17d071a0b6c3ad703dad97a346f4098b445bd50bb750ad",
+    "passed": true,
+    "cases": null,
+    "scope": "Experimental USART2 async physical loopback through Core, descriptor AF/IRQ/PCLK and nominal single-center RX; no IDLE, special serial modes, DMA, silicon equivalence, UI monitor or sustained throughput acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-stm32-usart-pair-campaign.json",
+    "sha256": "7c8035e8f5f8d4efc4861aa72c42e34dc9a9c93e65fa850de67a47fc170642c1",
+    "passed": true,
+    "cases": null,
+    "scope": "Descriptor-selected USART2/USART3 full duplex across two Core GPIO wires, independent IRQ/gate/reset; one MCU, nominal center-sample RX, no silicon/UI/multiple-MCU/throughput acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-three-engine-campaign.json",
+    "sha256": "e73a61d9a69cfc72e4d294ec8cc65484742ee5844e663d5a1a01675984314f9b",
+    "passed": true,
+    "cases": null,
+    "scope": "One coupled FPGA -> PLC -> STM32 firmware -> FPGA circuit: exact sampled values/timestamps, fixed/Livre/dynamic host pacing, pause and actual fiber lifecycle in two MCU clock modes. No achieved-rate benchmark, exact propagation-edge timing, UI/graph transport, audio/DMA, public TCG engine or global product acceptance.",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-core-unstarted-rollback-campaign.json",
+    "sha256": "14c7ad9688f421f01e1952c52c1544ec9a2a11bc9ced1ce475d014f02c23d195",
+    "passed": true,
+    "cases": null,
+    "scope": "Allocated CPU before CPU realization starts; later failures and runtime recreation remain open",
+    "evidenceArchiveHashMatches": null
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-rcc-clock-model-campaign.json",
+    "sha256": "0ff472e9ae499d0d664313d23d8f2beea0a9fd48ba00c4c5743dcf094134dfa1",
+    "passed": true,
+    "cases": null,
+    "scope": "own C model and descriptor; no Core dynamic RCC integration or throughput claim",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-core-dma-burst-campaign.json",
+    "sha256": "7d004fd49c0db63c1f2b0991ac4169b5d415f75a8425a831d7777c2591e508cb",
+    "passed": true,
+    "cases": null,
+    "scope": "Nominal STM32F405 DMA1 USART2/3 full duplex via physical Core wires and descriptor requests; direct/FIFO/9-bit/alternative/circular/double-buffer modes; retains DMA2 M2M; INCR4/8/16 M2M bursts, tails and FIFO refusal; other peripherals, bus contention and silicon latency remain pending",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-core-f401-campaign.json",
+    "sha256": "960468f2ff17ccb9a923402c07fc6eff10b63616393945866c5d20642e1a5237",
+    "passed": true,
+    "cases": null,
+    "scope": "STM32F401RE LQFP64 storage, GPIO and EXTI subset with unchanged production adapter/provider; HSI 16MHz only; no full chip/HAL/84MHz acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-core-f401-clock-campaign.json",
+    "sha256": "f3935a896a042ef73b80136c1b0bd6ff0ad48d67646a2fa6212c05cca14c0e8e",
+    "passed": true,
+    "cases": null,
+    "scope": "Descriptor-backed STM32F401RE nominal RCC: 16/84/42/8/16MHz, GPIO gates, readiness/SysTick IRQ, cancellation and overclock refusal; generic shared model; no full chip/HAL/FLASH-VOS/silicon-latency acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-core-f401-hal-campaign.json",
+    "sha256": "aad704a90c8fb79f22b3896be0f19e3f20badb0b13bb8f2008ccd84cc6d06cfb",
+    "passed": true,
+    "cases": null,
+    "scope": "Real STM32Cube HAL 1.8.6 and CMSIS v2.6.12 on F401: RCC 84MHz, FLASH_ACR/PWR_CR guards at nominal 3.3V, GPIO electrical circuit, SysTick/HAL_Delay and stop; no full chip/HAL peripheral or analog/silicon latency acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-core-f401-hal-dma-campaign.json",
+    "sha256": "9a9478d6dfe233f83a78faff041bf4a7b98a4e953940c46fa3ae50f6e4ad2d97",
+    "passed": true,
+    "cases": null,
+    "scope": "Real pinned HAL UART DMA1 stream5/6 on F401 with physical PA2/PA3, direct and FIFO 32/8 packing, half/full callbacks, TIM2 IRQ, wrong-channel/disconnect and stop; two scoped SR/IFCR flag fixes; nominal clocks, no full-chip/silicon-cycle/throughput acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-core-f401-hal-io-campaign.json",
+    "sha256": "b2a6f7205fd19be855021eeb250ad7f6d846ac2b0ff260f904b5e163b0e83745",
+    "passed": true,
+    "cases": null,
+    "scope": "Real pinned HAL USART2 1Mbaud physical self-loop and TIM2 100us IRQ on descriptor-only F401 extension; no new production implementation; nominal clock, no full chip, silicon cycle or throughput acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-core-usart-burst-campaign.json",
+    "sha256": "afc5507b6de318fd6bfacea3166e92c70faa19d0c63bc53d074d86b0982a3dfa",
+    "passed": true,
+    "cases": null,
+    "scope": "Nominal STM32F405 DMA1 USART2/3 full duplex via physical Core wires and descriptor requests; direct/FIFO/9-bit/alternative/circular/double-buffer modes; retains DMA2 M2M; INCR4/8/16 M2M bursts, tails and FIFO refusal; INCR4/8 memory bursts with USART physical wires, circular and DBM; other peripherals, bus contention and silicon latency remain pending",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-core-usart-dma-campaign.json",
+    "sha256": "6493f17ce6ba864adb444021780c146a6204abcb8684c6575c13cea0535b3a00",
+    "passed": true,
+    "cases": null,
+    "scope": "Nominal STM32F405 DMA1 USART2/3 full duplex via physical Core wires and descriptor requests; direct/FIFO/9-bit/alternative/circular/double-buffer modes; retains DMA2 M2M; no bursts, other peripherals, bus contention or silicon latency acceptance",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-failed-roots-campaign.json",
+    "sha256": "036bd2021eaedba737bd53522bb2e6914b4f25ce434821ebdf7e0a7f57871cc8",
+    "passed": true,
+    "cases": 58,
+    "scope": "Private runtime close retires globals after all 11 injected realization failures, both native clocks and caller fiber states, with real empty-I/O and RCU-open receipts. Each case uses a fresh process; compiled executables are reused across failure stages. Other roots/types, public provider adoption, initialization failures outside these points and restart/unload remain open",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-global-regions-campaign.json",
+    "sha256": "4df46c6bddc6e0b8265ae6b4a22e3ee54a0972e97b0f044a3b55a988bf7b0d10",
+    "passed": true,
+    "cases": 20,
+    "scope": "Private native ARM global regions finalized and storage freed after runtime stop and complete global-space/view retirement; machine, bus, accelerator, QOM types, public provider adoption, partial bootstrap, restart/unload and licensing remain open",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-global-spaces-campaign.json",
+    "sha256": "4c76f1ceba17d468c9fded6623ccd2983b7b32c0a4cd4540ffe96a0198d15432",
+    "passed": true,
+    "cases": 10,
+    "scope": "Private native ARM global AddressSpace/view-cache retirement before terminal RCU stop, explicit current/late pins and one real RCU reader; two watched view frees, not a count of every transient FlatView; machine/QOM/type roots, public provider adoption, historical external-view inventory, restart/unload and licensing remain open",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-historical-views-campaign.json",
+    "sha256": "f777f3bbe3cea8c195598351f9e065fb1961362193e7c03a6d3376acee48febc",
+    "passed": true,
+    "cases": 14,
+    "scope": "Private native ARM all-FlatView tracking, historical and late-historical pins, global AddressSpace/view-cache retirement before RCU stop; two watched view frees, not a count of every transient FlatView; machine/QOM/type roots, public provider adoption, restart/unload and licensing remain open",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-integrated-roots-campaign.json",
+    "sha256": "cf82f20274b315329e6080a683dd98bca6011978e98c8e3e25b7689e40f53e8b",
+    "passed": true,
+    "cases": 16,
+    "scope": "Private runtime close owns root sequencing without fixture callbacks; retained external pins exercise retries after IO join, including a caller already in a fiber. Failed bootstrap stages 1 and 11 preserve prior close and do not accept global-root retirement. Other roots/types, public provider adoption, full partial-bootstrap retirement and restart/unload remain open",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-qom-instances-campaign.json",
+    "sha256": "0fe2187c75ffe5fc55434639af291876c37897d1e242db0ba0ce9f9d1971578f",
+    "passed": true,
+    "cases": 106,
+    "scope": "Private runtime tracks every central QOM initialization/finalization including unparented/embedded instances; static unassigned region is finalized without freeing its static storage. Terminal instance closure waits for orphan refs, actual in-flight frees and registry operations, then releases registry/lock and denies new/initialize. Type tables, other globals, public provider adoption, other initialization failures and restart/unload remain open",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-qom-properties-campaign.json",
+    "sha256": "790af6cfc4685972945ecf6cee2448fbaa8191fe1163a9ba66b9e41416975c59",
+    "passed": true,
+    "cases": 114,
+    "scope": "Private terminal class-property retirement after instance admission closes and readers/mutations quiesce. Destroys native property metadata/default values, explicitly owned wrappers and ownership ledgers; preserves borrowed static/parameter payloads and denies late class-property APIs, iterator use and class initialization. Class/type descriptors, class-specific allocations, other globals, public provider adoption and restart/unload remain open.",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-qom-roots-campaign.json",
+    "sha256": "02c8b1ca54f3284d15175eec8fd58d842bc3d0d6254b4d77dde45b3de4cf6d60",
+    "passed": true,
+    "cases": 112,
+    "scope": "Private runtime closes pure-container public/internal QOM trees after all 11 injected realization failures, both native clocks and caller fiber states. Preflight rejects external refs, unknown object types/properties and aliasing; iterative reverse-order disposal closes raw caches before frees. Native unaugmented tree and deep synthetic trees covered. Type tables, other globals, public provider adoption, initialization failures outside these points and restart/unload remain open",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-qom-types-campaign.json",
+    "sha256": "174437121b4b8910cfd798fa8f33d29d0a03b5ce68214a06f060c424318ae390",
+    "passed": true,
+    "cases": 100,
+    "scope": "Private ownership inventory after terminal instance-domain closure. Includes non-indexed synthetic interface descriptors and five native class-property allocation factories. Unclassified opaque payloads are preserved. No type/class destruction, public provider adoption, restart or unload acceptance.",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-reset-root-campaign.json",
+    "sha256": "9993f73546c9d0dfbcf996cc1a1a51505449b48eb11f08c69455171e63d11e40",
+    "passed": true,
+    "cases": 20,
+    "scope": "Private native ARM owned reset-container borrowed entries, recursive reset propagation and legacy order; terminal ROM legacy-handler and reset-root QOM frees and actual GLib array-release call after machine retirement, with late reset refusal; other QOM/GLib roots/types, public provider adoption, partial bootstrap, restart/unload and licensing remain open",
+    "evidenceArchiveHashMatches": true
+  },
+  {
+    "path": "engine/integration/qemu-static/results/2026-12-22-arm-terminal-machine-campaign.json",
+    "sha256": "148167b82074be1ec3c20055835049b8a5e5459c4c572dc64dcad506ae77efda",
+    "passed": true,
+    "cases": 34,
+    "scope": "Private native ARM successful-bootstrap terminal disposal of machine, three containers, default bus and accelerator; reset registration detached, cached raw pointers cleared and terminal getter recreation refused; QOM roots/types, public provider adoption, partial bootstrap, restart/unload and licensing remain open",
+    "evidenceArchiveHashMatches": true
+  }
+]

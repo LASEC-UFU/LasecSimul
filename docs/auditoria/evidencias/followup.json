@@ -1,0 +1,26 @@
+[
+  {
+    "command": [
+      "cmake",
+      "--build",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-auditoria-xe974y8z\\build",
+      "--",
+      "-k",
+      "0",
+      "-j",
+      "8"
+    ],
+    "returncode": 1,
+    "log": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-auditoria-xe974y8z\\build-keep-going.log"
+  },
+  {
+    "command": [
+      "ctest",
+      "--test-dir",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-auditoria-xe974y8z\\build",
+      "--output-on-failure"
+    ],
+    "returncode": 0,
+    "log": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-auditoria-xe974y8z\\ctest.log"
+  }
+]

@@ -1,0 +1,76 @@
+# Auditoria técnica e arquitetural do LQEMU
+
+Referência: branch `lqemu`, commit `65b04f42df89b7951be18130343d487ce2004690`. Auditoria em 22/12/2026. Implementação anterior permanece pausada. Este pacote propõe decisões; não autoriza nem executa simplificações. A solicitação atual prevalece sobre a ordem antiga do documento 85.
+
+## Resultado executivo
+
+O projeto possui infraestrutura própria aproveitável, um backend ARM experimental e integrações reais com o Core. Ainda não possui um produto Light QEMU validado nas sete plataformas prioritárias. A maior divergência estratégica é que a sequência anterior privilegia F405/F401 e o encerramento do framework QEMU; o novo objetivo privilegia F411, Xtensa e AVR. Completar a sequência antiga integralmente antes de reavaliá-la pode consumir esforço sem entregar os alvos pedidos.
+
+Recomenda-se **estratégia C, híbrida**, sujeita à segunda auditoria: preservar a implementação e os oráculos, decidir primeiro o contrato de ciclo de vida e fazer uma fatia vertical F411. Preservar TCG ARM/Xtensa até existir comparação que justifique substituí-lo. Tratar AVR como decisão experimental separada, não como motivo para reescrever ARM. Não continuar automaticamente a liberação de toda estrutura QOM como se ela fosse condição suficiente ou necessariamente o caminho mais barato para a primeira versão.
+
+## Como ler as conclusões
+
+- **C**: constatação em código/manifest/commit identificado.
+- **M-nova**: execução nesta auditoria, com log preservado.
+- **M-histórica**: resultado arquivado; não equivale a nova execução nem a desempenho da composição atual.
+- **H**: hipótese/proposta; falta medição.
+- **G**: indeterminado. Presença em inventário, SPDX ou teste verde não constitui revisão semântica completa.
+
+Foram inventariados mecanicamente 879 arquivos textuais selecionados, 638 arestas de includes resolvidas e 139 relatórios de campanha. A lista completa de arquivos rastreados está no snapshot. Isso **não** significa leitura linha a linha de todo o repositório, de todos os fontes externos QEMU ou cobertura de todos os caminhos. O grafo lexical não resolve callbacks, linkagem, macros e dependências de tempo de vida. Componentes sem demonstração suficiente recebem G/F, em vez de serem aprovados por ausência de evidência.
+
+## Respostas às 14 perguntas da solicitação
+
+1. **Desenvolvido:** API de CPU v1/sintética e v2 ARM experimental; descritores F405/F401; memória/MMIO, fila de eventos e sinais; modelos ST e integração checked no Core; ampla infraestrutura diferencial; retirada progressiva de recursos nativos. Ver [estado](ESTADO_ATUAL.md).
+2. **Falta:** concluir ciclo de sessão, distribuição, fidelidade/periféricos e hardware prioritário; F411 não está certificado por testes F401. Ver [matriz](MATRIZ_SUPORTE_HARDWARE.md) e [roteiro](ROADMAP_CONCLUSAO.md).
+3. **Quanto é necessário:** não há percentual defensável por linhas/arquivos. CPU, memória, IRQ, tempo, reset e observabilidade são necessários; suas implementações genéricas inteiras não são automaticamente necessárias.
+4. **Complexidade excessiva:** bootstrap `qemu_init`, estado global/QOM, filas e modelos de tempo coexistentes, scripts de composição com muitos inputs externos, múltiplos caminhos de integração. A necessidade de cada dependência deve ser provada no artefato ligado.
+5. **Candidatos a remoção do perfil:** serviços de VM/servidor, migração, hot-plug de PC, consoles administrativos e arquiteturas sem alvo atual. Muitos já foram excluídos experimentalmente. Excluir novamente não gera ganho. Rede de aplicação ESP32, USB de placas e depuração não podem ser confundidos com esses serviços.
+6. **Simplificar/substituir:** composição/build, configuração/bootstrap e domínio de objetos são candidatos. Memória rápida, invalidação de TB e IRQ não devem ser removidas por associação com funcionalidades genéricas. Classes B/C do [inventário](INVENTARIO_COMPONENTES.md).
+7. **Preservar do QEMU:** tradutores, helpers arquiteturais necessários, cache/encadeamento de TB, invalidação e mecanismos corretos de exceção. A decisão é por arquitetura e carga, não por origem do código.
+8. **Gargalos:** evidência histórica aponta sincronização, MMIO, rearme de timers, bordas observadas e posicionamento de threads; tradução isolada não foi o principal custo nas cargas antigas. Não extrapolar para firmware diferente ou AVR. Ver [desempenho](ANALISE_DESEMPENHO.md).
+9. **Arquitetura:** API pequena por capacidades, backend por ISA, modelos por chip/IP, memória especializada e um contrato comum de tempo virtual com o Core. [Diagrama](ARQUITETURA_ALVO.md).
+10. **Simplificar ou concluir:** corrigir o direcionamento e validar fronteiras antes de ampliar funcionalidades; evitar tanto reescrita total quanto conclusão indiscriminada do plano antigo. Recomendação ainda contestável.
+11. **Preservar conhecimento:** decisões com evidência, alternativas, versões/fontes, modos negativos, limitações e comandos reproduzíveis. Protocolo em [registro](REGISTRO_DECISOES.md).
+12. **Sequência:** revisão independente → contrato de sessão/ISA → build reproduzível/licenças → F411 vertical → ampliar cobertura → Xtensa/AVR/Due em trilhas com gates próprios → produto e desempenho global.
+13. **Validar por outro agente:** contrato singleton/reinício, custo de concluir teardown versus isolamento, manutenção do TCG, prioridade F411 e critérios de v1. [Handoff](HANDOFF_SEGUNDA_AUDITORIA.md).
+14. **Evidência faltante:** benchmark da composição final, execução prolongada/RSS, hardware físico, suporte prioritário, multicore Xtensa determinístico, ciclos físicos e pacote reconstruível sem scratchpad.
+
+## Achados com prioridade
+
+| ID | Gravidade | Evidência e consequência |
+|---|---|---|
+| A01 | bloqueia distribuição no ambiente ensaiado | Build limpo GCC/MinGW falha no cliente Windows: `wmain` em `engine/tests/cpu_checked_dll_client.c:76`, link sem configuração de entrada Unicode termina em referência a `WinMain`. Não foi corrigido. |
+| A02 | bloqueia alegação de backend reutilizável | `arm_runtime.c` usa `runtime_claimed`, `current_machine` e estado terminal global; `CheckedCpuSession.cpp` mantém módulo carregado deliberadamente. Finalizar objetos não prova nova sessão nem unload. |
+| A03 | bloqueia aceite F411 | Descritores e campanhas atuais exercitam F405/F401. Estudo F411 local é análise de viabilidade, não implementação. |
+| A04 | risco arquitetural alto | Core Scheduler, `LqEvents` e timers nativos coexistem. O contrato de ordem/fase está sendo ligado experimentalmente; apagar uma fila sem mapear produtores pode perder eventos. |
+| A05 | risco de manutenção/distribuição | Composições nativas dependem de manifests/objetos no scratchpad externo e de sobreposições geradas. Hashes verificam identidade; não disponibilizam, por si, todo fonte correspondente em checkout limpo. |
+| A06 | risco de comunicação de suporte | Build portátil registra CPU sintética. Sucesso nesse build não aprova o TCG ou os sete chips. READMEs antigos e registros cronológicos usam escopos diferentes. |
+| A07 | risco de escopo/licenças | “247 pendências” é estado histórico de auditoria por arquivo, não 247 bibliotecas a reescrever. Renomear/extrair código não altera automaticamente suas obrigações. |
+| A08 | bloqueia declaração de rastreabilidade integral | O notice-audit aceito ainda lista `version.rc_version.o` em unresolvedObjects. Recursos gerados e scripts que os produzem precisam integrar a revisão de distribuição. |
+
+## Estratégias comparadas
+
+Estimativas H para um **piloto vertical F411 delimitado**, um engenheiro experiente com revisão disponível, sem promessa de fidelidade completa, rádio/USB completo ou todos os chips. Faixas não foram calibradas por produtividade medida; o esforço total multiarquitetura é G e deve ser reestimado após os experimentos.
+
+| Critério | A: simplificar já | B: concluir plano antigo | C: híbrida | D: núcleo novo |
+|---|---|---|---|---|
+| Esforço até piloto, semanas-pessoa H | 4–8 | 8–20 | 3–6 | 12–24 |
+| Retrabalho | médio/alto | alto se fronteiras mudarem | baixo/médio se gates forem respeitados | alto |
+| Regressão/perda de conhecimento | alta/média | média/baixa | média/baixa | alta/alta |
+| Dependência QEMU | reduz antes da prova | mantém trajetória atual | retém partes medidas e isola genéricas | menor só após implementação extensa |
+| Funcionalidades pendentes | ficam paradas | cobertas na ordem antiga | fatias de produto priorizadas | precisam ser reconstruídas |
+| Desempenho | desconhecido | melhora apenas onde medido | otimização guiada por perfis | desconhecido; código pequeno não garante ganho |
+| Manutenção e custo futuro | migração abrupta cara | complexidade herdada pode persistir | dois caminhos temporários exigem prazo de convergência | ISA/depuração/temporização sob nossa responsabilidade |
+| Validação incremental/reuso | possível, com rupturas | alto reuso, entrega tardia dos novos alvos | alto reuso e comparações pequenas | exige novos oráculos e longo período de referência |
+
+Contra C: manter dois caminhos pode perpetuar duplicação; mudanças de contrato podem atrasar também o piloto. B pode ser melhor se houver prova de que completar a limpeza restante custa menos que introduzir outro contrato. D pode ser melhor para AVR se o protótipo diferencial demonstrar vantagem. Nenhuma dessas alternativas está tecnicamente eliminada.
+
+## Dependências e licenciamento
+
+O núcleo C portátil é diferente do provedor nativo QEMU/GLib e do Core C++/Windows. A frase histórica “sem dependências” aplica-se ao primeiro, não ao produto integrado. O [inventário](INVENTARIO_COMPONENTES.md) identifica essa separação.
+
+Manter notices, origem/commit, patches, scripts de build e fontes correspondentes da distribuição. A distinção entre GPLv2-only e GPLv2-or-later precisa ser feita por componente efetivamente ligado; o [guia oficial GNU](https://www.gnu.org/licenses/quick-guide-gplv3.pdf) condiciona a compatibilidade entre versões à concessão aplicável. Este pacote não reaprova juridicamente a distribuição nem trata ausência de SPDX como ausência de obrigação. Dependências indiretas, arquivos gerados, linkagem estática/dinâmica e dados/ROMs/firmwares precisam de revisão própria.
+
+## Entrega e limites
+
+Os dez documentos complementares fazem parte desta auditoria. Dados reproduzíveis ficam em `evidencias/`; o coletor é somente de leitura do produto. Nenhuma recomendação foi implementada. A etapa seguinte é crítica independente, com liberdade de rejeitar as conclusões. Medições antigas não foram repetidas como benchmark atual; a execução portátil e seus resultados estão explicitados no [plano de testes](PLANO_TESTES_REGRESSAO.md).
