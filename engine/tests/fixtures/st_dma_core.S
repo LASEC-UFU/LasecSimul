@@ -9,6 +9,16 @@
 #define DMA_STREAM 0
 #define DMA_FTH 0
 #endif
+#ifndef DMA_BYTES
+#define DMA_BYTES 64
+#endif
+#ifndef DMA_PBURST
+#define DMA_PBURST 0
+#define DMA_MBURST 0
+#endif
+#ifndef DMA_FE
+#define DMA_FE 0
+#endif
 #if DMA_STREAM < 5
 #define DMA_IRQ (56+DMA_STREAM)
 #else
@@ -112,15 +122,15 @@ idle:
 transfer:
     str r0,[r9,#8]
     str r1,[r9,#12]
-    movs r0,#(64/(1<<DMA_PSIZE))
+    movs r0,#(DMA_BYTES/(1<<DMA_PSIZE))
     str r0,[r9,#4]
 #if DMA_AUTO_FIFO
     movs r0,#DMA_FTH
 #else
-    movs r0,#(4|DMA_FTH)
+    movs r0,#(4|DMA_FTH|(DMA_FE<<7))
 #endif
     str r0,[r9,#20]
-    ldr r0,=(0x695|(DMA_PSIZE<<11)|(DMA_MSIZE<<13))
+    ldr r0,=(0x695|(DMA_PSIZE<<11)|(DMA_MSIZE<<13)|(DMA_PBURST<<21)|(DMA_MBURST<<23))
     str r0,[r9]
 #if DMA_CLOCK
     ldr r0,=0x40023808

@@ -23,7 +23,7 @@ def main():
              'engine/ip/include/lqemu/st_rcc.h', 'engine/ip/src/st_rcc.c',
              'engine/ip/include/lqemu/st_rcc_clock.h', 'engine/ip/src/st_rcc_clock.c', 'engine/tests/st_rcc_clock_test.c',
              'engine/periph/include/lqemu/tick_clock.h', 'engine/periph/src/tick_clock.c',
-             'engine/tests/st_dma_peripheral_test.c', 'engine/tests/st_usart_test.c',
+             'engine/tests/st_dma_peripheral_test.c', 'engine/tests/st_dma_burst_test.c', 'engine/tests/st_usart_test.c',
              'engine/ip/src/st_usart.c', 'engine/ip/include/lqemu/st_usart.h',
              'engine/signal/src/uart.c', 'engine/signal/include/lqemu/uart.h',
              'engine/core/src/time.c', 'engine/core/include/lqemu/time.h']
@@ -39,6 +39,7 @@ def main():
         for model, sources in (
             ('dma', ['engine/ip/src/st_dma.c', 'engine/periph/src/tick_clock.c', 'engine/tests/st_dma_test.c']),
             ('peripheral', ['engine/ip/src/st_dma.c', 'engine/periph/src/tick_clock.c', 'engine/tests/st_dma_peripheral_test.c']),
+            ('burst', ['engine/ip/src/st_dma.c', 'engine/periph/src/tick_clock.c', 'engine/tests/st_dma_burst_test.c']),
             ('usart', ['engine/ip/src/st_usart.c', 'engine/periph/src/tick_clock.c', 'engine/signal/src/uart.c', 'engine/core/src/time.c', 'engine/tests/st_usart_test.c']),
             ('rcc', ['engine/ip/src/st_rcc.c', 'engine/ip/src/st_rcc_clock.c', 'engine/tests/st_rcc_clock_test.c'])):
             exe = (a.dist / (model + optimization + '.exe')).resolve()
@@ -58,7 +59,7 @@ def main():
                     break
     for name, digest in bindings.items():
         assert sha(root / name) == sha(a.dist / name) == digest, name
-    result = dict(passed=all(c['returncode'] == 0 for c in commands) and len(commands) == 16,
+    result = dict(passed=all(c['returncode'] == 0 for c in commands) and len(commands) == 20,
                   sourceBindings=bindings, commands=commands, compiler=dict(path=str(gcc), sha256=sha(gcc)))
     (a.dist / 'report.json').write_text(json.dumps(result, indent=2) + '\n')
     return 0 if result['passed'] else 1

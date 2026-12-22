@@ -94,7 +94,7 @@ static void clock_and_refusals(void){
     CHECK(lq_st_dma_advance(&d,9000,bus(&b)));CHECK(b.reads==2);
     CHECK(lq_st_dma_clock(&d,9000,2000000,1,true,false));CHECK(rd(&d,reg(0,20))==0x21);
     for(unsigned bit=0;bit<32;++bit){fresh(&d,&b);saved=d;
-        if(bit==0 || bit==5 || bit==6 || bit==7 || bit==8 || bit==11 || bit==12 || bit==13 || bit==14 || bit==9 || bit==10 || bit==15 || (bit>=16 && bit<=19) || (bit>=25 && bit<=27) || (bit>=1 && bit<=4))continue;
+        if(bit==0 || bit==5 || bit==6 || bit==7 || bit==8 || bit==11 || bit==12 || bit==13 || bit==14 || bit==9 || bit==10 || bit==15 || (bit>=16 && bit<=19) || (bit>=21 && bit<=27) || (bit>=1 && bit<=4))continue;
         CHECK(!lq_st_dma_write(&d,reg(0,0),1u<<bit) && !memcmp(&d,&saved,sizeof(d)));
     }
     fresh(&d,&b);wr(&d,0,4,3);wr(&d,0,20,4);saved=d;

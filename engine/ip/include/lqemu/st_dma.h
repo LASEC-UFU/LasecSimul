@@ -12,10 +12,12 @@ typedef struct LqStDmaStream {
     uint8_t fifo[16],count,flags;
     bool draining,stopping;
 } LqStDmaStream;
+typedef struct LqStDmaPort {uint8_t stream,remaining;bool write;} LqStDmaPort;
 typedef struct LqStDma {
     LqTickClock clock;
     LqStDmaStream stream[8];
     uint8_t requests[8]; /* channel request levels for each stream */
+    LqStDmaPort port[2]; /* memory/peripheral grants; remaining includes next beat */
     unsigned controller;
     bool clocked,held_reset;
 } LqStDma;
@@ -33,12 +35,19 @@ typedef struct LqStDmaBus {
  * 8/16/32-bit packing, PINC/MINC/PINCOS, eight streams, PL/stream arbitration,
  * HT/TC/TE flags, W1C, software stop/flush, gate and reset. M2M forces PFCTRL low
  * and DMDIS high. Peripheral modes include direct mode (MSIZE forced to PSIZE),
- * circular reload and double-buffer target swaps/updates. Bursts and peripheral
- * flow control are not accepted. Incomplete final packed words refuse configuration;
+ * circular reload, double-buffer target swaps/updates, INCR4/8/16 port grants
+ * and FEIF for incompatible FIFO/burst sizes. Peripheral flow control is not
+ * accepted. Incomplete final packed words refuse configuration;
  * an interrupted partial word is flushed with nominal zero padding.
  * Timing is NOMINAL: one beat/port/HCLK, no CPU bus contention or wait states;
- * filling and draining alternate per stream. Ports may serve different streams
- * simultaneously; destination beats precede source beats at the same timestamp.
+ * M2M alternates fill/drain except while finishing a committed source burst.
+ * P2M/M2P can use both ports concurrently, including on the same stream.
+ * A burst retains its port until all beats finish, even after request drops
+ * or a software stop. Tail/flush leftovers use single beats. Direct mode
+ * forces burst fields off. Invalid non-incrementing/circular configurations
+ * refuse; a full burst crossing 1 KiB or the address-space end makes advance
+ * refuse without bus/state effects (silicon AHB error behavior is not modeled).
+ * Destination beats precede source beats at the same timestamp.
  * No silicon latency/CDC equivalence is claimed. HCLK is at most 1 GHz. */
 bool lq_st_dma_init(LqStDma *,unsigned controller,uint64_t origin,uint64_t hz_num,uint64_t hz_den);
 bool lq_st_dma_deadline(const LqStDma *,uint64_t *at_ns);

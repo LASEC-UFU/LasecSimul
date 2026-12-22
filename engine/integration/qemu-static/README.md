@@ -1875,6 +1875,15 @@ acceptance. It requires compatible 32-bit modules, fixed frequency and the
 terminal native profile; native timers, other architectures, licensing,
 restart/unload and sustained-rate acceptance remain pending.
 
+`test_checked_mcu_session.py --dma-burst` includes the previous USART DMA,
+M2M and temporal campaigns and adds INCR4/8/16 firmware, packing, a 60-byte
+tail, FIFO configuration error and cancellation. It compares six host rates
+and two virtual origins. `checked_dma_burst_oracle.py` independently checks
+memory and nominal IRQ deadlines; `analyze_checked_dma_burst.py` checks
+retained regressions and frozen provenance. `test_checked_dma_model.py`
+also exercises bursts with GCC at O0/O2. Silicon bus timing and sustained
+3x throughput remain outside this acceptance.
+
 Controls `ops-ignore-owner`, `ops-skip-watch`, `ops-skip-invalidate` and
 `ops-skip-load` omit instance guards/forwarding. The independent
 `analyze_arm_instance_ops.py` audits snapshots and native replacements,

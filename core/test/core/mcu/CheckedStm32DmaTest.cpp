@@ -111,9 +111,11 @@ int wmain(int argc,wchar_t** argv){try{
         CHECK(state->bound && !lease.expired() && word(0)==1 && word(4)==1);
         if(state->stop){CHECK(state->paused && state->invalidated && !word(16));invalidated=state->invalidated;component->stopFirmware();CHECK(!state->bound && lease.expired());return;}
         const bool error=mode.starts_with(L"error");
-        CHECK(word(8)==7 && word(12)==7 && word(16)==0x5a && word(40)==2);
-        if(error){CHECK(state->invalidated==128 && word(44)==(8u<<22));for(unsigned i=0;i<16;++i)CHECK(word(0x2100+4*i)==0);}
-        else {CHECK(word(48)==0 && state->invalidated==256);for(unsigned i=0;i<16;++i)CHECK(word(0x2100+4*i)==0x11223300+i);}
+        const bool fe=mode==L"burst-fe";const unsigned bytes=mode==L"burst-tail"?60:64;
+        CHECK(word(8)==(fe?1u:7u) && word(12)==(fe?1u:7u) && word(16)==0x5a && word(40)==2);
+        if(fe){CHECK(state->invalidated==0 && word(44)==1 && word(48)==16);for(unsigned i=0;i<16;++i)CHECK(word(0x2100+4*i)==0);}
+        else if(error){CHECK(state->invalidated==128 && word(44)==(8u<<22));for(unsigned i=0;i<16;++i)CHECK(word(0x2100+4*i)==0);}
+        else {CHECK(word(48)==0 && state->invalidated==4*bytes);for(unsigned i=0;i<16;++i)CHECK(word(0x2100+4*i)==(i<bytes/4?0x11223300+i:0));}
         unsigned rises=0,falls=0;for(const auto& [at,c]:state->irqs)if(c.line>=56){CHECK(at>=origin);if(c.level)++rises;else ++falls;}
         CHECK(rises==2 && falls==2);
         std::cout<<"dmaRam=";for(unsigned i=0;i<5;++i)std::cout<<word(4*i)<<",";

@@ -1,5 +1,52 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## DMA: bursts INCR4/8/16 e arbitragem por porta (22/12/2026)
+
+**[C]** O modelo próprio `st_dma` mantém o grant de cada porta AHB até
+terminar o burst contratado, inclusive quando a requisição cai ou o software
+pede parada. PL e desempate por stream voltam a valer ao liberar a porta.
+Reserva espaço/dados para o grupo inteiro; caudas e flushes usam acessos
+simples. Configuração incompatível entre largura, burst e threshold gera
+FE antes de acessar o barramento. Modo direto limpa os campos de burst.
+Gate preserva o grupo; reset e erro liberam os grants.
+
+**[M]** GCC `-O0` e `-O2`: **1.113.666 verificações de burst** por
+compilação, mais **924.013 M2M**, **278.567 periféricas**, **64.812 USART**
+e **4.195 RCC**. Quatro testes antigos que recusavam bits de burst foram
+substituídos pela matriz das configurações agora suportadas. A matriz cobre
+oito streams, larguras, thresholds, contagens residuais, circular/double
+buffer, prioridade, portas independentes, queda de request, parada e
+fronteiras. Os ensaios iniciais descobriram um resíduo abaixo do threshold
+que bloqueava a próxima reserva completa; agora o modelo drena esse resíduo
+sem polling ocioso de HCLK.
+
+**[M]** Os **13 casos focados do Core** passaram. Firmware ARM programa
+bursts de byte, meia palavra e palavra, packing, cauda de 60 bytes e FE;
+verifica SRAM e invalidação dos dois aliases de código executável antes
+da CPU executar o código modificado. Um oráculo independente calcula as
+IRQs pelo número de beats e fase racional de HCLK. FE é publicado no próximo
+limite de instrução, antes de qualquer transferência. Parada retira leases
+e torna inertes os callbacks futuros.
+
+**Limites:** tempos nominais, sem contenção da CPU, wait states ou equivalência
+com latências do silício. Grupos completos que cruzem 1 KiB ou o limite de
+endereçamento são recusados sem efeitos na chamada; isso não inventa TE
+do hardware. Flow controller periférico, outros IPs e aceite de bursts USART
+com fios no Core seguem pendentes; bursts P2M/M2P estão cobertos no modelo C.
+Os seis fatores são requisitos transversais: igualdade de dados e tempo
+virtual não comprova vazão sustentada de 3,00x. O plano completo segue aberto.
+
+**[M] Fechamento:** campanha completa **1.739/1.739**, focada **13/13** e
+compatibilidade/limpeza com DLL histórica **2/2**. A campanha final congelou
+**947 entradas**, reutilizou **147 objetos** e compilou os alvos em **18,16 s**.
+O pacote `2026-12-22-arm-core-dma-burst-campaign.json` e seu `-evidence.zip`
+retêm **1.754 casos aceitos**, nove modos de burst nos seis fatores e duas
+origens, oito modos USART/DMA, 14 modos M2M anteriores e 85 modos temporais
+anteriores. Incluem os ensaios falhos de desenvolvimento como experimentos
+não aceitos. Provedor e cinco artefatos protegidos permanecem inalterados.
+Este lote não encerra as etapas 0–11, periféricos restantes, ciclo de vida
+global, licenças, interface/catálogo, segundo chip ou aceite de desempenho.
+
 O desenvolvimento do LasecQEMU aprovado sobre a auditoria do [documento 84](84-auditoria-lqemu.md), na ramificação `lqemu`. Cada
 etapa registra a linha de base, o que mudou, os testes, os benchmarks, as divergências, as decisões e as limitações. A versão estável
 continua saindo do `main`; o QEMU de referência (`devices/qemu-esp32`) continua inteiro.
