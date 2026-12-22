@@ -1,5 +1,53 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## Etapas 4/8: retirada terminal da máquina, barramento e acelerador (22/12/2026)
+
+**[C]** O probe privado inclui `--retire-machine`, que exige a conclusão real
+do shutdown de RCU/TCG e a liberação anterior das regiões globais. Uma marca
+atômica na composição de `runtime_shutdown.c` confirma que código e contextos
+foram liberados; ela não altera o fonte fixado pela DLL aceita. O preflight
+confere a máquina privada exata, três contêineres conhecidos, barramento
+padrão vazio e acelerador TCG, incluindo referências QOM, parentesco,
+ausência de filhos extras e estado de reset. Toda recusa preserva saída e
+objetos. A thread proprietária original e BQL continuam obrigatórios.
+
+**[C]** Dois vínculos sem posse QOM também são tratados: o registro de reset
+do barramento e o cache de `qdev_get_machine()`. O primeiro é contado na
+coleção nativa e removido antes de liberar o barramento; o segundo é limpo
+antes de liberar a máquina. Os getters de máquina e barramento recusam uso
+posterior ao fechamento terminal, impedindo recriação acidental. O caminho
+especial de `bus_unparent` aceita somente o barramento padrão durante o
+commit previamente validado, mantendo a asserção nativa nos demais casos.
+
+**[M]** A fixture confirma seis frees: máquina, três contêineres, barramento
+e acelerador. `/machine` deixa a raiz QOM; `current_machine`, o ponteiro do
+barramento e o cache ficam vazios. Confere pins em cada um dos seis objetos,
+filhos inesperados em quatro pontos da árvore, registro de reset duplicado,
+reset ativo, thread incorreta e ausência de BQL. Após a liberação, executa
+um reset global real e repete a operação terminal sem nova liberação.
+
+**[M] Evidência:** `2026-12-22-arm-terminal-machine-campaign.json` e o
+`-evidence.zip` auditam **34 casos** nos relógios legado e racional: duas
+observações, seis retiradas corretas (espaços, regiões e máquina) e 26
+detecções de controles negativos. Os novos controles omitem a proteção de
+referência da máquina, a remoção do reset ou a limpeza do cache; outro
+restaura a asserção nativa de vida permanente do barramento. Duas sondagens
+adicionais confirmam a recusa dos getters após a retirada. O positivo congela
+**804 entradas**, liga **457 objetos** e recompila **nove unidades** com
+`-Werror`, reutilizando o restante. Os dois builds preliminares que falharam
+por inclusões ausentes são preservados sem aceite de execução. DLL, objetos
+base e cinco artefatos protegidos permanecem iguais; os timestamps MMIO
+continuam em **250/312/812/875 ns**. A matriz executa dois processos de teste
+independentes em paralelo; isso reduz a espera sem constituir medição de
+throughput do simulador.
+
+**Limites:** composição experimental do bootstrap privado bem-sucedido,
+sem promoção da DLL pública. Raízes QOM/GLib, tabela de tipos, registros
+globais restantes, falhas parciais de bootstrap, recriação/unload, adoção
+pública e auditoria de licenças seguem pendentes. Liberar esses seis objetos
+não prova o encerramento de todo o processo nem throughput sustentado nas
+velocidades configuradas.
+
 ## Etapas 4/8: liberação das regiões globais de memória e I/O (22/12/2026)
 
 **[C]** A composição experimental agora finaliza os dois objetos QOM das

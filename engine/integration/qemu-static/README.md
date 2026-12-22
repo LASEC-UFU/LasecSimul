@@ -1,5 +1,14 @@
 # Perfil estático: substituir a infraestrutura dentro do QEMU
 
+`test_tcg_arm_machine.py --retire-machine` acrescenta a retirada terminal da
+máquina privada, três contêineres, barramento padrão e acelerador, após a
+conclusão de RCU/TCG e a liberação das regiões. Confere todas as referências
+antes de modificar objetos, remove o registro nativo de reset do barramento,
+limpa o cache de `qdev_get_machine()` e bloqueia getters após o fechamento.
+`analyze_tcg_terminal_machine.py` audita a matriz e os controles negativos.
+Raízes/tipos QOM, bootstrap parcial, adoção pública e recriação/unload seguem
+fora desse aceite privado.
+
 O probe privado `test_tcg_arm_machine.py --retire-regions` inclui a retirada
 dos espaços/vistas e, após parar o runtime, finaliza as regiões globais de
 memória e I/O. `physmem-global-regions-retire.inc` confere os dois objetos

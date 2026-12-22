@@ -1,6 +1,9 @@
 /* Global machine roots after the genuine owned runtime stops.
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "runtime_spaces.h"
+#if LQ_MACHINE_RETIRE
+#include "runtime_machine.h"
+#endif
 #if LQ_SPACE_RETIRE
 static void machine_spaces_live(void);
 void machine_space_before(void);
@@ -21,6 +24,9 @@ static FlatView *spaces_empty,*spaces_io,*spaces_late_pin,*spaces_history_late;
 static LqTcgGlobalSpaces spaces_progress;
 static void machine_spaces_live(void){
     LqTcgGlobalSpaces value,saved;memset(&value,0x5a,sizeof(value));memcpy(&saved,&value,sizeof(value));
+    #if LQ_MACHINE_RETIRE
+    unsigned machines=77;bql_lock();CHECK(lq_tcg_retire_machine(&machines)==-EBUSY && machines==77);bql_unlock();
+    #endif
     #if LQ_REGION_RETIRE
     unsigned count=77;bql_lock();CHECK(lq_tcg_retire_global_regions(&count)==-EBUSY && count==77);bql_unlock();
     #endif
@@ -126,6 +132,9 @@ static void machine_regions_complete(void){
     bql_unlock();puts("ARM global regions: freed=2 globals=null pin=refused owner=checked repeat=1 views=closed");
 }
 #endif
+#if LQ_MACHINE_RETIRE
+#include "tcg-arm-machine-retire-test.inc"
+#endif
 static int machine_tree(Object *object,void *opaque){
     unsigned depth=*(unsigned *)opaque;
     printf("MACHINE_NODE depth=%u type=%s refs=%d\n",depth,object_get_typename(object),qatomic_load_acquire(&object->ref));
@@ -137,6 +146,9 @@ int main(int argc,char **argv){
     machine_spaces_complete();
     #endif
     #if LQ_REGION_RETIRE
+    #if LQ_MACHINE_RETIRE
+    unsigned machines=77;bql_lock();CHECK(lq_tcg_retire_machine(&machines)==-EBUSY && machines==77);bql_unlock();
+    #endif
     machine_regions_complete();
     #endif
     bql_lock();CHECK(!current_cpu && !first_cpu && lq_tcg_runtime_closing() && !lq_tcg_runtime_live_graphs());
@@ -148,5 +160,11 @@ int main(int argc,char **argv){
         qatomic_read(&address_space_to_flatview(&address_space_memory)->ref),qatomic_read(&address_space_to_flatview(&address_space_io)->ref),
         !QTAILQ_EMPTY(&address_space_memory.listeners),!QTAILQ_EMPTY(&address_space_io.listeners),address_space_memory.ioeventfd_nb,address_space_io.ioeventfd_nb,
         !QLIST_EMPTY(&address_space_memory.map_client_list),!QLIST_EMPTY(&address_space_io.map_client_list));
-    bql_unlock();puts("ARM machine roots: observed=1 runtimeStopped=1 release=not-attempted");return 0;
+    bql_unlock();
+    #if LQ_MACHINE_RETIRE
+    machine_retirement_complete();
+    #else
+    puts("ARM machine roots: observed=1 runtimeStopped=1 release=not-attempted");
+    #endif
+    return 0;
 }

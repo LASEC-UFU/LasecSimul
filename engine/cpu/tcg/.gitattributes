@@ -1,2 +1,3 @@
 .gitattributes text eol=lf
 runtime_spaces.h text eol=lf
+runtime_machine.h text eol=lf

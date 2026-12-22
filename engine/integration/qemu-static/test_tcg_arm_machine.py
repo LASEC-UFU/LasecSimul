@@ -10,8 +10,9 @@ def main():
     for name in ('library','candidate','build','inventory','preserved','dist','output'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--retire-spaces',action='store_true')
     p.add_argument('--retire-regions',action='store_true')
-    p.add_argument('--control',choices=('normal','ignore-pin','skip-grace','keep-empty','ignore-history','ignore-late-history','region-ignore-pin','region-keep-storage'),default='normal')
-    a=p.parse_args();assert not a.control.startswith('region-') or a.retire_regions;a.retire_spaces=a.retire_spaces or a.retire_regions;assert a.retire_spaces or a.control=='normal'
+    p.add_argument('--retire-machine',action='store_true')
+    p.add_argument('--control',choices=('normal','ignore-pin','skip-grace','keep-empty','ignore-history','ignore-late-history','region-ignore-pin','region-keep-storage','machine-ignore-pin','machine-keep-reset','machine-keep-cache','machine-native-unparent','machine-probe-bus-getter','machine-probe-cache-getter'),default='normal')
+    a=p.parse_args();assert not a.control.startswith('machine-') or a.retire_machine;a.retire_regions=a.retire_regions or a.retire_machine;assert not a.control.startswith('region-') or a.retire_regions;a.retire_spaces=a.retire_spaces or a.retire_regions;assert a.retire_spaces or a.control=='normal'
     lib=json.loads(a.library.read_text());candidate=json.loads(a.candidate.read_text());assert lib['passed'] and candidate['passed']
     assert sha(a.candidate)==lib['sourceCandidateSha256'] and sha(lib['dll'])==lib['dllSha256']
     for path,digest in lib['sourceBindings'].items():assert sha(path)==digest,path
@@ -23,7 +24,7 @@ def main():
     fixture=Path(__file__).with_name('tcg-arm-machine-test.c');obj=dist/'machine-test.obj'
     command=list(candidate['commands'][0])
     for flag,value in (('-c',str(fixture.resolve())),('-o',str(obj)),('-MF',str(obj)+'.d'),('-MQ',str(obj))):command[command.index(flag)+1]=value
-    command[1:1]=['-I'+str(Path(__file__).parent.resolve()),'-DLQ_SPACE_RETIRE='+str(int(a.retire_spaces)),'-DLQ_REGION_RETIRE='+str(int(a.retire_regions))]
+    command[1:1]=['-I'+str(Path(__file__).parent.resolve()),'-DLQ_SPACE_RETIRE='+str(int(a.retire_spaces)),'-DLQ_REGION_RETIRE='+str(int(a.retire_regions)),'-DLQ_MACHINE_RETIRE='+str(int(a.retire_machine)),'-DLQ_PROBE_BUS_GETTER='+str(int(a.control=='machine-probe-bus-getter')),'-DLQ_PROBE_CACHE_GETTER='+str(int(a.control=='machine-probe-cache-getter'))]
     old_fixture=candidate['commands'][0][candidate['commands'][0].index('-o')+1]
     rsp=Path(next(s[1:] for s in candidate['linkCommand'] if s.startswith('@')))
     objects=shlex.split(rsp.read_text());assert objects.count(old_fixture)==1;objects[objects.index(old_fixture)]=str(obj)
@@ -35,7 +36,7 @@ def main():
     if a.retire_spaces:
         own=ROOT/'engine/cpu/tcg';glue=Path(__file__).with_name('memory-global-space-retire.inc');header=own/'runtime_spaces.h'
         original_glue=glue
-        if a.control not in ('normal','region-ignore-pin','region-keep-storage'):
+        if a.control!='normal' and not a.control.startswith(('region-','machine-')):
             text=glue.read_text();before,after={
                 'ignore-pin':('qatomic_load_acquire(&io->ref)==2','true /* deliberately ignore external pin */'),
                 'skip-grace':('if(!qatomic_load_acquire(&state->spaces_done))','if(false /* deliberately skip AS/view grace */)'),
@@ -93,6 +94,48 @@ def main():
         for flag,value in (('-c',str(phys_copy)),('-o',str(phys_obj)),('-MF',str(phys_obj)+'.d'),('-MQ',str(phys_obj))):phys_command[phys_command.index(flag)+1]=value
         assert objects.count(phys_old)==1;objects[objects.index(phys_old)]=str(phys_obj)
         extra_commands.append(phys_command);extra_paths.extend([region_original,region_glue,phys_original,phys_copy])
+    if a.retire_machine:
+        private=Path(__file__).parent
+        def replace_native(key,transform):
+            record=inventory['sources'][key];assert len(record['objects'])==1
+            row=next(r for r in entries if r.get('output','').replace('\\','/')==record['objects'][0])
+            source=(Path(row['directory'])/row['file']).resolve();assert sha(source)==record['sha256']
+            copy=dist/(Path(key).stem+'-terminal.c');copy.write_text(transform(source.read_text()))
+            obj=copy.with_suffix('.obj');cmd=list(row.get('arguments') or shlex.split(row['command']))
+            for flag,value in (('-c',str(copy)),('-o',str(obj)),('-MF',str(obj)+'.d'),('-MQ',str(obj))):cmd[cmd.index(flag)+1]=value
+            cmd[1:1]=['-I'+str(own.resolve()),'-iquote',str(source.parent)]
+            assert objects.count(record['objects'][0])==1;objects[objects.index(record['objects'][0])]=str(obj)
+            extra_commands.append(cmd);extra_paths.extend([source,copy])
+        def include(name):
+            path=private/name;extra_paths.append(path)
+            if name=='sysbus-machine-retire.inc' and a.control in ('machine-ignore-pin','machine-keep-reset','machine-keep-cache'):
+                before,after={'machine-ignore-pin':('qatomic_read(&object->ref)!=2','false /* deliberately ignore machine pin */'),'machine-keep-reset':('qemu_unregister_resettable(OBJECT(bus));','/* deliberately leave reset dangling */'),'machine-keep-cache':('lq_tcg_machine_cache_close(object);','/* deliberately retain cached machine */')}[a.control]
+                text=path.read_text();assert text.count(before)==1;path=dist/'machine-control.inc';path.write_text(text.replace(before,after));extra_paths.append(path)
+            return '#include "'+path.resolve().as_posix()+'"\n'
+        def bus_text(text):
+            before='    assert(bus->parent);';assert text.count(before)==1
+            return '#include "qemu/osdep.h"\n#include "runtime_machine.h"\n'+text.replace(before,('' if a.control=='machine-native-unparent' else '    if(lq_tcg_retiring_default_bus(bus))return;\n')+before)
+        replace_native('hw/core/bus.c',bus_text)
+        def sysbus_text(text):
+            before='BusState *sysbus_get_default(void)\n{';assert text.count(before)==1
+            return '#include "qemu/osdep.h"\nstatic bool lq_default_bus_terminal;\n'+text.replace(before,before+'\n    assert(!lq_default_bus_terminal);')+'\n'+include('sysbus-machine-retire.inc')
+        replace_native('hw/core/sysbus.c',sysbus_text)
+        def qdev_text(text):
+            before='Object *qdev_get_machine(void)\n{';start=text.index(before);end=text.index('\n}',start)+2
+            assert 'static Object *dev;' in text[start:end]
+            return text[:start]+include('qdev-machine-cache.inc')+text[end:]
+        replace_native('hw/core/qdev.c',qdev_text)
+        replace_native('hw/core/reset.c',lambda text:text+'\n'+include('reset-object-query.inc'))
+        shutdown_command=list(next(c for c in candidate['commands'] if c[c.index('-c')+1].endswith('runtime_shutdown.c')))
+        shutdown_source=own/'runtime_shutdown.c';shutdown_old=shutdown_command[shutdown_command.index('-o')+1]
+        shutdown_copy=dist/'shutdown-terminal.c';text=shutdown_source.read_text()
+        before='return progress.code_bytes && progress.context_bytes ? 0 : -EIO;';assert text.count(before)==1
+        text=text.replace(before,'if(progress.code_bytes && progress.context_bytes)qatomic_store_release(&lq_runtime_released,true);\n    '+before)
+        shutdown_copy.write_text('#include "qemu/osdep.h"\n#include "qemu/atomic.h"\n#include "runtime_machine.h"\nstatic bool lq_runtime_released;\nbool lq_tcg_terminal_runtime_released(void){return qatomic_load_acquire(&lq_runtime_released); }\n'+text)
+        shutdown_obj=dist/'shutdown-terminal.obj'
+        for flag,value in (('-c',str(shutdown_copy)),('-o',str(shutdown_obj)),('-MF',str(shutdown_obj)+'.d'),('-MQ',str(shutdown_obj))):shutdown_command[shutdown_command.index(flag)+1]=value
+        assert objects.count(shutdown_old)==1;objects[objects.index(shutdown_old)]=str(shutdown_obj)
+        extra_commands.append(shutdown_command);extra_paths.extend([shutdown_source,shutdown_copy,own/'runtime_machine.h',private/'tcg-arm-machine-retire-test.inc'])
     new_rsp=dist/'machine.rsp';new_rsp.write_text('\n'.join(shlex.quote(path) for path in objects)+'\n')
     exe=dist/'machine-test.exe';link=list(candidate['linkCommand']);link[link.index('@'+str(rsp))]='@'+str(new_rsp);link[link.index('-o')+1]=str(exe)
     link=[('-Wl,-Map,'+str(dist/'machine-test.map')) if arg.startswith('-Wl,-Map,') else arg for arg in link]
@@ -136,14 +179,14 @@ def main():
         env['LASECSIMUL_LQEMU_CLOCK']=clock;cmd=[str(exe),*candidate['runs'][0]['command'][1:]]
         try:r=subprocess.run(cmd,cwd=a.build,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60);code=r.returncode;out=r.stdout;timed_out=False
         except subprocess.TimeoutExpired as e:code=None;out=e.stdout or b'';timed_out=True
-        expected={'ignore-pin':'lq_tcg_retire_global_spaces(&value)==-EBUSY','skip-grace':'status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete','keep-empty':'!value->cache_released || !spaces_history_released','ignore-history':'history_status==-EBUSY','ignore-late-history':'!value->cache_released','region-ignore-pin':'lq_tcg_retire_global_regions(&count)==-EBUSY && count==77','region-keep-storage':'qatomic_read(&observed_free[14])==1 && qatomic_read(&observed_free[15])==1'}.get(a.control)
+        expected={'ignore-pin':'lq_tcg_retire_global_spaces(&value)==-EBUSY','skip-grace':'status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete','keep-empty':'!value->cache_released || !spaces_history_released','ignore-history':'history_status==-EBUSY','ignore-late-history':'!value->cache_released','region-ignore-pin':'lq_tcg_retire_global_regions(&count)==-EBUSY && count==77','region-keep-storage':'qatomic_read(&observed_free[14])==1 && qatomic_read(&observed_free[15])==1','machine-ignore-pin':'lq_tcg_retire_machine(&count)==-EBUSY && count==77','machine-keep-reset':'lq_tcg_reset_object_count(objects[4])==0','machine-keep-cache':'lq_tcg_machine_cache_closed()','machine-native-unparent':'bus->parent','machine-probe-bus-getter':'!lq_default_bus_terminal','machine-probe-cache-getter':'!lq_machine_cache_terminal'}.get(a.control)
         log=dist/(clock+'.log');log.write_bytes(out)
-        ok=(not timed_out and code!=0 and expected.encode() in out) if expected else code==0 and (b'ARM global regions: freed=2' if a.retire_regions else b'ARM global spaces: spaces=2' if a.retire_spaces else b'ARM machine roots: observed=1') in out
+        ok=(not timed_out and code!=0 and expected.encode() in out) if expected else code==0 and (b'ARM machine retired: objects=6' if a.retire_machine else b'ARM global regions: freed=2' if a.retire_regions else b'ARM global spaces: spaces=2' if a.retire_spaces else b'ARM machine roots: observed=1') in out
         runs.append(dict(clock=clock,control=a.control,expectedFault=expected,passed=ok,command=cmd,returncode=code,timedOut=timed_out,output=out.decode(errors='replace'),logSha256=sha(log)))
         print(clock,'negative detected' if ok and expected else 'passed' if ok else 'FAILED',flush=True)
     for path,raw in data.items():assert path.read_bytes()==raw,path
     for path,digest in baseline.items():assert sha(path)==digest,path
     for path,digest in protected.items():assert sha(path)==digest,path
-    report=dict(passed=all(r['passed'] for r in runs),control=a.control,dependencyCommands=dependency_commands,headerBindings={str(path):digest for path,digest in dependencies.items()},inventoryInputsVerified=native_verified,runs=runs,commands=commands,sourceBindings=bindings,sourceZipSha256=sha(dist/'prebuild-sources.zip'),objects=baseline,linkedObjects={str((a.build/path).resolve() if not Path(path).is_absolute() else Path(path)):sha(a.build/path if not Path(path).is_absolute() else path) for path in objects},executableSha256=sha(exe),preserved=protected,providerSha256=lib['dllSha256'],retireSpaces=a.retire_spaces,retireRegions=a.retire_regions,scope='Private global-space retirement before RCU stop and optional global-region disposal after runtime stop; no machine/bus/type retirement, restart or unload acceptance')
+    report=dict(passed=all(r['passed'] for r in runs),control=a.control,dependencyCommands=dependency_commands,headerBindings={str(path):digest for path,digest in dependencies.items()},inventoryInputsVerified=native_verified,runs=runs,commands=commands,sourceBindings=bindings,sourceZipSha256=sha(dist/'prebuild-sources.zip'),objects=baseline,linkedObjects={str((a.build/path).resolve() if not Path(path).is_absolute() else Path(path)):sha(a.build/path if not Path(path).is_absolute() else path) for path in objects},executableSha256=sha(exe),preserved=protected,providerSha256=lib['dllSha256'],retireSpaces=a.retire_spaces,retireRegions=a.retire_regions,retireMachine=a.retire_machine,scope='Private global-space retirement before RCU stop and optional global-region disposal after runtime stop; optional terminal machine/bus/accelerator retirement; no type retirement, restart or unload acceptance')
     a.output.write_text(json.dumps(report,indent=2)+'\n');return 0 if report['passed'] else 1
 if __name__=='__main__':raise SystemExit(main())
