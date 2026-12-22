@@ -1,0 +1,2 @@
+cpu_checked_lifecycle_probe.c text eol=lf
+run_checked_lifecycle.py text eol=lf

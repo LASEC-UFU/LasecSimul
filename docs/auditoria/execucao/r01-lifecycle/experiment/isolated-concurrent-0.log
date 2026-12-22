@@ -1,0 +1,11 @@
+Lifecycle ready: pid=31940 nativeActive=1
+[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped
+[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0
+[LQEMU] TCG owner context detached
+[LQEMU] vcpu fiber exited; RCU reader detached
+[LQEMU] I/O cleanup and CPU owner detach synchronized
+[LQEMU] CPU TCG resources retired bytes=0 cpus=0; RCU drain required
+[LQEMU] RCU callbacks drained and thread joined; pending=0
+[LQEMU] TCG executable cache released bytes=1073741824; JIT unregistered
+[LQEMU] TCG contexts released contexts=1 pools=1 tables=1 knownBytes=70236
+Lifecycle probe: pid=31940 mode=concurrent secondCreate=0 secondStart=-16 secondClosed=1 firstIntact=1 reusable=0

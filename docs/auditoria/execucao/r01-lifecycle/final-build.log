@@ -1,0 +1,6 @@
+[1/2] Building C object CMakeFiles/cpu_checked_lifecycle_probe.dir/tests/cpu_checked_lifecycle_probe.c.obj
+C:/SourceCode/LasecSimul/engine/tests/cpu_checked_lifecycle_probe.c: In function 'wmain':
+C:/SourceCode/LasecSimul/engine/tests/cpu_checked_lifecycle_probe.c:34:23: warning: cast between incompatible function types from 'FARPROC' {aka 'long long int (*)()'} to 'const LqCpuEngineChecked * (*)(const char *, uint32_t)' {aka 'const LqCpuEngineChecked * (*)(const char *, unsigned int)'} [-Wcast-function-type]
+   34 |         Lookup lookup=(Lookup)GetProcAddress(module,"lq_cpu_engine_checked");CHECK(lookup);
+      |                       ^
+[2/2] Linking C executable cpu_checked_lifecycle_probe.exe

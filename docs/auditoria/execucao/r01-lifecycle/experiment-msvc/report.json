@@ -1,0 +1,99 @@
+{
+  "passed": true,
+  "sameProcessReusable": false,
+  "sameProcessConcurrent": false,
+  "isolatedSequential": true,
+  "isolatedConcurrentNativeActive": true,
+  "concurrentWallSeconds": 0.14505369996186346,
+  "totalWallSeconds": 0.6018168999580666,
+  "runs": [
+    {
+      "label": "same-process-sequential",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc\\cpu_checked_lifecycle_probe.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-frequency-library\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc\\chips\\stm32f405-v3.lqchip",
+        "sequential"
+      ],
+      "returncode": 0,
+      "wallSeconds": 0.10686110000824556,
+      "log": "same-process-sequential.log"
+    },
+    {
+      "label": "same-process-concurrent",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc\\cpu_checked_lifecycle_probe.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-frequency-library\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc\\chips\\stm32f405-v3.lqchip",
+        "concurrent"
+      ],
+      "returncode": 0,
+      "wallSeconds": 0.164409400022123,
+      "log": "same-process-concurrent.log"
+    },
+    {
+      "label": "isolated-sequential-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc\\cpu_checked_dll_client.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-frequency-library\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc\\chips\\stm32f405-v3.lqchip"
+      ],
+      "returncode": 0,
+      "wallSeconds": 0.09794869995675981,
+      "log": "isolated-sequential-0.log"
+    },
+    {
+      "label": "isolated-sequential-1",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc\\cpu_checked_dll_client.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-frequency-library\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc\\chips\\stm32f405-v3.lqchip"
+      ],
+      "returncode": 0,
+      "wallSeconds": 0.08611350000137463,
+      "log": "isolated-sequential-1.log"
+    },
+    {
+      "label": "isolated-concurrent-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc\\cpu_checked_lifecycle_probe.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-frequency-library\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc\\chips\\stm32f405-v3.lqchip",
+        "concurrent",
+        "Local\\LqemuLifecycle-7a50ddb9d3e842b095f95b88b8c7f6cf"
+      ],
+      "pid": 29784,
+      "returncode": 0,
+      "log": "isolated-concurrent-0.log"
+    },
+    {
+      "label": "isolated-concurrent-1",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc\\cpu_checked_lifecycle_probe.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-frequency-library\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc\\chips\\stm32f405-v3.lqchip",
+        "concurrent",
+        "Local\\LqemuLifecycle-7a50ddb9d3e842b095f95b88b8c7f6cf"
+      ],
+      "pid": 34596,
+      "returncode": 0,
+      "log": "isolated-concurrent-1.log"
+    }
+  ],
+  "inputs": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc\\cpu_checked_dll_client.exe": "efb35fcbd796223ee482f205d9ef829fe9117e2af9b3224c50ed029a369ed9a9",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc\\cpu_checked_lifecycle_probe.exe": "2801846bb49d89b4c0671b40362982157369cc6bb3f14e96180c093a9420930a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-frequency-library\\lqemu-cpu-arm.dll": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc\\chips\\stm32f405-v3.lqchip": "cb026003a5c8ae36b08b0cfaa5c0058e4520fead9b2605374de2f669e42647f8",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\run_checked_lifecycle.py": "1023eedd2ce79cf221b3466ae908bf32f3223af82590d1d847f3f151f93606af"
+  },
+  "scope": "Diagnostic experiment: existing native provider and test firmware; no simulator IPC, cross-MCU causality, throughput/RSS comparison, reusable in-process contexts, unload or product multi-MCU acceptance",
+  "logHashes": {
+    "same-process-sequential.log": "afc955846052590805cb32050571f1f211f42843c92d8ec672793216a1441aca",
+    "same-process-concurrent.log": "be0d05cacae78bc04b2135a8939b3762795bb016ea39170fc4fee019168061d8",
+    "isolated-sequential-0.log": "f3d52584e8d54584ed2007038c540684c1950241b4081b4e031bf81f6298acea",
+    "isolated-sequential-1.log": "1b3f2b7a5c72df4e3c676f533268dfab4ecf10950d8aa118ff7642f9e1d809b3",
+    "isolated-concurrent-0.log": "ec597b6ba473703d9644afcf493ca47b8eb8d2f447c865675f04e96aee35dce5",
+    "isolated-concurrent-1.log": "43d956f84dfe9dae343416fcaf187a62ce5bc73c03c9644b6e0c01359abfa0e2"
+  }
+}

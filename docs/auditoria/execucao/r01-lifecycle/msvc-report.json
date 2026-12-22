@@ -1,0 +1,36 @@
+[
+  {
+    "command": [
+      "cmake",
+      "-S",
+      "engine",
+      "-B",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=cl",
+      "-DCMAKE_CXX_COMPILER=cl"
+    ],
+    "returncode": 0
+  },
+  {
+    "command": [
+      "cmake",
+      "--build",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc",
+      "-j",
+      "8"
+    ],
+    "returncode": 0
+  },
+  {
+    "command": [
+      "ctest",
+      "--test-dir",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\msvc",
+      "--output-on-failure"
+    ],
+    "returncode": 0
+  }
+]

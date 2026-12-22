@@ -1,0 +1,41 @@
+{
+  "baseCommit": "98facc9f749def4a440c9a3bcab7b662c808dabf",
+  "sources": {
+    "engine/CMakeLists.txt": "c04d73caee70d75dcf408cfbb3de762054e76acf3b0905e29808c90f419a8ba8",
+    "engine/tests/cpu_checked_dll_client.c": "b03316706b0e12e99a27ff5df532c25c0f92e90b1da320055144b7a96f64a17f",
+    "engine/tests/cpu_checked_lifecycle_probe.c": "58273061a42919078372bd6e3164214942685bae9f7b597208bda10555a46a51",
+    "engine/tests/run_checked_lifecycle.py": "1023eedd2ce79cf221b3466ae908bf32f3223af82590d1d847f3f151f93606af"
+  },
+  "files": {
+    "0.log": "f39656481fdc9a2ce01c2cb29c25cbf63e3b5ccfbb3e8752d8effa64890f2d9d",
+    "1.log": "49d1547de4085c23123a00a2f1d97ded73a3036a32570ba76290694fc0e3c53d",
+    "2.log": "9703f2895c0a71844f00c7fec966ef84166583a3346b5e168f1a6bfd3bcfd861",
+    "build-report.json": "90bddafb09e88a3dbac53983ce63874c88951b355c3eb73efe9e09018fae3560",
+    "final-build.log": "f21436b4dd69d7bde13bd93be41cfa1eecded820d36c78ffb3bc93d0a103ff38",
+    "final-ctest.log": "5e7470f714732814547d12b3c450f2807296056665f202238f8841219954720e",
+    "msvc-0.log": "6278a5d27dc37d38c0a3006d9e1364cefea4b63d8cd70ac07bb6fbaa396b4a69",
+    "msvc-1.log": "5d884bf5e50d61f9918c56882d8c8fc36e451ff27a8e91e06314664cb2b22bff",
+    "msvc-2.log": "20a9ce1e60957f0ace994197b502540e037df1437a6cc0e967d6e379c9f8e4f4",
+    "msvc-report.json": "f40654c0837ce75990c7e47b8732224ad86bb8938965749c1c9700c422d15dc1",
+    "experiment/isolated-concurrent-0.log": "47ba19fc587c402b47877ff3b678ceda0bac65e65a49dfa1760b0b1cfee69538",
+    "experiment/isolated-concurrent-1.log": "42e22e9fcc02fcb0e2521302b31fa93f4c6227d0886e608d99631bc96dd2d7dc",
+    "experiment/isolated-sequential-0.log": "906938707240231927a6cb288b2c769441f73025f08f6b754a1b3309cf576daa",
+    "experiment/isolated-sequential-1.log": "cbac3fe80a248694f025a6256498b5c38921a21cee2b1b29b9e8256f065cd7bf",
+    "experiment/report.json": "deea9765670151e43fd62e0fe1285dfa8c2e4909176f6075cb123eaee6171533",
+    "experiment/same-process-concurrent.log": "bc9a3032fc66288c38c283fcf7a74d8fdaa028f5f51dc8f7015b9fa3517308eb",
+    "experiment/same-process-sequential.log": "ef5bf0087f79652f1b6393ebbd0a16dd373a10b389fc184fa5f25209e55a6628",
+    "experiment-msvc/isolated-concurrent-0.log": "ec597b6ba473703d9644afcf493ca47b8eb8d2f447c865675f04e96aee35dce5",
+    "experiment-msvc/isolated-concurrent-1.log": "43d956f84dfe9dae343416fcaf187a62ce5bc73c03c9644b6e0c01359abfa0e2",
+    "experiment-msvc/isolated-sequential-0.log": "f3d52584e8d54584ed2007038c540684c1950241b4081b4e031bf81f6298acea",
+    "experiment-msvc/isolated-sequential-1.log": "1b3f2b7a5c72df4e3c676f533268dfab4ecf10950d8aa118ff7642f9e1d809b3",
+    "experiment-msvc/report.json": "48e9170ab1bede091113fdc2a886901ce6750ac13163128c2527c70f8a8d23b3",
+    "experiment-msvc/same-process-concurrent.log": "be0d05cacae78bc04b2135a8939b3762795bb016ea39170fc4fee019168061d8",
+    "experiment-msvc/same-process-sequential.log": "afc955846052590805cb32050571f1f211f42843c92d8ec672793216a1441aca",
+    "exploratory/concurrent.log": "b8519d217a04b7fadf79c26bd688ddd4b23c01b21e4eb90b8344adb71b166e13",
+    "exploratory/probe-report.json": "8575553dcb248611f500920d3305ccfb5341e2a9f0afcd264e778ef43f920c8e",
+    "exploratory/sequential.log": "6611edaf57e0a9b1a68d867d115ac5743e923874bc46ec44af798c13f0eff4c2"
+  },
+  "sameProcessReusable": false,
+  "productIpcImplemented": false,
+  "observations": 12
+}

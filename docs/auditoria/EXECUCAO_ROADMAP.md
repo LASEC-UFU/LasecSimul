@@ -30,7 +30,7 @@ Comandos, logs e hashes: [execucao/r02-windows/manifesto.json](execucao/r02-wind
 | Item | Estado e próxima evidência |
 |---|---|
 | R00 | parecer independente entregue; consolidar escopo finito e decisões restantes |
-| R01 | pendente: especificar estados, owner, capacidades e invariantes; comparar sessões/contextos/processos sem esconder reinício; duas sessões e duas instâncias continuam requisitos |
+| R01 | parcial: contrato-alvo e 12 observações nativas em GCC/MSVC; recusa sequencial/concomitante no mesmo processo e isolamento entre processos demonstrados; contexto reutilizável, IPC/causalidade e integração multi-MCU continuam pendentes |
 | R02 | parcial: entrada/link e clientes em duas toolchains validados; pacote nativo independente e licenças pendentes |
 | R03 | pendente: perfil e firmware F411 próprios, após fronteiras de sessão/build verificadas |
 | R04 | pendente: produtores, cancelamento e traces antes de substituir filas |
@@ -43,3 +43,5 @@ Comandos, logs e hashes: [execucao/r02-windows/manifesto.json](execucao/r02-wind
 | R11 | posterior: detalhamento por demanda com oráculo |
 
 Próxima ação: contrato e experimento de R01. Não usar o sucesso dos clientes atuais — cada um num processo novo — como prova de duas sessões no mesmo runtime. Não reutilizar os registries terminais reinicializando flags isoladas. Se uma alternativa recusar múltiplas instâncias, isso deve ser medido e descrito como limitação, e não como atendimento ao escopo.
+
+Atualização R01: [CONTRATO_SESSOES_R01.md](CONTRATO_SESSOES_R01.md) especifica a fronteira desejada e o que foi observado, sem alterar o provedor. Próxima ação executável: mapear propriedade do menor contexto nativo e preparar comparação de transporte por horizonte; as sondas de processos não substituem integração ao Core nem fecham o objetivo.

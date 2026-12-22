@@ -1,0 +1,44 @@
+# R01: contrato de sessões e experimento inicial
+
+O alvo permanece um backend especializado integrado ao Core, com múltiplos MCUs e tempo virtual coerente. Isolamento em processos é comparador e possível fallback explícito, não uma redefinição do objetivo. Este documento distingue o contrato desejado da limitação demonstrada pelo provedor existente. Não altera ABI nem libera unload.
+
+## Estados e responsabilidades desejados
+
+| Estado/operação | Regra |
+|---|---|
+| create → created | copiar/validar descritor e capacidades; não executar firmware; erro preserva saída e não publica handle parcial |
+| start → ready | inicializar a instância sem executar guest não autorizado; recusa de start mantém handle fechável; não contaminar outra instância |
+| ready/paused | owner pode mapear/configurar memória, carregar/resetar/inspecionar e preparar entradas conforme capacidade; ausência de run não congela eventos do circuito por suposição |
+| run → ready | owner único por instância, orçamento/horizonte explícitos, retorno por motivo; callbacks MMIO não podem reentrar em run/reset/close |
+| request_exit | único pedido concorrente especial, com garantia de vida; recusar novos produtores quando começar o fechamento; não substituir join/barreira de destruição |
+| closing | bloquear novas operações mutáveis; EAGAIN/EBUSY preserva handle e progresso; repetir close no owner até conclusão; timeout é falha, não licença para free forçado |
+| closed | handle nulo; close repetido é idempotente; liberar instância não pode selar recursos globais necessários a outras instâncias ou próximas sessões |
+| terminal do serviço | distinto de close de uma sessão; somente após todos os consumidores, threads e callbacks terminarem; unload requer prova separada |
+| reset | redefinir estado declarado do chip; não recriar implicitamente processo nem tratar reset como fechamento terminal |
+
+Fases acima descrevem o contrato-alvo. O provedor atual já satisfaz apenas partes: APIs de criação/fechamento, owner, retornos e proteção de handles; não sessões reutilizáveis/múltiplas no mesmo runtime. Um futuro backend deve publicar capacidades, plataforma, isolamento, concorrência suportada e limitações temporais. Recusar uma capacidade é diagnóstico, não atendimento ao requisito de múltiplos MCUs.
+
+Memória de dados e estado mutable pertencem à instância. Compartilhar ROM/código imutável é permitido com ownership; compartilhar RAM entre MCUs exige região explícita e ordem de eventos definida. Eventos de IRQ, clock, DMA e fios têm contexto/origem próprios. Em um circuito, todas as instâncias concordam no tempo virtual e respeitam o horizonte de entradas externas; não se pode avançar um MCU além de mensagens ainda não publicadas por outro.
+
+## Evidência nova: dois modos de recusa
+
+Fontes: `engine/tests/cpu_checked_lifecycle_probe.c`, reutilizando o cliente ABI existente, e `run_checked_lifecycle.py`. Biblioteca ARM aceita: SHA256 `f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2`, sem modificações.
+
+| Experimento | Resultado em GCC e MSVC | Interpretação |
+|---|---|---|
+| executar cliente completo e fechar; tentar nova sessão no mesmo processo | segunda create retorna -EBUSY, saída preservada | serviço tornou-se terminal; nova sessão ainda não existe |
+| primeira CPU ativa; tentar segunda no mesmo processo | create passa, start retorna -EBUSY; segundo handle fecha; primeira executa código e conserva registrador esperado | exclusividade ocorre no start; recusa não corrompeu a primeira neste caso |
+| duas sessões sequenciais em processos novos | ambas passam no cliente completo, guest=39, MMIO, SysTick, idle, snapshot e close | reinício por novo processo funciona neste corpus; não é reutilização do serviço |
+| duas VMs em processos distintos, ambas esperando barreira após start nativo | ambas anunciam nativeActive=1 antes do sinal; após liberar, cada primeira CPU executa duas instruções, conserva r0=7 e fecha | existência simultânea dos runtimes isolados demonstrada; não apenas sobreposição de lançamentos |
+
+São seis casos por toolchain, 12 observações aceitas no total, incluindo recusas esperadas. Cada build também passou em 46 testes portáteis. A primeira sonda supôs que a recusa sequencial aconteceria em start; o ensaio mostrou que ela já ocorre em create. A sonda foi corrigida para verificar a saída preservada e registrar exatamente essa limitação. O ensaio exploratório anterior fica separado e não recebe aceite.
+
+O runner usa evento Windows com nome único e aguarda ambos os avisos de prontidão com processos vivos, antes de liberar a barreira. Lê stdout continuamente, aplica prazos, finaliza processos restantes em falha e não chama FreeLibrary. Logs/inputs/executáveis são vinculados por SHA em `execucao/r01-lifecycle/`. Tempos de execução do harness são diagnósticos de startup e teste curto; não medem throughput de firmware, RSS, custo de IPC ou latência do circuito.
+
+## Decisão e próximos gates
+
+1. Não zerar runtime_claimed/core_runtime_used ou reabrir registries isoladamente. A recusa resulta de domínio global e fechamento terminal, não apenas de uma flag.
+2. Manter contexto in-process reutilizável como alvo e levantar o menor fecho de bootstrap/clock/memória/CPU que precisa pertencer à instância. Não ampliar automaticamente a destruição de todos os tipos QOM.
+3. Para comparar processo isolado como fallback, implementar um protocolo experimental com horizonte, entradas/saídas timestampadas, cancelamento e backpressure; medir a mesma carga contra referência. As sondas atuais não constituem esse transporte.
+4. Escolher a rota de produto após comparar esse transporte com o custo/prova do contexto reutilizável, preservando CPU API, modelos e corpus. Não promover duas implementações permanentes sem critério de convergência.
+5. Para fechar R01: duas sessões reais no serviço suportado, duas instâncias/circuito, falhas por fase, isolamento/causalidade, cancelamento e close retomável. Para R10: ampliar a 1000 ciclos/soak/RSS e todos os chips do escopo. R01 permanece parcial.
