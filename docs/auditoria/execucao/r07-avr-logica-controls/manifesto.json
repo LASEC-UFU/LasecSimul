@@ -1,0 +1,458 @@
+{
+  "passed": true,
+  "inputs": {
+    "@REPO@\\engine\\cpu\\avr\\prototype.c": "8fc18a0aab34002588abb68461eb5fe9ecd9a6df5397bca7b2b336dd99309fc0",
+    "@REPO@\\engine\\tests\\avr_logic_test.c": "a06ae77bcd8f50af4dd376de419494227030662fc95c636b42c4d24194107d9f",
+    "@REPO@\\engine\\cpu\\avr\\prototype.h": "fe12f2cf9547f64099fd0700ec4ba9a32328f74e5cdc458fc43491e3469650de",
+    "@REPO@\\engine\\integration\\qemu-static\\test_avr_logic_controls.py": "c0c0408da3db904fe00b34121fbb6e616127d5ccf4913a5cabcf22c5904378a9"
+  },
+  "tools": {
+    "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE": "75e87953e9d04e8a5d81225397292e9f8ae599a0ed85f70ed175767577aaa9f6",
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE": "88c8344236a27a6e727e0a8edc49aaa2690bdc7a9464b9d18cc7abe70a9f1c0d"
+  },
+  "artifacts": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\positive.exe": "c7d17d13f3e88d78a0a607023190e4979ccb6c0c183178ffb3997352de7d57ce",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\and-as-or.exe": "84787e885309a1a8218e255634c8c0adb8ac74c081cdc90d991f98885810be7a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\immediate-low-only.exe": "6e8bc5160a938f96552caed5478e713d6a60db022810db1a9e7f15021fa79448",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\logic-lost-carry.exe": "f0bea207779b9cd6ca4fadc56c96eea00ad3de23b7a987bd7c2fa3484c30590a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\com-lost-carry.exe": "e93c33970b03a4d8b99cbc945f466be7bcdb80283d5d378d78dc0db6ac3a5ad4",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\swap-flags.exe": "4139ca57e5ab51248d81a0701d0dd5d41a3632a55b9331fa129dd12f96542236",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\logic-two-cycles.exe": "de1f4c02cceb8b5fd786c53fb6997c7b1e550161537a1cbc11bc06cadd0423f2",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\positive.exe": "db4f8d32e3cc29bdb2bf89b649f3e097f2d08c394eb029a7fba7766a1864ab05",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\and-as-or.exe": "15d55bdd42664ae9702514a4032e89a1e1c59394531958638fd867355995185a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\immediate-low-only.exe": "b6763099d826e8d9cb1494155f4c65842da829d70be4c4d43a422f5f82f906a3",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\logic-lost-carry.exe": "f69b1b2716bfb79f0c3b6d42d87f2678a36e8d33776209eb74ea3288e7edfd14",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\com-lost-carry.exe": "d509693ca82f01cf9739d9c1cb8b742203c794cd1f84bc1fee3be72384964ead",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\swap-flags.exe": "31ce254410cb2c2c31356ea96b4f7fd67e35f1128038b67707b820ac1d1603d2",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\logic-two-cycles.exe": "990f974ea0e3df03c7c4de31cf891966854086a98ce13acdf63d40cb770e08b5"
+  },
+  "commands": [
+    {
+      "name": "gcc-positive-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2",
+        "-I@REPO@\\engine\\cpu\\avr",
+        "@REPO@\\engine\\cpu\\avr\\prototype.c",
+        "@REPO@\\engine\\tests\\avr_logic_test.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\positive.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-positive",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\positive.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-and-as-or-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2",
+        "-I@REPO@\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\and-as-or.c",
+        "@REPO@\\engine\\tests\\avr_logic_test.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\and-as-or.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-and-as-or",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\and-as-or.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "gcc-immediate-low-only-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2",
+        "-I@REPO@\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\immediate-low-only.c",
+        "@REPO@\\engine\\tests\\avr_logic_test.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\immediate-low-only.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-immediate-low-only",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\immediate-low-only.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "gcc-logic-lost-carry-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2",
+        "-I@REPO@\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\logic-lost-carry.c",
+        "@REPO@\\engine\\tests\\avr_logic_test.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\logic-lost-carry.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-logic-lost-carry",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\logic-lost-carry.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "gcc-com-lost-carry-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2",
+        "-I@REPO@\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\com-lost-carry.c",
+        "@REPO@\\engine\\tests\\avr_logic_test.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\com-lost-carry.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-com-lost-carry",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\com-lost-carry.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "gcc-swap-flags-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2",
+        "-I@REPO@\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\swap-flags.c",
+        "@REPO@\\engine\\tests\\avr_logic_test.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\swap-flags.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-swap-flags",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\swap-flags.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "gcc-logic-two-cycles-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2",
+        "-I@REPO@\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\logic-two-cycles.c",
+        "@REPO@\\engine\\tests\\avr_logic_test.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\logic-two-cycles.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-logic-two-cycles",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\gcc\\logic-two-cycles.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "msvc-positive-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/W4",
+        "/WX",
+        "/O2",
+        "/I@REPO@\\engine\\cpu\\avr",
+        "@REPO@\\engine\\cpu\\avr\\prototype.c",
+        "@REPO@\\engine\\tests\\avr_logic_test.c",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\positive.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc/"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-positive",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\positive.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-and-as-or-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/W4",
+        "/WX",
+        "/O2",
+        "/I@REPO@\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\and-as-or.c",
+        "@REPO@\\engine\\tests\\avr_logic_test.c",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\and-as-or.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc/"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-and-as-or",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\and-as-or.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "msvc-immediate-low-only-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/W4",
+        "/WX",
+        "/O2",
+        "/I@REPO@\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\immediate-low-only.c",
+        "@REPO@\\engine\\tests\\avr_logic_test.c",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\immediate-low-only.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc/"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-immediate-low-only",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\immediate-low-only.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "msvc-logic-lost-carry-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/W4",
+        "/WX",
+        "/O2",
+        "/I@REPO@\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\logic-lost-carry.c",
+        "@REPO@\\engine\\tests\\avr_logic_test.c",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\logic-lost-carry.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc/"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-logic-lost-carry",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\logic-lost-carry.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "msvc-com-lost-carry-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/W4",
+        "/WX",
+        "/O2",
+        "/I@REPO@\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\com-lost-carry.c",
+        "@REPO@\\engine\\tests\\avr_logic_test.c",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\com-lost-carry.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc/"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-com-lost-carry",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\com-lost-carry.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "msvc-swap-flags-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/W4",
+        "/WX",
+        "/O2",
+        "/I@REPO@\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\swap-flags.c",
+        "@REPO@\\engine\\tests\\avr_logic_test.c",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\swap-flags.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc/"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-swap-flags",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\swap-flags.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "msvc-logic-two-cycles-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/W4",
+        "/WX",
+        "/O2",
+        "/I@REPO@\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\logic-two-cycles.c",
+        "@REPO@\\engine\\tests\\avr_logic_test.c",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\logic-two-cycles.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc/"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-logic-two-cycles",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-controls-655087848f764c05a5a8cbda006dbda2\\msvc\\logic-two-cycles.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    }
+  ],
+  "mutations": [
+    {
+      "compiler": "gcc",
+      "kind": "and-as-or",
+      "sha256": "10b80913266440b2684b4a1b6b3bca9b73d02c173a5cbcfbbafd66b16f7b771a"
+    },
+    {
+      "compiler": "gcc",
+      "kind": "immediate-low-only",
+      "sha256": "b6c33b547d5ff9ee3e16e55bcd21830089e2ed5f6246f7cd52bc76e17eab7b2c"
+    },
+    {
+      "compiler": "gcc",
+      "kind": "logic-lost-carry",
+      "sha256": "0a6745a2f32bae466de0b6f496790676d04474905b1815dacf76b5c3676d9398"
+    },
+    {
+      "compiler": "gcc",
+      "kind": "com-lost-carry",
+      "sha256": "b36bea897c4b3248e473c96725b8540724b671d194cd3d75a673d70c2dee7b58"
+    },
+    {
+      "compiler": "gcc",
+      "kind": "swap-flags",
+      "sha256": "41554eee5c64fe59b66f3928cd28a1b94bd3d6f8aea01aaff30acfe8a71a3a0f"
+    },
+    {
+      "compiler": "gcc",
+      "kind": "logic-two-cycles",
+      "sha256": "19cc77a8896bd9ffc7dc8a7d89c28bd8f70033470ed2fec265c4978bc3b84667"
+    },
+    {
+      "compiler": "msvc",
+      "kind": "and-as-or",
+      "sha256": "10b80913266440b2684b4a1b6b3bca9b73d02c173a5cbcfbbafd66b16f7b771a"
+    },
+    {
+      "compiler": "msvc",
+      "kind": "immediate-low-only",
+      "sha256": "b6c33b547d5ff9ee3e16e55bcd21830089e2ed5f6246f7cd52bc76e17eab7b2c"
+    },
+    {
+      "compiler": "msvc",
+      "kind": "logic-lost-carry",
+      "sha256": "0a6745a2f32bae466de0b6f496790676d04474905b1815dacf76b5c3676d9398"
+    },
+    {
+      "compiler": "msvc",
+      "kind": "com-lost-carry",
+      "sha256": "b36bea897c4b3248e473c96725b8540724b671d194cd3d75a673d70c2dee7b58"
+    },
+    {
+      "compiler": "msvc",
+      "kind": "swap-flags",
+      "sha256": "41554eee5c64fe59b66f3928cd28a1b94bd3d6f8aea01aaff30acfe8a71a3a0f"
+    },
+    {
+      "compiler": "msvc",
+      "kind": "logic-two-cycles",
+      "sha256": "19cc77a8896bd9ffc7dc8a7d89c28bd8f70033470ed2fec265c4978bc3b84667"
+    }
+  ],
+  "negativeControls": 12
+}

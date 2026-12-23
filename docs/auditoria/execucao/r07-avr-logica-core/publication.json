@@ -1,0 +1,23 @@
+{
+  "commands.json": {
+    "sourceSha256": "7fc4d4c471647ceccd7e106b79f7b06b6049f1d64d35608e9da0ca65f37a0d6b",
+    "publishedSha256": "dbf6681db5cd8a1349a4ecd8f347745476b257d1c51e444ddb80de703470f98c"
+  },
+  "dependencies.json": {
+    "sourceSha256": "b2b5a5f1c49d4fcfdd846856997397aaf9a065cd9f07b4c02bebadf6598ad0e8",
+    "publishedSha256": "b2b5a5f1c49d4fcfdd846856997397aaf9a065cd9f07b4c02bebadf6598ad0e8"
+  },
+  "inputs.json": {
+    "sourceSha256": "e6abd5431e35ae7a424c2c37f6a658537964fd116b22f68499c1e7361c953268",
+    "publishedSha256": "88eb76f0481627611c3ecb76e9a706c30e3278ba55938dfb9dbede2dfc35214f"
+  },
+  "manifesto.json": {
+    "sourceSha256": "f8cc8b04fc6979c23bfe0f07035fa41c01246aad78502d0fcfe60b1282cac872",
+    "publishedSha256": "14c0a655fafc2cab5da52452a1e8663d4dcecdba809acd3037e9b476ef07d928"
+  },
+  "logs.jsonl": {
+    "sourceSha256": "03cdd0e457a3b4cadf85932b565ab94b3d3f139d230631a59ef496e763426c27",
+    "publishedSha256": "b16df13aad0075e112f6d37a32036e90cbb19267eb05069806eff445027807ac",
+    "logCount": 294
+  }
+}

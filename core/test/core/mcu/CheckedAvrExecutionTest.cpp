@@ -40,7 +40,8 @@ static void write_host(void *opaque,uint32_t address,uint32_t value,unsigned siz
 int main(int argc,char **argv)
 {
     try{
-        CHECK(argc==5 || argc==6);const bool gpio=std::string(argv[4])=="gpio";CHECK(gpio || std::string(argv[4])=="crt");
+        CHECK(argc==5 || argc==6);const bool gpio=std::string(argv[4])=="gpio",logic=std::string(argv[4])=="logic";
+        CHECK(gpio || logic || std::string(argv[4])=="crt");
         Lookup lookup=lq_cpu_engine_checked;
 #ifdef _WIN32
         HMODULE module=nullptr;
@@ -59,10 +60,11 @@ int main(int argc,char **argv)
         Trace trace;LqCpuHost host{&trace,read_host,write_host};LqCpu *cpu=nullptr;
         CHECK(!api->create(&info,&host,&cpu) && !api->start(cpu));
         for(auto& map:image.memory)CHECK(!api->map(cpu,map.base,map.size,map.host,map.access));
-        if(gpio)CHECK(!api->map(cpu,0x800023,0x0f,nullptr,3));
-        unsigned runs=0;
+        if(gpio || logic)CHECK(!api->map(cpu,0x800023,0x0f,nullptr,3));
+        unsigned runs=0;uint64_t logicCycles=0,logicInstructions=0;
         for(unsigned input=0;input<(gpio?1u:256u);++input)for(unsigned quantum=1;quantum<=19;++quantum){
             std::memset(ram,0xa5,ramSize);ram[16]=uint8_t(input);trace={};CHECK(!lq_avr_gpio_init(&trace.gpio,argv[3]));
+            if(logic)ram[17]=uint8_t(input*73+19);
             CHECK(!api->reset(cpu,LQ_RESET_POWER) && !api->set_reg(cpu,1,0xa5));
             uint64_t pending=0,cycles=0,instructions=0;unsigned turns=0,yields=0;LqCpuCheckedRun out{};int status;
             do{
@@ -82,6 +84,18 @@ int main(int argc,char **argv)
                 CHECK((trace.values==std::array<uint32_t,3>({32,32,0})));
                 CHECK((trace.cycles==std::array<uint64_t,3>({14,15,16})));
                 CHECK(trace.gpio.ddr[0]==32 && !trace.gpio.port[0]);
+            }else if(logic){
+                const unsigned a=input^0xa5,b=uint8_t(input*73+19)^0x3c;
+                const std::array<uint8_t,7> expected{uint8_t(a&b),uint8_t(a|b),uint8_t(a^b),uint8_t(a&0x5a),uint8_t(a|0xa5),uint8_t(255-a),uint8_t((a%16)*16+a/16)};
+                CHECK(ram[0]==0xa5 && ram[1]==0x3c && !std::memcmp(ram+2,expected.data(),expected.size()));
+                CHECK(trace.count==2 && yields==2 && !trace.reads && cycles<1000 && instructions>30);
+                CHECK((trace.addresses==std::array<uint32_t,3>{0x800024,0x800025,0}));
+                CHECK((trace.values==std::array<uint32_t,3>{32,expected[6],0}));
+                CHECK(trace.cycles[0]<trace.cycles[1] && trace.cycles[1]<cycles);
+                CHECK(trace.gpio.ddr[0]==32 && trace.gpio.port[0]==expected[6]);
+                CHECK(ram[16]==input && ram[17]==uint8_t(input*73+19));
+                if(!runs){logicCycles=cycles;logicInstructions=instructions;}
+                CHECK(cycles==logicCycles && instructions==logicInstructions);
             }else{
                 const unsigned n=input?input:256,expected=3+n*(n+1)/2;
                 CHECK(cycles==4*n+63 && instructions==3*n+43 && ram[17]==uint8_t(expected));

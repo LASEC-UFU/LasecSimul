@@ -1,0 +1,3630 @@
+[
+  {
+    "name": "descriptor-stm32f405",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "@REPO@\\engine\\tools\\compile_chip.py",
+      "@REPO@\\engine\\chips\\stm32f405.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "descriptor-atmega328p-16mhz-cpu",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "@REPO@\\engine\\tools\\compile_chip.py",
+      "@REPO@\\engine\\chips\\atmega328p-16mhz-cpu.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega328p-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-Os",
+      "@REPO@\\engine\\tests\\fixtures\\avr_crt.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega328p-headers",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-readelf.EXE",
+      "-h",
+      "-l",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega328p-binary",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objcopy.EXE",
+      "-O",
+      "binary",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p.elf",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p.bin"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega328p-gpio-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-Os",
+      "@REPO@\\engine\\tests\\fixtures\\avr_gpio.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-gpio.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega328p-logic-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-Os",
+      "@REPO@\\engine\\tests\\fixtures\\avr_logic.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-logic.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega328p-logic-symbols",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-readelf.EXE",
+      "-s",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-logic.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega328p-logic-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=transform",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-logic.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "descriptor-atmega328p-ram",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "@REPO@\\engine\\tools\\compile_chip.py",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-ram.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-ram.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "descriptor-atmega328p-clock",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "@REPO@\\engine\\tools\\compile_chip.py",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-clock.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-clock.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "descriptor-atmega32u4-16mhz-cpu",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "@REPO@\\engine\\tools\\compile_chip.py",
+      "@REPO@\\engine\\chips\\atmega32u4-16mhz-cpu.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega32u4-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-Os",
+      "@REPO@\\engine\\tests\\fixtures\\avr_crt.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega32u4-headers",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-readelf.EXE",
+      "-h",
+      "-l",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega32u4-binary",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objcopy.EXE",
+      "-O",
+      "binary",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4.elf",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4.bin"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega32u4-gpio-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-Os",
+      "@REPO@\\engine\\tests\\fixtures\\avr_gpio.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-gpio.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega32u4-logic-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-Os",
+      "@REPO@\\engine\\tests\\fixtures\\avr_logic.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-logic.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega32u4-logic-symbols",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-readelf.EXE",
+      "-s",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-logic.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega32u4-logic-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=transform",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-logic.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "descriptor-atmega32u4-ram",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "@REPO@\\engine\\tools\\compile_chip.py",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-ram.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-ram.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "descriptor-atmega32u4-clock",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "@REPO@\\engine\\tools\\compile_chip.py",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-clock.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-clock.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\project",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-DCMAKE_CXX_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "-DLQEMU_WITH_AVR_CHECKED_EXPERIMENT=ON"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc",
+      "-j",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-portable",
+    "command": [
+      "C:/Program Files/CMake/bin\\ctest.EXE",
+      "--test-dir",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc",
+      "--output-on-failure"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-avr",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\loader.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\avr-cases.json"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\loader.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\arm\\cases.json"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-atmega328p-crt-static",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p.elf",
+      "atmega328p",
+      "crt"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-atmega328p-crt-dll",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p.elf",
+      "atmega328p",
+      "crt",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-atmega328p-gpio-static",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-gpio.elf",
+      "atmega328p",
+      "gpio"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-atmega328p-gpio-dll",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-gpio.elf",
+      "atmega328p",
+      "gpio",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-atmega328p-logic-static",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-logic.elf",
+      "atmega328p",
+      "logic"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-atmega328p-logic-dll",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-logic.elf",
+      "atmega328p",
+      "logic",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-atmega32u4-crt-static",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4.elf",
+      "atmega32u4",
+      "crt"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-atmega32u4-crt-dll",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4.elf",
+      "atmega32u4",
+      "crt",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-atmega32u4-gpio-static",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-gpio.elf",
+      "atmega32u4",
+      "gpio"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-atmega32u4-gpio-dll",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-gpio.elf",
+      "atmega32u4",
+      "gpio",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-atmega32u4-logic-static",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-logic.elf",
+      "atmega32u4",
+      "logic"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-atmega32u4-logic-dll",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-logic.elf",
+      "atmega32u4",
+      "logic",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-rc-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "rc",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-rc-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "rc",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-rc-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "rc",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-rc-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "rc",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-rc-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "rc",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-rc-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "rc",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-rc-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "rc",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-odd-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "odd",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-odd-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "odd",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-odd-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "odd",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-odd-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "odd",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-odd-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "odd",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-odd-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "odd",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-odd-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "odd",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-irq-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "irq",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-irq-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "irq",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-irq-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "irq",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-irq-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "irq",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-irq-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "irq",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-irq-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "irq",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-irq-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "irq",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-cancel-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "cancel",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-cancel-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "cancel",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-cancel-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "cancel",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-cancel-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "cancel",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-cancel-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "cancel",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-cancel-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "cancel",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega328p-cancel-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "cancel",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-rc-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "rc",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-rc-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "rc",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-rc-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "rc",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-rc-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "rc",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-rc-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "rc",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-rc-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "rc",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-rc-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "rc",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-odd-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "odd",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-odd-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "odd",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-odd-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "odd",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-odd-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "odd",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-odd-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "odd",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-odd-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "odd",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-odd-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "odd",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-irq-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "irq",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-irq-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "irq",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-irq-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "irq",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-irq-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "irq",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-irq-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "irq",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-irq-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "irq",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-irq-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "irq",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-cancel-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "cancel",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-cancel-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "cancel",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-cancel-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "cancel",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-cancel-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "cancel",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-cancel-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "cancel",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-cancel-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "cancel",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-scheduler-atmega32u4-cancel-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "cancel",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-missing-receipt-atmega328p",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "missing",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-legacy-api-atmega328p",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p.elf",
+      "atmega328p",
+      "crt",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-missing-receipt-atmega32u4",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "missing",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-legacy-api-atmega32u4",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4.elf",
+      "atmega32u4",
+      "crt",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Scheduler-rational-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Scheduler-throw-rational-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1",
+      "throw"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Continuous-rational-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Continuous.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Scheduler-rational-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Scheduler-throw-rational-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1.5",
+      "throw"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Continuous-rational-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Continuous.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Scheduler-rational-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Scheduler-throw-rational-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "2",
+      "throw"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Continuous-rational-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Continuous.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Scheduler-rational-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Scheduler-throw-rational-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "2.5",
+      "throw"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Continuous-rational-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Continuous.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Scheduler-rational-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Scheduler-throw-rational-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "3",
+      "throw"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Continuous-rational-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Continuous.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Scheduler-rational-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Scheduler-throw-rational-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "0",
+      "throw"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Continuous-rational-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Continuous.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Scheduler-legacy-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Scheduler-throw-legacy-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1",
+      "throw"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm-Continuous-legacy-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\arm_Continuous.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-pc-words-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-I@REPO@\\engine\\cpu\\include",
+      "-I@REPO@\\engine\\chips\\include",
+      "-I@REPO@\\engine\\cpu\\avr",
+      "-c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-pc-words.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-pc-words.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-pc-words-link",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\CMakeFiles\\avr_checked_test.dir\\tests\\avr_checked_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-pc-words.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_cpu.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_avr_prototype.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_chip.a",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-pc-words.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-pc-words",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-pc-words.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-negative-io-no-yield-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-I@REPO@\\engine\\cpu\\include",
+      "-I@REPO@\\engine\\chips\\include",
+      "-I@REPO@\\engine\\cpu\\avr",
+      "-c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-io-no-yield.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-io-no-yield.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-io-no-yield-link",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\CMakeFiles\\avr_checked_test.dir\\tests\\avr_checked_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-io-no-yield.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_cpu.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_avr_prototype.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_chip.a",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-io-no-yield.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-io-no-yield",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-io-no-yield.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-negative-irq-no-level-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-I@REPO@\\engine\\cpu\\include",
+      "-I@REPO@\\engine\\chips\\include",
+      "-I@REPO@\\engine\\cpu\\avr",
+      "-c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-irq-no-level.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-irq-no-level.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-irq-no-level-link",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\CMakeFiles\\avr_checked_test.dir\\tests\\avr_checked_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-irq-no-level.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_cpu.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_avr_prototype.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_chip.a",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-irq-no-level.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-irq-no-level",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-irq-no-level.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-negative-exit-ignored-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-I@REPO@\\engine\\cpu\\include",
+      "-I@REPO@\\engine\\chips\\include",
+      "-I@REPO@\\engine\\cpu\\avr",
+      "-c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-exit-ignored.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-exit-ignored.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-exit-ignored-link",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\CMakeFiles\\avr_checked_test.dir\\tests\\avr_checked_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-exit-ignored.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_cpu.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_avr_prototype.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_chip.a",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-exit-ignored.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-exit-ignored",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-exit-ignored.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-negative-counter-owner-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-I@REPO@\\engine\\cpu\\include",
+      "-I@REPO@\\engine\\chips\\include",
+      "-I@REPO@\\engine\\cpu\\avr",
+      "-c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-counter-owner.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-counter-owner.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-counter-owner-link",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\CMakeFiles\\avr_checked_test.dir\\tests\\avr_checked_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-counter-owner.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_cpu.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_avr_prototype.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_chip.a",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-counter-owner.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-counter-owner",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-counter-owner.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-negative-phase-early-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-I@REPO@\\engine\\cpu\\include",
+      "-I@REPO@\\engine\\chips\\include",
+      "-I@REPO@\\engine\\cpu\\avr",
+      "-c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-early.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-early.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-phase-early-link",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\CMakeFiles\\avr_step_test.dir\\tests\\avr_step_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-early.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_cpu.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_avr_prototype.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_chip.a",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-early.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-phase-early",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-early.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-negative-phase-late-irq-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-I@REPO@\\engine\\cpu\\include",
+      "-I@REPO@\\engine\\chips\\include",
+      "-I@REPO@\\engine\\cpu\\avr",
+      "-c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-late-irq.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-late-irq.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-phase-late-irq-link",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\CMakeFiles\\avr_step_test.dir\\tests\\avr_step_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-late-irq.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_cpu.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_avr_prototype.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_chip.a",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-late-irq.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-phase-late-irq",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-late-irq.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-negative-phase-receipt-missing-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-I@REPO@\\engine\\cpu\\include",
+      "-I@REPO@\\engine\\chips\\include",
+      "-I@REPO@\\engine\\cpu\\avr",
+      "-c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-receipt-missing.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-receipt-missing.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-phase-receipt-missing-link",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\CMakeFiles\\avr_step_test.dir\\tests\\avr_step_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-receipt-missing.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_cpu.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_avr_prototype.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_chip.a",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-receipt-missing.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-phase-receipt-missing",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-receipt-missing.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-negative-phase-receipt-current-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-I@REPO@\\engine\\cpu\\include",
+      "-I@REPO@\\engine\\chips\\include",
+      "-I@REPO@\\engine\\cpu\\avr",
+      "-c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-receipt-current.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-receipt-current.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-phase-receipt-current-link",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\CMakeFiles\\avr_step_test.dir\\tests\\avr_step_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-receipt-current.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_cpu.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_avr_prototype.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_chip.a",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-receipt-current.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-phase-receipt-current",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-receipt-current.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-negative-phase-receipt-early-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-I@REPO@\\engine\\cpu\\include",
+      "-I@REPO@\\engine\\chips\\include",
+      "-I@REPO@\\engine\\cpu\\avr",
+      "-c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-receipt-early.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-receipt-early.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-phase-receipt-early-link",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\CMakeFiles\\avr_step_test.dir\\tests\\avr_step_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-receipt-early.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_cpu.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_avr_prototype.a",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\liblqemu_chip.a",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-receipt-early.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-phase-receipt-early",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\gcc-phase-receipt-early.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\project",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "-DLQEMU_WITH_AVR_CHECKED_EXPERIMENT=ON"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc",
+      "-j",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-portable",
+    "command": [
+      "C:/Program Files/CMake/bin\\ctest.EXE",
+      "--test-dir",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc",
+      "--output-on-failure"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-avr",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\loader.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\avr-cases.json"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\loader.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\arm\\cases.json"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-atmega328p-crt-static",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p.elf",
+      "atmega328p",
+      "crt"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-atmega328p-crt-dll",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p.elf",
+      "atmega328p",
+      "crt",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-atmega328p-gpio-static",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-gpio.elf",
+      "atmega328p",
+      "gpio"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-atmega328p-gpio-dll",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-gpio.elf",
+      "atmega328p",
+      "gpio",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-atmega328p-logic-static",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-logic.elf",
+      "atmega328p",
+      "logic"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-atmega328p-logic-dll",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-logic.elf",
+      "atmega328p",
+      "logic",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-atmega32u4-crt-static",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4.elf",
+      "atmega32u4",
+      "crt"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-atmega32u4-crt-dll",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4.elf",
+      "atmega32u4",
+      "crt",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-atmega32u4-gpio-static",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-gpio.elf",
+      "atmega32u4",
+      "gpio"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-atmega32u4-gpio-dll",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-gpio.elf",
+      "atmega32u4",
+      "gpio",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-atmega32u4-logic-static",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-logic.elf",
+      "atmega32u4",
+      "logic"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-atmega32u4-logic-dll",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-logic.elf",
+      "atmega32u4",
+      "logic",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-rc-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "rc",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-rc-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "rc",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-rc-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "rc",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-rc-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "rc",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-rc-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "rc",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-rc-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "rc",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-rc-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "rc",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-odd-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "odd",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-odd-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "odd",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-odd-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "odd",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-odd-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "odd",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-odd-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "odd",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-odd-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "odd",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-odd-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "odd",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-irq-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "irq",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-irq-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "irq",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-irq-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "irq",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-irq-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "irq",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-irq-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "irq",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-irq-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "irq",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-irq-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "irq",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-cancel-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "cancel",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-cancel-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "cancel",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-cancel-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "cancel",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-cancel-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "cancel",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-cancel-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "cancel",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-cancel-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "cancel",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega328p-cancel-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "cancel",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-rc-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "rc",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-rc-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "rc",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-rc-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "rc",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-rc-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "rc",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-rc-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "rc",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-rc-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "rc",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-rc-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "rc",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-odd-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "odd",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-odd-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "odd",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-odd-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "odd",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-odd-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "odd",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-odd-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "odd",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-odd-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "odd",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-odd-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "odd",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-irq-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "irq",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-irq-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "irq",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-irq-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "irq",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-irq-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "irq",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-irq-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "irq",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-irq-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "irq",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-irq-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "irq",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-cancel-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "cancel",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-cancel-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "cancel",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-cancel-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "cancel",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-cancel-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "cancel",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-cancel-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "cancel",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-cancel-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "cancel",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-scheduler-atmega32u4-cancel-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "cancel",
+      "switch"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-missing-receipt-atmega328p",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p",
+      "missing",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-legacy-api-atmega328p",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p.elf",
+      "atmega328p",
+      "crt",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-missing-receipt-atmega32u4",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "atmega32u4",
+      "missing",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-legacy-api-atmega32u4",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\avr_execution.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4-16mhz-cpu.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega32u4.elf",
+      "atmega32u4",
+      "crt",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Scheduler-rational-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Scheduler-throw-rational-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1",
+      "throw"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Continuous-rational-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Continuous.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Scheduler-rational-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Scheduler-throw-rational-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1.5",
+      "throw"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Continuous-rational-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Continuous.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Scheduler-rational-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Scheduler-throw-rational-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "2",
+      "throw"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Continuous-rational-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Continuous.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Scheduler-rational-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Scheduler-throw-rational-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "2.5",
+      "throw"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Continuous-rational-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Continuous.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "2.5"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Scheduler-rational-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Scheduler-throw-rational-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "3",
+      "throw"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Continuous-rational-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Continuous.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "3"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Scheduler-rational-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Scheduler-throw-rational-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "0",
+      "throw"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Continuous-rational-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Continuous.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "0"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Scheduler-legacy-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Scheduler-throw-legacy-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Scheduler.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1",
+      "throw"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm-Continuous-legacy-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\arm_Continuous.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\stm32f405.lqchip",
+      "1"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-pc-words-compile",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/MD",
+      "/O2",
+      "/I@REPO@\\engine\\cpu\\include",
+      "/I@REPO@\\engine\\chips\\include",
+      "/I@REPO@\\engine\\cpu\\avr",
+      "/c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-pc-words.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-pc-words.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-pc-words-link",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/MD",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\CMakeFiles\\avr_checked_test.dir\\tests\\avr_checked_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-pc-words.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_cpu.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_avr_prototype.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_chip.lib",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-pc-words.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-pc-words",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-pc-words.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-negative-io-no-yield-compile",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/MD",
+      "/O2",
+      "/I@REPO@\\engine\\cpu\\include",
+      "/I@REPO@\\engine\\chips\\include",
+      "/I@REPO@\\engine\\cpu\\avr",
+      "/c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-io-no-yield.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-io-no-yield.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-io-no-yield-link",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/MD",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\CMakeFiles\\avr_checked_test.dir\\tests\\avr_checked_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-io-no-yield.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_cpu.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_avr_prototype.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_chip.lib",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-io-no-yield.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-io-no-yield",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-io-no-yield.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-negative-irq-no-level-compile",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/MD",
+      "/O2",
+      "/I@REPO@\\engine\\cpu\\include",
+      "/I@REPO@\\engine\\chips\\include",
+      "/I@REPO@\\engine\\cpu\\avr",
+      "/c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-irq-no-level.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-irq-no-level.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-irq-no-level-link",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/MD",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\CMakeFiles\\avr_checked_test.dir\\tests\\avr_checked_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-irq-no-level.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_cpu.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_avr_prototype.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_chip.lib",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-irq-no-level.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-irq-no-level",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-irq-no-level.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-negative-exit-ignored-compile",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/MD",
+      "/O2",
+      "/I@REPO@\\engine\\cpu\\include",
+      "/I@REPO@\\engine\\chips\\include",
+      "/I@REPO@\\engine\\cpu\\avr",
+      "/c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-exit-ignored.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-exit-ignored.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-exit-ignored-link",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/MD",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\CMakeFiles\\avr_checked_test.dir\\tests\\avr_checked_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-exit-ignored.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_cpu.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_avr_prototype.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_chip.lib",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-exit-ignored.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-exit-ignored",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-exit-ignored.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-negative-counter-owner-compile",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/MD",
+      "/O2",
+      "/I@REPO@\\engine\\cpu\\include",
+      "/I@REPO@\\engine\\chips\\include",
+      "/I@REPO@\\engine\\cpu\\avr",
+      "/c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-counter-owner.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-counter-owner.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-counter-owner-link",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/MD",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\CMakeFiles\\avr_checked_test.dir\\tests\\avr_checked_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-counter-owner.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_cpu.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_avr_prototype.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_chip.lib",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-counter-owner.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-counter-owner",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-counter-owner.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-negative-phase-early-compile",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/MD",
+      "/O2",
+      "/I@REPO@\\engine\\cpu\\include",
+      "/I@REPO@\\engine\\chips\\include",
+      "/I@REPO@\\engine\\cpu\\avr",
+      "/c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-early.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-early.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-phase-early-link",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/MD",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\CMakeFiles\\avr_step_test.dir\\tests\\avr_step_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-early.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_cpu.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_avr_prototype.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_chip.lib",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-early.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-phase-early",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-early.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-negative-phase-late-irq-compile",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/MD",
+      "/O2",
+      "/I@REPO@\\engine\\cpu\\include",
+      "/I@REPO@\\engine\\chips\\include",
+      "/I@REPO@\\engine\\cpu\\avr",
+      "/c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-late-irq.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-late-irq.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-phase-late-irq-link",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/MD",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\CMakeFiles\\avr_step_test.dir\\tests\\avr_step_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-late-irq.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_cpu.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_avr_prototype.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_chip.lib",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-late-irq.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-phase-late-irq",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-late-irq.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-negative-phase-receipt-missing-compile",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/MD",
+      "/O2",
+      "/I@REPO@\\engine\\cpu\\include",
+      "/I@REPO@\\engine\\chips\\include",
+      "/I@REPO@\\engine\\cpu\\avr",
+      "/c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-receipt-missing.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-receipt-missing.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-phase-receipt-missing-link",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/MD",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\CMakeFiles\\avr_step_test.dir\\tests\\avr_step_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-receipt-missing.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_cpu.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_avr_prototype.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_chip.lib",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-receipt-missing.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-phase-receipt-missing",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-receipt-missing.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-negative-phase-receipt-current-compile",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/MD",
+      "/O2",
+      "/I@REPO@\\engine\\cpu\\include",
+      "/I@REPO@\\engine\\chips\\include",
+      "/I@REPO@\\engine\\cpu\\avr",
+      "/c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-receipt-current.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-receipt-current.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-phase-receipt-current-link",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/MD",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\CMakeFiles\\avr_step_test.dir\\tests\\avr_step_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-receipt-current.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_cpu.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_avr_prototype.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_chip.lib",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-receipt-current.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-phase-receipt-current",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-receipt-current.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-negative-phase-receipt-early-compile",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/MD",
+      "/O2",
+      "/I@REPO@\\engine\\cpu\\include",
+      "/I@REPO@\\engine\\chips\\include",
+      "/I@REPO@\\engine\\cpu\\avr",
+      "/c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-receipt-early.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-receipt-early.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-phase-receipt-early-link",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/MD",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\CMakeFiles\\avr_step_test.dir\\tests\\avr_step_test.cpp.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-receipt-early.obj",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_cpu.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_avr_prototype.lib",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu_chip.lib",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-receipt-early.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-phase-receipt-early",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\msvc-phase-receipt-early.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-final-6226dd90bdec4e9bb959637ee07787f3\\atmega328p-16mhz-cpu.lqchip",
+      "atmega328p"
+    ],
+    "returncode": 1,
+    "expected": 1
+  }
+]

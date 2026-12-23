@@ -4,6 +4,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import struct
@@ -23,6 +24,7 @@ def main():
     parser.add_argument('--arm-provider', type=Path, help='Pinned existing ARM DLL for fresh-host interoperability regressions')
     parser.add_argument('--legacy-avr-provider', type=Path, help='Existing v1 planning DLL without interrupt receipts, for refusal/compatibility')
     parser.add_argument('--reuse-builds', type=Path, help='Prior isolated output; reuse matching CMake projects/caches, recording object identities')
+    parser.add_argument('--jobs',type=int,default=2)
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -33,7 +35,7 @@ def main():
              'engine/tests/fixtures/avr_crt.c', 'engine/CMakeLists.txt']
     tracked = subprocess.check_output(['git', 'ls-files', 'engine', 'core/src', 'core/include'], cwd=ROOT, text=True).splitlines()
     names += [name for name in tracked if Path(name).suffix in ('.c', '.cpp', '.h', '.hpp', '.py', '.xml')]
-    names += ['engine/tests/avr_word_move_test.c']
+    names += ['engine/tests/avr_word_move_test.c','engine/tests/avr_logic_test.c','engine/tests/fixtures/avr_logic.c']
     names += ['engine/chips/'+model+'-16mhz-cpu.xml' for model in ('atmega328p', 'atmega32u4')]
     if args.avr_checked:
         names += ['engine/cpu/avr/checked.c', 'engine/cpu/avr/exports.def', 'engine/tests/avr_checked_test.cpp',
@@ -55,7 +57,7 @@ def main():
     if args.legacy_avr_provider:
         args.legacy_avr_provider=args.legacy_avr_provider.resolve()
         tool_inputs[str(args.legacy_avr_provider)]=sha(args.legacy_avr_provider)
-    for tool in ('avr-gcc', 'avr-readelf', 'avr-objcopy', 'gcc', 'g++', 'cmake', 'ninja'):
+    for tool in ('avr-gcc', 'avr-readelf', 'avr-objcopy', 'avr-objdump', 'gcc', 'g++', 'cmake', 'ninja'):
         path = shutil.which(tool, path=env['PATH'])
         assert path, tool
         tool_inputs[path] = sha(path)
@@ -95,6 +97,17 @@ def main():
             run(model+'-gpio-compile', ['avr-gcc', '-mmcu='+model, '-Os',
                 str(ROOT/'engine/tests/fixtures/avr_gpio.c'), '-o', str(gpio)])
             artifacts[str(gpio)] = sha(gpio)
+            logical=out/(model+'-logic.elf')
+            run(model+'-logic-compile',['avr-gcc','-mmcu='+model,'-Os',str(ROOT/'engine/tests/fixtures/avr_logic.c'),'-o',str(logical)])
+            run(model+'-logic-symbols',['avr-readelf','-s',str(logical)])
+            symbols=(out/(model+'-logic-symbols.log')).read_text()
+            assert '00800100' in next(line for line in symbols.splitlines() if line.rstrip().endswith(' inputs'))
+            assert '00800102' in next(line for line in symbols.splitlines() if line.rstrip().endswith(' results'))
+            # Only the own function is disassembled; no CRT/vendor listing.
+            run(model+'-logic-own-disassembly',['avr-objdump','-d','--disassemble=transform',str(logical)])
+            disassembly=(out/(model+'-logic-own-disassembly.log')).read_text()
+            for mnemonic in ('and','or','eor','andi','ori','com','swap'):assert re.search(r'\t'+mnemonic+r'\s',disassembly),mnemonic
+            artifacts[str(logical)]=sha(logical)
         data = elf.read_bytes()
         ph = struct.unpack_from('<I', data, 28)[0]
         count = struct.unpack_from('<H', data, 44)[0]
@@ -199,7 +212,8 @@ endif()
         run(compiler+'-configure', ['cmake', '-S', str(compile_project), '-B', str(build), '-G', 'Ninja',
             '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_C_COMPILER='+cc, '-DCMAKE_CXX_COMPILER='+cxx,
             '-DLQEMU_WITH_AVR_CHECKED_EXPERIMENT='+('ON' if args.avr_checked else 'OFF')], host_env)
-        run(compiler+'-build', ['cmake', '--build', str(build), '-j', '8'], host_env)
+        assert args.jobs>0
+        run(compiler+'-build', ['cmake', '--build', str(build), '-j', str(args.jobs)], host_env)
         builds[compiler]['unchangedObjects']=sum(sha(p)==h for p,h in before_objects.items())
         run(compiler+'-portable', ['ctest', '--test-dir', str(build), '--output-on-failure'], host_env)
         exe = build / 'loader.exe'
@@ -209,8 +223,8 @@ endif()
         if args.avr_checked:
             client=build/'avr_execution.exe';library=build/'engine/lqemu-cpu-avr.dll'
             for model in ('atmega328p', 'atmega32u4'):
-                for payload in ('crt', 'gpio'):
-                    firmware=out/(model+('-gpio' if payload=='gpio' else '')+'.elf')
+                for payload in ('crt', 'gpio','logic'):
+                    firmware=out/(model+('-'+payload if payload!='crt' else '')+'.elf')
                     cmd=[str(client),str(out/(model+'-16mhz-cpu.lqchip')),str(firmware),model,payload]
                     for route in ('static','dll'):
                         run(compiler+'-'+model+'-'+payload+'-'+route,cmd+([str(library)] if route=='dll' else []),host_env)
@@ -285,6 +299,7 @@ endif()
          checkedExperiment=args.avr_checked, negativeControls=negative_controls,
          checkedCrtExecutions=38912 if args.avr_checked else 0,
          checkedGpioExecutions=152 if args.avr_checked else 0,
+         checkedLogicExecutions=38912 if args.avr_checked else 0,
          plannedSchedulerExecutions=112 if args.avr_checked else 0,
          armHostRegressions=42 if args.avr_checked and args.arm_provider else 0,
          armProvider=str(args.arm_provider) if args.arm_provider else None, boardRuntimeSupport=False))

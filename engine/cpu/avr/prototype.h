@@ -47,6 +47,7 @@ int lq_avr_prototype_reset_cpu(LqAvrPrototype*,uint16_t);
  * unsupported opcode => ENOTSUP. Failed calls preserve state and used.
  * Also LDS/STS (two-word AVRe) and LPM implied/Rd/Rd,Z+.
  * MOV/MOVW preserve SREG; ADIW/SBIW are two-cycle 16-bit operations.
+ * AND/OR/EOR/ANDI/ORI/COM/SWAP are one-cycle byte operations.
  * PUSH/POP/RCALL/RET and IN/OUT of CPU registers are experimental.
  * Data 0..31 aliases r[], 0x5d/0x5e SP, 0x5f SREG; other I/O needs callbacks.
  * IO cycle is the zero-based last instruction cycle. Callbacks must not

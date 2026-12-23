@@ -1,0 +1,31 @@
+{
+  "avr-cases.json": {
+    "sourceSha256": "ddbbe21c3f38db93941e4c9957a1153758593a87ea1a9e76290a8fb7e659cc65",
+    "publishedSha256": "ddbbe21c3f38db93941e4c9957a1153758593a87ea1a9e76290a8fb7e659cc65"
+  },
+  "commands.json": {
+    "sourceSha256": "0bacd36d76e6044f50924e964909c87a3c94837c6df0eb952e3632009effd968",
+    "publishedSha256": "6255bdb38d2dd29939bafd5c7c5433ab9f6b84792c8c82a1c8aa5ac8df72f8c2"
+  },
+  "core-runner-at-build.py.txt": {
+    "sourceSha256": "b6bce974ad1b8813c84b32663be481f3a9640e454e54487dc4833ddff2d10250",
+    "publishedSha256": "b6bce974ad1b8813c84b32663be481f3a9640e454e54487dc4833ddff2d10250"
+  },
+  "inputs.json": {
+    "sourceSha256": "3db47989371308c573c4df856fd527efaec59e72b642bf4f6a9a194290eb3c6c",
+    "publishedSha256": "ce8d3bd9c3bc954a16af2b51daa55037faed324b54a5cb3c7c0ab98b1b217ace"
+  },
+  "manifesto.json": {
+    "sourceSha256": "8df97e46b07e4764610dfed277965c3e5a6652f2832ae5ff7151514fa834001f",
+    "publishedSha256": "59bf39f43ff451ac472fea0d6bbe648b89143d9895c89a93468ee6521bb11c66"
+  },
+  "runner-at-build.py.txt": {
+    "sourceSha256": "4b7237bbf85033753ac413313204d604a595e745c44fcd2fa293f21337d7bbc0",
+    "publishedSha256": "4b7237bbf85033753ac413313204d604a595e745c44fcd2fa293f21337d7bbc0"
+  },
+  "logs.jsonl": {
+    "sourceSha256": "287c038782eff5ee26f7883db7f9c6d8b88412e9d6c615e10a53696362c652f2",
+    "publishedSha256": "5a7aa08fcf05718aa20e08c565d353c65ea79d4fd3b97cc40efb625b29e2757e",
+    "logCount": 277
+  }
+}

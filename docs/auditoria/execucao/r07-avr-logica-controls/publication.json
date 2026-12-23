@@ -1,0 +1,15 @@
+{
+  "commands.json": {
+    "sourceSha256": "002ad15c9550ca2b63d1c5443befa75103e0dcbb621bdec91403820e68bf0f1c",
+    "publishedSha256": "d44e3d70bb18db79b87a6821c9a589e8e2af3281e2842f9c70de948bec2655a9"
+  },
+  "manifesto.json": {
+    "sourceSha256": "0d3b826c81d42862d6e59c94f3861d5208462f471efaeeeadc8cb6caed4a1733",
+    "publishedSha256": "65e083d5b4d2ba859c4bcdd87faf8023d49db0aaea76fe4fea97ac23a00ba0fb"
+  },
+  "logs.jsonl": {
+    "sourceSha256": "f4f8e61a9aea0295ad6503242126ab7056d3c17e51f3aa89b6e9e5f7ff07c47c",
+    "publishedSha256": "70594476dba03620793031b70785efcb6aa86f9073d872088251ede54f217517",
+    "logCount": 28
+  }
+}

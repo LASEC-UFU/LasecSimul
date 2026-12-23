@@ -53,6 +53,8 @@ int lq_avr_prototype_next_cycles(const LqAvrPrototype *s,const uint8_t *flash,si
         family==0x0c00 || family==0x1c00 || family==0x1800 || family==0x0800;
     const bool branch=family==0xf000 || family==0xf400;
     const bool move=family==0x2c00 || (op&0xff00)==0x0100;
+    const bool logical=family==0x2000 || family==0x2400 || family==0x2800 || imm==0x6000 || imm==0x7000;
+    const bool unary_bits=shape==0x9400 || shape==0x9402;
     const bool word_math=(op&0xfe00)==0x9600;
     const bool taken=branch && (((s->sreg>>(op&7))&1)==(family==0xf000));
     if((op&0xfe0e)==0x940e || op==0x9508 || op==0x9518)cost=4;
@@ -63,7 +65,7 @@ int lq_avr_prototype_next_cycles(const LqAvrPrototype *s,const uint8_t *flash,si
     else if(word_math)cost=2;
     else if(branch)cost=taken?2:1;
     else if((op&0xf000)==0xc000)cost=2;
-    else if(op!=0 && imm!=0xe000 && !arithmetic && !move && family!=0x2400 && (op&0xff0f)!=0x9408)return -ENOTSUP;
+    else if(op!=0 && imm!=0xe000 && !arithmetic && !move && !logical && !unary_bits && (op&0xff0f)!=0x9408)return -ENOTSUP;
     *out=cost;return 0;
 }
 int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,unsigned budget,unsigned *used)
@@ -88,10 +90,11 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
     const unsigned family=op&0xfc00;
     const unsigned imm_kind=op&0xf000;
     const bool immediate=imm_kind==0x5000 || imm_kind==0x4000 || imm_kind==0x3000;
-    if(immediate){d=16+((op>>4)&15);r=(op&15)|((op>>4)&0xf0);}
+    const bool logical_immediate=imm_kind==0x6000 || imm_kind==0x7000;
+    if(immediate || logical_immediate){d=16+((op>>4)&15);r=(op&15)|((op>>4)&0xf0);}
     const bool compare=family==0x1400 || family==0x0400 || imm_kind==0x3000;
     const bool arithmetic=immediate || compare || family==0x0c00 || family==0x1c00 || family==0x1800 || family==0x0800;
-    const bool exclusive_or=family==0x2400;
+    const bool logical=logical_immediate || family==0x2000 || family==0x2400 || family==0x2800;
     const bool branch=family==0xf000 || family==0xf400;
     const bool taken=branch && (((s->sreg>>(op&7))&1)==(family==0xf000));
     const unsigned shape=op&0xfe0f;
@@ -191,9 +194,17 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
         next.r[dest]=(uint8_t)value;next.r[dest+1]=(uint8_t)(value>>8);
         next.sreg=(uint8_t)((s->sreg&0xe0)|((n!=v)?16:0)|(v?8:0)|(n?4:0)|(!value?2:0)|(c?1:0));
     }
-    else if(exclusive_or){
-        const uint8_t value=s->r[d]^s->r[r];next.r[d]=value;
+    else if(logical){
+        const uint8_t a=s->r[d],b=logical_immediate?(uint8_t)r:s->r[r];
+        const uint8_t value=(family==0x2000 || imm_kind==0x7000)?(uint8_t)(a&b):
+            family==0x2400?(uint8_t)(a^b):(uint8_t)(a|b);
+        next.r[d]=value;
         next.sreg=(uint8_t)((s->sreg&0xe1)|(value&0x80?20:0)|(!value?2:0));
+    }else if(shape==0x9400){
+        const uint8_t value=(uint8_t)~s->r[d];next.r[d]=value;
+        next.sreg=(uint8_t)((s->sreg&0xe0)|1|(value&0x80?20:0)|(!value?2:0));
+    }else if(shape==0x9402){
+        next.r[d]=(uint8_t)((s->r[d]<<4)|(s->r[d]>>4));
     }else if(status_bit){
         const unsigned mask=1u<<((op>>4)&7);
         if(op&0x80)next.sreg=(uint8_t)(s->sreg&~mask);

@@ -1,0 +1,23 @@
+{
+  "avr-cases.json": {
+    "sourceSha256": "d8d8b340c8eee93e49e4e44f034b08051e4ed606d02d6faf9e0f714465e1eff6",
+    "publishedSha256": "d8d8b340c8eee93e49e4e44f034b08051e4ed606d02d6faf9e0f714465e1eff6"
+  },
+  "commands.json": {
+    "sourceSha256": "f17a4797c2abfd079402a638ad803e343d84f087cc27e67ea76940cbbc9f9459",
+    "publishedSha256": "23bab6713ce5e3b1e7734522bba88c1069b2ff2e248fa1b5f805129f93810c8f"
+  },
+  "inputs.json": {
+    "sourceSha256": "0bfef487dc70ae7da71db2519eb6fa12768c5c60967930f702febfd91425f025",
+    "publishedSha256": "7b723c7192ec27a00872c6b0b7021dcf3ccdf60e2adb7782a2ec276dc575a0bf"
+  },
+  "manifesto.json": {
+    "sourceSha256": "54db8eb60caf173f8333115a702cdf556d6f859bae0ae33375add3786613fa95",
+    "publishedSha256": "0888db0b756ed35ab45f31d981c96ed0447700ae556af24198e80ac240c15f57"
+  },
+  "logs.jsonl": {
+    "sourceSha256": "29a548e9dedc7f7f83eca48cef9211352f5eabe9abac02a54640ea118da82d6f",
+    "publishedSha256": "e76fc9dad28ac84c36c518030105b862c12daf8f28c57085d0a5d188ad294ff5",
+    "logCount": 277
+  }
+}
