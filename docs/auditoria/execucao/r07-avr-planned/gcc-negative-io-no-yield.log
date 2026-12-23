@@ -1,0 +1,1 @@
+line 113: !api->run(cpu,100,&run) && run.result.stop==LQ_STOP_EXIT && run.result.cycles==2 && run.result.instructions==2 && run.result.pc==4

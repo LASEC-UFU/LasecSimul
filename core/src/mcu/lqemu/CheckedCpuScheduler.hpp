@@ -106,6 +106,8 @@ private:
     bool m_started=false,m_active=false,m_sleeping=false,m_terminal=false;
     bool m_wakeJoin=false;
     bool m_idlePlanning=false;
+    bool m_stepPlanning=false,m_planPending=false;
+    LqCpuStepPlan m_plan{};
     std::atomic<bool> m_wakeTaskPending{false};
     std::atomic<bool> m_inputWakePending{false};
     const bool m_continuous;
@@ -119,6 +121,7 @@ private:
     void arm(uint64_t ns);
     void pump() noexcept;
     void step();
+    void stepPlanned();
     void account(uint64_t cycles,uint64_t instructions,uint64_t budget,bool wakeJoin=false);
     void complete();
     void fail(int status,std::exception_ptr error={});

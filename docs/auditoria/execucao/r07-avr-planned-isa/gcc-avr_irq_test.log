@@ -1,0 +1,1 @@
+AVR IRQ: priorityPairs=4096 statusPairs=2048 sei=oneInstruction reti=oneInstruction admissionCycles=4 guestRetirement=separate shortBudget=atomic

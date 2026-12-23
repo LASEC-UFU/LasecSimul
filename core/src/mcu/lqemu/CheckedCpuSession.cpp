@@ -20,8 +20,9 @@ struct CheckedCpuSession::State {
     const LqCpuEngineChecked* api=nullptr;
     const LqCpuClockApi* clockApi=nullptr;
     const LqCpuIdleApi* idleApi=nullptr;
+    const LqCpuStepApi* stepApi=nullptr;
     LqCpu* cpu=nullptr;
-    void* module=nullptr; // deliberately no FreeLibrary: global roots still exist
+    void* module=nullptr; // ARM stays loaded: global roots still exist
     std::filesystem::path library;
     std::string model;
     std::vector<uint8_t> descriptor;
@@ -30,6 +31,7 @@ struct CheckedCpuSession::State {
     std::vector<std::shared_ptr<void>> mappings;
     std::thread::id owner;
     bool attempted=false;
+    bool unloadOnClose=false;
     mutable std::mutex requests;
     std::shared_ptr<CheckedCpuService> service;
     uint32_t core=0;
@@ -42,6 +44,7 @@ CheckedCpuSession::CheckedCpuSession(const std::filesystem::path& library,const 
     m_state->callbacks=std::move(callbacks);
     m_state->library=std::filesystem::absolute(library);
     m_state->model=model;
+    m_state->unloadOnClose=model=="atmega328p" || model=="atmega32u4";
     m_state->descriptor.assign(descriptor.begin(),descriptor.end());
 }
 CheckedCpuSession::CheckedCpuSession(std::shared_ptr<CheckedCpuService> service,uint32_t core,Callbacks callbacks)
@@ -67,10 +70,11 @@ int CheckedCpuSession::start()
     // Bootstrap detaches that same thread before creating the IO/CPU owners.
     const auto module=LoadLibraryExW(m_state->library.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if(!module)throw std::runtime_error("checked CPU library load failed: "+std::to_string(GetLastError()));
-    m_state->module=module;
+    {std::lock_guard lock(m_state->requests);m_state->module=module;}
     using Lookup=const LqCpuEngineChecked*(*)(const char*,uint32_t);
     const auto lookup=reinterpret_cast<Lookup>(GetProcAddress(module,"lq_cpu_engine_checked"));
-    const auto* api=lookup?lookup("tcg-arm",LQ_CPU_CHECKED_API_VERSION):nullptr;
+    const char* engine=m_state->unloadOnClose?"avr-experimental":"tcg-arm";
+    const auto* api=lookup?lookup(engine,LQ_CPU_CHECKED_API_VERSION):nullptr;
     if(!api || api->api_version!=LQ_CPU_CHECKED_API_VERSION || !api->models ||
        !api->create || !api->start || !api->close || !api->reset || !api->map || !api->run || !api->request_exit ||
        !api->set_irq || !api->cycles || !api->get_reg || !api->set_reg || !api->debug_access ||
@@ -79,15 +83,22 @@ int CheckedCpuSession::start()
     m_state->api=api;
     using IdleLookup=const LqCpuIdleApi*(*)(const char*,uint32_t);
     const auto idleLookup=reinterpret_cast<IdleLookup>(GetProcAddress(module,"lq_cpu_idle_api"));
-    if(idleLookup){const auto* idleApi=idleLookup("tcg-arm",LQ_CPU_IDLE_API_VERSION);
+    if(idleLookup){const auto* idleApi=idleLookup(engine,LQ_CPU_IDLE_API_VERSION);
         if(!idleApi || idleApi->api_version!=LQ_CPU_IDLE_API_VERSION || idleApi->struct_size<sizeof(LqCpuIdleApi) || !idleApi->query)
             throw std::runtime_error("checked CPU library has an incompatible idle query capability");
         m_state->idleApi=idleApi;}
     using ClockLookup=const LqCpuClockApi*(*)(const char*,uint32_t);
     const auto clockLookup=reinterpret_cast<ClockLookup>(GetProcAddress(module,"lq_cpu_clock_api"));
-    if(clockLookup){const auto* clockApi=clockLookup("tcg-arm",LQ_CPU_CLOCK_API_VERSION);
+    if(clockLookup){const auto* clockApi=clockLookup(engine,LQ_CPU_CLOCK_API_VERSION);
         if(!clockApi || clockApi->api_version!=LQ_CPU_CLOCK_API_VERSION || !clockApi->get || !clockApi->set_hz)throw std::runtime_error("checked CPU library has an incompatible clock capability");
         m_state->clockApi=clockApi;}
+    using StepLookup=const LqCpuStepApi*(*)(const char*,uint32_t);
+    const auto stepLookup=reinterpret_cast<StepLookup>(GetProcAddress(module,"lq_cpu_step_api"));
+    if(stepLookup){const auto* stepApi=stepLookup(engine,LQ_CPU_STEP_API_VERSION);
+        if(stepApi && (stepApi->api_version!=LQ_CPU_STEP_API_VERSION || stepApi->struct_size<sizeof(LqCpuStepApi) ||
+           !stepApi->begin || !stepApi->finish || !stepApi->cancel))throw std::runtime_error("checked CPU library has an incompatible instruction planning capability");
+        m_state->stepApi=stepApi;}
+    if(m_state->unloadOnClose && !m_state->stepApi)throw std::runtime_error("checked AVR host requires instruction planning");
     LqCpuHost host{m_state.get(),readHost,writeHost};
     LqCpuCreateInfo info{LQ_CPU_CHECKED_API_VERSION,m_state->model.c_str(),m_state->descriptor.data(),m_state->descriptor.size()};
     LqCpu* created=nullptr;
@@ -126,13 +137,20 @@ int CheckedCpuSession::close()
 {
     if(m_state->attempted && m_state->owner!=std::this_thread::get_id())return -EPERM;
     std::lock_guard lock(m_state->requests);
-    if(!m_state->cpu)return 0;
-    const int status=m_state->api->close(&m_state->cpu);
-    if(!status)m_state->mappings.clear();
-    return status;
+    if(m_state->cpu){
+        const int status=m_state->api->close(&m_state->cpu);if(status)return status;
+        m_state->mappings.clear();
+    }
+#ifdef _WIN32
+    if(m_state->unloadOnClose && m_state->module){
+        if(!FreeLibrary(static_cast<HMODULE>(m_state->module)))return -EIO;
+        m_state->module=nullptr;m_state->api=nullptr;m_state->stepApi=nullptr;m_state->clockApi=nullptr;m_state->idleApi=nullptr;
+    }
+#endif
+    return 0;
 }
 bool CheckedCpuSession::closed() const
-{std::lock_guard lock(m_state->requests);return !m_state->cpu;}
+{std::lock_guard lock(m_state->requests);return !m_state->cpu && (!m_state->unloadOnClose || !m_state->module);}
 bool CheckedCpuSession::requestExit()
 {std::lock_guard lock(m_state->requests);return m_state->cpu && m_state->api->request_exit(m_state->cpu);}
 int CheckedCpuSession::map(uint32_t base,std::shared_ptr<std::vector<uint8_t>> storage,unsigned access)
@@ -184,6 +202,14 @@ int CheckedCpuSession::save(void* buffer,size_t length,size_t& needed)
 {if(const int s=ownerStatus())return s;return m_state->api->save(m_state->cpu,buffer,length,&needed);}
 int CheckedCpuSession::load(const void* buffer,size_t length)
 {if(const int s=ownerStatus())return s;return m_state->api->load(m_state->cpu,buffer,length);}
+bool CheckedCpuSession::supportsStepPlanning() const
+{return !ownerStatus() && m_state->stepApi;}
+int CheckedCpuSession::beginStep(LqCpuStepPlan& out)
+{if(const int s=ownerStatus())return s;return m_state->stepApi?m_state->stepApi->begin(m_state->cpu,&out):-ENOTSUP;}
+int CheckedCpuSession::finishStep(uint64_t token,LqCpuCheckedRun& out)
+{if(const int s=ownerStatus())return s;return m_state->stepApi?m_state->stepApi->finish(m_state->cpu,token,&out):-ENOTSUP;}
+int CheckedCpuSession::cancelStep(uint64_t token)
+{if(const int s=ownerStatus())return s;return m_state->stepApi?m_state->stepApi->cancel(m_state->cpu,token):-ENOTSUP;}
 std::exception_ptr CheckedCpuSession::takeCallbackFailure()
 {
     if(ownerStatus())throw std::logic_error("checked CPU callback failure must be read on its owner");

@@ -1,4 +1,4 @@
-"""Real Core cold-loader AVR/ARM campaign; does not execute a CPU provider.
+"""Core cold-loader campaign, with optional AVR checked/Scheduler execution.
 SPDX-License-Identifier: GPL-3.0-or-later
 """
 import argparse
@@ -20,6 +20,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--avr-checked', action='store_true', help='Also build/run the opt-in checked AVR experiment')
+    parser.add_argument('--arm-provider', type=Path, help='Pinned existing ARM DLL for fresh-host interoperability regressions')
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -28,12 +29,14 @@ def main():
              'core/test/core/mcu/CheckedFirmwareLoaderTest.cpp',
              'engine/tools/compile_chip.py', 'engine/tests/chip_compiler_test.py',
              'engine/tests/fixtures/avr_crt.c', 'engine/CMakeLists.txt']
-    tracked = subprocess.check_output(['git', 'ls-files', 'engine'], cwd=ROOT, text=True).splitlines()
+    tracked = subprocess.check_output(['git', 'ls-files', 'engine', 'core/src', 'core/include'], cwd=ROOT, text=True).splitlines()
     names += [name for name in tracked if Path(name).suffix in ('.c', '.cpp', '.h', '.hpp', '.py', '.xml')]
     names += ['engine/chips/'+model+'-16mhz-cpu.xml' for model in ('atmega328p', 'atmega32u4')]
     if args.avr_checked:
         names += ['engine/cpu/avr/checked.c', 'engine/cpu/avr/exports.def', 'engine/tests/avr_checked_test.cpp',
-                  'core/test/core/mcu/CheckedAvrExecutionTest.cpp']
+                  'core/test/core/mcu/CheckedAvrExecutionTest.cpp','engine/cpu/include/lqemu/cpu_step.h',
+                  'engine/tests/avr_step_test.cpp','core/test/core/mcu/CheckedAvrSchedulerTest.cpp',
+                  'core/test/core/mcu/CheckedCpuSchedulerTest.cpp','core/test/core/mcu/CheckedCpuContinuousTest.cpp']
     names += ['engine/integration/qemu-static/' + name for name in
               ('test_avr_loader.py', 'checked_firmware_fixtures.py', 'test_service_api.py')]
     inputs = {str(ROOT / name): sha(ROOT / name) for name in names}
@@ -42,6 +45,9 @@ def main():
     prefix = 'C:/SourceCode/tools/msys64/ucrt64/bin;C:/Program Files/CMake/bin;'
     env['PATH'] = prefix + env['PATH']
     tool_inputs = {}
+    if args.arm_provider:
+        args.arm_provider=args.arm_provider.resolve()
+        tool_inputs[str(args.arm_provider)]=sha(args.arm_provider)
     for tool in ('avr-gcc', 'avr-readelf', 'avr-objcopy', 'gcc', 'g++', 'cmake', 'ninja'):
         path = shutil.which(tool, path=env['PATH'])
         assert path, tool
@@ -149,6 +155,23 @@ if(LQEMU_WITH_AVR_CHECKED_EXPERIMENT)
     "@ROOT@/core/test/core/mcu/CheckedAvrExecutionTest.cpp")
   target_include_directories(avr_execution PRIVATE "@ROOT@/core/src" "@ROOT@/engine/cpu/avr")
   target_link_libraries(avr_execution PRIVATE lqemu_cpu lqemu_chip_memory ${CMAKE_DL_LIBS})
+  add_library(planned_core_host STATIC
+    "@ROOT@/core/src/mcu/lqemu/CheckedCpuSession.cpp"
+    "@ROOT@/core/src/mcu/lqemu/CheckedCpuService.cpp"
+    "@ROOT@/core/src/mcu/lqemu/CheckedCpuScheduler.cpp"
+    "@ROOT@/core/src/simulation/Scheduler.cpp")
+  target_include_directories(planned_core_host PUBLIC "@ROOT@/core/src" "@ROOT@/core/include"
+    "@ROOT@/core/build/_deps/eigen-src")
+  target_link_libraries(planned_core_host PUBLIC lqemu_cpu lqemu_time lqemu_chip)
+  add_executable(avr_scheduler "@ROOT@/core/test/core/mcu/CheckedAvrSchedulerTest.cpp")
+  target_link_libraries(avr_scheduler PRIVATE planned_core_host)
+  foreach(test Scheduler Continuous)
+    add_executable(arm_${test} "@ROOT@/core/test/core/mcu/CheckedCpu${test}Test.cpp")
+    target_link_libraries(arm_${test} PRIVATE planned_core_host)
+    if(MINGW)
+      target_link_options(arm_${test} PRIVATE -municode)
+    endif()
+  endforeach()
 endif()
 '''.replace('@ROOT@', ROOT.as_posix())
     (project / 'CMakeLists.txt').write_text(cmake, encoding='utf-8')
@@ -176,30 +199,51 @@ endif()
                     for route in ('static','dll'):
                         run(compiler+'-'+model+'-'+payload+'-'+route,cmd+([str(library)] if route=='dll' else []),host_env)
             artifacts.update({str(p):sha(p) for p in (client,library,build/'engine/avr_checked_test.exe')})
+            for model in ('atmega328p', 'atmega32u4'):
+                for mode in ('rc','odd','irq','cancel'):
+                    for rate in ('1','1.5','2','2.5','3','0','switch'):
+                        run(compiler+'-scheduler-'+model+'-'+mode+'-'+rate,
+                            [str(build/'avr_scheduler.exe'),str(library),str(out/(model+'-16mhz-cpu.lqchip')),model,mode,rate],host_env)
+            artifacts.update({str(p):sha(p) for p in (build/'avr_scheduler.exe',build/'engine/avr_step_test.exe')})
+            if args.arm_provider:
+                for clock,rates in [('rational',('1','1.5','2','2.5','3','0')),('legacy',('1',))]:
+                    arm_env=dict(host_env);arm_env['LASECSIMUL_LQEMU_CLOCK']=clock
+                    for rate in rates:
+                        for test in ('Scheduler','Continuous'):
+                            cmd=[str(build/('arm_'+test+'.exe')),str(args.arm_provider),str(arm),rate]
+                            run(compiler+'-arm-'+test+'-'+clock+'-'+rate,cmd,arm_env)
+                            if test=='Scheduler':run(compiler+'-arm-'+test+'-throw-'+clock+'-'+rate,cmd+['throw'],arm_env)
             # Link a mutated provider ahead of the original static archive. The
             # unchanged ABI test must reject semantic defects, not compiler errors.
             source=(ROOT/'engine/cpu/avr/checked.c').read_text(encoding='utf-8')
             variants={
-                'pc-words':('answer.result.pc=2u*cpu->core.pc;', 'answer.result.pc=cpu->core.pc;'),
+                'pc-words':('answer.result.pc=2u*cpu->core.pc;cpu->busy=false;*out=answer;return status;',
+                    'answer.result.pc=cpu->core.pc;cpu->busy=false;*out=answer;return status;'),
                 'io-no-yield':('if(cpu->core.io_events!=io){answer.result.stop=LQ_STOP_EXIT;take(&cpu->exit_requested);break;}',
                     'if(cpu->core.io_events!=io){(void)io;}'),
                 'irq-no-level':('cpu->core.irq_pending|=cpu->levels;', 'cpu->core.irq_pending|=0;'),
                 'exit-ignored':('if(take(&cpu->exit_requested)){answer.result.stop=LQ_STOP_EXIT;break;}',
                     'if(take(&cpu->exit_requested)){answer.result.stop=LQ_STOP_BUDGET;}'),
                 'counter-owner':('int status=guard(cpu);if(status)return status;\n    if(!out)return -EINVAL;\n    if(!cpu->initialized)return -EBUSY;\n    *out=cpu->core.cycles;',
-                    'int status=guard(cpu);if(status && status!=-EPERM)return status;\n    if(!out)return -EINVAL;\n    if(!cpu->initialized)return -EBUSY;\n    *out=cpu->core.cycles;')}
+                    'int status=guard(cpu);if(status && status!=-EPERM)return status;\n    if(!out)return -EINVAL;\n    if(!cpu->initialized)return -EBUSY;\n    *out=cpu->core.cycles;'),
+                'phase-early':('cpu->prepared=prepared;cpu->plan=plan;',
+                    'unsigned used=0;(void)lq_avr_prototype_step(&cpu->core,cpu->flash,cpu->profile->flash_bytes,cycles,&used);cpu->prepared=prepared;cpu->plan=plan;'),
+                'phase-late-irq':('LqAvrPrototype candidate=cpu->prepared;unsigned used=0;',
+                    'LqAvrPrototype candidate=cpu->prepared;candidate.irq_pending=cpu->levels;unsigned used=0;')}
             for label,(before,after) in variants.items():
                 assert source.count(before)==1,label
                 variant=out/(compiler+'-'+label+'.c');variant.write_text(source.replace(before,after),encoding='utf-8')
                 obj=out/(compiler+'-'+label+'.obj');exe=out/(compiler+'-'+label+'.exe')
                 includes=[str(ROOT/p) for p in ('engine/cpu/include','engine/chips/include','engine/cpu/avr')]
+                test_name='avr_step_test' if label.startswith('phase-') else 'avr_checked_test'
+                test_object=build/('engine/CMakeFiles/'+test_name+'.dir/tests/'+test_name+'.cpp.obj')
                 if compiler=='gcc':
                     compile_cmd=[cc,'-std=c11','-Wall','-Wextra','-Werror','-O2',*['-I'+p for p in includes],'-c',str(variant),'-o',str(obj)]
-                    link_cmd=[cxx,str(build/'engine/CMakeFiles/avr_checked_test.dir/tests/avr_checked_test.cpp.obj'),str(obj),
+                    link_cmd=[cxx,str(test_object),str(obj),
                         *[str(build/('engine/lib'+p+'.a')) for p in ('lqemu_cpu','lqemu_avr_prototype','lqemu_chip')],'-o',str(exe)]
                 else:
                     compile_cmd=[cc,'/nologo','/std:c11','/W4','/WX','/MD','/O2',*['/I'+p for p in includes],'/c',str(variant),'/Fo'+str(obj)]
-                    link_cmd=[cxx,'/nologo','/MD',str(build/'engine/CMakeFiles/avr_checked_test.dir/tests/avr_checked_test.cpp.obj'),str(obj),
+                    link_cmd=[cxx,'/nologo','/MD',str(test_object),str(obj),
                         *[str(build/('engine/'+p+'.lib')) for p in ('lqemu_cpu','lqemu_avr_prototype','lqemu_chip')],'/Fe'+str(exe)]
                 run(compiler+'-negative-'+label+'-compile',compile_cmd,host_env)
                 run(compiler+'-negative-'+label+'-link',link_cmd,host_env)
@@ -211,9 +255,12 @@ endif()
          commands=commands, avrValid=sum(c['valid'] for c in cases),
          avrRefused=sum(not c['valid'] for c in cases),
          armValid=arm_cases['valid'], armRefused=arm_cases['refused'],
-         checkedExperiment=args.avr_checked, negativeControls=10 if args.avr_checked else 0,
+         checkedExperiment=args.avr_checked, negativeControls=14 if args.avr_checked else 0,
          checkedCrtExecutions=38912 if args.avr_checked else 0,
-         checkedGpioExecutions=152 if args.avr_checked else 0, boardRuntimeSupport=False))
+         checkedGpioExecutions=152 if args.avr_checked else 0,
+         plannedSchedulerExecutions=112 if args.avr_checked else 0,
+         armHostRegressions=42 if args.avr_checked and args.arm_provider else 0,
+         armProvider=str(args.arm_provider) if args.arm_provider else None, boardRuntimeSupport=False))
     print(json.dumps(dict(passed=True, output=str(out))))
 
 

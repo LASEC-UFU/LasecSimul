@@ -1,0 +1,1 @@
+line 21: !lq_avr_prototype_step(&s,flash,sizeof(flash),cost,&used) && s.pc==target && s.cycles==cost && s.sreg==bits && used==cost

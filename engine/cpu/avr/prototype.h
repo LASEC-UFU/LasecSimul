@@ -58,6 +58,9 @@ int lq_avr_prototype_step(LqAvrPrototype*,const uint8_t*,size_t,unsigned,unsigne
 /* Serialized caller only, not a concurrent request API. Index priority is
  * supplied by the caller; this is not a chip vector table or level controller. */
 int lq_avr_prototype_irq(LqAvrPrototype*,unsigned,bool);
+/* Pure decode/IRQ cost query: no state, backing or callbacks are touched.
+ * Execution still validates operands/modes/storage before committing. */
+int lq_avr_prototype_next_cycles(const LqAvrPrototype*,const uint8_t*,size_t,unsigned*);
 typedef struct LqAvrPrototypeRun {
     uint64_t cycles,instructions;
     int status; /* 0: budget boundary; otherwise explicit step failure */

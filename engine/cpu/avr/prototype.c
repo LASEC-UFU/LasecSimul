@@ -43,6 +43,26 @@ int lq_avr_prototype_irq(LqAvrPrototype *s,unsigned index,bool pending)
     if(pending)s->irq_pending|=UINT64_C(1)<<index;else s->irq_pending&=~(UINT64_C(1)<<index);
     return 0;
 }
+int lq_avr_prototype_next_cycles(const LqAvrPrototype *s,const uint8_t *flash,size_t size,unsigned *out)
+{
+    if(!s || !flash || !out || size!=32768 || s->pc>=16384)return -EINVAL;
+    unsigned cost=1;
+    if(s->irq_pending && (s->sreg&0x80) && !s->irq_delay){*out=4;return 0;}
+    const unsigned op=flash[2u*s->pc]|((unsigned)flash[2u*s->pc+1]<<8),family=op&0xfc00,shape=op&0xfe0f,imm=op&0xf000;
+    const bool arithmetic=imm==0x5000 || imm==0x4000 || imm==0x3000 || family==0x1400 || family==0x0400 ||
+        family==0x0c00 || family==0x1c00 || family==0x1800 || family==0x0800;
+    const bool branch=family==0xf000 || family==0xf400;
+    const bool taken=branch && (((s->sreg>>(op&7))&1)==(family==0xf000));
+    if((op&0xfe0e)==0x940e || op==0x9508 || op==0x9518)cost=4;
+    else if((op&0xf000)==0xd000 || (op&0xfe0e)==0x940c)cost=3;
+    else if(shape==0x920f || shape==0x900f || shape==0x9000 || shape==0x9200 || shape==0x900d || shape==0x920d)cost=2;
+    else if((op&0xf800)==0xb000 || (op&0xf800)==0xb800)cost=1;
+    else if(op==0x95c8 || shape==0x9004 || shape==0x9005)cost=3;
+    else if(branch)cost=taken?2:1;
+    else if((op&0xf000)==0xc000)cost=2;
+    else if(op!=0 && imm!=0xe000 && !arithmetic && family!=0x2400 && (op&0xff0f)!=0x9408)return -ENOTSUP;
+    *out=cost;return 0;
+}
 int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,unsigned budget,unsigned *used)
 {
     if(!s || !flash || !used || size!=32768 || s->pc>=16384)return -EINVAL;
@@ -80,15 +100,8 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
     const bool stack=push || pop || call || ret;
     const bool io=(op&0xf800)==0xb000 || (op&0xf800)==0xb800;
     const bool status_bit=(op&0xff0f)==0x9408;
-    if(longcall)cost=4;
-    else if(call || longjump)cost=3;
-    else if(ret)cost=4;
-    else if(stack || direct || xpost)cost=2;
-    else if(io)cost=1;
-    else if(lpm)cost=3;
-    else if(branch)cost=taken?2:1;
-    else if((op&0xf000)==0xc000)cost=2;
-    else if(op!=0 && (op&0xf000)!=0xe000 && !arithmetic && !exclusive_or && !status_bit)return -ENOTSUP;
+    const int decoded=lq_avr_prototype_next_cycles(s,flash,size,&cost);
+    if(decoded)return decoded;
     if(budget<cost)return -EAGAIN;
     if(s->cycles>UINT64_MAX-cost || s->instructions==UINT64_MAX)return -ERANGE;
     LqAvrPrototype next=*s;next.pc=(uint16_t)((s->pc+1)&0x3fff);

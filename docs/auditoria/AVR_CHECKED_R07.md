@@ -1,5 +1,7 @@
 # AVR pela API checked — experimento R07
 
+Atualização posterior: [Session/Scheduler multiciclo](AVR_SCHEDULER_R07.md) já exercita o host do Core e o solver RC. As fronteiras abaixo descrevem a entrega CPU/API anterior; o aceite de componentes/placas continua aberto.
+
 O intérprete AVR parcial já pode ser chamado pela API CPU checked v2, com registro **opt-in** chamado `avr-experimental`. O build padrão continua sem registrar AVR. Isso implementa a ponte de baixo nível CPU/API; não encerra a escolha de backend, a integração com o Scheduler elétrico nem o aceite Uno/Leonardo.
 
 ## Construção e reprodução

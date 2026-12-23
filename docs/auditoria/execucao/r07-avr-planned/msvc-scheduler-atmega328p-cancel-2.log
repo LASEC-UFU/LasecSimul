@@ -1,0 +1,1 @@
+Core AVR planned Scheduler: model=atmega328p mode=cancel rate=2 readNs=0 writeNs=0 irqNs=0 reads=0 writes=0 rollback=1 leases=retired dll=unloaded

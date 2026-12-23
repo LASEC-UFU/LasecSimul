@@ -1,6 +1,6 @@
 # Primeiro experimento AVR
 
-Estado posterior: a [ponte checked opt-in](AVR_CHECKED_R07.md) executa os fixtures por link estático e DLL, com o carregador do Core. Os recortes abaixo são cronológicos; não equivalem ao aceite de placas ou à integração com o Scheduler elétrico.
+Estado posterior: a [ponte checked opt-in](AVR_CHECKED_R07.md) executa os fixtures por link estático/DLL, e o [host Session/Scheduler](AVR_SCHEDULER_R07.md) ensaia conclusões multiciclo em RC. Os recortes abaixo são cronológicos; não equivalem ao aceite de placas ou de componentes/pinos no produto.
 
 O recorte inicial abaixo é histórico. A ampliação por blocos e branches está registrada ao final; não representa aceite Uno/Leonardo.
 

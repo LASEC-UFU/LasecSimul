@@ -12,7 +12,7 @@ O experimento AVR possui formas de CPU finitas `atmega328p` e `atmega32u4` para 
 
 `avr/gpio.*` acrescenta uma fatia digital isolada de GPIO para esses nomes, ligada a callbacks I/O com ciclo e retorno por acesso. Ainda não é um adaptador de pinos/circuito do Core.
 
-`LQEMU_WITH_AVR_CHECKED_EXPERIMENT=ON` constrói a DLL própria `lqemu-cpu-avr` e registra `avr-experimental` somente na API checked v2. O padrão mantém AVR desligado. O cliente de teste encadeia o loader do Core à API, mas ainda não passa por CheckedCpuSession/McuComponent ou pelo Scheduler elétrico. Snapshot, watchpoint e idle AVR retornam ENOTSUP; não se anuncia uma capacidade de placa completa.
+`LQEMU_WITH_AVR_CHECKED_EXPERIMENT=ON` constrói a DLL própria `lqemu-cpu-avr` e registra `avr-experimental` somente na API checked v2. O padrão mantém AVR desligado. A [capacidade de planejamento](include/lqemu/cpu_step.h) permite esperar a conclusão de instruções multiciclo no [host/Scheduler do Core](../../docs/auditoria/AVR_SCHEDULER_R07.md), com RC/rollback e IRQ intermediária ensaiados. McuComponent, pinos e placa permanecem pendentes. Snapshot, watchpoint e idle AVR retornam ENOTSUP; não se anuncia uma capacidade de placa completa.
 
 Regra da interface: nenhuma chamada por instrução. A CPU executa até gastar um orçamento de ciclos, dormir, ou encontrar algo que
 só o MCU Engine resolve (um acesso de MMIO que precisa de evento, uma interrupção nova).

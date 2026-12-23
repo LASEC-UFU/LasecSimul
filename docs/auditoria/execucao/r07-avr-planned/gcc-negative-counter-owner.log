@@ -1,0 +1,1 @@
+line 108: wrongCycles==-EPERM && wrongClose==-EPERM && wrongRun==-EPERM && wrongStart==-EPERM && outputsPreserved && exitAccepted

@@ -1,0 +1,1 @@
+AVR GPIO firmware: model=atmega32u4 partitions=19 DDR=32 PORT=32,0 cycleIndices=14,15,16 cycles=17 instructions=12

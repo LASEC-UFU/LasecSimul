@@ -1,0 +1,1 @@
+line 21: !lq_avr_prototype_step(&s,flash,sizeof(flash),4,&used) && s.pc==0x1234 && s.sp==0x8ff && s.sreg==0xad && s.irq_delay==1 && s.instructions==1

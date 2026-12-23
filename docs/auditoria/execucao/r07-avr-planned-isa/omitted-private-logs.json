@@ -1,0 +1,22 @@
+{
+  "gcc-atmega328p-crt-disassembly.log": {
+    "sha256": "318d0c67eb32f797786942707db48daa43858d81eebbf19f53f971bfc7ec6aef",
+    "bytes": 4003,
+    "reason": "third-party linked CRT disassembly; retained privately"
+  },
+  "gcc-atmega32u4-crt-disassembly.log": {
+    "sha256": "7e6d389c7947c7fbbb86c5dcb287b9f75996390011b9d350b17a2476d549e45f",
+    "bytes": 4925,
+    "reason": "third-party linked CRT disassembly; retained privately"
+  },
+  "msvc-atmega328p-crt-disassembly.log": {
+    "sha256": "e21ae27f5e217b9c81155dbb6696d7637ba275e99c805d0db3b138fccf83ba81",
+    "bytes": 4004,
+    "reason": "third-party linked CRT disassembly; retained privately"
+  },
+  "msvc-atmega32u4-crt-disassembly.log": {
+    "sha256": "b89f8badfe84b4892b20ec10191d3ee11bdad5c60b99c8b079fb170ae3863ebc",
+    "bytes": 4926,
+    "reason": "third-party linked CRT disassembly; retained privately"
+  }
+}

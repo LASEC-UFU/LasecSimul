@@ -1,6 +1,7 @@
 /* Finite, opt-in AVRe checked provider experiment. No board acceptance.
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "lqemu/cpu_checked.h"
+#include "lqemu/cpu_step.h"
 #include "lqemu/chip_cpu.h"
 #include "prototype.h"
 #include <errno.h>
@@ -39,6 +40,10 @@ struct LqCpu {
     const LqAvrPrototypeProfile *profile;
     LqCpuHost host;
     LqAvrPrototype core;
+    LqAvrPrototype prepared;
+    LqCpuStepPlan plan;
+    uint64_t next_token;
+    bool planning;
     uint8_t *flash,*ram;
     IoMap io[IO_LIMIT];unsigned io_count;
     uint32_t breaks[BREAK_LIMIT];unsigned break_count;
@@ -155,6 +160,7 @@ static int reset_cpu(LqCpu *cpu,LqReset kind)
 {
     int status=guard(cpu);if(status)return status;
     if(kind!=LQ_RESET_POWER && kind!=LQ_RESET_SYSTEM)return -EINVAL;
+    if(cpu->planning)return -EBUSY;
     if(!cpu->flash || !cpu->ram)return -EBUSY;
     status=lq_avr_prototype_init(&cpu->core,cpu->profile->name,cpu->ram,cpu->profile->sram_bytes,0);
     if(status)return status;
@@ -168,6 +174,7 @@ static int run_cpu(LqCpu *cpu,uint64_t budget,LqCpuCheckedRun *out)
     int status=guard(cpu);if(status)return status;
     if(!out)return -EINVAL;
     if(!cpu->initialized)return -EBUSY;
+    if(cpu->planning)return -EBUSY;
     if(cpu->failed)return -EIO;
     if(budget>UINT64_MAX-cpu->core.cycles)return -ERANGE;
     LqCpuCheckedRun answer={0};answer.has_stop=true;answer.result.stop=LQ_STOP_BUDGET;
@@ -197,7 +204,9 @@ static int irq_cpu(LqCpu *cpu,unsigned line,bool level)
 {
     int status=guard(cpu);if(status)return status;
     if(!cpu->initialized)return -EBUSY;
-    status=lq_avr_prototype_irq(&cpu->core,line,level);if(status)return status;
+    LqAvrPrototype candidate=cpu->core;
+    status=lq_avr_prototype_irq(&candidate,line,level);if(status)return status;
+    if(!cpu->planning)cpu->core.irq_pending=candidate.irq_pending;
     const uint64_t bit=UINT64_C(1)<<line;
     if(level)cpu->levels|=bit;else cpu->levels&=~bit;return 0;
 }
@@ -225,6 +234,7 @@ static int set_cpu(LqCpu *cpu,unsigned reg,uint64_t value)
 {
     int status=guard(cpu);if(status)return status;
     if(!cpu->initialized)return -EBUSY;
+    if(cpu->planning)return -EBUSY;
     if(reg<33 && value>255)return -ERANGE;
     if(reg<32)cpu->core.r[reg]=(uint8_t)value;
     else if(reg==32){cpu->core.sreg=(uint8_t)value;cpu->core.irq_delay=0;}
@@ -237,6 +247,7 @@ static int debug_cpu(LqCpu *cpu,uint32_t address,void *buffer,size_t size,bool w
 {
     int status=guard(cpu);if(status)return status;
     if(!buffer || !size || (uint64_t)size>UINT64_C(0x100000000)-address)return -EINVAL;
+    if(write && cpu->planning)return -EBUSY;
     uint8_t *target=NULL;
     if(cpu->flash && address<32768 && size<=32768-address)target=cpu->flash+address;
     else if(cpu->ram && address>=DATA_TAG+0x100 && (uint64_t)address+size<=DATA_TAG+0x100+cpu->profile->sram_bytes)
@@ -248,6 +259,7 @@ static int debug_cpu(LqCpu *cpu,uint32_t address,void *buffer,size_t size,bool w
 static int break_cpu(LqCpu *cpu,uint32_t address,bool on)
 {
     int status=guard(cpu);if(status)return status;
+    if(cpu->planning)return -EBUSY;
     if(address>=32768 || address%2)return -EINVAL;
     for(unsigned i=0;i<cpu->break_count;++i)if(cpu->breaks[i]==address){
         if(!on)cpu->breaks[i]=cpu->breaks[--cpu->break_count];
@@ -262,6 +274,7 @@ static int watch_cpu(LqCpu *cpu,uint32_t address,uint32_t size,unsigned access,b
 static int invalidate_cpu(LqCpu *cpu,uint32_t address,size_t size)
 {
     const int status=guard(cpu);if(status)return status;
+    if(cpu->planning)return -EBUSY;
     return address<32768 && size && size<=32768-address?0:-EINVAL;
 }
 static int save_cpu(LqCpu *cpu,void *buffer,size_t size,size_t *needed)
@@ -271,6 +284,57 @@ static int load_cpu(LqCpu *cpu,const void *buffer,size_t size)
 static int idle_cpu(LqCpu *cpu,uint64_t budget,LqCpuIdleResult *out)
 {(void)budget;(void)out;const int status=guard(cpu);return status?status:-ENOTSUP;}
 static const char *const models[]={"atmega328p","atmega32u4",NULL};
+static int begin_step(LqCpu *cpu,LqCpuStepPlan *out)
+{
+    int status=guard(cpu);if(status)return status;
+    if(!out)return -EINVAL;
+    if(!cpu->initialized || cpu->planning)return -EBUSY;
+    if(cpu->failed)return -EIO;
+    if(cpu->next_token==UINT64_MAX)return -ERANGE;
+    LqAvrPrototype prepared=cpu->core;prepared.irq_pending|=cpu->levels;
+    unsigned cycles=0;bool stopped=peek(&cpu->exit_requested)!=0;
+    for(unsigned i=0;i<cpu->break_count;++i)if(cpu->breaks[i]==2u*prepared.pc)stopped=true;
+    if(!stopped){status=lq_avr_prototype_next_cycles(&prepared,cpu->flash,cpu->profile->flash_bytes,&cycles);if(status)return status;}
+    if(prepared.cycles>UINT64_MAX-cycles)return -ERANGE;
+    const LqCpuStepPlan plan={cpu->next_token+1,prepared.cycles,cycles,2u*prepared.pc};
+    cpu->prepared=prepared;cpu->plan=plan;cpu->next_token=plan.token;cpu->planning=true;*out=plan;return 0;
+}
+static int cancel_step(LqCpu *cpu,uint64_t token)
+{
+    const int status=guard(cpu);if(status)return status;
+    if(!cpu->planning || token!=cpu->plan.token)return -EINVAL;
+    cpu->planning=false;cpu->core.irq_pending=cpu->levels;return 0;
+}
+static int finish_step(LqCpu *cpu,uint64_t token,LqCpuCheckedRun *out)
+{
+    int status=guard(cpu);if(status)return status;
+    if(!out)return -EINVAL;
+    if(!cpu->planning || token!=cpu->plan.token)return -EINVAL;
+    const LqCpuStepPlan plan=cpu->plan;
+    if(!plan.cycles || peek(&cpu->exit_requested)){
+        cpu->planning=false;cpu->core.irq_pending=cpu->levels;return run_cpu(cpu,0,out);
+    }
+    LqAvrPrototype candidate=cpu->prepared;unsigned used=0;
+    cpu->busy=true;
+    status=lq_avr_prototype_step(&candidate,cpu->flash,cpu->profile->flash_bytes,plan.cycles,&used);
+    cpu->busy=false;cpu->planning=false;
+    LqCpuCheckedRun answer={0};answer.has_stop=true;
+    if(!status){
+        answer.result.cycles=candidate.cycles-plan.start_cycles;
+        answer.result.instructions=candidate.instructions-cpu->prepared.instructions;
+        const bool requested=take(&cpu->exit_requested)!=0;
+        answer.result.stop=candidate.io_events!=cpu->prepared.io_events || requested?LQ_STOP_EXIT:LQ_STOP_BUDGET;
+        cpu->core=candidate;cpu->core.irq_pending=cpu->levels;
+        if(used!=plan.cycles)status=-EIO;
+    }
+    if(status){answer.has_stop=false;answer.native_service=status;cpu->failed=true;status=LQ_CPU_RUN_SERVICE;}
+    answer.result.pc=2u*cpu->core.pc;*out=answer;return status;
+}
+const LqCpuStepApi *lq_cpu_step_api(const char *engine,uint32_t version)
+{
+    static const LqCpuStepApi api={LQ_CPU_STEP_API_VERSION,sizeof(LqCpuStepApi),begin_step,finish_step,cancel_step};
+    return engine && !strcmp(engine,"avr-experimental") && version==LQ_CPU_STEP_API_VERSION?&api:NULL;
+}
 const LqCpuEngineChecked lq_cpu_engine_avr_checked={
     .api_version=LQ_CPU_CHECKED_API_VERSION,.name="avr-experimental",.models=models,
     .cycles_per_instruction_exact=false,.exclusive_native_runtime=false,

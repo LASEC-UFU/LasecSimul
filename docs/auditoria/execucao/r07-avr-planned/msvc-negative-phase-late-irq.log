@@ -1,0 +1,1 @@
+line 74: !api->set_irq(cpu,3,true) && !phase->finish(cpu,plan.token,&run) && run.result.pc==2 && run.result.instructions==1

@@ -1,0 +1,1 @@
+line 32: !r.status && r.io && r.cycles==2 && r.instructions==1 && s.pc==2 && g.last_cycle==1 && g.ddr[0]==0x20

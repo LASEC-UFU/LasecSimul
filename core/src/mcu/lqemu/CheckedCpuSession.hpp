@@ -11,6 +11,7 @@
 #include "lqemu/cpu_checked.h"
 #include "lqemu/cpu_clock.h"
 #include "lqemu/cpu_idle.h"
+#include "lqemu/cpu_step.h"
 
 namespace lasecsimul::mcu::lqemu {
 class CheckedCpuService;
@@ -22,7 +23,8 @@ class CheckedCpuService;
  * callers must not resize it or change its allocation until close succeeds.
  * close is retryable; callers normally complete it on the worker before stop.
  * A failed destructor cleanup quarantines resources rather than invalidating
- * native pointers. Native modules remain loaded for process lifetime. */
+ * native pointers. ARM native modules remain loaded for process lifetime;
+ * the independent AVR provider unloads after successful retirement. */
 class CheckedCpuSession final {
 public:
     struct Callbacks {
@@ -58,6 +60,10 @@ public:
     int invalidate(uint32_t address,size_t length);
     int save(void* buffer,size_t length,size_t& needed);
     int load(const void* buffer,size_t length);
+    bool supportsStepPlanning() const;
+    int beginStep(LqCpuStepPlan&);
+    int finishStep(uint64_t token,LqCpuCheckedRun&);
+    int cancelStep(uint64_t token);
     std::exception_ptr takeCallbackFailure();
     bool closed() const;
 private:

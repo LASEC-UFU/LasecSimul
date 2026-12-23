@@ -1,0 +1,20 @@
+
+C:\Users\ADMINI~1\AppData\Local\Temp\lqemu-avr-planned-isa-7e0915c1d05e41bcab3e81a0a2ac6076\gcc\atmega32u4.elf:     file format elf32-avr
+
+
+Disassembly of section .text:
+
+00000000 <entry>:
+   0:	80 91 01 01 	lds	r24, 0x0101	; 0x800101 <_edata+0x1>
+   4:	90 e0       	ldi	r25, 0x00	; 0
+
+00000006 <.L2>:
+   6:	98 0f       	add	r25, r24
+   8:	81 50       	subi	r24, 0x01	; 1
+   a:	e9 f7       	brne	.-6      	; 0x6 <.L2>
+   c:	90 93 00 01 	sts	0x0100, r25	; 0x800100 <_edata>
+  10:	ff ff       	.word	0xffff	; ????
+
+00000012 <.L3>:
+  12:	00 00       	nop
+  14:	fe cf       	rjmp	.-4      	; 0x12 <.L3>

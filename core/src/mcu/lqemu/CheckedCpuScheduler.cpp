@@ -115,6 +115,7 @@ int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& pre
     status=prepare(m_cpu);if(status)return status;
     uint64_t cycles=1;status=m_cpu.cycles(cycles);if(status)return status;
     if(cycles)return -EINVAL;
+    m_stepPlanning=m_cpu.supportsStepPlanning();
     if(m_idlePlanning){LqCpuIdleState sample{};const int query=m_cpu.queryIdle(sample);
         if(query && query!=-ENOTSUP)return query;
         m_idlePlanning=query==0;}
@@ -290,6 +291,7 @@ void CheckedCpuScheduler::step()
 {
     if(!m_active)return;
     if(!m_scheduler.isCurrentThreadWorker())throw std::logic_error("checked CPU pump lost its owner");
+    if(m_stepPlanning){stepPlanned();return;}
     const uint64_t now=m_scheduler.nowNs();
     if(edgeNs(0)>now){arm(edgeNs(0));return;}
     // Drain every same-time input/commit first, even events scheduled after
@@ -373,5 +375,46 @@ void CheckedCpuScheduler::step()
     else if(run.result.stop==LQ_STOP_SLEEP)m_sleeping=true;
     else if(run.result.stop!=LQ_STOP_EXIT && run.result.stop!=LQ_STOP_BUDGET)m_terminal=true;
     arm(edgeNs(0));
+}
+void CheckedCpuScheduler::stepPlanned()
+{
+    const uint64_t now=m_scheduler.nowNs();
+    if(m_scheduler.nextLoudEventSnapshotNs()<=now){arm(now);return;}
+    if(m_cancel.load(std::memory_order_acquire)){
+        if(m_planPending){const int status=m_cpu.cancelStep(m_plan.token);if(status)throw std::runtime_error("checked instruction cancellation refused");m_planPending=false;}
+        m_result.cancelled=true;m_terminal=true;
+    }
+    if(m_terminal){complete();return;}
+    if(m_planPending){
+        const auto completion=edgeNs(m_plan.cycles);
+        if(completion>now){arm(completion);return;}
+        if(completion!=now)throw std::logic_error("checked instruction missed its accepted completion edge");
+        if(m_board.beforeRun)m_board.beforeRun(now);
+        m_inputWakePending.store(false,std::memory_order_release);
+        if(m_cancel.load(std::memory_order_acquire)){arm(now);return;}
+        LqCpuCheckedRun run{};const int status=m_cpu.finishStep(m_plan.token,run);
+        if(status<0){fail(status);complete();return;}
+        m_planPending=false;
+        account(run.result.cycles,run.result.instructions,m_plan.cycles);
+        m_result.hasStop=run.has_stop;m_result.nativeService=run.native_service;
+        if(run.has_stop)m_result.stop=run.result.stop;
+        if(auto error=m_cpu.takeCallbackFailure())fail(-ECANCELED,error);
+        else if(status || !run.has_stop || run.time_status)fail(run.time_status?run.time_status:status?status:-EPROTO);
+        else if(run.result.instructions>1)fail(-EPROTO);
+        else if(run.result.cycles!=m_plan.cycles){
+            if(!run.result.cycles && run.result.stop==LQ_STOP_EXIT){m_result.cancelled=true;m_terminal=true;}
+            else fail(-EPROTO);
+        }else if(run.result.stop!=LQ_STOP_EXIT && run.result.stop!=LQ_STOP_BUDGET)m_terminal=true;
+        arm(now);return;
+    }
+    if(edgeNs(0)!=now)throw std::logic_error("checked instruction start left its accepted boundary");
+    if(m_board.afterAdvance && m_board.boundaryPending && m_board.boundaryPending())m_board.afterAdvance(now);
+    if(m_board.beforeRun)m_board.beforeRun(now);
+    m_inputWakePending.store(false,std::memory_order_release);
+    if(m_cancel.load(std::memory_order_acquire)){arm(now);return;}
+    LqCpuStepPlan plan{};const int status=m_cpu.beginStep(plan);
+    if(status){fail(status);complete();return;}
+    if(!plan.token || plan.start_cycles!=m_result.cycles)throw std::runtime_error("checked instruction plan counter/token diverged");
+    m_plan=plan;m_planPending=true;arm(edgeNs(plan.cycles));
 }
 }

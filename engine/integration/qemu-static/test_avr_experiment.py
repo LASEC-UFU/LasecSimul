@@ -64,7 +64,7 @@ def main():
             run(compiler+'-'+model+'-crt',[str(exe),model,str(binary)],env)
             artifacts.update({str(x):sha(x) for x in (exe,elf,binary)})
         variant=d/'bad-cost.c';text=own[0].read_text(encoding='utf-8');anchor='if(branch)cost=taken?2:1;';assert text.count(anchor)==1
-        variant.write_text(text.replace(anchor,'if(branch)cost=1;'),encoding='utf-8')
+        variant.write_text(text.replace(anchor,'if(branch)cost=taken?3:1;'),encoding='utf-8')
         exe=compile('avr_block_test',variant,'negative');run(compiler+'-negative',[str(exe)],env,1)
         variant=d/'bad-lpm.c';anchor='next.r[op==0x95c8?0:d]=flash[z];';assert text.count(anchor)==1
         variant.write_text(text.replace(anchor,'next.r[op==0x95c8?0:d]=flash[z/2];'),encoding='utf-8')

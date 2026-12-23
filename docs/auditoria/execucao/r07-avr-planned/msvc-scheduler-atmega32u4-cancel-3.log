@@ -1,0 +1,1 @@
+Core AVR planned Scheduler: model=atmega32u4 mode=cancel rate=3 readNs=0 writeNs=0 irqNs=0 reads=0 writes=0 rollback=1 leases=retired dll=unloaded
