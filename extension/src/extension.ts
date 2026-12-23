@@ -3341,6 +3341,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
         relativeTolerance: cfg.get("relativeTolerance", 1e-4),
         absoluteTolerance: cfg.get("absoluteTolerance", 1e-9),
       })
+        .then(()=>ElectricalInstrumentPanel.updateAudioControl({status:state.simulationStatus,rate:cfg.get<number>('realTimeRate',1)}))
         .catch((err: unknown) => reportCoreWarning("configurar simulação", err));
     }),
     vscode.commands.registerCommand("lasecsimul.openSchematicEditor", () => openSchematicEditor(context.extensionUri)),

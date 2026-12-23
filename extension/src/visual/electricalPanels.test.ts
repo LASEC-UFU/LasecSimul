@@ -37,6 +37,7 @@ vm.runInNewContext(fs.readFileSync(path.join(root,"out/ui/panels/ElectricalInstr
     if (name.endsWith("ElectricalHistoryFlow")) return { ElectricalHistoryFlow };
     if (name.endsWith("ElectricalHistorySubscription")) return { ElectricalHistorySubscription };
     if (name.endsWith("AudioJournal")) return audioJournal;
+    if (name.endsWith("LiveAudioEncoder")) return require("../audio/LiveAudioEncoder");
     if (name.endsWith("historyProtocol")) return { electricalHistoryReceipt };
     if (name.endsWith("extensionRoot")) return { extensionRoot: () => root };
     if (name.endsWith("standaloneWebview")) return { showInAuxiliaryWindow: async () => {} };
@@ -140,5 +141,21 @@ void (async () => {
   diskPanel.receive!({type:'stopAudioDisk'});
   while(!diskPanel.posted.some(message=>message.type==='audioDiskStatus' && message.active===false)){assert.ok(Date.now()<until);const last=diskPanel.posted.filter(message=>message.type==='audioDiskStatus').at(-1)!;diskPanel.receive!({type:'audioDiskStatusSeen',statusId:last.statusId});await new Promise(resolve=>setTimeout(resolve,2));}
   diskPanel.close!();
+  const beforeLiveAck=diskClient.acknowledgements.length;
+  Panel.updateAudioControl({status:'running',rate:1});
+  const requestLive=():void=>{void Panel.readNativeHistory('live-audio',diskClient as unknown as CoreClient,'1',chunk=>({componentId:'live-audio',audio:decodeAudioHistory(chunk)}),()=>true,()=>{});};
+  Panel.open('live-audio','Live audio','audio',requestLive,()=>{},()=>{});const livePanel=panels.at(-1)!;livePanel.receive!({type:'ready'});await settle();livePanel.receive!({type:'audioLiveStart'});await settle();
+  const liveBatch=livePanel.posted.find(message=>message.type==='audioLiveBatch') as unknown as ElectricalHistoryBatch;
+  assert.ok(liveBatch && liveBatch.captureId.startsWith('audio-live-'));assert.equal(diskClient.acknowledgements.length,beforeLiveAck);
+  livePanel.receive!({type:'audioLiveProcessed',receipt:{...electricalHistoryReceipt(liveBatch),captureId:'wrong'}});await settle();assert.equal(diskClient.acknowledgements.length,beforeLiveAck);
+  livePanel.receive!({type:'audioLiveProcessed',receipt:electricalHistoryReceipt(liveBatch)});await settle();assert.equal(diskClient.acknowledgements.at(-1),1024);
+  const control=livePanel.posted.find(message=>message.type==='audioLiveControl')!;
+  Panel.updateAudioControl({status:'paused',rate:1.5});Panel.updateAudioControl({status:'running',rate:3});
+  assert.equal(livePanel.posted.filter(message=>message.type==='audioLiveControl').length,1,'controls coalesce behind one browser receipt');
+  livePanel.receive!({type:'audioLiveControlSeen',controlId:control.controlId});await settle();
+  const newest=livePanel.posted.filter(message=>message.type==='audioLiveControl').at(-1)!;assert.equal(newest.rate,3);assert.equal(newest.status,'running');
+  Panel.updateAudioControl({status:'stopped',rate:3});await settle();assert.ok(diskClient.released.includes(liveBatch.captureId));
+  livePanel.receive!({type:'audioLiveControlSeen',controlId:newest.controlId});await settle();assert.equal(livePanel.posted.filter(message=>message.type==='audioLiveControl').at(-1)!.status,'stopped');
+  livePanel.close!();
   console.log("Electrical panels: PASS (actual adapter, ready, processed mirror, Core replacement, reload, stopped drain, Run rebind and disposal)");
 })().catch((error: unknown) => { console.error(error);process.exitCode = 1; });

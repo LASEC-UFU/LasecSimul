@@ -30,7 +30,9 @@ export class ElectricalHistoryFlow {
   private freezeTask?: Promise<void>;
   private closedReported = false;
 
-  constructor(readonly captureId: string, private readonly consumer: Consumer, private readonly retryMs = 1000) {}
+  constructor(readonly captureId: string, private readonly consumer: Consumer, private readonly retryMs = 1000, private readonly maximumRows = 1024) {
+    if(!Number.isSafeInteger(maximumRows)||maximumRows<512||maximumRows>16384)throw new Error('Tamanho de página de histórico inválido');
+  }
 
   poll(): Promise<void> {
     if (this.readTask) return this.readTask;
@@ -42,7 +44,7 @@ export class ElectricalHistoryFlow {
     if (!this.current() || this.failed || this.freezing || this.reading || this.pending) return;
     this.reading = true;
     try {
-      const request = { generation: this.generation, sinceSeq: this.nextSeq, maxRows: 1024, sealedOnly: true };
+      const request = { generation: this.generation, sinceSeq: this.nextSeq, maxRows: this.maximumRows, sealedOnly: true };
       const chunk = this.frozen !== undefined ? this.readFrozen() : await this.consumer.read(request);
       if (!this.current() || !chunk) return;
       const same = chunk.generation === this.generation;
@@ -154,7 +156,7 @@ export class ElectricalHistoryFlow {
       const retained: InstrumentHistoryChunk[] = [];
       let last: InstrumentHistoryChunk;
       for (;;) {
-        const chunk = await this.consumer.read({ generation, sinceSeq, maxRows: 1024, sealedOnly: true });
+        const chunk = await this.consumer.read({ generation, sinceSeq, maxRows: this.maximumRows, sealedOnly: true });
         if (!this.current()) return;
         if (!chunk) { this.frozen = [];break; }
         if (chunk.lost || (generation === chunk.generation && chunk.fromSeq !== sinceSeq)) {

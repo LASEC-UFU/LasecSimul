@@ -1,0 +1,101 @@
+{
+  "passed": true,
+  "vscode": "1.128.0",
+  "realCore": true,
+  "realWebview": true,
+  "realWorklet": true,
+  "cases": [
+    {
+      "rate": 1,
+      "achievedRate": 0.9664971711541257,
+      "frequencyHz": 37.68310546875,
+      "status": "Reproduzindo · 1,00x solicitado · 40455 amostras recebidas · fila 6158/8192 · 1 falta(s) de dados · 0 limitada(s) pela escala",
+      "queued": 6158,
+      "consumed": 41
+    },
+    {
+      "rate": 1.5,
+      "achievedRate": 1.5023795584350983,
+      "frequencyHz": 59.21630859375,
+      "status": "Reproduzindo · 1,50x solicitado · 103959 amostras recebidas · fila 5017/8192 · 1 falta(s) de dados · 0 limitada(s) pela escala",
+      "queued": 6175,
+      "consumed": 89
+    },
+    {
+      "rate": 2,
+      "achievedRate": 1.9711227097733013,
+      "frequencyHz": 80.74951171875,
+      "status": "Reproduzindo · 2,00x solicitado · 188069 amostras recebidas · fila 5766/8192 · 2 falta(s) de dados · 0 limitada(s) pela escala",
+      "queued": 6881,
+      "consumed": 135
+    },
+    {
+      "rate": 2.5,
+      "achievedRate": 2.413891770268065,
+      "frequencyHz": 96.8994140625,
+      "status": "Reproduzindo · 2,50x solicitado · 288905 amostras recebidas · fila 7173/8192 · 4 falta(s) de dados · 0 limitada(s) pela escala",
+      "queued": 7206,
+      "consumed": 176
+    },
+    {
+      "rate": 3,
+      "achievedRate": 1.5784503754652535,
+      "frequencyHz": 5.38330078125,
+      "status": "Reproduzindo · 3,00x solicitado · 359908 amostras recebidas · fila 5671/8192 · 6 falta(s) de dados · 0 limitada(s) pela escala",
+      "queued": 7206,
+      "consumed": 204
+    },
+    {
+      "rate": 0,
+      "achievedRate": 4.709547993758309,
+      "frequencyHz": 699.8291015625,
+      "status": "Reproduzindo · Livre · 561634 amostras recebidas · fila 2048/8192 · 66 falta(s) de dados · 0 limitada(s) pela escala",
+      "queued": 8192,
+      "consumed": 264
+    }
+  ],
+  "cadence": [
+    {
+      "enabled": false,
+      "rate": 3,
+      "achievedRate": 2.9644912557408105
+    },
+    {
+      "enabled": false,
+      "rate": 0,
+      "achievedRate": 4.988575261353392
+    },
+    {
+      "enabled": true,
+      "rate": 3,
+      "achievedRate": 2.9223785337614014
+    },
+    {
+      "enabled": true,
+      "rate": 0,
+      "achievedRate": 4.734774223770746
+    },
+    {
+      "enabled": false,
+      "rate": 3,
+      "achievedRate": 2.933840533616297
+    },
+    {
+      "enabled": false,
+      "rate": 0,
+      "achievedRate": 5.857232035693667
+    },
+    {
+      "enabled": true,
+      "rate": 3,
+      "achievedRate": 2.817366354613991
+    },
+    {
+      "enabled": true,
+      "rate": 0,
+      "achievedRate": 4.856423424783257
+    }
+  ],
+  "pauseClockFrozen": true,
+  "closed": true
+}

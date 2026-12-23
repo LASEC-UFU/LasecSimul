@@ -1,0 +1,55 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "factor": 1,
+      "rows": 17917,
+      "heldUntilSync": true,
+      "exactTimes": true,
+      "prefix": "1cda6388664c8f33c742355a2f44663cc46079b79dad0fa015d0c2b104eaff46"
+    },
+    {
+      "factor": 1.5,
+      "rows": 16981,
+      "heldUntilSync": true,
+      "exactTimes": true,
+      "prefix": "1cda6388664c8f33c742355a2f44663cc46079b79dad0fa015d0c2b104eaff46"
+    },
+    {
+      "factor": 2,
+      "rows": 18317,
+      "heldUntilSync": true,
+      "exactTimes": true,
+      "prefix": "1cda6388664c8f33c742355a2f44663cc46079b79dad0fa015d0c2b104eaff46"
+    },
+    {
+      "factor": 2.5,
+      "rows": 19818,
+      "heldUntilSync": true,
+      "exactTimes": true,
+      "prefix": "1cda6388664c8f33c742355a2f44663cc46079b79dad0fa015d0c2b104eaff46"
+    },
+    {
+      "factor": 3,
+      "rows": 23982,
+      "heldUntilSync": true,
+      "exactTimes": true,
+      "prefix": "1cda6388664c8f33c742355a2f44663cc46079b79dad0fa015d0c2b104eaff46"
+    },
+    {
+      "factor": 0,
+      "rows": 24696,
+      "heldUntilSync": true,
+      "exactTimes": true,
+      "prefix": "1cda6388664c8f33c742355a2f44663cc46079b79dad0fa015d0c2b104eaff46"
+    },
+    {
+      "factor": "switch",
+      "rows": 24580,
+      "heldUntilSync": true,
+      "exactTimes": true,
+      "prefix": "1cda6388664c8f33c742355a2f44663cc46079b79dad0fa015d0c2b104eaff46"
+    }
+  ],
+  "realCoreFactors": 7
+}

@@ -19,7 +19,7 @@ export interface ElectricalHistoryReceipt {
   toSeq: number;
 }
 
-export function electricalHistoryReceipt(batch: ElectricalHistoryBatch): ElectricalHistoryReceipt {
+export function electricalHistoryReceipt(batch: Pick<ElectricalHistoryBatch,'captureId'|'batchId'|'generation'|'toSeq'>): ElectricalHistoryReceipt {
   return { type: "historyProcessed", captureId: batch.captureId, batchId: batch.batchId,
     generation: batch.generation, toSeq: batch.toSeq };
 }

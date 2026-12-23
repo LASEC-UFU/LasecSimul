@@ -19,6 +19,7 @@
     "src/**/*.ts"
   ],
   "exclude": [
+    "src/ui/webview/electrical/LiveAudioMonitor.ts",
     "node_modules",
     "out",
     "out-webview",

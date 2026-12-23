@@ -1,0 +1,79 @@
+{
+  "passed": true,
+  "browser": "149.0.7827.55",
+  "coreExecutable": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+  "sourceHz": 40,
+  "cases": [
+    {
+      "rate": 1,
+      "frequencyHz": 37.68310546875,
+      "simulatedNs": 816800000,
+      "achievedRate": 0.9951621191174382,
+      "continuous": true,
+      "starvations": 0,
+      "status": "Reproduzindo · 1,00x solicitado · 38463 amostras recebidas · fila 3355/8192 · 0 falta(s) de dados · 0 limitada(s) pela escala",
+      "completed": 27,
+      "receipts": 30
+    },
+    {
+      "rate": 1.5,
+      "frequencyHz": 59.21630859375,
+      "simulatedNs": 2037400000,
+      "achievedRate": 1.4962821874656602,
+      "continuous": true,
+      "starvations": 0,
+      "status": "Reproduzindo · 1,50x solicitado · 96912 amostras recebidas · fila 3570/8192 · 1 falta(s) de dados · 0 limitada(s) pela escala",
+      "completed": 65,
+      "receipts": 68
+    },
+    {
+      "rate": 2,
+      "frequencyHz": 80.74951171875,
+      "simulatedNs": 3689400000,
+      "achievedRate": 1.9971674525918122,
+      "continuous": true,
+      "starvations": 0,
+      "status": "Reproduzindo · 2,00x solicitado · 175412 amostras recebidas · fila 4658/8192 · 2 falta(s) de dados · 0 limitada(s) pela escala",
+      "completed": 104,
+      "receipts": 106
+    },
+    {
+      "rate": 2.5,
+      "frequencyHz": 102.28271484375,
+      "simulatedNs": 5706920833,
+      "achievedRate": 2.397706972663783,
+      "continuous": true,
+      "starvations": 0,
+      "status": "Reproduzindo · 2,50x solicitado · 271029 amostras recebidas · fila 5668/8192 · 3 falta(s) de dados · 0 limitada(s) pela escala",
+      "completed": 136,
+      "receipts": 138
+    },
+    {
+      "rate": 3,
+      "frequencyHz": 118.4326171875,
+      "simulatedNs": 7646354167,
+      "achievedRate": 2.2244430102157065,
+      "continuous": false,
+      "starvations": 3,
+      "status": "Reproduzindo · 3,00x solicitado · 358834 amostras recebidas · fila 5105/8192 · 7 falta(s) de dados · 0 limitada(s) pela escala",
+      "completed": 169,
+      "receipts": 171
+    },
+    {
+      "rate": 0,
+      "frequencyHz": 1254.30908203125,
+      "simulatedNs": 10483666667,
+      "achievedRate": 3.5407963366639477,
+      "continuous": false,
+      "starvations": 31,
+      "status": "Reproduzindo · Livre · 499120 amostras recebidas · fila 0/8192 · 46 falta(s) de dados · 0 limitada(s) pela escala",
+      "completed": 208,
+      "receipts": 209
+    }
+  ],
+  "pauseClockFrozen": true,
+  "closed": true,
+  "maxQueued": 8110,
+  "shortWindowCadenceGatePassed": false,
+  "errors": []
+}

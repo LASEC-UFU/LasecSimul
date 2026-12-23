@@ -568,7 +568,8 @@ export async function sendInstrumentHistory(componentId: string, sinceNs?: numbe
           { componentId, logic: decoded as InstrumentHistoryPayload["logic"] };
       }, () => state.coreClient === client && coreInstanceIdByComponentId.get(componentId) === coreId,
       (batch) => { if (!batch.payload.audio) state.schematicPanel?.postMessage({ version: 1, type: "instrumentHistory", ...batch.payload, append: !batch.reset }); },
-      state.simulationStatus !== "stopped" && !stopOperationPending);
+      state.simulationStatus !== "stopped" && !stopOperationPending,
+      {status:stopOperationPending?'stopped':state.simulationStatus,rate:vscode.workspace.getConfiguration('lasecsimul.simulation').get<number>('realTimeRate',1)});
       return;
     }
     const readoutFormat = findCatalogEntry(component.typeId)?.readoutFormat;
@@ -1193,6 +1194,7 @@ export function stopVoltageReadoutPolling(clearVisuals = true): void {
  * acender -- o usuário nunca veria o aviso na status bar, só um flash. */
 export function setSimulationStatus(status: SimulationStatus): void {
   state.simulationStatus = status;
+  ElectricalInstrumentPanel.updateAudioControl({status,rate:vscode.workspace.getConfiguration('lasecsimul.simulation').get<number>('realTimeRate',1)});
   simulationStatusRevision += 1;
   lasecPlotManager?.updateSimulationState();
   serialTerminalManager?.updateSimulationState();

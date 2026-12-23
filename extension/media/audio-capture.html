@@ -1,8 +1,10 @@
 <!doctype html><!-- SPDX-License-Identifier: GPL-3.0-or-later --><html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src {{CSP}} 'nonce-{{NONCE}}'; style-src 'unsafe-inline'; media-src blob:;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src {{CSP}} 'nonce-{{NONCE}}'; worker-src {{CSP}}; style-src 'unsafe-inline'; media-src blob:;">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{{TITLE}}</title>
 <style>body{font:14px system-ui;margin:24px;color:var(--vscode-foreground);background:var(--vscode-editor-background)}h1{font-size:20px}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:18px 0}button,select,input{font:inherit;padding:6px}audio{width:min(650px,100%)}#status{white-space:pre-wrap}small{display:block;max-width:760px;line-height:1.6}input{width:90px}</style></head>
 <body><h1>{{TITLE}} · gravação de áudio</h1><p id="stats">Aguardando amostras aceitas…</p><p id="status" role="status"></p>
+<h2>Monitor ao vivo</h2><div class="row"><button id="liveStart">Ouvir ao vivo</button><button id="liveStop" disabled>Desativar monitor</button><label>Volume do monitor <input id="liveVolume" type="range" min="0" max="1" step="0.01" value="0.1"></label></div>
+<p id="liveStatus">Desativado</p><small>Segue a velocidade solicitada para a simulação; pausa retém a posição e Stop silencia o monitor. Há uma pré-carga curta antes de reproduzir. A reamostragem altera o tom. Em Livre, cada bloco de saída comprime os dados disponíveis, sem fixar um fator máximo. Se o produtor não acompanhar, o monitor pode ficar sem amostras; a gravação bruta é independente. O limite da fila pode reter o Core enquanto o monitor está ativo.</small>
 <h2>Gravação contínua em disco</h2><p id="diskStatus">Sem arquivo ativo. Escolha o arquivo antes de iniciar a simulação para gravar desde o começo.</p>
 <div class="row"><button id="diskStart">Escolher arquivo e gravar</button><button id="diskStop" disabled>Encerrar arquivo</button><button id="diskExport">Exportar ou recuperar arquivo</button></div>
 <small>O arquivo .lqaudio guarda volts e timestamps originais. Cada lote é sincronizado antes de liberar o Core. A gravação começa no próximo lote e não copia automaticamente dados anteriores da memória. Se houver erro de escrita, a captura fica retida para nova tentativa. Exportar/recuperar lê o prefixo completo verificado, sem modificar o original.</small>
@@ -11,11 +13,19 @@
 <div class="row"><label>Velocidade de reprodução <select id="rate"><option value="1">1,00x</option><option value="1.5">1,50x</option><option value="2">2,00x</option><option value="2.5">2,50x</option><option value="3">3,00x</option></select></label><label><input id="pitch" type="checkbox" checked> Manter tom</label></div>
 <small>A captura segue o tempo virtual da simulação, inclusive em Livre. O player reproduz uma cópia da gravação preparada; clique novamente em Preparar para incluir novas amostras. A velocidade do player não muda os dados capturados. O WAV usa float32 normalizado pela escala escolhida; excedentes são limitados e contabilizados. Volts e timestamps originais permanecem na memória desta janela.</small>
 <div class="row"><button id="discard">Descartar gravação e continuar</button></div>
-<small>No modo de memória: limite de 16 milhões de amostras (256 MB de dados brutos, cerca de 5 min 33 s a 48 kHz). Ao atingir o limite sem arquivo ativo, a simulação aguarda esta janela: exporte antes de descartar. Fechar ou recarregar perde a gravação em memória; os lotes sincronizados no arquivo permanecem. Esta janela ainda não oferece monitoramento sonoro ao vivo.</small>
+<small>No modo de memória: limite de 16 milhões de amostras (256 MB de dados brutos, cerca de 5 min 33 s a 48 kHz). Ao atingir o limite sem arquivo ativo, a simulação aguarda esta janela: exporte antes de descartar. Fechar ou recarregar perde a gravação em memória; os lotes sincronizados no arquivo permanecem.</small>
 <script nonce="{{NONCE}}" type="module">
 import { AudioCaptureBuffer } from "{{AUDIO_MODULE}}";
+import { LiveAudioMonitor } from "{{LIVE_MODULE}}";
 const api=acquireVsCodeApi(),buffer=new AudioCaptureBuffer(),status=document.querySelector('#status'),stats=document.querySelector('#stats'),player=document.querySelector('#player');
 let captureId='',pendingCaptureId='',url='',wav,diskActive=false;
+const liveStatus=document.querySelector('#liveStatus');
+const live=new LiveAudioMonitor(receipt=>api.postMessage({type:'audioLiveProcessed',receipt}),s=>{liveStatus.textContent=`${({running:'Reproduzindo',paused:'Pausado',stopped:'Parado'})[s.state]} · ${s.rate===0?'Livre':s.rate.toFixed(2).replace('.',',')+'x solicitado'} · ${s.acceptedRows} amostras recebidas · fila ${s.queuedRows}/8192 · ${s.starvations} falta(s) de dados · ${s.clipped} limitada(s) pela escala`;},message=>{liveStatus.textContent=message;void stopLive();});
+async function stopLive(){api.postMessage({type:'audioLiveStop'});try{await live.stop();}finally{document.querySelector('#liveStart').disabled=false;document.querySelector('#liveStop').disabled=true;}}
+document.querySelector('#liveStart').onclick=async()=>{try{document.querySelector('#liveStart').disabled=true;await live.start('{{LIVE_WORKLET}}');live.setVolume(Number(document.querySelector('#liveVolume').value));document.querySelector('#liveStop').disabled=false;api.postMessage({type:'audioLiveStart'});}catch(error){liveStatus.textContent=String(error);await stopLive();}};
+document.querySelector('#liveStop').onclick=async()=>{await stopLive();liveStatus.textContent='Desativado';};
+document.querySelector('#liveVolume').oninput=()=>live.setVolume(Number(document.querySelector('#liveVolume').value));
+document.querySelector('#scale').onchange=()=>{live.fullScaleVolts=Number(document.querySelector('#scale').value);};
 function describe(){stats.textContent=`${buffer.rows.toLocaleString('pt-BR')} amostras · ${buffer.sampleRateHz} Hz · ${buffer.sampleRateHz?(buffer.rows/buffer.sampleRateHz).toFixed(3):'0'} s virtuais`;}
 function releasePlayer(){player.pause();player.removeAttribute('src');player.load();if(url)URL.revokeObjectURL(url);url='';wav=undefined;document.querySelector('#export').disabled=true;}
 function rate(){player.playbackRate=Number(document.querySelector('#rate').value);player.preservesPitch=document.querySelector('#pitch').checked;}
@@ -28,7 +38,11 @@ document.querySelector('#diskStop').onclick=()=>api.postMessage({type:'stopAudio
 document.querySelector('#diskExport').onclick=()=>api.postMessage({type:'exportAudioDisk',value:Number(document.querySelector('#scale').value)});
 document.querySelector('#discard').onclick=()=>{releasePlayer();if(pendingCaptureId){captureId=pendingCaptureId;pendingCaptureId='';buffer.bind(captureId);}else buffer.discard();describe();status.textContent='Gravação descartada. A captura pode continuar.';};
 window.addEventListener('message',event=>{const message=event.data;
-  if(message?.type==='historyInit'){
+  if(message?.type==='audioLiveInit'){live.bind(message.captureId);}
+  else if(message?.type==='audioLiveBatch'){try{live.ingest(message);}catch(error){liveStatus.textContent=String(error);void stopLive();}}
+  else if(message?.type==='audioLiveControl'){void live.setControl({status:message.status,rate:message.rate}).then(()=>api.postMessage({type:'audioLiveControlSeen',controlId:message.controlId})).catch(error=>{liveStatus.textContent=String(error);void stopLive();});}
+  else if(message?.type==='audioLiveError'){liveStatus.textContent=message.message;void stopLive();}
+  else if(message?.type==='historyInit'){
     if(buffer.rows){pendingCaptureId=message.captureId;status.textContent=diskActive?'Gravação em disco continua; a gravação anterior em memória foi preservada.':'Nova execução: exporte ou descarte a gravação anterior para continuar. A nova captura aguarda confirmação.';}
     else{captureId=message.captureId;buffer.bind(captureId);}
   }else if(message?.type==='historyBatch'){
@@ -40,5 +54,5 @@ window.addEventListener('message',event=>{const message=event.data;
     if(Number.isSafeInteger(message.statusId))api.postMessage({type:'audioDiskStatusSeen',statusId:message.statusId});
   }else if(message?.type==='historyError')status.textContent=message.message;
 });
-setInterval(()=>api.postMessage({type:'historyRequest'}),60);api.postMessage({type:'ready'});
+let nextRequest=0;setInterval(()=>{if(performance.now()<nextRequest)return;nextRequest=performance.now()+(live.enabled?10:60);api.postMessage({type:'historyRequest'});},10);api.postMessage({type:'ready'});
 </script></body></html>

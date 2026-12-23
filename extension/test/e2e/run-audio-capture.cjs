@@ -2,10 +2,10 @@
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict'),crypto=require('crypto');
 const {chromium}=require('@playwright/test');
 const root=path.resolve(__dirname,'../..'),output=process.argv[2];assert(output);fs.mkdirSync(output,{recursive:true});
-const html=fs.readFileSync(path.join(root,'media/audio-capture.html'),'utf8').replaceAll('{{CSP}}',"'self'").replaceAll('{{NONCE}}','audio-test').replaceAll('{{TITLE}}','Áudio de teste').replaceAll('{{AUDIO_MODULE}}','/out-webview/electrical/AudioCaptureBuffer.js');
+const html=fs.readFileSync(path.join(root,'media/audio-capture.html'),'utf8').replaceAll('{{CSP}}',"'self'").replaceAll('{{NONCE}}','audio-test').replaceAll('{{TITLE}}','Áudio de teste').replaceAll('{{AUDIO_MODULE}}','/out-webview/electrical/AudioCaptureBuffer.js').replaceAll('{{LIVE_MODULE}}','/out-webview/electrical/LiveAudioMonitor.js').replaceAll('{{LIVE_WORKLET}}','/media/audio-live-worklet.js');
 const server=http.createServer((req,res)=>{
   if(req.url==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html);}
-  else if(/^\/out-webview\/electrical\/(AudioCaptureBuffer|historyProtocol)\.js$/.test(req.url)){
+  else if(/^\/out-webview\/electrical\/(AudioCaptureBuffer|historyProtocol|LiveAudioMonitor|LivePcmQueue)\.js$/.test(req.url)||req.url==='/media/audio-live-worklet.js'){
     res.writeHead(200,{'Content-Type':'text/javascript'});res.end(fs.readFileSync(path.join(root,req.url.slice(1))));
   }else{res.writeHead(404);res.end();}
 });
