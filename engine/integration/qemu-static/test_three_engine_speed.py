@@ -20,6 +20,7 @@ def sha(path):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('qemu','dist','output'):parser.add_argument('--'+name,type=Path,required=True)
+    parser.add_argument('--core-build',type=Path,help='Existing Core build; leaves the installed build untouched')
     parser.add_argument('--only-one',action='store_true',help='Development baseline only, not full matrix')
     parser.add_argument('--consumer-fence',action='store_true',help='Hold Core/MCU/FPGA/PLC at two consumer deadlines')
     parser.add_argument('--native-capture',choices=('none','baseline','retained'),default='none',
@@ -34,7 +35,9 @@ def main():
         ROOT/'engine/benchmarks/firmware/stm32/Makefile',board/'stm32f405rg.ld',
         *[board/'src'/n for n in ('board.c','startup.c','selftest.h','stm32f405.h')],Path(__file__).resolve()]
     frozen={p:p.read_bytes() for p in source_paths}
-    qemu=args.qemu.resolve();test=ROOT/'core/build/Release/fpga_component_real_ghdl_test.exe'
+    core_build=args.core_build.resolve() if args.core_build else ROOT/'core/build'
+    binary_dir=core_build if args.core_build else core_build/'Release'
+    qemu=args.qemu.resolve();test=binary_dir/'fpga_component_real_ghdl_test.exe'
     adapter=ROOT/'mcu-adapters/st-stm32f405/build/win-x64/adapter.dll'
     vpi=ROOT/'fpga/ghdl-vpi/build/win-x64/lasecsimul_vpi.dll'
     gcc=Path(shutil.which('arm-none-eabi-gcc'));ghdl=Path(shutil.which('ghdl'))
@@ -47,14 +50,14 @@ def main():
         str(ROOT/'engine/benchmarks/firmware/stm32/mixed_gpio_echo.c'),'-T',str(board/'stm32f405rg.ld'),
         '-nostartfiles','-Wl,--gc-sections','-specs=nano.specs','-specs=nosys.specs','-o',str(elf)]
     try:
-        for name,command in (('guest',compile_guest),('core',['cmake','--build','core/build','--config',
+        for name,command in (('guest',compile_guest),('core',['cmake','--build',str(core_build),'--config',
             'Release','--target','fpga_component_real_ghdl_test','-j8'])):
             commands.append(command)
             with (dist/(name+'-build.log')).open('wb') as out:
                 subprocess.run(command,cwd=ROOT,stdout=out,stderr=subprocess.STDOUT,check=True)
             print(name+' build passed',flush=True)
         fixed[test]=sha(test)
-        worker=ROOT/'core/build/Release/plc_worker_driver_hello.exe'
+        worker=binary_dir/'plc_worker_driver_hello.exe'
         fixed[worker]=sha(worker)
         choices=[(1,False)] if args.only_one else [(f,False) for f in (1,1.5,2,2.5,3,0)]+[(1,True)]
         for clock in (('rational',) if args.only_one else ('legacy','rational')):

@@ -1,5 +1,7 @@
 # Execução da proposta auditada
 
+Campanha mista R09: [MCU/FPGA/CLP e retenção](VELOCIDADE_GLOBAL_R09.md) passou em 14 combinações legado/racional, com 112 amostras idênticas e 28 limites de consumidor respeitados. Usa a rota MCU legada em processo novo; não fecha o mesmo corpus no serviço checked. A inspeção confirmou que o componente Audio Out não fornece ainda o fluxo de amostras necessário; áudio permanece implementação pendente.
+
 Campanha posterior R09: [CLP/FPGA](VELOCIDADE_GLOBAL_R09.md) passou com GHDL real: sete traces CLP, sete FPGA e sete FPGA ligado ao CLP (fatores e troca em execução), com 56/112 amostras verificadas. Objetos comuns do Core e VPI existentes foram identificados e reutilizados explicitamente. Áudio, corpus misto ampliado, bancada e capacidade sustentada continuam pendentes.
 
 Atualização R09: [velocidade global](VELOCIDADE_GLOBAL_R09.md) corrige a espera fixa antiga interferindo nos fatores selecionados. Compilação da extensão, controlador e gráficos com IPC/Core real passaram nos seis fatores, incluindo retenção, pausa e reinício. Aceite FPGA/CLP/áudio e throughput sustentado seguem abertos.

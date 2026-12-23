@@ -17,3 +17,13 @@ Passaram sete traces CLP (seis fatores e uma troca em execução), com 56 amostr
 O FPGA foi executado com GHDL real, sem mock, em sete traces isolados e sete conectado ao CLP: 112 amostras no total. Os testes comparam o trace de cada fator e da troca em execução ao de 1x, incluindo contador, saída combinacional, scan CLP e reconhecimento do sinal conectado. Também passaram duas instâncias da mesma compilação com entradas e diretórios de execução independentes. Isso não demonstra ciclos físicos de FPGA nem capacidade sustentada a 3x.
 
 Evidência: [manifesto CLP/FPGA](execucao/r09-plc-fpga/manifesto.json), comandos, logs completos, hashes do grafo e runner no mesmo diretório. Não houve alteração do produto nesta campanha; ela acrescenta evidência do estado atual. Permanecem abertos áudio, corpus misto com MCU e consumidor real integrado, cargas maiores e throughput prolongado.
+
+## Circuito misto e retenção do consumidor
+
+O runner `test_three_engine_speed.py` agora aceita `--core-build`, permitindo usar o Core atualizado sem recompilar ou substituir a instalação. A campanha usou o mesmo grafo Core das verificações anteriores, GHDL/VPI reais, worker CLP, adaptador STM32F405 e o par legado EXE/DLL MCU identificado por hash. Cada lançamento MCU ocorreu em processo nativo novo; isso não exercita o serviço checked reutilizável.
+
+Passaram 14 combinações: seis fatores mais troca em execução, em clocks legado e racional. Os 14 traces de oito amostras foram comparados e são idênticos, incluindo timestamps, contador FPGA, scan e saída CLP, eco MCU e reconhecimento FPGA. As 28 retenções do consumidor em 50/250 ms verificaram que Core não ultrapassou o limite, nem o tempo/grant do MCU; comandos continuaram atendidos. O teste também conferiu pausa, retomada, stop no horizonte aceito e encerramento das fibras/threads. O firmware é o eco GPIO próprio de `mixed_gpio_echo.c`, com HAL de placa do fixture anterior.
+
+Fontes e artefatos protegidos permaneceram inalterados. O [manifesto misto](execucao/r09-mixed-fence/manifesto.json) e o relatório completo preservam comandos, hashes e saídas. Somente textos foram publicados; os binários e o snapshot privado não integram esse pacote. Dependências privadas continuam sendo uma pendência de R02.
+
+Áudio segue incompleto: o `KIND_AUDIO` de `devices/simulide-complex/src/lib.c` modela a impedância e não fornece uma sequência de amostras/timestamps para reprodução. A existência de `audio_out.lsdevice` e a retirada do áudio host do QEMU não provam atendimento. Faltam captura temporal, política de reprodução acelerada, fila/backpressure e testes integrados. Também permanecem pendentes esse corpus misto no serviço checked, histórico gráfico completo sob retenção, cargas prolongadas e bancada.
