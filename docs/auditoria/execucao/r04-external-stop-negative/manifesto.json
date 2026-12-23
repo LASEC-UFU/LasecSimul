@@ -1,0 +1,58 @@
+{
+  "passed": true,
+  "cases": [
+    "msvc-16000000-0-0-external-stop-0"
+  ],
+  "mismatches": [],
+  "inputs": {
+    "@REPO@\\engine\\integration\\qemu-static\\test_service_scheduler.py": "e4fb5cba545563a8b5d998b6d66f5d1c2136428e1225c88aebce9673ba6b0af7",
+    "@REPO@\\engine\\integration\\qemu-static\\test_service_api.py": "30a049f3bef4f4248b8f68b7542c081b0275d784e023e5dcf07d43f321e7547b",
+    "@REPO@\\engine\\integration\\qemu-static\\test_context_retirement.py": "753bdf344533abccfca3ae91e4d711fdea2a8fde86b18c5ad353dc3ff2460c0c",
+    "@REPO@\\core\\CMakeLists.txt": "bf2603251900af8526c4bc27d8e2f62af3d56468cb718d957970f5d0b0021690",
+    "@REPO@\\core\\test\\core\\mcu\\CheckedCpuSchedulerTest.cpp": "6cdd49230a7aa8f612e8fdb9c3b448357d62c599b690144286e3db50c149987e",
+    "@REPO@\\core\\src\\simulation\\Scheduler.hpp": "ebc799e58c9e448a24467b2e037a9fb12d625306e8faaec7c482d004d0d3c016",
+    "@REPO@\\core\\src\\simulation\\SparseSet.hpp": "dd334c55971d7f3c0f2eaf0feed40a52a4235e26445b7a621ac891f13157afeb",
+    "@REPO@\\core\\src\\simulation\\EventQueue.hpp": "f72b76cf0e0709d11b3d7db3ff9bf5461bbec73f5ad57ff92500c7c24a7ace3b",
+    "@REPO@\\core\\src\\mcu\\lqemu\\CheckedCpuSession.hpp": "ac1381290a6872e848397900b31acb7eda944d3c859a55f51f1efd2407578d11",
+    "@REPO@\\engine\\cpu\\include\\lqemu\\cpu_step_events.h": "b642e4657c97e21f4b0176a5d719bac0e571e59ee72bbda27b8fa0a4f1eb358c",
+    "@REPO@\\engine\\cpu\\include\\lqemu\\cpu_step.h": "a409471623cd31691d0366d23e6d448dfaf493c7f6b4f27a0b8c45e93599fb3a",
+    "@REPO@\\engine\\cpu\\include\\lqemu\\cpu_checked.h": "eb59a535c3a6e07a0b7f9ccf1f0d03ec2262c05ea736144e67912c50aad44cda",
+    "@REPO@\\engine\\cpu\\include\\lqemu\\cpu.h": "05b276fc579315fa40269e7fb1e22f63a2d55b20abd81035f2d5b097d22cf69c",
+    "@REPO@\\engine\\cpu\\include\\lqemu\\cpu_idle.h": "813c74ee3ea44d373e6f0005b0cc4146d7ae37ba8354a6a35ee8ca175c664642",
+    "@REPO@\\engine\\cpu\\include\\lqemu\\cpu_clock.h": "3d1867dac23e1cdcd2493f378994888dd35d8d2f2b85c880be757d10ea75de23",
+    "@REPO@\\core\\test\\core\\mcu\\CheckedCpuDriverTest.cpp": "7f56ae4e6d8e1e5c9fdd73419e8985938748e84171810fe0545006355061b5cf",
+    "@REPO@\\engine\\chips\\include\\lqemu\\chip_cpu.h": "e104cd0a54e5aaab69d2516fb2a5fcd1c708c9b44667d540f35e70e2fa0f22e0",
+    "@REPO@\\engine\\chips\\include\\lqemu\\chip.h": "8fbfaa34c207abe1b049cdc6bcbc81236c6581d795e639b41542501b808f30ed",
+    "@REPO@\\core\\src\\mcu\\lqemu\\CheckedCpuScheduler.hpp": "6d2965a6dc41a183f7c023b088aa6e60d83e2b1df21933e65949fe42b31fcddd",
+    "@REPO@\\engine\\core\\include\\lqemu\\time.h": "51ff8ee5e41a1f89be38fdbbc3131bdcc083ef6ad626c0dd6763a58217ae9987",
+    "@REPO@\\core\\src\\mcu\\lqemu\\CheckedCpuService.hpp": "d22da4aafd4f358de384f60c883fb8f50c63d6626dcad0d3e9929d2efced032c",
+    "@REPO@\\engine\\cpu\\include\\lqemu\\cpu_service_time.h": "006971667c2c6d2f24bb6d3dad98fcc0d528b9d45016695c8b8843633f11ba59",
+    "@REPO@\\engine\\cpu\\include\\lqemu\\cpu_service.h": "c0a569725ca0b9a4bb0898cd07437354467a1239a4e266916c1e8125fcfda5e4",
+    "@REPO@\\core\\test\\core\\mcu\\CheckedCpuServiceSchedulerTest.cpp": "e14a99486aa8039ba30769f11095e3d6cd6eb5793e67f3ff1622b2538a913de5",
+    "@REPO@\\core\\src\\simulation\\Scheduler.cpp": "fffd05068c70ff1b0bc70436357e6050d3b49f5f654126251256c86a4b665421",
+    "@REPO@\\core\\src\\mcu\\ConsumerTrace.hpp": "ed7062b5b8a2088a6b3257586bb7bde908ff11af2fcd89e0df956773a83b2f73",
+    "@REPO@\\engine\\chips\\src\\chip_cpu.c": "392fdf2f87769ad15e530c41c88718d4d2671eb5b30c1700307427ebe18aaee9",
+    "@REPO@\\engine\\chips\\src\\chip.c": "c3a790c1ad649386507f7cabf07fc6c70a3affea7ab73349a6aeaf7760d9f897",
+    "@REPO@\\engine\\core\\src\\time.c": "8b3e61d5540412f919ed06cae84c8ca48343840bc4e781277cbdb421405bbe60",
+    "@REPO@\\core\\src\\mcu\\lqemu\\CheckedCpuScheduler.cpp": "75be1ea806e30eba1b6cae05620fc30c75c2b6fc62010b630e7b25c9178d9b8d",
+    "@REPO@\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp": "60b03266ce2e0b6e4104f0361a6bea519a2e005acdee9706aa205d15e7caa0e9",
+    "@REPO@\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp": "4a208a097a0bd1710a71a04402d9ffc8ff9a9ad2fc1bc4a51059b9976c9714df",
+    "@REPO@\\engine\\tests\\core_empty_pump.cpp": "41e4f9cbd0cf109063e56cc0897f61dc862a170817a09c6c480778767320d4e9",
+    "@REPO@\\engine\\integration\\qemu-static\\test_empty_pump_ordering.py": "8d0d0e92741eb7750e28b8f3563d64a298e92ae1f7f75ec4fb2b033c6335eef5",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll": "05bb2a7fed741ae191f06e746c74ede7ffea7b997c6660cbe30fb19f85a6c1a4",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip": "cb026003a5c8ae36b08b0cfaa5c0058e4520fead9b2605374de2f669e42647f8",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-external-negative-bd36f016ccc64429b62875fca0214afc\\build-msvc\\ordering.exe": "a852b84ffa5597a3df604eebcea6b7a2ce12aa81f61c91b6cc3ff7741a003ef4"
+  },
+  "binaries": {
+    "msvc": "a852b84ffa5597a3df604eebcea6b7a2ce12aa81f61c91b6cc3ff7741a003ef4"
+  },
+  "sameBinary": true,
+  "smoke": true,
+  "control": "drop-stop-wake",
+  "negativeControls": 1,
+  "mutation": {
+    "name": "drop-stop-wake",
+    "sha256": "ecd840ea6857b6e38a8b7e2b7e70fdd222838faf4da8487dc1b23eee76e7bd18"
+  },
+  "reusedBinaries": {}
+}

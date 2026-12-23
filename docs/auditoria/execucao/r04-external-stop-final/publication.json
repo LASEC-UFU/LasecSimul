@@ -1,0 +1,27 @@
+{
+  "commands.json": {
+    "sourceSha256": "e3967ce2e13c324a5fc3fec9584634636ac74d72ff83cd5b52233a718eb33748",
+    "publishedSha256": "4dc4ae95bbb5345241d3b178618f7482be31600c2517dc731634c06a1840fa33"
+  },
+  "core_empty_pump.cpp.txt": {
+    "sourceSha256": "41e4f9cbd0cf109063e56cc0897f61dc862a170817a09c6c480778767320d4e9",
+    "publishedSha256": "41e4f9cbd0cf109063e56cc0897f61dc862a170817a09c6c480778767320d4e9"
+  },
+  "inputs.json": {
+    "sourceSha256": "73dc72592532eb819da28e6591c202d626b3f3ad296a7ccf3827cd9799264bab",
+    "publishedSha256": "96b72ff7c85e5a7bbeaf2425ac841dc9db2aef149f0327e30fd6bc8d2fc5ccac"
+  },
+  "manifesto.json": {
+    "sourceSha256": "d0c9930c284b2f1c875bd1e338562b947c056f0c94235cf03cae5d88a3ea1e2a",
+    "publishedSha256": "cc5f7b7cdab86ce91b4de2518312b374a5efd479bdeb102deeb75f80609f1fee"
+  },
+  "runner.py.txt": {
+    "sourceSha256": "8d0d0e92741eb7750e28b8f3563d64a298e92ae1f7f75ec4fb2b033c6335eef5",
+    "publishedSha256": "8d0d0e92741eb7750e28b8f3563d64a298e92ae1f7f75ec4fb2b033c6335eef5"
+  },
+  "logs.jsonl": {
+    "sourceSha256": "834852fddbac106822e6724192ddd61b2c4fbb35fc0dad01fa02a59db1b86dbe",
+    "publishedSha256": "b66252a9a818d357d63db52979aa63db3afcd6429ddaaaa98f5a50e71aeebfbb",
+    "logCount": 768
+  }
+}

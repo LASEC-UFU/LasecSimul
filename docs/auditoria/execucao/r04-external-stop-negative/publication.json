@@ -1,0 +1,31 @@
+{
+  "commands.json": {
+    "sourceSha256": "45048b16816a49739a403ecbff5ba20198e8caa45404aed7247ae1cc58b033f0",
+    "publishedSha256": "aaf4b25d0ca3495a93c86961557c431bb7d336821c3b63a7beeabf083872549b"
+  },
+  "core_empty_pump.cpp.txt": {
+    "sourceSha256": "41e4f9cbd0cf109063e56cc0897f61dc862a170817a09c6c480778767320d4e9",
+    "publishedSha256": "41e4f9cbd0cf109063e56cc0897f61dc862a170817a09c6c480778767320d4e9"
+  },
+  "inputs.json": {
+    "sourceSha256": "2d2564530a6ff5cb3b36e277196d07b4ab024933829d11678541c13554431b8b",
+    "publishedSha256": "2c83cffe6a52111cdcd7f93f70071c71616a1c666d629101d26351afbc5b86a2"
+  },
+  "private-scheduler.cpp.txt": {
+    "sourceSha256": "ecd840ea6857b6e38a8b7e2b7e70fdd222838faf4da8487dc1b23eee76e7bd18",
+    "publishedSha256": "ecd840ea6857b6e38a8b7e2b7e70fdd222838faf4da8487dc1b23eee76e7bd18"
+  },
+  "manifesto.json": {
+    "sourceSha256": "f92f89050b08bd04106bbf8dafc201c78e70eafe3c75d7f89460c830a102e21f",
+    "publishedSha256": "2ea11888034a43b5cb1dc37189ef5a71591b622f45dcc3f8d9f5372134eb5f2e"
+  },
+  "runner.py.txt": {
+    "sourceSha256": "8d0d0e92741eb7750e28b8f3563d64a298e92ae1f7f75ec4fb2b033c6335eef5",
+    "publishedSha256": "8d0d0e92741eb7750e28b8f3563d64a298e92ae1f7f75ec4fb2b033c6335eef5"
+  },
+  "logs.jsonl": {
+    "sourceSha256": "6d7bd35ede205ace642ad2dc5da2dcd2543ddca3cccfd3a143716f24992caa6e",
+    "publishedSha256": "84e3e26f17fd2a3b7945773728b5685c90e91e1aec3fe5c625e9f7c3f1942ea7",
+    "logCount": 4
+  }
+}

@@ -86,3 +86,7 @@ com caminhos substituídos, sem binários, fornecedores ou telemetria privada.
 Ainda não é uma prova geral de concorrência externa, todos os observadores,
 serviços/coortes, precisão física ou velocidades globais. A opção continua
 desligada por padrão e a auditoria permanece ativa.
+
+A [ampliação posterior de Stop externo](CANCELAMENTO_EXTERNO_R04.md) acrescenta
+pedidos reais de outra thread em preparação, progresso, MMIO e WFI, com
+384 pares e controle negativo de wake. Isso não substitui os limites acima.
