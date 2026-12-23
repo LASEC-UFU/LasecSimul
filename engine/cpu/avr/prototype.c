@@ -60,7 +60,9 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
     const unsigned op=flash[2u*s->pc]|((unsigned)flash[2u*s->pc+1]<<8);
     unsigned cost=1,d=(op>>4)&31,r=(op&15)|((op>>5)&16);
     const unsigned family=op&0xfc00;
-    const bool arithmetic=family==0x0c00 || family==0x1c00 || family==0x1800 || family==0x0800;
+    const bool subi=(op&0xf000)==0x5000;
+    if(subi){d=16+((op>>4)&15);r=(op&15)|((op>>4)&0xf0);}
+    const bool arithmetic=subi || family==0x0c00 || family==0x1c00 || family==0x1800 || family==0x0800;
     const bool branch=family==0xf000 || family==0xf400;
     const bool taken=branch && (((s->sreg>>(op&7))&1)==(family==0xf000));
     const unsigned shape=op&0xfe0f;
@@ -139,8 +141,8 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
         next.pc=(uint16_t)(((int)s->pc+1+offset)&0x3fff);
     }else if((op&0xf000)==0xe000)next.r[16+((op>>4)&15)]=(uint8_t)((op&15)|((op>>4)&0xf0));
     else if(arithmetic){
-        const unsigned a=s->r[d],b=s->r[r];
-        const bool sub=family==0x1800 || family==0x0800;
+        const unsigned a=s->r[d],b=subi?r:s->r[r];
+        const bool sub=subi || family==0x1800 || family==0x0800;
         const unsigned carry=(family==0x1c00 || family==0x0800)?s->sreg&1:0;
         const uint8_t result=(uint8_t)(sub?a-b-carry:a+b+carry);
         /* Boolean overflow/half-carry expressions use original operands. */

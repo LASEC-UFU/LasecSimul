@@ -1,5 +1,7 @@
 # Execução da proposta auditada
 
+C compilado R07: [smoke AVR](EXPERIMENTO_AVR_R07.md) executa fonte própria compilada por avr-gcc para os dois perfis, sem CRT/periféricos. Passaram 19.456 execuções variando entrada/orçamento e 8.388.608 casos SUBI por compilador; builds portáteis 53/53 GCC/MSVC, dez controles negativos. Arduino/boot, loader geral, comparação externa/TCG e integração permanecem pendentes.
+
 Perfis R07: [formas CPU 328P/32U4](EXPERIMENTO_AVR_R07.md) fixam memória e vetores distintos, slots reservados e inicialização/reset de CPU com SRAM preservada. Passaram 32.768 origens e 67 pedidos de vetor por compilador; builds portáteis 52/52 GCC/MSVC. Não são placas registradas; clocks/periféricos/boot, demais variantes, TCG e firmware real seguem pendentes.
 
 IRQ R07: [admissão AVR](EXPERIMENTO_AVR_R07.md) acrescenta BSET/BCLR e RETI com tabela/latch serializados, entrada de quatro ciclos sem instrução aposentada e atraso após SEI/RETI. Passaram 4.096 pares de prioridade e 2.048 pares SREG por compilador; testes portáteis 51/51 GCC/MSVC e oito controles negativos. Não é controlador de chip; reset, regras adicionais, TCG, firmware e integração permanecem pendentes.

@@ -1,3 +1,4 @@
 .gitattributes text eol=lf
 st_f411_core.S text eol=lf
 st_idle_systick.S text eol=lf
+avr_sum.c text eol=lf

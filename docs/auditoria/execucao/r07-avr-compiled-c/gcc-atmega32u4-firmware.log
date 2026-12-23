@@ -1,0 +1,1 @@
+AVR firmware: model=atmega32u4 runs=4864 inputs=256 budgetPartitions=19 C=runtimeSum cycles=independentCodeOracle

@@ -33,7 +33,7 @@ const LqAvrPrototypeProfile *lq_avr_prototype_profile(const char*);
  * Neither operation resets peripherals or the Core's virtual clock. */
 int lq_avr_prototype_init(LqAvrPrototype*,const char*,uint8_t*,size_t,uint16_t);
 int lq_avr_prototype_reset_cpu(LqAvrPrototype*,uint16_t);
-/* NOP/LDI/ADD/ADC/SUB/SBC/RJMP/BRBS/BRBC only. Borrowed read-only 32-KiB flash.
+/* NOP/LDI/ADD/ADC/SUB/SUBI/SBC/RJMP/BRBS/BRBC. Borrowed read-only 32-KiB flash.
  * One instruction, no partial mutation: insufficient budget => EAGAIN;
  * unsupported opcode => ENOTSUP. Failed calls preserve state and used.
  * Also LDS/STS (two-word AVRe) and LPM implied/Rd/Rd,Z+.
