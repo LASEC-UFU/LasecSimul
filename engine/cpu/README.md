@@ -10,6 +10,8 @@ trocar o mecanismo de execução não muda periférico nenhum.
 
 O experimento AVR possui formas de CPU finitas `atmega328p` e `atmega32u4` para inicialização, limites de SRAM e vetores. Isso não registra nem certifica Uno/Leonardo ou periféricos.
 
+`avr/gpio.*` acrescenta uma fatia digital isolada de GPIO para esses nomes, ligada a callbacks I/O com ciclo e retorno por acesso. Ainda não é um adaptador de pinos/circuito do Core.
+
 Regra da interface: nenhuma chamada por instrução. A CPU executa até gastar um orçamento de ciclos, dormir, ou encontrar algo que
 só o MCU Engine resolve (um acesso de MMIO que precisa de evento, uma interrupção nova).
 

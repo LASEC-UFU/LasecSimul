@@ -1,0 +1,1 @@
+AVR memory: dataAddresses=262144 flashByteLoads=98304 spaces=separate aliases=registerSreg shortBudget=atomic io=refused

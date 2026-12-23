@@ -12,6 +12,11 @@ typedef struct LqAvrPrototypeProfile {
     unsigned irq_count;
     const uint16_t *irq_vectors; /* reserved entries are UINT16_MAX */
 } LqAvrPrototypeProfile;
+typedef struct LqAvrPrototypeIo {
+    void *opaque;
+    int (*read)(void*,uint16_t,uint64_t,uint8_t*);
+    int (*write)(void*,uint16_t,uint8_t,uint64_t);
+} LqAvrPrototypeIo;
 typedef struct LqAvrPrototype {
     uint8_t r[32],sreg;
     uint16_t pc; /* word address, 14 bits; only the 32-KiB flash experiment */
@@ -24,12 +29,15 @@ typedef struct LqAvrPrototype {
     unsigned irq_count;
     uint8_t irq_delay; /* completed guest instructions before next admission */
     const LqAvrPrototypeProfile *profile; /* optional finite CPU experiment */
+    LqAvrPrototypeIo io;
+    uint64_t io_events;
 } LqAvrPrototype;
 const LqAvrPrototypeProfile *lq_avr_prototype_profile(const char*);
 /* Deterministic CPU initialization / new CPU epoch, serialized, RAM preserved.
  * Zeroing unspecified GP registers is emulator policy, not a silicon guarantee.
  * reset_pc is explicit: no implicit boot fuse/bootloader/IVSEL behavior.
  * Buffers and profile are retained by reset_cpu; counters return to zero.
+ * reset_cpu preserves IO callbacks but does not reset their devices.
  * Neither operation resets peripherals or the Core's virtual clock. */
 int lq_avr_prototype_init(LqAvrPrototype*,const char*,uint8_t*,size_t,uint16_t);
 int lq_avr_prototype_reset_cpu(LqAvrPrototype*,uint16_t);
@@ -38,7 +46,9 @@ int lq_avr_prototype_reset_cpu(LqAvrPrototype*,uint16_t);
  * unsupported opcode => ENOTSUP. Failed calls preserve state and used.
  * Also LDS/STS (two-word AVRe) and LPM implied/Rd/Rd,Z+.
  * PUSH/POP/RCALL/RET and IN/OUT of CPU registers are experimental.
- * Data 0..31 aliases r[], 0x5d/0x5e SP, 0x5f SREG; other I/O is ENOTSUP.
+ * Data 0..31 aliases r[], 0x5d/0x5e SP, 0x5f SREG; other I/O needs callbacks.
+ * IO cycle is the zero-based last instruction cycle. Callbacks must not
+ * reenter/mutate this CPU, and must have no effects on a failed status.
  * SEI/CLI (BSET/BCLR) and RETI use a serialized experimental IRQ latch.
  * A step may admit an interrupt with cycles but no retired instruction.
  * No peripheral IRQ controller/reset/fuses, no production timing claim. Flash, SRAM and
@@ -50,6 +60,7 @@ int lq_avr_prototype_irq(LqAvrPrototype*,unsigned,bool);
 typedef struct LqAvrPrototypeRun {
     uint64_t cycles,instructions;
     int status; /* 0: budget boundary; otherwise explicit step failure */
+    bool io; /* serialized IO completed; settle its consequences before run */
 } LqAvrPrototypeRun;
 /* Block front end. On a late failure, completed instructions remain committed
  * and are always reported. A tail too short for the next instruction consumes

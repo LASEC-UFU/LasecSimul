@@ -11,7 +11,7 @@ endif()
 enable_testing()
 
 # R07 experiment only: not registered as an AVR CPU or board capability.
-add_library(lqemu_avr_prototype STATIC cpu/avr/prototype.c)
+add_library(lqemu_avr_prototype STATIC cpu/avr/prototype.c cpu/avr/gpio.c)
 target_include_directories(lqemu_avr_prototype PUBLIC cpu/avr)
 add_executable(avr_prototype_test tests/avr_prototype_test.c)
 target_link_libraries(avr_prototype_test PRIVATE lqemu_avr_prototype)
@@ -37,6 +37,9 @@ add_test(NAME avr_immediate_test COMMAND avr_immediate_test)
 add_executable(avr_startup_isa_test tests/avr_startup_isa_test.c)
 target_link_libraries(avr_startup_isa_test PRIVATE lqemu_avr_prototype)
 add_test(NAME avr_startup_isa_test COMMAND avr_startup_isa_test)
+add_executable(avr_gpio_test tests/avr_gpio_test.c)
+target_link_libraries(avr_gpio_test PRIVATE lqemu_avr_prototype)
+add_test(NAME avr_gpio_test COMMAND avr_gpio_test)
 
 # A interface de CPU e o registro dos mecanismos desta compilação
 add_library(lqemu_cpu STATIC cpu/src/engines.c cpu/test/lqemu_test_cpu.c)

@@ -25,7 +25,10 @@ int lq_avr_prototype_init(LqAvrPrototype *s,const char *name,uint8_t *ram,size_t
 int lq_avr_prototype_reset_cpu(LqAvrPrototype *s,uint16_t reset_pc)
 {
     if(!s || (s->profile!=&profiles[0] && s->profile!=&profiles[1]))return -EINVAL;
-    return lq_avr_prototype_init(s,s->profile->name,s->sram,s->sram_size,reset_pc);
+    const LqAvrPrototypeIo io=s->io;
+    const int status=lq_avr_prototype_init(s,s->profile->name,s->sram,s->sram_size,reset_pc);
+    if(!status){s->io=io;}
+    return status;
 }
 static bool backing_valid(const LqAvrPrototype *s,const uint8_t *flash,size_t size)
 {return s->sram_size<=0xff00 && (!s->sram_size || s->sram) &&
@@ -142,7 +145,16 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
                 if(write)next.sp=(uint16_t)((s->sp&~(0xffu<<shift))|((unsigned)s->r[d]<<shift));
                 else next.r[d]=(uint8_t)(s->sp>>shift);
             }
-            else if(address<0x100)return -ENOTSUP;
+            else if(address<0x100){
+                if(next.io_events==UINT64_MAX)return -ERANGE;
+                uint8_t value=0;int status;
+                const uint64_t cycle=s->cycles+cost-1;
+                if(write){if(!s->io.write)return -ENOTSUP;status=s->io.write(s->io.opaque,(uint16_t)address,s->r[d],cycle);}
+                else {if(!s->io.read)return -ENOTSUP;status=s->io.read(s->io.opaque,(uint16_t)address,cycle,&value);}
+                if(status)return status;
+                if(!write)next.r[d]=value;
+                ++next.io_events;
+            }
             else if(address-0x100>=s->sram_size)return -ERANGE;
             else target=&s->sram[address-0x100];
             if(target){if(write)*target=s->r[d];else next.r[d]=*target;}
@@ -182,14 +194,16 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
 }
 LqAvrPrototypeRun lq_avr_prototype_run(LqAvrPrototype *s,const uint8_t *flash,size_t size,unsigned budget)
 {
-    LqAvrPrototypeRun out={0,0,0};
+    LqAvrPrototypeRun out={0,0,0,false};
     if(!s || !flash || size!=32768 || s->pc>=16384){out.status=-EINVAL;return out;}
     while(out.cycles<budget){
         unsigned used=0;
         const uint64_t before=s->instructions;
+        const uint64_t io_before=s->io_events;
         const int status=lq_avr_prototype_step(s,flash,size,budget-(unsigned)out.cycles,&used);
         if(status){out.status=status==-EAGAIN?0:status;break;}
         out.cycles+=used;out.instructions+=s->instructions-before;
+        if(s->io_events!=io_before){out.io=true;break;}
     }
     return out;
 }

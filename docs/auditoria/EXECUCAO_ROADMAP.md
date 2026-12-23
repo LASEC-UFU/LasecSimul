@@ -1,5 +1,7 @@
 # Execução da proposta auditada
 
+GPIO R07: [I/O e portas AVR](EXPERIMENTO_AVR_R07.md) acrescenta callbacks com ciclo/retorno imediato e modelo digital PIN/DDR/PORT dos dois perfis. Passaram 392 casos válidos de pino e 76 execuções C/CRT com trace de writes/ciclos, além das regressões; builds portáteis 55/55 GCC/MSVC e dezesseis controles negativos. Sem integração elétrica/Core, mux/fuses, PUD/sincronizador ou controle de IRQ de GPIO.
+
 CRT R07: [startup AVR](EXPERIMENTO_AVR_R07.md) executa fonte C própria ligada ao CRT real, com cópia `.data`, limpeza `.bss` e entrada em `main`. Passaram 19.456 execuções com CRT e outras 19.456 de regressão sem CRT; builds portáteis 54/54 GCC/MSVC e doze controles negativos. Arduino/periféricos, loader de produto, comparação externa/TCG e integração continuam pendentes.
 
 C compilado R07: [smoke AVR](EXPERIMENTO_AVR_R07.md) executa fonte própria compilada por avr-gcc para os dois perfis, sem CRT/periféricos. Passaram 19.456 execuções variando entrada/orçamento e 8.388.608 casos SUBI por compilador; builds portáteis 53/53 GCC/MSVC, dez controles negativos. Arduino/boot, loader geral, comparação externa/TCG e integração permanecem pendentes.

@@ -1,0 +1,1 @@
+line 20: !lq_avr_gpio_write(&g,(uint16_t)(0x23+3*p),mask,3) && ((g.port[p]&mask)!=0)==!latch

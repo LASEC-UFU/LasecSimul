@@ -1,0 +1,1 @@
+line 32: !lq_avr_prototype_step(&s,flash,sizeof(flash),3,&used) && s.r[mode?19:0]==expected && s.pc==1 && s.cycles==3 && used==3 && s.sreg==0xdb

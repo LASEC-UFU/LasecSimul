@@ -1,0 +1,1 @@
+AVR firmware: model=atmega328p runs=4864 inputs=256 budgetPartitions=19 C=runtimeSum cycles=independentCodeOracle
