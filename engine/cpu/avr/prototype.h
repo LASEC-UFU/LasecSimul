@@ -7,6 +7,7 @@
 typedef struct LqAvrPrototype {
     uint8_t r[32],sreg;
     uint16_t pc; /* word address, 14 bits; only the 32-KiB flash experiment */
+    uint16_t sp; /* explicitly initialized by caller; no reset profile yet */
     uint64_t cycles;
     uint8_t *sram; /* borrowed, separate backing, starts at data address 0x100 */
     size_t sram_size; /* zero: no SRAM; maximum data address is 0xffff */
@@ -15,7 +16,8 @@ typedef struct LqAvrPrototype {
  * One instruction, no partial mutation: insufficient budget => EAGAIN;
  * unsupported opcode => ENOTSUP. Failed calls preserve state and used.
  * Also LDS/STS (two-word AVRe) and LPM implied/Rd/Rd,Z+.
- * Data 0..31 aliases r[], 0x5f aliases SREG; other I/O is ENOTSUP.
+ * PUSH/POP/RCALL/RET and IN/OUT of CPU registers are experimental.
+ * Data 0..31 aliases r[], 0x5d/0x5e SP, 0x5f SREG; other I/O is ENOTSUP.
  * No MMIO/IRQ/reset/fuses, no production timing claim. Flash, SRAM and
  * CPU storage must be separate; memory accesses reject overlapping backing. */
 int lq_avr_prototype_step(LqAvrPrototype*,const uint8_t*,size_t,unsigned,unsigned*);

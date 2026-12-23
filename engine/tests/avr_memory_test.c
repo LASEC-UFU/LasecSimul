@@ -16,11 +16,11 @@ int main(void){
         const LqAvrPrototype before=s;unsigned used=99;
         CHECK(lq_avr_prototype_step(&s,flash,sizeof(flash),1,&used)==-EAGAIN && !memcmp(&s,&before,sizeof(s)) && !memcmp(ram,saved,sizeof(ram)) && used==99);
         const int status=lq_avr_prototype_step(&s,flash,sizeof(flash),2,&used);
-        const int valid=address<32 || address==0x5f || (address>=256 && address-256<length);
+        const int valid=address<32 || (address>=0x5d && address<=0x5f) || (address>=256 && address-256<length);
         if(!valid){CHECK(status==(address<256?-ENOTSUP:-ERANGE) && !memcmp(&s,&before,sizeof(s)) && !memcmp(ram,saved,sizeof(ram)) && used==99);}
         else {CHECK(!status && s.pc==2 && s.cycles==2 && used==2);
-            if(store){if(address<32)CHECK(s.r[address]==18);else if(address==0x5f)CHECK(s.sreg==18);else CHECK(ram[address-256]==18);}
-            else {const uint8_t value=address<32?before.r[address]:address==0x5f?before.sreg:saved[address-256];CHECK(s.r[17]==value && !memcmp(ram,saved,sizeof(ram)));}}
+            if(store){if(address<32)CHECK(s.r[address]==18);else if(address==0x5f)CHECK(s.sreg==18);else if(address<256)CHECK(s.sp==(address==0x5d?18:4608));else CHECK(ram[address-256]==18);}
+            else {const uint8_t value=address<32?before.r[address]:address==0x5f?before.sreg:address<256?0:saved[address-256];CHECK(s.r[17]==value && !memcmp(ram,saved,sizeof(ram)));}}
         ++accesses;
     }
     for(unsigned i=0;i<sizeof(flash);++i)flash[i]=(uint8_t)(i*17+3);

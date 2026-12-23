@@ -1,5 +1,7 @@
 # Execução da proposta auditada
 
+Pilha R07: [SP/chamadas AVR](EXPERIMENTO_AVR_R07.md) acrescenta PUSH/POP/RCALL/RET e IN/OUT de SP/SREG. Por compilador: 524.288 casos SP, 2.048 pares I/O e chamada aninhada com sete instruções/19 ciclos. Passaram 50/50 testes portáteis GCC/MSVC e seis controles negativos. IRQ/latências/reset, chips/periféricos, TCG e firmware real continuam pendentes.
+
 Memória R07: [fatia Harvard/dados AVR](EXPERIMENTO_AVR_R07.md) acrescenta LDS/STS e LPM, SRAM emprestada e aliases de registrador/SREG. Por compilador: 262.144 acessos de dados e 98.304 leituras de Flash; builds portáteis 49/49 GCC/MSVC, quatro controles negativos. I/O ausente é recusado; stack/IRQ/chips, TCG, firmware e integração continuam pendentes.
 
 Ampliação R07: [branches e blocos AVR](EXPERIMENTO_AVR_R07.md) acrescenta BRBS/BRBC e execução por orçamento. Por compilador: 1.572.864 branches, 4.096 pares de registradores e 19 partições de orçamento, além da matriz ALU anterior. Passaram 48/48 testes portáteis GCC/MSVC e dois controles negativos. Segue um experimento isolado; dados/IRQ/chips, comparação TCG e firmware real permanecem pendentes.

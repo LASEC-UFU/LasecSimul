@@ -1,0 +1,1 @@
+AVR stack: pointerCases=524288 ioPairs=2048 nestedInstructions=7 nestedCycles=19 bytes=wordReturnLowFirst shortBudget=atomic
