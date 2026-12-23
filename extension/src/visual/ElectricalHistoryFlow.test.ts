@@ -97,5 +97,14 @@ void (async () => {
   const emptyFrozen=new ElectricalHistoryFlow("empty",{read:async()=>undefined,decode:()=>undefined,post:async()=>true,
     error:()=>{},current:()=>true,release:async()=>{++releases;}});
   await emptyFrozen.freeze();await emptyFrozen.poll();emptyFrozen.dispose();
+  let diskReady=false,diskReads=0;const durable:number[]=[];
+  const diskDrain:ElectricalHistoryFlow=new ElectricalHistoryFlow('disk-drain',{
+    read:async()=>++diskReads===1?chunk(0,1,true):{...chunk(1,2),closed:true},
+    decode:()=>({componentId:'audio'}),post:async batch=>{if(diskReady){durable.push(batch.fromSeq);diskDrain.processed(electricalHistoryReceipt(batch));}return true;},
+    current:()=>true,error:message=>{throw new Error(message);},
+  },60000);
+  await diskDrain.poll();await settle();await assert.rejects(diskDrain.drainFrozen(10),/Gravação em disco ainda pendente/);
+  assert.equal(diskReads,2,'failed drain preserves the finite cache instead of rereading or discarding it');
+  diskReady=true;diskDrain.resend();await diskDrain.drainFrozen();assert.deepEqual(durable,[0,1]);diskDrain.dispose();
   console.log("Electrical history flow: PASS (processed cursor, bounded pending batch, retry, gap failure and stale Core)");
 })().catch((error: unknown) => { console.error(error);process.exitCode = 1; });

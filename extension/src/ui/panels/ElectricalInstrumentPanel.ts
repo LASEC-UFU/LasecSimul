@@ -10,9 +10,18 @@ import type { CoreClient, InstrumentHistoryChunk } from "../../ipc/CoreClient";
 import { ElectricalHistoryFlow } from "../../visual/ElectricalHistoryFlow";
 import { ElectricalHistorySubscription } from "../../visual/ElectricalHistorySubscription";
 import type { ElectricalHistoryBatch } from "../webview/electrical/historyProtocol";
+import { electricalHistoryReceipt } from "../webview/electrical/historyProtocol";
+import { AudioJournal, exportAudioJournal, scanAudioJournal, type AudioJournalProgress } from "../../audio/AudioJournal";
 
 type InstrumentRecord = {
   panel: vscode.WebviewPanel;
+  kind: "scope" | "logic" | "audio";
+  audioJournal?: AudioJournal;
+  audioPath?: string;
+  diskChanging?: boolean;
+  diskLatest?: AudioJournalProgress & {active:boolean};
+  diskStatusId?: number;
+  diskPending?: {id:number;progress:AudioJournalProgress & {active:boolean}};
   latest?: InstrumentHistoryPayload;
   request: (sinceNs?: number) => void;
   exportData: (name: string, content: string) => void;
@@ -35,14 +44,20 @@ export class ElectricalInstrumentPanel {
     if (existing) { existing.panel.reveal(vscode.ViewColumn.Active); existing.request(); return; }
     const panel = vscode.window.createWebviewPanel("lasecsimul.electricalInstrument", label, vscode.ViewColumn.Active,
       { enableScripts: true, retainContextWhenHidden: true });
-    const record: InstrumentRecord = { panel, request, exportData, updateProperty, saveSettings, setPauseCondition };
+    const record: InstrumentRecord = { panel, kind, request, exportData, updateProperty, saveSettings, setPauseCondition };
     panels.set(componentId, record);
-    panel.onDidDispose(() => { record.native?.flow.dispose();if (panels.get(componentId) === record) panels.delete(componentId); });
-    panel.webview.onDidReceiveMessage((message: { type?: string; sinceNs?: number; name?: string; content?: string; property?: string; value?: unknown; settings?: string; expression?: string; base64?: string }) => {
+    panel.onDidDispose(() => { record.native?.flow.dispose();
+      void record.audioJournal?.close().catch(error=>vscode.window.showErrorMessage("Não foi possível sincronizar a gravação em "+record.audioPath+": "+String(error)));
+      if (panels.get(componentId) === record) panels.delete(componentId); });
+    panel.webview.onDidReceiveMessage((message: { type?: string; sinceNs?: number; name?: string; content?: string; property?: string; value?: unknown; settings?: string; expression?: string; base64?: string; statusId?:number }) => {
       if (message?.type === "historyProcessed") {
         record.native?.flow.processed(message);
+      } else if (message?.type === "audioDiskStatusSeen" && record.diskPending && record.diskPending.id===message.statusId) {
+        const previous=record.diskPending;record.diskPending=undefined;
+        if(record.diskLatest && record.diskLatest!==previous.progress)publishDiskStatus(record,record.diskLatest);
       } else if (message?.type === "ready" || message?.type === "historyRequest") {
-        if (message.type === "ready") { record.native?.flow.dispose();record.native = undefined; }
+        if (message.type === "ready") { record.native?.flow.dispose();record.native = undefined;
+          record.diskPending=undefined;if(record.diskLatest)publishDiskStatus(record,record.diskLatest); }
         record.request(message.type === "historyRequest" ? message.sinceNs : undefined);
         if (!record.native && record.latest) void panel.webview.postMessage({ type: "history", payload: record.latest });
       } else if (message?.type === "export" && typeof message.name === "string" && typeof message.content === "string") {
@@ -51,6 +66,27 @@ export class ElectricalInstrumentPanel {
         void saveAudioWav(message.base64, label).catch((error: unknown) => {
           void panel.webview.postMessage({ type: "historyError", message: String(error) });
         });
+      } else if (kind === "audio" && message?.type === "startAudioDisk" && !record.diskChanging && !record.audioJournal) {
+        record.diskChanging=true;
+        void (async()=>{
+          const target=await vscode.window.showSaveDialog({filters:{"Gravação bruta de áudio":["lqaudio"]}});
+          if(!target)return;if(target.scheme!=="file")throw new Error("Escolha um arquivo local para gravar o áudio");
+          const journal=await AudioJournal.create(target.fsPath);
+          if(panels.get(componentId)!==record){await journal.close();return;}
+          record.audioJournal=journal;record.audioPath=journal.path;
+          publishDiskStatus(record,{active:true,...journal.status});
+          record.native?.flow.resend();
+        })().catch(error=>panel.webview.postMessage({type:"historyError",message:"Não foi possível iniciar a gravação: "+String(error)}))
+          .finally(()=>{record.diskChanging=false;record.request();});
+      } else if (kind === "audio" && message?.type === "stopAudioDisk" && !record.diskChanging && record.audioJournal) {
+        record.diskChanging=true;const journal=record.audioJournal;record.audioJournal=undefined;
+        record.native?.flow.dispose();record.native=undefined;
+        void journal.close().then(()=>publishDiskStatus(record,{active:false,...journal.status}))
+          .catch(error=>panel.webview.postMessage({type:"historyError",message:"Erro ao encerrar a gravação: "+String(error)}))
+          .finally(()=>{record.diskChanging=false;record.request();});
+      } else if (kind === "audio" && message?.type === "exportAudioDisk") {
+        void exportDiskRecording(record,typeof message.value==="number"?message.value:1)
+          .catch(error=>panel.webview.postMessage({type:"historyError",message:String(error)}));
       } else if (message?.type === "property" && typeof message.property === "string" && (typeof message.value === "boolean" || typeof message.value === "number" || typeof message.value === "string")) {
         record.updateProperty(message.property, message.value);
       } else if (message?.type === "settings" && typeof message.settings === "string") {
@@ -78,6 +114,7 @@ export class ElectricalInstrumentPanel {
     processed: (batch: ElectricalHistoryBatch) => void, executionActive = true): Promise<void> {
     const record = panels.get(componentId);
     if (!record) return;
+    if (record.diskChanging) return;
     if (record.native?.stopped && !executionActive) { await record.native.flow.poll();return; }
     if (record.native?.client !== client || record.native.instanceId !== instanceId || record.native.stopped ||
         (record.native.inactive && executionActive)) {
@@ -87,11 +124,21 @@ export class ElectricalInstrumentPanel {
         if (record.native?.flow.captureId === captureId)
           void record.panel.webview.postMessage({ type: "historyError", message });
       });
-      const flow = new ElectricalHistoryFlow(captureId, {
+      const flow: ElectricalHistoryFlow = new ElectricalHistoryFlow(captureId, {
         read: (request) => subscription.read(request), decode,
         acknowledge: (generation,toSeq) => subscription.acknowledge(generation,toSeq),
         release: () => subscription.release(),
-        post: (batch) => record.panel.webview.postMessage(batch),
+        post: async (batch) => {
+          const journal=record.audioJournal;
+          if(record.kind==="audio" && journal && batch.payload.audio){
+            const progress=await journal.append(batch);
+            publishDiskStatus(record,{active:record.audioJournal===journal,...progress});
+            // In disk mode the synchronized journal owns the receipt. A hidden
+            // or full browser preview cannot discard data or bound the file.
+            flow.processed(electricalHistoryReceipt(batch));return true;
+          }
+          return record.panel.webview.postMessage(batch);
+        },
         error: (message) => { void record.panel.webview.postMessage({ type: "historyError", message, fatal: message.startsWith("Captura interrompida") }); },
         current: () => panels.get(componentId) === record && current(),
         processed,
@@ -108,10 +155,37 @@ export class ElectricalInstrumentPanel {
         const binding = record.native;
         if (!binding || binding.client !== client || binding.stopped) break;
         await binding.flow.freeze();
+        if(record.kind==="audio" && record.audioJournal)await binding.flow.drainFrozen();
         if (record.native === binding) { binding.stopped = true;break; }
       }
     }
   }
+}
+
+/** Status is coalesced independently of durable data credits: at most one
+ * unprocessed browser message plus the latest progress value, even when hidden. */
+function publishDiskStatus(record:InstrumentRecord,progress:AudioJournalProgress & {active:boolean}):void{
+  record.diskLatest=progress;if(record.diskPending)return;
+  const pending={id:(record.diskStatusId??0)+1,progress};record.diskStatusId=pending.id;record.diskPending=pending;
+  void Promise.resolve(record.panel.webview.postMessage({type:"audioDiskStatus",statusId:pending.id,...progress}))
+    .then(sent=>{if(!sent && record.diskPending===pending)record.diskPending=undefined;})
+    .catch(()=>{if(record.diskPending===pending)record.diskPending=undefined;});
+}
+
+async function exportDiskRecording(record:InstrumentRecord,fullScaleVolts:number):Promise<void>{
+  await record.audioJournal?.flush();
+  const selected=await vscode.window.showOpenDialog({canSelectMany:false,filters:{"Gravação bruta de áudio":["lqaudio"]},
+    ...(record.audioPath?{defaultUri:vscode.Uri.file(record.audioPath)}:{})});
+  const source=selected?.[0];if(!source)return;if(source.scheme!=="file")throw new Error("Escolha uma gravação local");
+  const scan=await scanAudioJournal(source.fsPath);
+  const epoch=await vscode.window.showQuickPick(scan.epochs.map((e,index)=>({label:`Trecho ${index+1}: ${e.rows} amostras a ${e.sampleRateHz} Hz`,description:`${e.firstNs??"—"} a ${e.lastNs??"—"} ns`,index})),{title:"Trecho da gravação"});
+  if(!epoch)return;
+  const format=await vscode.window.showQuickPick([{label:"CSV bruto: timestamps e volts",format:"csv" as const},{label:"WAV: áudio normalizado pela escala da janela",format:"wav" as const}],{title:"Formato de exportação"});
+  if(!format)return;
+  const target=await vscode.window.showSaveDialog({defaultUri:vscode.Uri.file(source.fsPath+`-trecho-${epoch.index+1}.`+format.format),filters:{[format.format.toUpperCase()]:[format.format]}});
+  if(!target)return;if(target.scheme!=="file")throw new Error("Escolha um destino local");
+  const result=await exportAudioJournal(source.fsPath,target.fsPath,epoch.index,format.format,fullScaleVolts);
+  void record.panel.webview.postMessage({type:"historyError",message:`Exportadas ${result.rows} amostras; ${result.clipped} limitadas pela escala. Cauda incompleta fora do prefixo: ${result.ignoredTailBytes} bytes. O arquivo original foi preservado.`});
 }
 
 async function saveAudioWav(base64: string, title: string): Promise<void> {

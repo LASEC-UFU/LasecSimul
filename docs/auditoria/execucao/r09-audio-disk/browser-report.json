@@ -1,0 +1,28 @@
+{
+  "passed": true,
+  "browser": "149.0.7827.55",
+  "rows": 96000,
+  "batches": 94,
+  "rate": 48000,
+  "metadata": {
+    "duration": 2,
+    "rate": 1,
+    "pitch": true
+  },
+  "playbackWallMs": [
+    1996.4000000022352,
+    668.1000000014901
+  ],
+  "pitchPreservedHz": [
+    398.4375,
+    398.4375
+  ],
+  "pitchShiftedHz": 1201.171875,
+  "wavSha256": "21f3851d5768f0a011ad02df16c9d55832b41fae671ee4e692d689d6e85c20a6",
+  "exactWavValues": true,
+  "newExecutionHeld": true,
+  "explicitDiscard": true,
+  "diskControls": true,
+  "memoryPreservedInDiskMode": true,
+  "errors": []
+}

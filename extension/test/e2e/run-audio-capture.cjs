@@ -41,6 +41,15 @@ const server=http.createServer((req,res)=>{
     const base64=await page.evaluate(()=>window.sent.find(m=>m.type==='exportAudio').base64),wav=Buffer.from(base64,'base64');
     assert.equal(wav.length,56+total*4);assert.equal(wav.readUInt32LE(24),48000);assert.equal(wav.readUInt32LE(44),total);
     for(let i=0;i<total;++i)assert.ok(Math.abs(wav.readFloatLE(56+4*i)-Math.sin(2*Math.PI*400*i/rate)*.5)<3e-8);
+    await page.locator('#diskStart').click();assert.ok(await page.evaluate(()=>window.sent.some(m=>m.type==='startAudioDisk')));
+    await page.evaluate(()=>window.postMessage({type:'audioDiskStatus',statusId:1,active:true,path:'capture.lqaudio',rows:17000000,epochs:1,bytes:272000000},'*'));
+    await page.waitForFunction(()=>document.querySelector('#diskStart').disabled);
+    assert.match(await page.locator('#stats').textContent(),/96\.000 amostras/,'disk mode must not discard a previous memory recording');
+    assert.match(await page.locator('#diskStatus').textContent(),/17000000 amostras/);
+    assert.ok(await page.evaluate(()=>window.sent.some(m=>m.type==='audioDiskStatusSeen'&&m.statusId===1)));
+    await page.locator('#diskExport').click();assert.ok(await page.evaluate(()=>window.sent.some(m=>m.type==='exportAudioDisk'&&m.value===1)));
+    await page.locator('#diskStop').click();assert.ok(await page.evaluate(()=>window.sent.some(m=>m.type==='stopAudioDisk')));
+    await page.evaluate(()=>window.postMessage({type:'audioDiskStatus',active:false,path:'capture.lqaudio',rows:17000000,epochs:1,bytes:272000000},'*'));
     await page.evaluate(()=>window.postMessage({type:'historyInit',captureId:'next-ui'},'*'));
     const next={type:'historyBatch',captureId:'next-ui',batchId:1,generation:8,fromSeq:0,toSeq:1,reset:true,payload:{componentId:'audio',audio:{sampleRateHz:48000,timestampsNs:['0'],values:[.25]}}};
     await page.evaluate(b=>window.postMessage(b,'*'),next);await page.waitForTimeout(50);
@@ -49,7 +58,7 @@ const server=http.createServer((req,res)=>{
     await page.locator('#discard').click();await page.evaluate(b=>window.postMessage(b,'*'),next);
     await page.waitForFunction(()=>window.sent.some(m=>m.type==='historyProcessed'&&m.captureId==='next-ui'));
     assert.match(await page.locator('#stats').textContent(),/^1 amostras/);assert.deepEqual(errors,[]);
-    fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({passed:true,browser:browser.version(),rows:total,batches,rate,metadata,playbackWallMs:elapsed,pitchPreservedHz:frequencies,pitchShiftedHz:shifted,wavSha256:crypto.createHash('sha256').update(wav).digest('hex'),exactWavValues:true,newExecutionHeld:true,explicitDiscard:true,errors},null,2)+'\n');
+    fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({passed:true,browser:browser.version(),rows:total,batches,rate,metadata,playbackWallMs:elapsed,pitchPreservedHz:frequencies,pitchShiftedHz:shifted,wavSha256:crypto.createHash('sha256').update(wav).digest('hex'),exactWavValues:true,newExecutionHeld:true,explicitDiscard:true,diskControls:true,memoryPreservedInDiskMode:true,errors},null,2)+'\n');
     console.log('Audio browser: PASS (actual HTML/modules, 96k samples, WAV decode, 1x/3x playback, receipts and retained previous execution)');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>server.close());

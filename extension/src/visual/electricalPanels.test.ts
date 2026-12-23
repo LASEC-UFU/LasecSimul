@@ -8,11 +8,14 @@ import { decodeInstrumentHistory } from "../core/instrumentHistoryDecoder";
 import { electricalHistoryReceipt, type ElectricalHistoryBatch } from "../ui/webview/electrical/historyProtocol";
 import type { CoreClient, InstrumentHistoryRequest } from "../ipc/CoreClient";
 import { AudioCaptureBuffer } from "../ui/webview/electrical/AudioCaptureBuffer";
+import * as audioJournal from "../audio/AudioJournal";
+import { decodeAudioHistory } from "../core/audioHistoryDecoder";
 
 const root = path.resolve(__dirname,"../../..");
 const settle = async (): Promise<void> => { for (let i = 0; i < 4; ++i) await new Promise<void>((resolve) => setImmediate(resolve)); };
 const panels: FakePanel[] = [];
 const savedAudio: Buffer[] = [];
+let saveTarget: unknown = "audio.wav";
 class FakePanel {
   posted: Array<Record<string, unknown>> = [];receive?: (message: unknown) => void;close?: () => void;
   webview = { html: "",cspSource: "test",asWebviewUri: (uri: unknown) => String(uri),
@@ -25,7 +28,7 @@ const exported: Record<string, unknown> = {};
 vm.runInNewContext(fs.readFileSync(path.join(root,"out/ui/panels/ElectricalInstrumentPanel.js"),"utf8"),{
   exports: exported,module: { exports: exported },console,Buffer,
   require: (name: string) => {
-    if (name === "vscode") return { window: { createWebviewPanel: () => new FakePanel(), showSaveDialog: async () => "audio.wav" },
+    if (name === "vscode") return { window: { createWebviewPanel: () => new FakePanel(), showSaveDialog: async () => saveTarget },
       workspace: { workspaceFolders: [], fs: { writeFile: async (_target: unknown, bytes: Buffer) => { savedAudio.push(bytes); } } },
       ViewColumn: { Active: 1 },Uri: { file: (value: string) => value } };
     if (name === "fs") return fs;if (name === "path") return path;
@@ -33,6 +36,8 @@ vm.runInNewContext(fs.readFileSync(path.join(root,"out/ui/panels/ElectricalInstr
     if (name === "os") return { homedir: () => "C:/audio-test" };
     if (name.endsWith("ElectricalHistoryFlow")) return { ElectricalHistoryFlow };
     if (name.endsWith("ElectricalHistorySubscription")) return { ElectricalHistorySubscription };
+    if (name.endsWith("AudioJournal")) return audioJournal;
+    if (name.endsWith("historyProtocol")) return { electricalHistoryReceipt };
     if (name.endsWith("extensionRoot")) return { extensionRoot: () => root };
     if (name.endsWith("standaloneWebview")) return { showInAuxiliaryWindow: async () => {} };
     if (name.endsWith("scopeMirror")) return { mergeScopeHistory: () => { throw new Error("native history must not use timestamp merging"); } };
@@ -114,5 +119,26 @@ void (async () => {
   audioPanel.receive!({type:'exportAudio',base64:Buffer.from('invalid WAV').toString('base64')});await settle();
   assert.equal(savedAudio.length,1);assert.ok(audioPanel.posted.some(message=>message.type==='historyError'));
   audioPanel.close!();
+  const diskPath=path.join(fs.mkdtempSync(path.join(require('os').tmpdir(),'lqemu-audio-panel-')),'recording.lqaudio');
+  saveTarget={scheme:'file',fsPath:diskPath};const diskClient=makeClient();
+  diskClient.readInstrumentHistory=async (_id,request)=>{
+    const from=request.sinceSeq??0,count=Math.min(1024,5000-from),state=Buffer.alloc(12+count*16);state.writeUInt32LE(count,8);
+    for(let i=0;i<count;++i){state.writeBigUInt64LE((BigInt(from+i)*1000000000n+47999n)/48000n,12+i*16);state.writeDoubleLE(.25,20+i*16);}
+    return {subscriptionId:1,ready:true,closed:false,state,channels:1,sampleRateHz:48000,sampleIntervalNs:20833,kind:'channelHistory',generation:1,fromSeq:from,toSeq:from+count,sealedToSeq:5000,availableToSeq:5000,reset:request.generation===undefined,lost:0,more:from+count<5000,totalRecorded:5000,overwritten:0,cleared:0,clockRewinds:0,explicitResets:0,oldestNs:0,latestNs:104145834,bufferedSamples:count,sealedOnly:true};
+  };
+  const requestDisk=():void=>{void Panel.readNativeHistory('disk-audio',diskClient as unknown as CoreClient,'1',chunk=>({componentId:'disk-audio',audio:decodeAudioHistory(chunk)}),()=>true,()=>{});};
+  Panel.open('disk-audio','Disk audio','audio',requestDisk,()=>{},()=>{});const diskPanel=panels.at(-1)!;
+  diskPanel.receive!({type:'ready'});await settle();diskPanel.receive!({type:'startAudioDisk'});
+  const until=Date.now()+5000;
+  while(diskClient.acknowledgements.at(-1)!==5000){assert.ok(Date.now()<until);await new Promise(resolve=>setTimeout(resolve,2));}
+  assert.deepEqual(diskClient.acknowledgements,[1024,2048,3072,4096,5000],'synchronized disk receipt works without any browser receipt');
+  assert.equal((await audioJournal.scanAudioJournal(diskPath)).rows,5000);
+  assert.equal(diskPanel.posted.filter(message=>message.type==='audioDiskStatus').length,1,'a hidden browser has only one unprocessed progress message');
+  const heldStatus=diskPanel.posted.find(message=>message.type==='audioDiskStatus')!;
+  diskPanel.receive!({type:'audioDiskStatusSeen',statusId:heldStatus.statusId});await settle();
+  assert.ok(diskPanel.posted.some(message=>message.type==='audioDiskStatus' && message.rows===5000));
+  diskPanel.receive!({type:'stopAudioDisk'});
+  while(!diskPanel.posted.some(message=>message.type==='audioDiskStatus' && message.active===false)){assert.ok(Date.now()<until);const last=diskPanel.posted.filter(message=>message.type==='audioDiskStatus').at(-1)!;diskPanel.receive!({type:'audioDiskStatusSeen',statusId:last.statusId});await new Promise(resolve=>setTimeout(resolve,2));}
+  diskPanel.close!();
   console.log("Electrical panels: PASS (actual adapter, ready, processed mirror, Core replacement, reload, stopped drain, Run rebind and disposal)");
 })().catch((error: unknown) => { console.error(error);process.exitCode = 1; });

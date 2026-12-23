@@ -30,6 +30,8 @@ vm.runInNewContext(fs.readFileSync(path.join(root,"out/ui/panels/ElectricalInstr
     if (name === "crypto") return require("crypto");
     if (name.endsWith("ElectricalHistoryFlow")) return { ElectricalHistoryFlow };
     if (name.endsWith("ElectricalHistorySubscription")) return { ElectricalHistorySubscription };
+    if (name.endsWith("AudioJournal")) return require("../audio/AudioJournal");
+    if (name.endsWith("historyProtocol")) return { electricalHistoryReceipt };
     if (name.endsWith("extensionRoot")) return { extensionRoot: () => root };
     if (name.endsWith("standaloneWebview")) return { showInAuxiliaryWindow: async () => {} };
     if (name.endsWith("scopeMirror")) return { mergeScopeHistory: () => { throw new Error("native history must not use timestamp merging"); } };

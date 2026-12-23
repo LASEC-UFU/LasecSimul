@@ -1,0 +1,32 @@
+{
+  "commands.json": {
+    "sourceSha256": "0f88fa483047a556f5ae6f59d9f6dddd3ffa529852147e6f5233c25a5af9c888",
+    "publishedSha256": "8b5ef6153bd6b57ac42892fd72c9b480c1506c986d0c915b925d5196256c0aea"
+  },
+  "inputs.json": {
+    "sourceSha256": "7d089cdc53fa55044efe8c6ef965c97c024c163ff0fb82e879bacbf0b25df44a",
+    "publishedSha256": "a6fc29aa5ef2a9d20e3b5b639c468bc73a86cd2532af6461be79973c1340edcd"
+  },
+  "manifesto.json": {
+    "sourceSha256": "b8c401f8292daceead5c3e194de6c0a3b5ffafbc906d38628b8fc45b4ee76b06",
+    "publishedSha256": "7a180802e19827d3215d0c3a625df20b385a83688cbfb17a20618024c26f9579"
+  },
+  "journal-report.json": {
+    "sourceSha256": "59804a4c9d7577641becbcae308019fc7e38e9243ae8c1169cf21149dbafe578",
+    "publishedSha256": "59804a4c9d7577641becbcae308019fc7e38e9243ae8c1169cf21149dbafe578"
+  },
+  "disk-core-report.json": {
+    "sourceSha256": "014e634f30f7e1b1e7c068452f7ca7fbbefae557863546c706d6898e9e25cf15",
+    "publishedSha256": "014e634f30f7e1b1e7c068452f7ca7fbbefae557863546c706d6898e9e25cf15"
+  },
+  "browser-report.json": {
+    "sourceSha256": "0993d6dd0e83c33f668f5b4d4bc91553242febf678e94f9ebf06945ccee4f3df",
+    "publishedSha256": "0993d6dd0e83c33f668f5b4d4bc91553242febf678e94f9ebf06945ccee4f3df"
+  },
+  "logs.jsonl": {
+    "sourceSha256": "c2354ebf56b78fccda29a8c9fd41c5a2940097f78559bba8f9a9dad9bd815d7a",
+    "sourceBinding": "sha256 of sorted source name/hash list as Python json.dumps(sort_keys=True)",
+    "publishedSha256": "32ee80293b14937e08f5e597ba0ba67cd0f1ff22da3c24cfa1aeaedae18102e4",
+    "logCount": 13
+  }
+}

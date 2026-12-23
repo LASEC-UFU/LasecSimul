@@ -3,16 +3,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{{TITLE}}</title>
 <style>body{font:14px system-ui;margin:24px;color:var(--vscode-foreground);background:var(--vscode-editor-background)}h1{font-size:20px}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:18px 0}button,select,input{font:inherit;padding:6px}audio{width:min(650px,100%)}#status{white-space:pre-wrap}small{display:block;max-width:760px;line-height:1.6}input{width:90px}</style></head>
 <body><h1>{{TITLE}} · gravação de áudio</h1><p id="stats">Aguardando amostras aceitas…</p><p id="status" role="status"></p>
+<h2>Gravação contínua em disco</h2><p id="diskStatus">Sem arquivo ativo. Escolha o arquivo antes de iniciar a simulação para gravar desde o começo.</p>
+<div class="row"><button id="diskStart">Escolher arquivo e gravar</button><button id="diskStop" disabled>Encerrar arquivo</button><button id="diskExport">Exportar ou recuperar arquivo</button></div>
+<small>O arquivo .lqaudio guarda volts e timestamps originais. Cada lote é sincronizado antes de liberar o Core. A gravação começa no próximo lote e não copia automaticamente dados anteriores da memória. Se houver erro de escrita, a captura fica retida para nova tentativa. Exportar/recuperar lê o prefixo completo verificado, sem modificar o original.</small>
 <div class="row"><label>Escala (V para amplitude máxima) <input id="scale" type="number" value="1" min="0.000001" step="0.1"></label><button id="prepare">Preparar áudio da gravação</button><button id="export" disabled>Exportar WAV</button></div>
 <audio id="player" controls preload="metadata"></audio>
 <div class="row"><label>Velocidade de reprodução <select id="rate"><option value="1">1,00x</option><option value="1.5">1,50x</option><option value="2">2,00x</option><option value="2.5">2,50x</option><option value="3">3,00x</option></select></label><label><input id="pitch" type="checkbox" checked> Manter tom</label></div>
 <small>A captura segue o tempo virtual da simulação, inclusive em Livre. O player reproduz uma cópia da gravação preparada; clique novamente em Preparar para incluir novas amostras. A velocidade do player não muda os dados capturados. O WAV usa float32 normalizado pela escala escolhida; excedentes são limitados e contabilizados. Volts e timestamps originais permanecem na memória desta janela.</small>
 <div class="row"><button id="discard">Descartar gravação e continuar</button></div>
-<small>Limite: 16 milhões de amostras (256 MB de dados brutos, cerca de 5 min 33 s a 48 kHz). Ao atingir o limite, a simulação aguarda esta janela: exporte antes de descartar. Fechar ou recarregar a janela perde a gravação em memória e encerra sua assinatura. Esta janela ainda não oferece monitoramento sonoro ao vivo.</small>
+<small>No modo de memória: limite de 16 milhões de amostras (256 MB de dados brutos, cerca de 5 min 33 s a 48 kHz). Ao atingir o limite sem arquivo ativo, a simulação aguarda esta janela: exporte antes de descartar. Fechar ou recarregar perde a gravação em memória; os lotes sincronizados no arquivo permanecem. Esta janela ainda não oferece monitoramento sonoro ao vivo.</small>
 <script nonce="{{NONCE}}" type="module">
 import { AudioCaptureBuffer } from "{{AUDIO_MODULE}}";
 const api=acquireVsCodeApi(),buffer=new AudioCaptureBuffer(),status=document.querySelector('#status'),stats=document.querySelector('#stats'),player=document.querySelector('#player');
-let captureId='',pendingCaptureId='',url='',wav;
+let captureId='',pendingCaptureId='',url='',wav,diskActive=false;
 function describe(){stats.textContent=`${buffer.rows.toLocaleString('pt-BR')} amostras · ${buffer.sampleRateHz} Hz · ${buffer.sampleRateHz?(buffer.rows/buffer.sampleRateHz).toFixed(3):'0'} s virtuais`;}
 function releasePlayer(){player.pause();player.removeAttribute('src');player.load();if(url)URL.revokeObjectURL(url);url='';wav=undefined;document.querySelector('#export').disabled=true;}
 function rate(){player.playbackRate=Number(document.querySelector('#rate').value);player.preservesPitch=document.querySelector('#pitch').checked;}
@@ -20,14 +23,21 @@ document.querySelector('#rate').onchange=rate;document.querySelector('#pitch').o
 player.onerror=()=>{status.textContent='O navegador não conseguiu reproduzir esta taxa/formato. A gravação e a exportação WAV continuam disponíveis.';};
 document.querySelector('#prepare').onclick=()=>{try{const prepared=buffer.wav(Number(document.querySelector('#scale').value));releasePlayer();wav=prepared.bytes;url=URL.createObjectURL(new Blob([wav],{type:'audio/wav'}));player.src=url;document.querySelector('#export').disabled=false;status.textContent=`Cópia preparada: ${buffer.rows} amostras. ${prepared.clipped} amostra(s) limitada(s) pela escala. Use o player para ouvir.`;}catch(error){status.textContent=String(error);}};
 document.querySelector('#export').onclick=()=>{if(!wav)return;const parts=[];for(let i=0;i<wav.length;i+=16384)parts.push(String.fromCharCode(...wav.subarray(i,i+16384)));api.postMessage({type:'exportAudio',base64:btoa(parts.join(''))});};
+document.querySelector('#diskStart').onclick=()=>api.postMessage({type:'startAudioDisk'});
+document.querySelector('#diskStop').onclick=()=>api.postMessage({type:'stopAudioDisk'});
+document.querySelector('#diskExport').onclick=()=>api.postMessage({type:'exportAudioDisk',value:Number(document.querySelector('#scale').value)});
 document.querySelector('#discard').onclick=()=>{releasePlayer();if(pendingCaptureId){captureId=pendingCaptureId;pendingCaptureId='';buffer.bind(captureId);}else buffer.discard();describe();status.textContent='Gravação descartada. A captura pode continuar.';};
 window.addEventListener('message',event=>{const message=event.data;
   if(message?.type==='historyInit'){
-    if(buffer.rows){pendingCaptureId=message.captureId;status.textContent='Nova execução: exporte ou descarte a gravação anterior para continuar. A nova captura aguarda confirmação.';}
+    if(buffer.rows){pendingCaptureId=message.captureId;status.textContent=diskActive?'Gravação em disco continua; a gravação anterior em memória foi preservada.':'Nova execução: exporte ou descarte a gravação anterior para continuar. A nova captura aguarda confirmação.';}
     else{captureId=message.captureId;buffer.bind(captureId);}
   }else if(message?.type==='historyBatch'){
     if(message.captureId!==captureId)return;
     try{const receipt=buffer.ingest(message);api.postMessage(receipt);describe();}catch(error){status.textContent=String(error);}
+  }else if(message?.type==='audioDiskStatus'){
+    diskActive=!!message.active;document.querySelector('#diskStart').disabled=diskActive;document.querySelector('#diskStop').disabled=!diskActive;
+    document.querySelector('#diskStatus').textContent=`${diskActive?'Gravando':'Arquivo encerrado'}: ${message.path} · ${message.rows} amostras · ${message.epochs} trecho(s) · ${message.bytes} bytes sincronizados. A gravação anterior em memória permanece disponível.`;
+    if(Number.isSafeInteger(message.statusId))api.postMessage({type:'audioDiskStatusSeen',statusId:message.statusId});
   }else if(message?.type==='historyError')status.textContent=message.message;
 });
 setInterval(()=>api.postMessage({type:'historyRequest'}),60);api.postMessage({type:'ready'});

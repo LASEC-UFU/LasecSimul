@@ -2,6 +2,8 @@
 
 Esta etapa conecta a aquisição nativa à extensão e à Webview: abrir o instrumento do componente `outputs.audio_out` dá acesso à gravação, preparação de uma cópia reproduzível e exportação WAV. O fluxo usa as mesmas assinaturas nativas por sequência e confirma cada lote somente depois de validá-lo e armazená-lo na janela. Monitoramento sonoro ao vivo sincronizado com a simulação continua pendente; esta janela reproduz uma cópia da gravação preparada pelo usuário.
 
+Etapa posterior: [AUDIO_DISCO_R09.md](AUDIO_DISCO_R09.md) acrescenta gravação contínua em arquivo sincronizado, recuperação do prefixo verificado e exportação incremental CSV/WAV. Em modo de arquivo, o recibo depende do disco e o navegador recebe progresso limitado; os limites e números abaixo conservam o escopo da implementação original em memória.
+
 ## Dados e limites
 
 Os timestamps atravessam Extension → Webview como strings decimais de uint64 e são armazenados em `BigUint64Array`; os volts permanecem em `Float64Array`. Isso evita a perda de precisão de converter timestamps grandes para `number`. Cada página valida tamanho, taxa, sequência, geração, valores finitos e continuidade da grade temporal, antes de alterar a gravação ou emitir recibo. Repetir um lote recebido devolve o mesmo recibo e não duplica dados.

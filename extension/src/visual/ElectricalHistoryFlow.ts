@@ -126,6 +126,23 @@ export class ElectricalHistoryFlow {
     return this.freezeTask;
   }
 
+  /** Disk consumers can drain without a browser. Keep a stopped execution's
+   * finite tail alive until every page has received its durable receipt. A
+   * storage failure rejects reconstruction instead of discarding that tail. */
+  async drainFrozen(timeoutMs = 10_000): Promise<void> {
+    await this.freeze();
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      if (this.failed || this.disposed) throw new Error("Não foi possível concluir o histórico retido");
+      if (this.frozen === undefined) throw new Error("Histórico ainda não foi congelado");
+      if (!this.pending && !this.reading && !this.frozen.length &&
+          (!this.frozenLast || this.nextSeq === this.frozenLast.toSeq)) return;
+      if (Date.now() >= deadline) throw new Error("Gravação em disco ainda pendente; libere o destino e tente novamente antes de iniciar outra execução");
+      await this.poll();
+      await new Promise<void>(resolve => setTimeout(resolve,5));
+    }
+  }
+
   private async freezeOnce(): Promise<void> {
     if (this.disposed || this.frozen !== undefined || this.freezing) return;
     this.freezing = true;
