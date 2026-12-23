@@ -1,5 +1,7 @@
 # AVR no host e Scheduler do Core — R07 parcial
 
+Atualização posterior: [confirmação explícita de IRQ concluída](AVR_CONFIRMACAO_IRQ_R07.md) acrescenta metadados opcionais por token e entrega ao Board no instante aceito. É pré-requisito para periféricos como Timer0; não implementa esses periféricos nem altera os ABIs anteriores.
+
 Atualização posterior: o [perfil GPIO no McuComponent/circuito](AVR_GPIO_CORE_R07.md) já exercita o caminho elétrico de laboratório e Stop/Start no Core MSVC. Esta etapa de Scheduler é histórica; o aceite de placas e do produto continua aberto.
 
 O Core agora seleciona `avr-experimental` para os dois modelos finitos, carrega a capacidade opcional de planejamento e executa instruções multiciclo no Scheduler real. Esta etapa liga `CheckedCpuSession` e `CheckedCpuScheduler` ao provider; ainda não registra um `McuComponent` AVR nem certifica Uno/Leonardo.

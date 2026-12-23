@@ -12,6 +12,7 @@
 #include "lqemu/cpu_clock.h"
 #include "lqemu/cpu_idle.h"
 #include "lqemu/cpu_step.h"
+#include "lqemu/cpu_step_events.h"
 
 namespace lasecsimul::mcu::lqemu {
 class CheckedCpuService;
@@ -64,6 +65,8 @@ public:
     int beginStep(LqCpuStepPlan&);
     int finishStep(uint64_t token,LqCpuCheckedRun&);
     int cancelStep(uint64_t token);
+    bool supportsStepEvents() const;
+    int completedStepIrq(uint64_t token,uint32_t& line);
     std::exception_ptr takeCallbackFailure();
     bool closed() const;
 private:

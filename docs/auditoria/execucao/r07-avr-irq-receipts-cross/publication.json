@@ -1,0 +1,22 @@
+{
+  "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-receipts-cross-ab2cafa4af64401db94e384f8c1ea979",
+  "logNormalization": "LF; trailing empty lines removed",
+  "logs": {
+    "gcc-host-msvc-provider-atmega328p.log": {
+      "originalSha256": "83c8e220832ad69f230c600e67673ac23fce710d66cd81a79fccd144f9329116",
+      "publishedSha256": "0578d0d867cc3214286f05d59e51c15fae29d8af0a02254a4f98713efa9cc32a"
+    },
+    "gcc-host-msvc-provider-atmega32u4.log": {
+      "originalSha256": "5ecd9a13ddfa2cc20cac358e355f94b8c1344cfe817484764ec9d045786639b2",
+      "publishedSha256": "1ed93fb1cb0516ef6159114f46555e8ce46687d3933c3b91250d217723a8de8a"
+    },
+    "msvc-host-gcc-provider-atmega328p.log": {
+      "originalSha256": "83c8e220832ad69f230c600e67673ac23fce710d66cd81a79fccd144f9329116",
+      "publishedSha256": "0578d0d867cc3214286f05d59e51c15fae29d8af0a02254a4f98713efa9cc32a"
+    },
+    "msvc-host-gcc-provider-atmega32u4.log": {
+      "originalSha256": "5ecd9a13ddfa2cc20cac358e355f94b8c1344cfe817484764ec9d045786639b2",
+      "publishedSha256": "1ed93fb1cb0516ef6159114f46555e8ce46687d3933c3b91250d217723a8de8a"
+    }
+  }
+}

@@ -2,3 +2,4 @@ LIBRARY lqemu-cpu-avr
 EXPORTS
     lq_cpu_engine_checked
     lq_cpu_step_api
+    lq_cpu_step_events_api

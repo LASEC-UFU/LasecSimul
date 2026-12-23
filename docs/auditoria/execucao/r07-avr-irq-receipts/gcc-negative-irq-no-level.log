@@ -1,0 +1,1 @@
+line 129: !api->run(cpu,4,&run) && !run.result.instructions && run.result.pc==8

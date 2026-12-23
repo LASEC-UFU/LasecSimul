@@ -112,6 +112,7 @@ int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& pre
     m_originPs=m_clock.now_ps;
     m_started=true;
     int status=m_cpu.start();if(status)return status;
+    if(m_board.acceptedInterrupt && (!m_cpu.supportsStepPlanning() || !m_cpu.supportsStepEvents()))return -ENOTSUP;
     status=prepare(m_cpu);if(status)return status;
     uint64_t cycles=1;status=m_cpu.cycles(cycles);if(status)return status;
     if(cycles)return -EINVAL;
@@ -405,6 +406,12 @@ void CheckedCpuScheduler::stepPlanned()
             if(!run.result.cycles && run.result.stop==LQ_STOP_EXIT){m_result.cancelled=true;m_terminal=true;}
             else fail(-EPROTO);
         }else if(run.result.stop!=LQ_STOP_EXIT && run.result.stop!=LQ_STOP_BUDGET)m_terminal=true;
+        if(!m_result.status && run.has_stop && run.result.cycles && run.result.cycles==m_plan.cycles && m_board.acceptedInterrupt){
+            uint32_t line=LQ_CPU_STEP_NO_IRQ;
+            const int receipt=m_cpu.completedStepIrq(m_plan.token,line);
+            if(receipt)throw std::runtime_error("checked interrupt receipt refused: "+std::to_string(receipt));
+            if(line!=LQ_CPU_STEP_NO_IRQ)m_board.acceptedInterrupt(line,now);
+        }
         arm(now);return;
     }
     if(edgeNs(0)!=now)throw std::logic_error("checked instruction start left its accepted boundary");

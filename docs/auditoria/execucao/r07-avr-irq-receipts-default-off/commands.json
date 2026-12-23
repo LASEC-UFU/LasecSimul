@@ -1,0 +1,290 @@
+[
+  {
+    "name": "descriptor-stm32f405",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+      "C:\\SourceCode\\LasecSimul\\engine\\chips\\stm32f405.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\stm32f405.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "descriptor-atmega328p-16mhz-cpu",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+      "C:\\SourceCode\\LasecSimul\\engine\\chips\\atmega328p-16mhz-cpu.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega328p-16mhz-cpu.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega328p-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-Os",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\avr_crt.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega328p.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega328p-headers",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-readelf.EXE",
+      "-h",
+      "-l",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega328p.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega328p-binary",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objcopy.EXE",
+      "-O",
+      "binary",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega328p.elf",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega328p.bin"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "descriptor-atmega328p-ram",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega328p-ram.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega328p-ram.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "descriptor-atmega328p-clock",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega328p-clock.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega328p-clock.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "descriptor-atmega32u4-16mhz-cpu",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+      "C:\\SourceCode\\LasecSimul\\engine\\chips\\atmega32u4-16mhz-cpu.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega32u4-16mhz-cpu.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega32u4-compile",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-Os",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\avr_crt.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega32u4.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega32u4-headers",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-readelf.EXE",
+      "-h",
+      "-l",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega32u4.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "atmega32u4-binary",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objcopy.EXE",
+      "-O",
+      "binary",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega32u4.elf",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega32u4.bin"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "descriptor-atmega32u4-ram",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega32u4-ram.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega32u4-ram.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "descriptor-atmega32u4-clock",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega32u4-clock.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\atmega32u4-clock.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\project",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\build-gcc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-DCMAKE_CXX_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "-DLQEMU_WITH_AVR_CHECKED_EXPERIMENT=OFF"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\build-gcc",
+      "-j",
+      "8"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-portable",
+    "command": [
+      "C:/Program Files/CMake/bin\\ctest.EXE",
+      "--test-dir",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\build-gcc",
+      "--output-on-failure"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-avr",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\build-gcc\\loader.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\avr-cases.json"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-arm",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\build-gcc\\loader.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\arm\\cases.json"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\project",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\build-msvc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "-DLQEMU_WITH_AVR_CHECKED_EXPERIMENT=OFF"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\build-msvc",
+      "-j",
+      "8"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-portable",
+    "command": [
+      "C:/Program Files/CMake/bin\\ctest.EXE",
+      "--test-dir",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\build-msvc",
+      "--output-on-failure"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-avr",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\build-msvc\\loader.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\avr-cases.json"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-arm",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\build-msvc\\loader.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-receipts-default-off-feb83faffeac4b24b42a58e23d6828c8\\arm\\cases.json"
+    ],
+    "returncode": 0,
+    "expected": 0
+  }
+]

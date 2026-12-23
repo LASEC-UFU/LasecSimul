@@ -21,6 +21,8 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--avr-checked', action='store_true', help='Also build/run the opt-in checked AVR experiment')
     parser.add_argument('--arm-provider', type=Path, help='Pinned existing ARM DLL for fresh-host interoperability regressions')
+    parser.add_argument('--legacy-avr-provider', type=Path, help='Existing v1 planning DLL without interrupt receipts, for refusal/compatibility')
+    parser.add_argument('--reuse-builds', type=Path, help='Prior isolated output; reuse matching CMake projects/caches, recording object identities')
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -35,6 +37,7 @@ def main():
     if args.avr_checked:
         names += ['engine/cpu/avr/checked.c', 'engine/cpu/avr/exports.def', 'engine/tests/avr_checked_test.cpp',
                   'core/test/core/mcu/CheckedAvrExecutionTest.cpp','engine/cpu/include/lqemu/cpu_step.h',
+                  'engine/cpu/include/lqemu/cpu_step_events.h','core/src/mcu/lqemu/CheckedIrqAcceptance.hpp',
                   'engine/tests/avr_step_test.cpp','core/test/core/mcu/CheckedAvrSchedulerTest.cpp',
                   'core/test/core/mcu/CheckedCpuSchedulerTest.cpp','core/test/core/mcu/CheckedCpuContinuousTest.cpp']
     names += ['engine/integration/qemu-static/' + name for name in
@@ -48,6 +51,9 @@ def main():
     if args.arm_provider:
         args.arm_provider=args.arm_provider.resolve()
         tool_inputs[str(args.arm_provider)]=sha(args.arm_provider)
+    if args.legacy_avr_provider:
+        args.legacy_avr_provider=args.legacy_avr_provider.resolve()
+        tool_inputs[str(args.legacy_avr_provider)]=sha(args.legacy_avr_provider)
     for tool in ('avr-gcc', 'avr-readelf', 'avr-objcopy', 'gcc', 'g++', 'cmake', 'ninja'):
         path = shutil.which(tool, path=env['PATH'])
         assert path, tool
@@ -175,16 +181,25 @@ if(LQEMU_WITH_AVR_CHECKED_EXPERIMENT)
 endif()
 '''.replace('@ROOT@', ROOT.as_posix())
     (project / 'CMakeLists.txt').write_text(cmake, encoding='utf-8')
+    negative_controls=0;builds={}
     for compiler in ('gcc', 'msvc'):
         host_env = vc_environment() if compiler == 'msvc' else dict(env)
         host_env['PATH'] = prefix + host_env['PATH']
         cc = shutil.which('cl', path=host_env['PATH']) if compiler == 'msvc' else shutil.which('gcc', path=host_env['PATH'])
         cxx = cc if compiler == 'msvc' else shutil.which('g++', path=host_env['PATH'])
-        build = out / ('build-' + compiler)
-        run(compiler+'-configure', ['cmake', '-S', str(project), '-B', str(build), '-G', 'Ninja',
+        build = out / ('build-' + compiler);compile_project=project;before_objects={}
+        if args.reuse_builds and (args.reuse_builds/('build-'+compiler)/'CMakeCache.txt').is_file():
+            compile_project=args.reuse_builds.resolve()/'project'
+            assert (compile_project/'CMakeLists.txt').read_text(encoding='utf-8')==cmake
+            build=args.reuse_builds.resolve()/('build-'+compiler)
+            before_objects={str(p):sha(p) for p in build.rglob('*.obj')}
+        builds[compiler]=dict(path=str(build),reused=bool(before_objects),beforeObjects=before_objects)
+        tool_inputs[cc]=sha(cc);tool_inputs[cxx]=sha(cxx)
+        run(compiler+'-configure', ['cmake', '-S', str(compile_project), '-B', str(build), '-G', 'Ninja',
             '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_C_COMPILER='+cc, '-DCMAKE_CXX_COMPILER='+cxx,
             '-DLQEMU_WITH_AVR_CHECKED_EXPERIMENT='+('ON' if args.avr_checked else 'OFF')], host_env)
         run(compiler+'-build', ['cmake', '--build', str(build), '-j', '8'], host_env)
+        builds[compiler]['unchangedObjects']=sum(sha(p)==h for p,h in before_objects.items())
         run(compiler+'-portable', ['ctest', '--test-dir', str(build), '--output-on-failure'], host_env)
         exe = build / 'loader.exe'
         run(compiler+'-avr', [str(exe), str(manifest)], host_env)
@@ -205,6 +220,10 @@ endif()
                         run(compiler+'-scheduler-'+model+'-'+mode+'-'+rate,
                             [str(build/'avr_scheduler.exe'),str(library),str(out/(model+'-16mhz-cpu.lqchip')),model,mode,rate],host_env)
             artifacts.update({str(p):sha(p) for p in (build/'avr_scheduler.exe',build/'engine/avr_step_test.exe')})
+            if args.legacy_avr_provider:
+                for model in ('atmega328p','atmega32u4'):
+                    run(compiler+'-missing-receipt-'+model,[str(build/'avr_scheduler.exe'),str(args.legacy_avr_provider),str(out/(model+'-16mhz-cpu.lqchip')),model,'missing','0'],host_env)
+                    run(compiler+'-legacy-api-'+model,[str(client),str(out/(model+'-16mhz-cpu.lqchip')),str(out/(model+'.elf')),model,'crt',str(args.legacy_avr_provider)],host_env)
             if args.arm_provider:
                 for clock,rates in [('rational',('1','1.5','2','2.5','3','0')),('legacy',('1',))]:
                     arm_env=dict(host_env);arm_env['LASECSIMUL_LQEMU_CLOCK']=clock
@@ -229,7 +248,13 @@ endif()
                 'phase-early':('cpu->prepared=prepared;cpu->plan=plan;',
                     'unsigned used=0;(void)lq_avr_prototype_step(&cpu->core,cpu->flash,cpu->profile->flash_bytes,cycles,&used);cpu->prepared=prepared;cpu->plan=plan;'),
                 'phase-late-irq':('LqAvrPrototype candidate=cpu->prepared;unsigned used=0;',
-                    'LqAvrPrototype candidate=cpu->prepared;candidate.irq_pending=cpu->levels;unsigned used=0;')}
+                    'LqAvrPrototype candidate=cpu->prepared;candidate.irq_pending=cpu->levels;unsigned used=0;'),
+                'phase-receipt-missing':('cpu->completed_irq=accepted_irq;',
+                    'cpu->completed_irq=LQ_CPU_STEP_NO_IRQ;(void)accepted_irq;'),
+                'phase-receipt-current':('cpu->completed_irq=accepted_irq;',
+                    'cpu->completed_irq=cpu->levels?0:LQ_CPU_STEP_NO_IRQ;(void)accepted_irq;'),
+                'phase-receipt-early':('cpu->planning=true;*out=plan;return 0;',
+                    'cpu->planning=true;cpu->completed_token=plan.token;cpu->completed_irq=LQ_CPU_STEP_NO_IRQ;*out=plan;return 0;')}
             for label,(before,after) in variants.items():
                 assert source.count(before)==1,label
                 variant=out/(compiler+'-'+label+'.c');variant.write_text(source.replace(before,after),encoding='utf-8')
@@ -248,14 +273,15 @@ endif()
                 run(compiler+'-negative-'+label+'-compile',compile_cmd,host_env)
                 run(compiler+'-negative-'+label+'-link',link_cmd,host_env)
                 run(compiler+'-negative-'+label,[str(exe),str(out/'atmega328p-16mhz-cpu.lqchip'),'atmega328p'],host_env,expected=1)
+                negative_controls+=1
                 artifacts.update({str(p):sha(p) for p in (variant,obj,exe)})
     for name, digest in {**inputs, **tool_inputs, **artifacts}.items():
         assert sha(name) == digest, name
-    save(out / 'report.json', dict(passed=True, inputs=inputs, tools=tool_inputs, artifacts=artifacts,
+    save(out / 'report.json', dict(passed=True, inputs=inputs, tools=tool_inputs, artifacts=artifacts,builds=builds,
          commands=commands, avrValid=sum(c['valid'] for c in cases),
          avrRefused=sum(not c['valid'] for c in cases),
          armValid=arm_cases['valid'], armRefused=arm_cases['refused'],
-         checkedExperiment=args.avr_checked, negativeControls=14 if args.avr_checked else 0,
+         checkedExperiment=args.avr_checked, negativeControls=negative_controls,
          checkedCrtExecutions=38912 if args.avr_checked else 0,
          checkedGpioExecutions=152 if args.avr_checked else 0,
          plannedSchedulerExecutions=112 if args.avr_checked else 0,

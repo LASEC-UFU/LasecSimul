@@ -2,6 +2,7 @@
 #include "mcu/McuComponent.hpp"
 #include "CheckedCpuScheduler.hpp"
 #include "CheckedIrqSource.hpp"
+#include "CheckedIrqAcceptance.hpp"
 #include "CheckedClockSource.hpp"
 #include "CheckedTimedModule.hpp"
 #include "CheckedSubwordModule.hpp"
@@ -20,6 +21,7 @@ static lqemu::CheckedClockSource* checkedClockSource(IMcuAdapter* adapter){
 class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
     McuComponent& m_owner;CheckedFirmware m_image;
     lqemu::CheckedIrqSource* m_irqSource;
+    lqemu::CheckedIrqAcceptance* m_irqAcceptance;
     lqemu::CheckedClockSource* m_clockSource;
     lqemu::CheckedAcceptedInputs* m_inputs;
     lqemu::CheckedMemorySource* m_memory;
@@ -79,6 +81,7 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
 public:
     CheckedRuntime(McuComponent& owner,CheckedFirmware image)
         :m_owner(owner),m_image(std::move(image)),m_irqSource(dynamic_cast<lqemu::CheckedIrqSource*>(owner.m_adapter.get())),
+         m_irqAcceptance(dynamic_cast<lqemu::CheckedIrqAcceptance*>(owner.m_adapter.get())),
          m_clockSource(checkedClockSource(owner.m_adapter.get())),m_inputs(dynamic_cast<lqemu::CheckedAcceptedInputs*>(owner.m_adapter.get())),
          m_memory(dynamic_cast<lqemu::CheckedMemorySource*>(owner.m_adapter.get())),
          m_driver(makeDriver({
@@ -126,7 +129,11 @@ public:
                 for(const auto& irq:changes){const int status=m_driver->session().setIrq(irq.line,irq.level);
                     if(status)throw std::runtime_error("checked adapter IRQ failed: "+std::to_string(status));}
             },m_clockSource && m_clockSource->requiresCheckedClock()?std::function<void(uint64_t)>{[this](uint64_t at){afterIo(at);}}:std::function<void(uint64_t)>{},
-            m_clockSource && m_clockSource->requiresCheckedClock()?std::function<bool()>{[this]{std::lock_guard lock(m_owner.m_callbackState->mutex);return m_clockSource->clockBoundaryPending();}}:std::function<bool()>{}
+            m_clockSource && m_clockSource->requiresCheckedClock()?std::function<bool()>{[this]{std::lock_guard lock(m_owner.m_callbackState->mutex);return m_clockSource->clockBoundaryPending();}}:std::function<bool()>{},
+            m_irqAcceptance?std::function<void(uint32_t,uint64_t)>{[this](uint32_t line,uint64_t at){
+                {std::lock_guard lock(m_owner.m_callbackState->mutex);m_irqAcceptance->acceptCheckedIrq(line,at);}
+                afterIo(at);
+            }}:std::function<void(uint32_t,uint64_t)>{}
             },[this](const lqemu::CheckedCpuScheduler::Result& result){
                 publishPosition(m_driver->positionNs());m_running.store(false,std::memory_order_release);
                 m_failed.store(bool(m_inputFailure) || result.status!=0 || (result.hasStop && result.stop==LQ_STOP_FAULT),std::memory_order_release);

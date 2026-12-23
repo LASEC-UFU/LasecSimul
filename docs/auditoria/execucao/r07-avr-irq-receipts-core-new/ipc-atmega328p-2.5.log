@@ -1,0 +1,2 @@
+[Core] IPC escutando em 'avr-create-ipc-4044'
+AVR ordinary IPC: created=builtin checkedProfile=explicit invalidCreation=10 epochs=2 rate=2.5 edges=3,10,15 voltage=4.807692 identity=fresh native=explicit arena=absent dll=unloaded

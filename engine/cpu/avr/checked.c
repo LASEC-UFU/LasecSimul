@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "lqemu/cpu_checked.h"
 #include "lqemu/cpu_step.h"
+#include "lqemu/cpu_step_events.h"
 #include "lqemu/chip_cpu.h"
 #include "prototype.h"
 #include <errno.h>
@@ -43,6 +44,8 @@ struct LqCpu {
     LqAvrPrototype prepared;
     LqCpuStepPlan plan;
     uint64_t next_token;
+    uint64_t completed_token;
+    uint32_t completed_irq;
     bool planning;
     uint8_t *flash,*ram;
     IoMap io[IO_LIMIT];unsigned io_count;
@@ -165,7 +168,7 @@ static int reset_cpu(LqCpu *cpu,LqReset kind)
     status=lq_avr_prototype_init(&cpu->core,cpu->profile->name,cpu->ram,cpu->profile->sram_bytes,0);
     if(status)return status;
     cpu->core.io=(LqAvrPrototypeIo){cpu,io_read,io_write};
-    cpu->levels=0;cpu->failed=false;cpu->initialized=true;take(&cpu->exit_requested);return 0;
+    cpu->levels=0;cpu->failed=false;cpu->initialized=true;cpu->completed_token=0;cpu->completed_irq=LQ_CPU_STEP_NO_IRQ;take(&cpu->exit_requested);return 0;
 }
 static bool exit_cpu(LqCpu *cpu)
 {if(!cpu || !peek(&cpu->accepts_exit))return false;put(&cpu->exit_requested,1);return true;}
@@ -315,6 +318,10 @@ static int finish_step(LqCpu *cpu,uint64_t token,LqCpuCheckedRun *out)
         cpu->planning=false;cpu->core.irq_pending=cpu->levels;return run_cpu(cpu,0,out);
     }
     LqAvrPrototype candidate=cpu->prepared;unsigned used=0;
+    uint32_t accepted_irq=LQ_CPU_STEP_NO_IRQ;
+    if(candidate.irq_pending && (candidate.sreg&0x80) && !candidate.irq_delay){
+        accepted_irq=0;while(!(candidate.irq_pending&(UINT64_C(1)<<accepted_irq)))++accepted_irq;
+    }
     cpu->busy=true;
     status=lq_avr_prototype_step(&candidate,cpu->flash,cpu->profile->flash_bytes,plan.cycles,&used);
     cpu->busy=false;cpu->planning=false;
@@ -326,6 +333,7 @@ static int finish_step(LqCpu *cpu,uint64_t token,LqCpuCheckedRun *out)
         answer.result.stop=candidate.io_events!=cpu->prepared.io_events || requested?LQ_STOP_EXIT:LQ_STOP_BUDGET;
         cpu->core=candidate;cpu->core.irq_pending=cpu->levels;
         if(used!=plan.cycles)status=-EIO;
+        if(!status){cpu->completed_token=token;cpu->completed_irq=accepted_irq;}
     }
     if(status){answer.has_stop=false;answer.native_service=status;cpu->failed=true;status=LQ_CPU_RUN_SERVICE;}
     answer.result.pc=2u*cpu->core.pc;*out=answer;return status;
@@ -334,6 +342,18 @@ const LqCpuStepApi *lq_cpu_step_api(const char *engine,uint32_t version)
 {
     static const LqCpuStepApi api={LQ_CPU_STEP_API_VERSION,sizeof(LqCpuStepApi),begin_step,finish_step,cancel_step};
     return engine && !strcmp(engine,"avr-experimental") && version==LQ_CPU_STEP_API_VERSION?&api:NULL;
+}
+static int completed_irq(LqCpu *cpu,uint64_t token,uint32_t *line)
+{
+    const int status=guard(cpu);if(status)return status;
+    if(!line || !token)return -EINVAL;
+    if(token!=cpu->completed_token)return -ENOENT;
+    *line=cpu->completed_irq;return 0;
+}
+const LqCpuStepEventsApi *lq_cpu_step_events_api(const char *engine,uint32_t version)
+{
+    static const LqCpuStepEventsApi api={LQ_CPU_STEP_EVENTS_API_VERSION,sizeof(LqCpuStepEventsApi),completed_irq};
+    return engine && !strcmp(engine,"avr-experimental") && version==LQ_CPU_STEP_EVENTS_API_VERSION?&api:NULL;
 }
 const LqCpuEngineChecked lq_cpu_engine_avr_checked={
     .api_version=LQ_CPU_CHECKED_API_VERSION,.name="avr-experimental",.models=models,

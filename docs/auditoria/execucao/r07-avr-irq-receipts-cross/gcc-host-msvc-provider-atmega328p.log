@@ -1,0 +1,1 @@
+AVR planned completion: model=atmega328p route=dll begin=pure io=completion-sampled irq=admission-frozen receipt=committed-token cancel=side-effect-free token=monotonic

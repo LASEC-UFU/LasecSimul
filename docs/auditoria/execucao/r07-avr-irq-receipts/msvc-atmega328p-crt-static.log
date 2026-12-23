@@ -1,0 +1,1 @@
+Core ELF -> checked AVR: model=atmega328p payload=crt route=static runs=4864 outputs=cycles=instructions=io-frontiers=verified

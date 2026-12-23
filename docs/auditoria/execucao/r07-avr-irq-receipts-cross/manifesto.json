@@ -1,0 +1,55 @@
+{
+  "passed": true,
+  "inputs": {
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\report.json": "9f836470a5ba30e5668cd9c2ab83c82547030210f80203af58ca54121ccecb90",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-e828d34411ed44dd8f7f2690a124db82\\build-gcc\\engine\\avr_step_test.exe": "3c43491edca9ff0f54698b787443739a7a7fe390969289a6e145a8ced040923e",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\build-msvc\\engine\\lqemu-cpu-avr.dll": "02c4e5f24c52267c04c74b99cdcd380f5c8cad11fbfd8fdbea19eebad59f42d0",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\atmega328p-16mhz-cpu.lqchip": "9b1f78d5c0e24e032cfd829193160f7163b858a7bebe44705f950812e3e8e5ae",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\atmega32u4-16mhz-cpu.lqchip": "737cf97e95a4357dea604898e1d87a4e24399d5dc24fd4ac8a408ab7e36886d0",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\build-msvc\\engine\\avr_step_test.exe": "e6c081808d9e0e39f5b64aeeca47b63b2b1c06335e58d444b4c8890cb2a7d36e",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-e828d34411ed44dd8f7f2690a124db82\\build-gcc\\engine\\lqemu-cpu-avr.dll": "e4a6f023182d9aef20703613a5e3a3bb761401d4db2c8ab0fc50118d61ae32d1"
+  },
+  "commands": [
+    {
+      "name": "gcc-host-msvc-provider-atmega328p",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-e828d34411ed44dd8f7f2690a124db82\\build-gcc\\engine\\avr_step_test.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\atmega328p-16mhz-cpu.lqchip",
+        "atmega328p",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\build-msvc\\engine\\lqemu-cpu-avr.dll"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "gcc-host-msvc-provider-atmega32u4",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-e828d34411ed44dd8f7f2690a124db82\\build-gcc\\engine\\avr_step_test.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\atmega32u4-16mhz-cpu.lqchip",
+        "atmega32u4",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\build-msvc\\engine\\lqemu-cpu-avr.dll"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "msvc-host-gcc-provider-atmega328p",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\build-msvc\\engine\\avr_step_test.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\atmega328p-16mhz-cpu.lqchip",
+        "atmega328p",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-e828d34411ed44dd8f7f2690a124db82\\build-gcc\\engine\\lqemu-cpu-avr.dll"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "msvc-host-gcc-provider-atmega32u4",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\build-msvc\\engine\\avr_step_test.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\atmega32u4-16mhz-cpu.lqchip",
+        "atmega32u4",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-e828d34411ed44dd8f7f2690a124db82\\build-gcc\\engine\\lqemu-cpu-avr.dll"
+      ],
+      "returncode": 0
+    }
+  ],
+  "crossCompilerCases": 4
+}

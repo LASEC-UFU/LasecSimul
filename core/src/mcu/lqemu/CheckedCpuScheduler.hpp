@@ -34,6 +34,7 @@ public:
         // Deferred after MMIO commits, outside native callbacks/Core locks.
         std::function<void(uint64_t)> afterAdvance;
         std::function<bool()> boundaryPending;
+        std::function<void(uint32_t,uint64_t)> acceptedInterrupt{};
     };
     struct Result {
         int status=0;

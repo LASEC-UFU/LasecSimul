@@ -1,0 +1,278 @@
+{
+  "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-receipts-core-new-1895ff340c124524be9fe6390888f10f",
+  "logNormalization": "LF; trailing empty lines removed",
+  "logs": {
+    "arm-descriptor.log": {
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "arm-firmware.log": {
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "atmega328p-0-0.log": {
+      "originalSha256": "012197c076d8e2bb1cb714b4963c704ad54e28b20ea81307bdc45c7c0acc1377",
+      "publishedSha256": "9b0e379553c94f2aae0f1e6d87f78d4e781d9c9ff3a8d92d90e409b2d7fd5f0c"
+    },
+    "atmega328p-0-123456789.log": {
+      "originalSha256": "952da8b14f19ca123c6c77b63839ca2f4bff4af5e76f8addfc61d65626f5d032",
+      "publishedSha256": "898809f951860b46c77484279cf05440ad08e3ef56aebd14749a9c37f7c6e252"
+    },
+    "atmega328p-1-0.log": {
+      "originalSha256": "4c4c04631264bc1dd45cfc6654c1d23d7e2693663edf1afdc1b4fb52c0c7f2ae",
+      "publishedSha256": "89b871fc7cce241f80b4d227bef65046dab1f00ada3778360a04c7551f920385"
+    },
+    "atmega328p-1-123456789.log": {
+      "originalSha256": "4455d01738fe1d7da7c8743ac264171511cd919d23b087d5c1688f42d39b95e1",
+      "publishedSha256": "2ab7592f3ccb2fd9344d8d814c590a80a8b73a0324c70da3e47040cca4edcaae"
+    },
+    "atmega328p-1.5-0.log": {
+      "originalSha256": "819c4efde9e2aee851980f6dc96a091cf62de8e8e1d972ccc85503d4680f5f7e",
+      "publishedSha256": "d3a03b3441fa7c586a9916c98819f33e95fa7c30b695de84b5ffe97b9a0bfb91"
+    },
+    "atmega328p-1.5-123456789.log": {
+      "originalSha256": "b8999fd2828156bd4420e93a1a45d20d5b252703f36f4f960513490d7c119319",
+      "publishedSha256": "99afd197d0f2a07e89fdd035628d342fcb5ae40bd32c76c0dd129e745ca61a15"
+    },
+    "atmega328p-2-0.log": {
+      "originalSha256": "e4e542b8b6bc53b5ee75bb54dba962d2cad35425e4828022cf773054aa5d100d",
+      "publishedSha256": "6294e055a68a4c5f7679ad75edb20fee3c69e52f68705533c72806728e60c85e"
+    },
+    "atmega328p-2-123456789.log": {
+      "originalSha256": "ef3d71cd68253d2e1ee956ed7cb1af15389f21b3dfa0e1ac6cc6020add24345b",
+      "publishedSha256": "dd2aa7e93ce62bb04c07229dc58a817f18e8c4ef41f79076625d6544cd7021e7"
+    },
+    "atmega328p-2.5-0.log": {
+      "originalSha256": "eda5aaf3c40ad211d26cf97f572161b7b989cfeb184f86c3290f6471c8a041e1",
+      "publishedSha256": "d49e96c67231405d1fe7819d0d176e597fb367805b043f1ecd0c97876d8241b2"
+    },
+    "atmega328p-2.5-123456789.log": {
+      "originalSha256": "3c32cd867eff200131100a667097c24d81f1853803bcf7994bd8ad7d9915a61c",
+      "publishedSha256": "5fec90458fdd4f6a1646c9cbdcc2668c631626d7a91d814ced608c113e64eef1"
+    },
+    "atmega328p-3-0.log": {
+      "originalSha256": "2d3ae523f896d98ccf633864ec911f5520228aab2aeb2d8563a3f7987cdb250e",
+      "publishedSha256": "1e81bb3f7ead04b464793edba5d1ec6083277a8668b18320d832a95c2b540bd7"
+    },
+    "atmega328p-3-123456789.log": {
+      "originalSha256": "f8a0b52eb6317462ee8685d5c1a81f768578b4db2156dd871ad60d49a2a8a0c8",
+      "publishedSha256": "41a34f35db0414b4033649cc176061b59fe100bc5cf6f7cd7c42666694c71711"
+    },
+    "atmega328p-cross.log": {
+      "originalSha256": "952da8b14f19ca123c6c77b63839ca2f4bff4af5e76f8addfc61d65626f5d032",
+      "publishedSha256": "898809f951860b46c77484279cf05440ad08e3ef56aebd14749a9c37f7c6e252"
+    },
+    "atmega328p-descriptor.log": {
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "atmega328p-firmware.log": {
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "atmega328p-own-disassembly.log": {
+      "originalSha256": "454fae276e7318f5d3858b337db0933776c35e1260df05a4024f14f18a43de44",
+      "publishedSha256": "051ff89b1a26cffad52ee82436bed87d7714f9cb218f0bfcbf2597d1256a93de"
+    },
+    "atmega328p-switch-0.log": {
+      "originalSha256": "662733647e68c6a83870cb7d0bfcd92293479867fb617efd6b82e1386b7ce5a6",
+      "publishedSha256": "16354a92f956e39561c648f9f168c80141b5fe3c8da11ed88484d8da9ab2efa3"
+    },
+    "atmega328p-switch-123456789.log": {
+      "originalSha256": "4cab39d07cf6790a5f022d4d9fdefae31549e927bce948d19960af77aa90bf06",
+      "publishedSha256": "21349740db937d3ad7f51489c293d2de893f0b434e89cc72bd1ac4f9b8c8d520"
+    },
+    "atmega32u4-0-0.log": {
+      "originalSha256": "9be7d935b8482e42074c343d88c80f607940002cf95ba50f293867aa79a1d1ef",
+      "publishedSha256": "280c0cf1d13d249decb5a68a1254a5289fd2559c86e3a7056c252b24650c4b32"
+    },
+    "atmega32u4-0-123456789.log": {
+      "originalSha256": "64dda3d188c722dd950e719c03bd9404d45e5c444c85e15f56ef8fd5df7eb8f0",
+      "publishedSha256": "2a0945c99aac5ef9af8577761eaa43f58dcaeb29f4875775d8aa887b5270ad41"
+    },
+    "atmega32u4-1-0.log": {
+      "originalSha256": "e71209ae1ab06b46a550a816601eb99994456d4e4e88f5fd61dbafaa0cf2cfd0",
+      "publishedSha256": "7a048c2ea525d50d33b0a6233f09a71a9455404b108a0918cfb306270774166c"
+    },
+    "atmega32u4-1-123456789.log": {
+      "originalSha256": "c0b4c657f81917a756d6b8fca90969f7f501526f261842396697e6854dcbd736",
+      "publishedSha256": "46dd44f143ef9823c2881f47184b76ec5d30a7251f8eec3bde0b0ac11d859ece"
+    },
+    "atmega32u4-1.5-0.log": {
+      "originalSha256": "26e35c456348fe7cbeca0689286b0ceceae5dd4d12a4272095d36370464ad325",
+      "publishedSha256": "cead0c0093c6d6411d1e33931b72fb63b9617e8423804ba40991c316906b527a"
+    },
+    "atmega32u4-1.5-123456789.log": {
+      "originalSha256": "6b37d88ce71ac6a83a5325b28c2ba2b04197d64e166766d51159bc96ce007353",
+      "publishedSha256": "1405ad701dae425c92cfcdf33dbf5ecd49346fb826c160b33312c33fb5949225"
+    },
+    "atmega32u4-2-0.log": {
+      "originalSha256": "93d87ed5eb8244f42510f0ffb347df7aca9dcefc712d411db74a6de86396c597",
+      "publishedSha256": "b0dd0ac96b6bfbd6461301caf4a3cf305f3920b0d893f5e6beca7ac8fa3f2432"
+    },
+    "atmega32u4-2-123456789.log": {
+      "originalSha256": "7bebd1c205dacb6206ced46462c46f464726e7043b4e36dccafee29f0533d8b9",
+      "publishedSha256": "d8b7f249b51a97be0998fa0a5b89dba3fc9c627f90cb82b7ed286692f067584f"
+    },
+    "atmega32u4-2.5-0.log": {
+      "originalSha256": "2941b58ac8cf2a136f66190d96da901fbf6ca084c32e6222e42d3a01172cc974",
+      "publishedSha256": "a2bf2189fe4b4b2848d3aac88707b99e2717264437beffad0bcce10ee3232719"
+    },
+    "atmega32u4-2.5-123456789.log": {
+      "originalSha256": "e0fa3a24b4b10cd314689f4e45eca11cbb27f4147aa99c2a5a1ff4bdc55565ff",
+      "publishedSha256": "1bec602e2be75f92735e8e49fbf89e5e1c4ec7bf24b0937adf222b126d5779c5"
+    },
+    "atmega32u4-3-0.log": {
+      "originalSha256": "f4e6415a1305201340edbab6a73608ed5b1b8244568b64c8fb0abefb8eef0324",
+      "publishedSha256": "4115c7bc8cf17247b69f3b896ccd6d215b2eec120bcec8224bec1c13e8553be0"
+    },
+    "atmega32u4-3-123456789.log": {
+      "originalSha256": "39d9cd516578d3d9a33cc590e399132cc6cd0e16e0cb83c7dbf3cc38db595140",
+      "publishedSha256": "99115dd293d65f7209dfae2b142f79c9a73013dc731a4abbca5e9e624b1bdb93"
+    },
+    "atmega32u4-cross.log": {
+      "originalSha256": "64dda3d188c722dd950e719c03bd9404d45e5c444c85e15f56ef8fd5df7eb8f0",
+      "publishedSha256": "2a0945c99aac5ef9af8577761eaa43f58dcaeb29f4875775d8aa887b5270ad41"
+    },
+    "atmega32u4-descriptor.log": {
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "atmega32u4-firmware.log": {
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "atmega32u4-own-disassembly.log": {
+      "originalSha256": "9961e376f53ff41a7103c07fd1f149d00d3c1cf55412cf676f8854f9679d354a",
+      "publishedSha256": "bbc608674b275861c167353a8df201e8339370d24da2a14d200b5dcccdf4afac"
+    },
+    "atmega32u4-switch-0.log": {
+      "originalSha256": "9f058ca8d1e9db6a5bc5c0e1b0b291e286005af725b341dd3e55ca472f0bf32d",
+      "publishedSha256": "eacc8f50908f4f4b05740fdbab3db0c2c10166da6a191dea67ab2d26bbd4fa45"
+    },
+    "atmega32u4-switch-123456789.log": {
+      "originalSha256": "ac40df5f5ff1ab4908a30fcab593dc9bc38a2e86fd025a24394cdded8c5033d7",
+      "publishedSha256": "51cd694e351168dc4d4c49e26be660ee44e7ba416614137018d345ed3440bdb7"
+    },
+    "build.log": {
+      "originalSha256": "71aa391ec7d7e291b419a7f40fba91919e14ac2394ab4e8b66ed126e267d70f6",
+      "publishedSha256": "8c35b1682f73592d30612d7b0fabdb384fcfff35cb5a076cb48b85b1368aa794"
+    },
+    "configure.log": {
+      "originalSha256": "d352f0a7880721b7c9a3886498901bdbc040c7ead00c18fcfa72a5dc80d995c8",
+      "publishedSha256": "d352f0a7880721b7c9a3886498901bdbc040c7ead00c18fcfa72a5dc80d995c8"
+    },
+    "f411-exclusive-0.log": {
+      "originalSha256": "e6cbc6087e5f205b16b5e75aa96e7d175943c17fe69ae1bc733c10778f1a1ba6",
+      "publishedSha256": "020c90c27aadf4b545b0df9495c85b2b486dd134fbb98c636b97e0926d8b4ed1"
+    },
+    "f411-exclusive-1.5.log": {
+      "originalSha256": "e6cbc6087e5f205b16b5e75aa96e7d175943c17fe69ae1bc733c10778f1a1ba6",
+      "publishedSha256": "020c90c27aadf4b545b0df9495c85b2b486dd134fbb98c636b97e0926d8b4ed1"
+    },
+    "f411-exclusive-1.log": {
+      "originalSha256": "e6cbc6087e5f205b16b5e75aa96e7d175943c17fe69ae1bc733c10778f1a1ba6",
+      "publishedSha256": "020c90c27aadf4b545b0df9495c85b2b486dd134fbb98c636b97e0926d8b4ed1"
+    },
+    "f411-exclusive-2.5.log": {
+      "originalSha256": "e6cbc6087e5f205b16b5e75aa96e7d175943c17fe69ae1bc733c10778f1a1ba6",
+      "publishedSha256": "020c90c27aadf4b545b0df9495c85b2b486dd134fbb98c636b97e0926d8b4ed1"
+    },
+    "f411-exclusive-2.log": {
+      "originalSha256": "e6cbc6087e5f205b16b5e75aa96e7d175943c17fe69ae1bc733c10778f1a1ba6",
+      "publishedSha256": "020c90c27aadf4b545b0df9495c85b2b486dd134fbb98c636b97e0926d8b4ed1"
+    },
+    "f411-exclusive-3.log": {
+      "originalSha256": "e6cbc6087e5f205b16b5e75aa96e7d175943c17fe69ae1bc733c10778f1a1ba6",
+      "publishedSha256": "020c90c27aadf4b545b0df9495c85b2b486dd134fbb98c636b97e0926d8b4ed1"
+    },
+    "f411-service-0.log": {
+      "originalSha256": "ea8b5e492219151a552cb81dde4054d7e55e1bb245d6a45019fa1536acc50145",
+      "publishedSha256": "4c2091a8a42dc914d4c147fc26a65661cfc30bcda649df373313459b5d0efb09"
+    },
+    "f411-service-1.5.log": {
+      "originalSha256": "ea8b5e492219151a552cb81dde4054d7e55e1bb245d6a45019fa1536acc50145",
+      "publishedSha256": "4c2091a8a42dc914d4c147fc26a65661cfc30bcda649df373313459b5d0efb09"
+    },
+    "f411-service-1.log": {
+      "originalSha256": "ea8b5e492219151a552cb81dde4054d7e55e1bb245d6a45019fa1536acc50145",
+      "publishedSha256": "4c2091a8a42dc914d4c147fc26a65661cfc30bcda649df373313459b5d0efb09"
+    },
+    "f411-service-2.5.log": {
+      "originalSha256": "ea8b5e492219151a552cb81dde4054d7e55e1bb245d6a45019fa1536acc50145",
+      "publishedSha256": "4c2091a8a42dc914d4c147fc26a65661cfc30bcda649df373313459b5d0efb09"
+    },
+    "f411-service-2.log": {
+      "originalSha256": "ea8b5e492219151a552cb81dde4054d7e55e1bb245d6a45019fa1536acc50145",
+      "publishedSha256": "4c2091a8a42dc914d4c147fc26a65661cfc30bcda649df373313459b5d0efb09"
+    },
+    "f411-service-3.log": {
+      "originalSha256": "ea8b5e492219151a552cb81dde4054d7e55e1bb245d6a45019fa1536acc50145",
+      "publishedSha256": "4c2091a8a42dc914d4c147fc26a65661cfc30bcda649df373313459b5d0efb09"
+    },
+    "ipc-atmega328p-0.log": {
+      "originalSha256": "1782aecc7c4d912c22fe1ffbef67570b2a608cc74f83a6dd9b30a59793f168aa",
+      "publishedSha256": "32f240609336b6b4f6e648df5debd1acfc1ea407336063fd02f6a0a362e49bb4"
+    },
+    "ipc-atmega328p-1.5.log": {
+      "originalSha256": "1910b2ba93f032875cadfe67475fab62084e016932afd6c46658ba941cf817a7",
+      "publishedSha256": "1499376b6ff4978f8a8ebc7f82d448c359e220dcc7de6415e3a24179e2f24f64"
+    },
+    "ipc-atmega328p-1.log": {
+      "originalSha256": "d737547b525271474ecd65676abf327e814f9139b4642ac93858341f1a633489",
+      "publishedSha256": "a0099d44c65665e9c46ed9a6f6246257108720b9240b9075d2338c6a0c744b9d"
+    },
+    "ipc-atmega328p-2.5.log": {
+      "originalSha256": "42c049389f6cc7ed6875e50f5f3bd1559bc6717a301b5e4b88875697942e65dd",
+      "publishedSha256": "971872e40c50f26f268677c4ba94bd0ab2c69273749eafb25f9f53f04d3aaa7d"
+    },
+    "ipc-atmega328p-2.log": {
+      "originalSha256": "90823f2283cdf42a3a619ce703d2e46640de575e1ccffb14f782a5165d806044",
+      "publishedSha256": "d478159e3cbc8cd445fa08034d30c8019aa6fb95a043be124242103b65e15f0b"
+    },
+    "ipc-atmega328p-3.log": {
+      "originalSha256": "52c011e3c9da0766f9d4650a9008fa75761571eddc33fba535723b80557de439",
+      "publishedSha256": "60fc4347c15979378913467cf7890257680eaf5961b96eae0428564ac2b68add"
+    },
+    "ipc-atmega328p-cross.log": {
+      "originalSha256": "60eef13c58e31bf52bc348fc2384cddfe1258b15744448e7dcd4a6958b905a38",
+      "publishedSha256": "4334f7b904354cfaa15953c2958e57443322fe99e6c5ce114199b9cd9620d652"
+    },
+    "ipc-atmega328p-switch.log": {
+      "originalSha256": "103d2502cb54a73f25005853f81c5497078d0b716c66d813fc4d1f67c5767e95",
+      "publishedSha256": "3efd63a65f56c22f5cbfdb054a729516f34fe0b500eb47df5887a235b72e597b"
+    },
+    "ipc-atmega32u4-0.log": {
+      "originalSha256": "316beb5614a6a3ef118ca0816a364ec16c34b433df124d3cf341f799cc843356",
+      "publishedSha256": "27f91038b657f9b4e791d8a706330a021d650af16791b830f7aeb0b4983c767a"
+    },
+    "ipc-atmega32u4-1.5.log": {
+      "originalSha256": "91a9013fa9a7eeb38592d02132efdf4b64dd378ee9bc320889cd48f2e47f540b",
+      "publishedSha256": "bb10f1f1a4ebaadd2720cd6fab1c282b2eef1e4d67378bad753d5ea9b73645d8"
+    },
+    "ipc-atmega32u4-1.log": {
+      "originalSha256": "d63830f72d0e63adfc3b4fc70964a96c8192572b1e31cc37f7729ff8e72c33cc",
+      "publishedSha256": "a8efe98ac5d211ddbe6790fce7497405302222cd0d4667b8b963876f994087e1"
+    },
+    "ipc-atmega32u4-2.5.log": {
+      "originalSha256": "f715933bd6450497fea5f36174effdc8edb9d27cef3babf7831feaf18c500c26",
+      "publishedSha256": "a887a5aa1614def5bab026ff3845ffbef5d30e02c53f0e724430be05283c000b"
+    },
+    "ipc-atmega32u4-2.log": {
+      "originalSha256": "573f2ab379a376437e9c8a7893aec99fd1df2ebb4893bc690c31ca06614d2e28",
+      "publishedSha256": "54857e3af7a1a13ebccdd658d8dbda04b8cdee789507c47de4f7e8693d139d99"
+    },
+    "ipc-atmega32u4-3.log": {
+      "originalSha256": "792a8b2bc5413b0ed50172ecee841ae7e98e0d7e8eccc9a8a855dd79ff1d843a",
+      "publishedSha256": "7a3689b18da8797ba2d4f3561cdf35ee1d579d0d947aa7a1910285a6ea56ef61"
+    },
+    "ipc-atmega32u4-cross.log": {
+      "originalSha256": "991e0330c8f738291657667980f96c58f73abac205213d48df7d7b8c666f89c9",
+      "publishedSha256": "6f9533f89c8c2ee92010b24109a6bcbfba5e0393315f396617ac8f8ad66e961f"
+    },
+    "ipc-atmega32u4-switch.log": {
+      "originalSha256": "2de8e8205d4be5145ecbfe588cbe8603328879a5006505bc00c8e8b54c579233",
+      "publishedSha256": "72f1b6fbb433d9e60897b0504acb9ea9044615c05fed34cebf83fd16f0f2cc3a"
+    }
+  }
+}

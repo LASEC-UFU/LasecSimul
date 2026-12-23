@@ -12,12 +12,11 @@ O experimento AVR possui formas de CPU finitas `atmega328p` e `atmega32u4` para 
 
 `avr/gpio.*` acrescenta uma fatia digital isolada de GPIO para esses nomes, ligada a callbacks I/O com ciclo e retorno por acesso. Ainda não é um adaptador de pinos/circuito do Core.
 
-O Core possui agora um [adaptador elétrico GPIO de laboratório](../../docs/auditoria/AVR_GPIO_CORE_R07.md) que reutiliza os latches e publica feedback de pads aceitos pelo solver. Foi ensaiado em McuComponent/Session no MSVC, sem promover os perfis a placas Uno/Leonardo ou ao fluxo de projeto/UI.
+O Core possui um [adaptador elétrico GPIO de laboratório](../../docs/auditoria/AVR_GPIO_CORE_R07.md) que reutiliza os latches e publica feedback de pads aceitos pelo solver. Há [inserção visual, persistência e Run](../../docs/auditoria/AVR_INSERCAO_VISUAL_R07.md) no circuito raiz, ensaiados com Core MSVC e providers MSVC/GCC, sem promover os perfis a placas Uno/Leonardo.
 
-`LQEMU_WITH_AVR_CHECKED_EXPERIMENT=ON` constrói a DLL própria `lqemu-cpu-avr` e registra `avr-experimental` somente na API checked v2. O padrão mantém AVR desligado. A [capacidade de planejamento](include/lqemu/cpu_step.h) permite esperar a conclusão de instruções multiciclo no [host/Scheduler do Core](../../docs/auditoria/AVR_SCHEDULER_R07.md), com RC/rollback e IRQ intermediária ensaiados. McuComponent, pinos e placa permanecem pendentes. Snapshot, watchpoint e idle AVR retornam ENOTSUP; não se anuncia uma capacidade de placa completa.
+`LQEMU_WITH_AVR_CHECKED_EXPERIMENT=ON` constrói a DLL própria `lqemu-cpu-avr` e registra `avr-experimental` somente na API checked v2. O padrão mantém AVR desligado. A [capacidade de planejamento](include/lqemu/cpu_step.h) permite esperar a conclusão de instruções multiciclo no [host/Scheduler do Core](../../docs/auditoria/AVR_SCHEDULER_R07.md), com RC/rollback e IRQ intermediária ensaiados. A capacidade opcional [cpu_step_events.h](include/lqemu/cpu_step_events.h) informa a linha de IRQ efetivamente aceita, pelo token concluído, sem alterar os ABIs anteriores. [Contrato e testes](../../docs/auditoria/AVR_CONFIRMACAO_IRQ_R07.md). Timers/fontes de IRQ de chip, demais periféricos e placas continuam pendentes. Snapshot, watchpoint e idle AVR retornam ENOTSUP; não se anuncia uma capacidade de placa completa.
 
-Regra da interface: nenhuma chamada por instrução. A CPU executa até gastar um orçamento de ciclos, dormir, ou encontrar algo que
-só o MCU Engine resolve (um acesso de MMIO que precisa de evento, uma interrupção nova).
+A API geral executa por orçamento de ciclos, sono ou fronteira que o MCU Engine resolve. O experimento AVR usa begin/finish por instrução para conservar conclusão multiciclo e entradas aceitas do solver. Isso tem custo ainda não medido como throughput de produto; execução em blocos observacionalmente equivalentes e comparação de backend continuam abertas.
 
 A primitiva e seus pré-requisitos estão em [tcg/README.md](tcg/README.md).
 Ela ainda não registra um mecanismo `tcg-arm` na tabela v1. Os testes

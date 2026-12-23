@@ -21,6 +21,7 @@ struct CheckedCpuSession::State {
     const LqCpuClockApi* clockApi=nullptr;
     const LqCpuIdleApi* idleApi=nullptr;
     const LqCpuStepApi* stepApi=nullptr;
+    const LqCpuStepEventsApi* stepEvents=nullptr;
     LqCpu* cpu=nullptr;
     void* module=nullptr; // ARM stays loaded: global roots still exist
     std::filesystem::path library;
@@ -99,6 +100,12 @@ int CheckedCpuSession::start()
            !stepApi->begin || !stepApi->finish || !stepApi->cancel))throw std::runtime_error("checked CPU library has an incompatible instruction planning capability");
         m_state->stepApi=stepApi;}
     if(m_state->unloadOnClose && !m_state->stepApi)throw std::runtime_error("checked AVR host requires instruction planning");
+    using EventsLookup=const LqCpuStepEventsApi*(*)(const char*,uint32_t);
+    const auto eventsLookup=reinterpret_cast<EventsLookup>(GetProcAddress(module,"lq_cpu_step_events_api"));
+    if(eventsLookup){const auto* events=eventsLookup(engine,LQ_CPU_STEP_EVENTS_API_VERSION);
+        if(events && (events->api_version!=LQ_CPU_STEP_EVENTS_API_VERSION || events->struct_size<sizeof(LqCpuStepEventsApi) || !events->completed_irq))
+            throw std::runtime_error("checked CPU library has an incompatible interrupt receipt capability");
+        m_state->stepEvents=events;}
     LqCpuHost host{m_state.get(),readHost,writeHost};
     LqCpuCreateInfo info{LQ_CPU_CHECKED_API_VERSION,m_state->model.c_str(),m_state->descriptor.data(),m_state->descriptor.size()};
     LqCpu* created=nullptr;
@@ -144,7 +151,7 @@ int CheckedCpuSession::close()
 #ifdef _WIN32
     if(m_state->unloadOnClose && m_state->module){
         if(!FreeLibrary(static_cast<HMODULE>(m_state->module)))return -EIO;
-        m_state->module=nullptr;m_state->api=nullptr;m_state->stepApi=nullptr;m_state->clockApi=nullptr;m_state->idleApi=nullptr;
+        m_state->module=nullptr;m_state->api=nullptr;m_state->stepApi=nullptr;m_state->stepEvents=nullptr;m_state->clockApi=nullptr;m_state->idleApi=nullptr;
     }
 #endif
     return 0;
@@ -210,6 +217,10 @@ int CheckedCpuSession::finishStep(uint64_t token,LqCpuCheckedRun& out)
 {if(const int s=ownerStatus())return s;return m_state->stepApi?m_state->stepApi->finish(m_state->cpu,token,&out):-ENOTSUP;}
 int CheckedCpuSession::cancelStep(uint64_t token)
 {if(const int s=ownerStatus())return s;return m_state->stepApi?m_state->stepApi->cancel(m_state->cpu,token):-ENOTSUP;}
+bool CheckedCpuSession::supportsStepEvents() const
+{return !ownerStatus() && m_state->stepEvents;}
+int CheckedCpuSession::completedStepIrq(uint64_t token,uint32_t& line)
+{if(const int s=ownerStatus())return s;return m_state->stepEvents?m_state->stepEvents->completed_irq(m_state->cpu,token,&line):-ENOTSUP;}
 std::exception_ptr CheckedCpuSession::takeCallbackFailure()
 {
     if(ownerStatus())throw std::logic_error("checked CPU callback failure must be read on its owner");
