@@ -18,3 +18,4 @@ avr_prototype_test.c text eol=lf
 avr_block_test.c text eol=lf
 avr_memory_test.c text eol=lf
 avr_stack_test.c text eol=lf
+avr_irq_test.c text eol=lf

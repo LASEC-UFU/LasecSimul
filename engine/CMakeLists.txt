@@ -25,6 +25,9 @@ add_test(NAME avr_memory_test COMMAND avr_memory_test)
 add_executable(avr_stack_test tests/avr_stack_test.c)
 target_link_libraries(avr_stack_test PRIVATE lqemu_avr_prototype)
 add_test(NAME avr_stack_test COMMAND avr_stack_test)
+add_executable(avr_irq_test tests/avr_irq_test.c)
+target_link_libraries(avr_irq_test PRIVATE lqemu_avr_prototype)
+add_test(NAME avr_irq_test COMMAND avr_irq_test)
 
 # A interface de CPU e o registro dos mecanismos desta compilação
 add_library(lqemu_cpu STATIC cpu/src/engines.c cpu/test/lqemu_test_cpu.c)

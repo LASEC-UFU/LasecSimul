@@ -5,9 +5,36 @@
 #include <limits.h>
 static bool overlap(const void *a,size_t n,const void *b,size_t m)
 {const uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;return n && m && (x<=y?y-x<n:x-y<m);}
+static bool backing_valid(const LqAvrPrototype *s,const uint8_t *flash,size_t size)
+{return s->sram_size<=0xff00 && (!s->sram_size || s->sram) &&
+    !overlap(s,sizeof(*s),flash,size) && !overlap(s->sram,s->sram_size,flash,size) &&
+    !overlap(s,sizeof(*s),s->sram,s->sram_size);}
+int lq_avr_prototype_irq(LqAvrPrototype *s,unsigned index,bool pending)
+{
+    if(!s || !s->irq_vectors || !s->irq_count || s->irq_count>64)return -EINVAL;
+    if(overlap(s,sizeof(*s),s->irq_vectors,s->irq_count*sizeof(uint16_t)) ||
+       overlap(s->sram,s->sram_size,s->irq_vectors,s->irq_count*sizeof(uint16_t)))return -EINVAL;
+    if(index>=s->irq_count || s->irq_vectors[index]>=16384)return -EINVAL;
+    if(pending)s->irq_pending|=UINT64_C(1)<<index;else s->irq_pending&=~(UINT64_C(1)<<index);
+    return 0;
+}
 int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,unsigned budget,unsigned *used)
 {
     if(!s || !flash || !used || size!=32768 || s->pc>=16384)return -EINVAL;
+    if(s->irq_pending && (s->sreg&0x80) && !s->irq_delay){
+        if(budget<4)return -EAGAIN;
+        if(s->cycles>UINT64_MAX-4)return -ERANGE;
+        if(!backing_valid(s,flash,size) || !s->irq_vectors || s->irq_count>64)return -EINVAL;
+        if(overlap(s,sizeof(*s),s->irq_vectors,s->irq_count*sizeof(uint16_t)) ||
+           overlap(s->sram,s->sram_size,s->irq_vectors,s->irq_count*sizeof(uint16_t)))return -EINVAL;
+        unsigned index=0;while(!(s->irq_pending&(UINT64_C(1)<<index)))++index;
+        if(index>=s->irq_count || s->irq_vectors[index]>=16384)return -EINVAL;
+        if(s->sp<257 || (unsigned)s->sp-256>=s->sram_size)return -ERANGE;
+        const uint16_t vector=s->irq_vectors[index];
+        s->sram[s->sp-256]=(uint8_t)s->pc;s->sram[s->sp-257]=(uint8_t)(s->pc>>8);
+        s->sp-=2;s->pc=vector;s->sreg&=0x7f;
+        s->irq_pending&=~(UINT64_C(1)<<index);s->cycles+=4;*used=4;return 0;
+    }
     const unsigned op=flash[2u*s->pc]|((unsigned)flash[2u*s->pc+1]<<8);
     unsigned cost=1,d=(op>>4)&31,r=(op&15)|((op>>5)&16);
     const unsigned family=op&0xfc00;
@@ -17,9 +44,11 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
     const unsigned shape=op&0xfe0f;
     const bool direct=shape==0x9000 || shape==0x9200,store=shape==0x9200;
     const bool lpm=op==0x95c8 || shape==0x9004 || shape==0x9005;
-    const bool push=shape==0x920f,pop=shape==0x900f,call=(op&0xf000)==0xd000,ret=op==0x9508;
+    const bool reti=op==0x9518;
+    const bool push=shape==0x920f,pop=shape==0x900f,call=(op&0xf000)==0xd000,ret=op==0x9508 || reti;
     const bool stack=push || pop || call || ret;
     const bool io=(op&0xf800)==0xb000 || (op&0xf800)==0xb800;
+    const bool status_bit=(op&0xff0f)==0x9408;
     if(call)cost=3;
     else if(ret)cost=4;
     else if(stack || direct)cost=2;
@@ -27,14 +56,13 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
     else if(lpm)cost=3;
     else if(branch)cost=taken?2:1;
     else if((op&0xf000)==0xc000)cost=2;
-    else if(op!=0 && (op&0xf000)!=0xe000 && !arithmetic)return -ENOTSUP;
+    else if(op!=0 && (op&0xf000)!=0xe000 && !arithmetic && !status_bit)return -ENOTSUP;
     if(budget<cost)return -EAGAIN;
-    if(s->cycles>UINT64_MAX-cost)return -ERANGE;
+    if(s->cycles>UINT64_MAX-cost || s->instructions==UINT64_MAX)return -ERANGE;
     LqAvrPrototype next=*s;next.pc=(uint16_t)((s->pc+1)&0x3fff);
+    if(next.irq_delay)--next.irq_delay;
     if(direct || lpm || stack || io){
-        if(s->sram_size>0xff00 || (s->sram_size && !s->sram) ||
-           overlap(s,sizeof(*s),flash,size) || overlap(s->sram,s->sram_size,flash,size) ||
-           overlap(s,sizeof(*s),s->sram,s->sram_size))return -EINVAL;
+        if(!backing_valid(s,flash,size))return -EINVAL;
         if(stack){
             const unsigned count=(call || ret)?2:1;
             const unsigned first=(push || call)?s->sp:(unsigned)s->sp+1;
@@ -50,6 +78,7 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
                 if(pop)next.r[d]=s->sram[first-256];
                 else {const unsigned target=((unsigned)s->sram[first-256]<<8)|s->sram[last-256];if(target>=16384)return -ERANGE;next.pc=(uint16_t)target;}
                 next.sp=(uint16_t)(s->sp+count);
+                if(reti){next.sreg|=0x80;next.irq_delay=1;}
             }
         }else if(lpm){
             const unsigned z=s->r[30]|((unsigned)s->r[31]<<8);
@@ -76,6 +105,10 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
             if(target){if(write)*target=s->r[d];else next.r[d]=*target;}
             if(direct)next.pc=(uint16_t)((s->pc+2)&0x3fff);
         }
+    }else if(status_bit){
+        const unsigned mask=1u<<((op>>4)&7);
+        if(op&0x80)next.sreg=(uint8_t)(s->sreg&~mask);
+        else {next.sreg=(uint8_t)(s->sreg|mask);if(mask==0x80)next.irq_delay=1;}
     }else if(branch){
         const int raw=(int)((op>>3)&127),offset=raw>=64?raw-128:raw;
         if(taken)next.pc=(uint16_t)(((int)s->pc+1+offset)&0x3fff);
@@ -97,7 +130,7 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
         next.sreg=(uint8_t)((s->sreg&0xc0)|(h?32:0)|((n!=v)?16:0)|(v?8:0)|(n?4:0)|(z?2:0)|(c?1:0));
         next.r[d]=result;
     }
-    next.cycles+=cost;*s=next;*used=cost;return 0;
+    next.cycles+=cost;++next.instructions;*s=next;*used=cost;return 0;
 }
 LqAvrPrototypeRun lq_avr_prototype_run(LqAvrPrototype *s,const uint8_t *flash,size_t size,unsigned budget)
 {
@@ -105,9 +138,10 @@ LqAvrPrototypeRun lq_avr_prototype_run(LqAvrPrototype *s,const uint8_t *flash,si
     if(!s || !flash || size!=32768 || s->pc>=16384){out.status=-EINVAL;return out;}
     while(out.cycles<budget){
         unsigned used=0;
+        const uint64_t before=s->instructions;
         const int status=lq_avr_prototype_step(s,flash,size,budget-(unsigned)out.cycles,&used);
         if(status){out.status=status==-EAGAIN?0:status;break;}
-        out.cycles+=used;++out.instructions;
+        out.cycles+=used;out.instructions+=s->instructions-before;
     }
     return out;
 }
