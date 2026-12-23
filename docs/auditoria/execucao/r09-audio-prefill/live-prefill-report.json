@@ -1,0 +1,44 @@
+{
+  "passed": true,
+  "browser": "149.0.7827.55",
+  "actualWorklet": true,
+  "negativeControl": "Restore the previous 6144-capped warmup expression; all other source bytes unchanged",
+  "cases": [
+    {
+      "negativeControl": true,
+      "rewarm": false,
+      "queuedBefore": 4500,
+      "initiallyFull": true,
+      "consumedAfter": 0,
+      "pendingAccepted": false,
+      "errors": []
+    },
+    {
+      "negativeControl": true,
+      "rewarm": true,
+      "queuedBefore": 4500,
+      "initiallyFull": true,
+      "consumedAfter": 0,
+      "pendingAccepted": false,
+      "errors": []
+    },
+    {
+      "negativeControl": false,
+      "rewarm": false,
+      "queuedBefore": 4500,
+      "initiallyFull": true,
+      "consumedAfter": 1,
+      "pendingAccepted": true,
+      "errors": []
+    },
+    {
+      "negativeControl": false,
+      "rewarm": true,
+      "queuedBefore": 4500,
+      "initiallyFull": true,
+      "consumedAfter": 1,
+      "pendingAccepted": true,
+      "errors": []
+    }
+  ]
+}

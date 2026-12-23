@@ -1,0 +1,203 @@
+[
+  {
+    "name": "tsconfig.json",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "@REPO@\\extension\\node_modules\\typescript\\lib\\tsc.js",
+      "-p",
+      "tsconfig.json"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 14.93699999999808
+  },
+  {
+    "name": "tsconfig.webview.json",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "@REPO@\\extension\\node_modules\\typescript\\lib\\tsc.js",
+      "-p",
+      "tsconfig.webview.json"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 10.859000000000378
+  },
+  {
+    "name": "tsconfig.test.json",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "@REPO@\\extension\\node_modules\\typescript\\lib\\tsc.js",
+      "-p",
+      "tsconfig.test.json"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 12.515999999999622
+  },
+  {
+    "name": "ui-webview-electrical-AudioCaptureBuffer",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/ui/webview/electrical/AudioCaptureBuffer.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 0.13999999999941792
+  },
+  {
+    "name": "ui-webview-electrical-LivePcmQueue",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/ui/webview/electrical/LivePcmQueue.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 0.15700000000288128
+  },
+  {
+    "name": "audio-LiveAudioEncoder",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/audio/LiveAudioEncoder.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 0.06199999999807915
+  },
+  {
+    "name": "visual-ElectricalHistoryFlow",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/visual/ElectricalHistoryFlow.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 0.09400000000096043
+  },
+  {
+    "name": "visual-ElectricalHistorySubscription",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/visual/ElectricalHistorySubscription.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 0.07800000000133878
+  },
+  {
+    "name": "visual-electricalPanels",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/visual/electricalPanels.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 0.15599999999903957
+  },
+  {
+    "name": "ipc-CoreClient",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/ipc/CoreClient.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 1.110000000000582
+  },
+  {
+    "name": "audio-journal",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "--expose-gc",
+      "out-test/src/audio/AudioJournal.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 42.03099999999904
+  },
+  {
+    "name": "unchanged-dc-negative",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/visual/audioCapture.realCore.test.js"
+    ],
+    "returncode": 1,
+    "expected": 1,
+    "seconds": 13.484000000000378
+  },
+  {
+    "name": "audio-real-Core",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/visual/audioCapture.realCore.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 4.34400000000096
+  },
+  {
+    "name": "audio-disk-Core",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/visual/audioDisk.realCore.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 5.35899999999674
+  },
+  {
+    "name": "audio-browser",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "test/e2e/run-audio-capture.cjs",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-prefill-final-5fb7a6d8a7654e329c36c95517c502d4\\browser"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 5.59400000000096
+  },
+  {
+    "name": "audio-live-timing",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "test/e2e/audio-live-timing.test.cjs"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 0.07800000000133878
+  },
+  {
+    "name": "audio-live-prefill",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "test/e2e/run-audio-live-prefill.cjs",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-prefill-final-5fb7a6d8a7654e329c36c95517c502d4\\live-prefill"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 1.6879999999982829
+  },
+  {
+    "name": "audio-live-Core-browser",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "test/e2e/run-audio-live-core.cjs",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-prefill-final-5fb7a6d8a7654e329c36c95517c502d4\\live-browser"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 11.703000000001339
+  },
+  {
+    "name": "audio-live-VSCode",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "test/e2e/run-audio-live-vscode.cjs",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-prefill-final-5fb7a6d8a7654e329c36c95517c502d4\\live-vscode"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 19.968000000000757
+  }
+]

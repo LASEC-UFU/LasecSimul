@@ -19,4 +19,10 @@ const free=new Float32Array(128);bounded.render(free,0);assert.equal(bounded.que
 const single=new LivePcmQueue(48000,48000);single.push(1,new Float32Array([.5]));assert.equal(single.render(new Float32Array(128),0),128);assert.equal(single.queuedRows,0);
 const switched=new LivePcmQueue(48000,48000);switched.push(1,Float32Array.from({length:1024},(_,i)=>i/1024));
 switched.render(new Float32Array(128),1);assert.equal(switched.consumedRows,128);switched.render(new Float32Array(128),3);assert.equal(switched.consumedRows,512);
+// Every fill below the warm-up target must still admit the largest legal page.
+for(const capacity of [1024,4096,8192,16384])for(const inputRate of [44100,48000,192000])for(const rate of [0,1,1.5,2,2.5,3]){
+  const queue=new LivePcmQueue(inputRate,48000,capacity),target=queue.warmupRows(rate),page=Math.min(capacity,4096);
+  assert.ok(target>=1&&target<=capacity);assert.ok(target-1+page<=capacity);
+}
+assert.equal(new LivePcmQueue(48000,48000).warmupRows(3),4097);
 console.log('Live PCM: PASS (rates, streaming boundaries, capacity, duplicate block, Livre and rate switch)');

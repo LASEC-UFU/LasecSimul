@@ -1,0 +1,44 @@
+{
+  "manifesto.json": {
+    "sourceSha256": "784a588e9457d9263318d19018a1b256af97b7e42b5e8bdf94b0a6182ef621f7",
+    "publishedSha256": "44dbdb23bc5a925a38122190a706998542a1177176ff3d6aa52bf80d73b8af3e"
+  },
+  "inputs.json": {
+    "sourceSha256": "71325b0baa2ee39e311f49d8ff4e00622a134a7b1c3c909ffca9137c34511fce",
+    "publishedSha256": "0e70ae1b7a0934dfb4f72867963d08425906d692a3a76f9fee052a9c29f7300b"
+  },
+  "commands.json": {
+    "sourceSha256": "30a29d6b362372e8e6dd0cbbac8038ef25aa72132dea2077eaad5cc08938f913",
+    "publishedSha256": "6e20d70ef3d2e5f70fc713931a3aad1dc0f26df2ded5b3cde70e53955bdefa5f"
+  },
+  "journal-report.json": {
+    "sourceSha256": "ca6bbad16435e3d717814626e41fb85427da105fd5186fae962e1896856cf7f7",
+    "publishedSha256": "ca6bbad16435e3d717814626e41fb85427da105fd5186fae962e1896856cf7f7"
+  },
+  "disk-core-report.json": {
+    "sourceSha256": "0cad2933195eca1827bededb227a97331b5670469f8ef3051c05fec88fa8c4ff",
+    "publishedSha256": "0cad2933195eca1827bededb227a97331b5670469f8ef3051c05fec88fa8c4ff"
+  },
+  "browser-report.json": {
+    "sourceSha256": "dd1e0c0e1ba82f51fa809560f27504b3667e450671093ff4aee0523bb60b0067",
+    "publishedSha256": "dd1e0c0e1ba82f51fa809560f27504b3667e450671093ff4aee0523bb60b0067"
+  },
+  "live-prefill-report.json": {
+    "sourceSha256": "28287f79694a2095b803233dc1f4285dbd54b37a37ebe2bd8a73fc9774e4c311",
+    "publishedSha256": "28287f79694a2095b803233dc1f4285dbd54b37a37ebe2bd8a73fc9774e4c311"
+  },
+  "live-browser-report.json": {
+    "sourceSha256": "27a7af6d581f5bfe457959aff46638d13f462f4fd77139075f28839f73f94c63",
+    "publishedSha256": "27a7af6d581f5bfe457959aff46638d13f462f4fd77139075f28839f73f94c63"
+  },
+  "live-vscode-report.json": {
+    "sourceSha256": "9290574b9d886ff3055ea93bcb57d19f1a0edd96432f9397ee427b102da4d276",
+    "publishedSha256": "9290574b9d886ff3055ea93bcb57d19f1a0edd96432f9397ee427b102da4d276"
+  },
+  "logs.jsonl": {
+    "sourceSha256": "75d8519199e3c9bc0a8c84fe73b8e8a40f452c598aea23acffd61061cc526477",
+    "sourceBinding": "sha256 of sorted source name/hash list as Python json.dumps(sort_keys=True)",
+    "publishedSha256": "d42e8934e4408b3299240d9abab546f6283855c83085b8579e435d2a6121b614",
+    "logCount": 19
+  }
+}

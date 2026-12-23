@@ -12,7 +12,7 @@ Pausa suspende o relógio de áudio e conserva a posição; retomada continua a 
 
 Nos fatores fixos, interpolação linear usa a razão entre frequência de entrada, frequência de saída e fator solicitado. O cursor fracionário e os saltos atravessam páginas sem reiniciar a fase. Isso altera o tom; não há preservação de pitch nem filtro dedicado antialias no monitor. A reprodução de gravação preparada continua oferecendo sua opção separada de manter tom.
 
-Em Livre, cada quantum de saída comprime as amostras atualmente disponíveis. Não existe fator máximo arbitrário. O fator sonoro e o tom variam com a produção; não se promete tom constante ou som contínuo. A pré-carga dos fatores fixos corresponde aproximadamente a 40 ms no fator pedido, limitada a 6.144 amostras de entrada. Ao faltar dados, a saída fica silenciosa e volta à pré-carga. A interface informa faltas de dados e mostra o fator como solicitado. A latência também inclui transporte e filas; não há promessa de latência zero entre gráfico e som.
+Em Livre, cada quantum de saída comprime as amostras atualmente disponíveis. Não existe fator máximo arbitrário. O fator sonoro e o tom variam com a produção; não se promete tom constante ou som contínuo. A pré-carga dos fatores fixos procura acumular 40 ms no fator pedido. A [correção posterior](AUDIO_PRE_CARGA_R09.md) limita o alvo a 4.097 amostras, garantindo espaço para admitir outra página inteira enquanto ainda aguarda a pré-carga. Ao faltar dados, a saída fica silenciosa e volta à pré-carga. A interface informa faltas de dados e mostra o fator como solicitado. A latência também inclui transporte e filas; não há promessa de latência zero entre gráfico e som.
 
 ## Validação e desempenho
 
@@ -24,7 +24,7 @@ Dois ensaios complementares exercitam Core e IPC reais: Chromium com adaptador d
 
 O relatório separa passagem funcional do gate de cadência. Janelas curtas medem avanço virtual/tempo de parede, registram faltas e comparam monitor ligado/desligado. Resultados abaixo do solicitado permanecem falhas de desempenho abertas; não são convertidos em aprovação por o som ter sido produzido. Comparações desta carga não medem IRQ100k, MCU/FPGA/CLP mistos nem comportamento sustentado.
 
-Na campanha final, os seis trechos iniciais no VS Code 1.128.0 mediram:
+Os resultados abaixo pertencem à campanha do commit `73d62466f`, no VS Code 1.128.0, anterior à correção de pré-carga e à delimitação monotônica das consultas. Permanecem preservados como evidência histórica; os resultados posteriores estão em [AUDIO_PRE_CARGA_R09.md](AUDIO_PRE_CARGA_R09.md).
 
 | Fator solicitado | Avanço virtual / parede |
 |---|---:|

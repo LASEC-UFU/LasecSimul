@@ -19,7 +19,7 @@ def main():
     for prefix in ('src','media'):
         paths.update(f for f in (extension/prefix).rglob('*') if f.suffix in ('.ts','.js','.html','.json','.css') and f.is_file())
     if a.live:
-        paths.update(extension/('test/e2e/'+name) for name in ('run-audio-live-core.cjs','run-audio-live-vscode.cjs'))
+        paths.update(extension/('test/e2e/'+name) for name in ('audio-live-timing.cjs','audio-live-timing.test.cjs','run-audio-live-prefill.cjs','run-audio-live-core.cjs','run-audio-live-vscode.cjs'))
     inputs={str(f):sha(f) for f in paths};save(out/'inputs.json',inputs)
     node=shutil.which('node');assert node;tools={node:sha(node)};env=dict(os.environ);commands=[]
     if a.live:
@@ -57,14 +57,17 @@ def main():
         disk=json.loads((out/'disk-Core/report.json').read_text());assert disk['passed'] and disk['realCoreFactors']==7
     run('audio-browser',[node,'test/e2e/run-audio-capture.cjs',str(out/'browser')])
     browser=json.loads((out/'browser/report.json').read_text());assert browser['passed']
-    live=None;live_vscode=None
+    live=None;live_vscode=None;prefill=None
     if a.live:
+        run('audio-live-timing',[node,'test/e2e/audio-live-timing.test.cjs'])
+        run('audio-live-prefill',[node,'test/e2e/run-audio-live-prefill.cjs',str(out/'live-prefill')])
+        prefill=json.loads((out/'live-prefill/report.json').read_text());assert prefill['passed']
         run('audio-live-Core-browser',[node,'test/e2e/run-audio-live-core.cjs',str(out/'live-browser')])
         live=json.loads((out/'live-browser/report.json').read_text());assert live['passed']
         run('audio-live-VSCode',[node,'test/e2e/run-audio-live-vscode.cjs',str(out/'live-vscode')])
         live_vscode=json.loads((out/'live-vscode/report.json').read_text());assert live_vscode['passed']
     for f,h in {**inputs,**tools}.items():assert sha(f)==h,f
     compiled={str(f):sha(f) for folder in ('out','out-webview','out-test/src') for f in (extension/folder).rglob('*') if f.is_file() and f.suffix=='.js'}
-    save(out/'report.json',dict(passed=True,inputs=inputs,tools=tools,compiled=compiled,commands=commands,realCoreFactors=7,baselineRejected=True,browser=browser,journal=journal,diskCore=disk,liveBrowser=live,liveVSCode=live_vscode,scope='recording, optional disk recovery and live playback, WAV/CSV export; functional pass does not approve sustained speed or audio quality'))
+    save(out/'report.json',dict(passed=True,inputs=inputs,tools=tools,compiled=compiled,commands=commands,realCoreFactors=7,baselineRejected=True,browser=browser,journal=journal,diskCore=disk,livePrefill=prefill,liveBrowser=live,liveVSCode=live_vscode,scope='recording, optional disk recovery and live playback, WAV/CSV export; functional pass does not approve sustained speed or audio quality'))
     print('Audio extension campaign passed: '+str(out))
 if __name__=='__main__':main()

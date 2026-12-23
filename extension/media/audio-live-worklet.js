@@ -13,7 +13,7 @@ class LasecLiveAudio extends AudioWorkletProcessor {
   }
   process(_inputs,outputs){const output=outputs[0]?.[0];if(!output)return true;output.fill(0);
     if(this.active){
-      const target=this.rate===0?1:Math.min(6144,Math.max(1,Math.ceil(this.queue.inputRate*Math.max(1,this.rate)*.04)));
+      const target=this.queue.warmupRows(this.rate);
       if(this.warming&&this.queue.queuedRows<target)return true;this.warming=false;
       const rendered=this.queue.render(output,this.rate),completed=this.queue.takeCompleted();
       if(completed.length)this.port.postMessage({type:'consumed',epoch:this.epoch,ids:completed,queuedRows:this.queue.queuedRows,consumedRows:this.queue.consumedRows});

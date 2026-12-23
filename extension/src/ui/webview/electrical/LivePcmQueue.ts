@@ -14,6 +14,12 @@ export class LivePcmQueue {
   constructor(readonly inputRate:number,readonly outputRate:number,readonly capacity=8192){
     if(!Number.isInteger(inputRate)||inputRate<1||inputRate>192000||!Number.isInteger(outputRate)||outputRate<8000||outputRate>192000||!Number.isInteger(capacity)||capacity<1024||capacity>65536)throw new Error('Configuração PCM inválida');
   }
+  /** Leave enough admission space for a whole maximum-size packet while warming.
+   * Otherwise an intermediate fill can neither render nor accept its next page. */
+  warmupRows(rate:number):number{
+    if(!Number.isFinite(rate)||rate<0)throw new Error('Velocidade PCM inválida');
+    return rate===0?1:Math.min(this.capacity-Math.min(this.capacity,4096)+1,Math.max(1,Math.ceil(this.inputRate*Math.max(1,rate)*.04)));
+  }
   push(id:number,data:Float32Array):boolean{
     if(!Number.isSafeInteger(id)||id<1||id<this.lastId||this.ended||!data.length||data.length>4096||!data.every(Number.isFinite))throw new Error('Bloco PCM inválido');
     if(id===this.lastId)return true;
