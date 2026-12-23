@@ -8,6 +8,34 @@ static int failures;
 static void clocks(void) {
     LqClock c, bulk;
     LqTime edge = 0;
+    /* Zero advancement is identity even at fractional phase and near the
+     * reserved timestamp. Invalid clocks must still be refused at zero. */
+    for (uint64_t denominator=1;denominator<=257;denominator=denominator*2+1) {
+        for (uint64_t phase=0;phase<denominator;++phase) {
+            CHECK(lq_clock_init_ratio(&c, LQ_TIME_NEVER-2, 1000, denominator));
+            c.phase=phase;bulk=c;
+            CHECK(lq_clock_advance(&c,0) && !memcmp(&c,&bulk,sizeof(c)));
+            edge=99;CHECK(lq_clock_edge(&c,0,&edge) && edge==c.now_ps+(phase!=0) && !memcmp(&c,&bulk,sizeof(c)));
+            c.now_ps=LQ_TIME_NEVER-1;bulk=c;edge=99;
+            CHECK(lq_clock_advance(&c,0) && !memcmp(&c,&bulk,sizeof(c)));
+            CHECK(lq_clock_edge(&c,0,&edge)==(phase==0));
+            CHECK(edge==(phase?99:LQ_TIME_NEVER-1) && !memcmp(&c,&bulk,sizeof(c)));
+        }
+    }
+    CHECK(lq_clock_init(&c,0,16));
+    for (unsigned invalid=0;invalid<6;++invalid) {
+        LqClock bad=c;
+        if(invalid==0)bad.now_ps=-1;
+        if(invalid==1)bad.now_ps=LQ_TIME_NEVER;
+        if(invalid==2)bad.hz=0;
+        if(invalid==3)bad.hz=bad.period_num+1;
+        if(invalid==4)bad.period_num=UINT64_C(1000000000000001);
+        if(invalid==5)bad.phase=bad.hz;
+        bulk=bad;edge=99;
+        CHECK(!lq_clock_advance(&bad,0) && !lq_clock_edge(&bad,0,&edge));
+        CHECK(edge==99 && !memcmp(&bad,&bulk,sizeof(bad)));
+    }
+    CHECK(!lq_clock_advance(NULL,0));
     CHECK(lq_clock_init(&c, 0, 168000000));
     CHECK(lq_clock_edge(&c, 1, &edge) && edge == 5953);
     CHECK(lq_clock_budget(&c, 5952) == 0 && lq_clock_budget(&c, 5953) == 1);

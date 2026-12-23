@@ -1,0 +1,15 @@
+
+C:\SourceCode\diagnosticos\travamento-20261223-144806\campanha-core\atmega328p-clock-c.elf:     file format elf32-avr
+
+
+Disassembly of section .text:
+
+00000104 <clock_ms>:
+ 104:	2f b7       	in	r18, 0x3f	; 63
+ 106:	f8 94       	cli
+ 108:	60 91 01 01 	lds	r22, 0x0101	; 0x800101 <milliseconds>
+ 10c:	70 91 02 01 	lds	r23, 0x0102	; 0x800102 <milliseconds+0x1>
+ 110:	80 91 03 01 	lds	r24, 0x0103	; 0x800103 <milliseconds+0x2>
+ 114:	90 91 04 01 	lds	r25, 0x0104	; 0x800104 <milliseconds+0x3>
+ 118:	2f bf       	out	0x3f, r18	; 63
+ 11a:	08 95       	ret

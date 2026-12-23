@@ -40,6 +40,9 @@ bool lq_clock_init_ratio(LqClock *c, LqTime origin, uint64_t numerator, uint64_t
 }
 bool lq_clock_advance(LqClock *c, uint64_t cycles) {
     if (!valid(c)) return false;
+    /* Edge queries frequently advance a private copy by zero cycles. Preserve
+     * validation, fractional phase and the full state without any division. */
+    if (!cycles) return true;
     uint64_t ps, phase;
     if (!muldiv(cycles, c->period_num, c->hz, &ps, &phase)) return false;
     phase += c->phase;

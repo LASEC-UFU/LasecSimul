@@ -1,0 +1,1 @@
+Core ELF -> checked AVR: model=atmega328p payload=gpio route=dll runs=19 outputs=cycles=instructions=io-frontiers=verified

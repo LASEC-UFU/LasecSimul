@@ -1,0 +1,1 @@
+line 77: run.has_stop && run.result.stop==LQ_STOP_BUDGET && run.result.cycles==2 && run.result.instructions==2 && run.result.pc==4

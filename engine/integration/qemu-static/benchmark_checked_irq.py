@@ -8,21 +8,27 @@ from test_service_api import ROOT,sha,save,vc_environment
 def main():
     if not __debug__:raise SystemExit('Benchmark verification requires Python without -O')
     p=argparse.ArgumentParser(description=__doc__)
-    for name in ('accepted','descriptor','library','output'):p.add_argument('--'+name,type=Path,required=True)
+    accepted=p.add_mutually_exclusive_group(required=True)
+    accepted.add_argument('--accepted',type=Path,help='Legacy accepted Core epoch directory')
+    accepted.add_argument('--core-manifest',type=Path,help='Verified current complete Core campaign report')
+    for name in ('descriptor','library','output'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--smoke',action='store_true');p.add_argument('--duration-ms',type=int,default=500)
     a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False)
-    epoch=json.loads((a.accepted/'epoch.json').read_text(encoding='utf-8'))
+    manifest=a.core_manifest if a.core_manifest else a.accepted/'epoch.json'
+    epoch=json.loads(manifest.read_text(encoding='utf-8'))
+    if a.core_manifest:assert epoch['passed'] and Path(epoch['build']).is_dir()
     def verify():
-        for name,digest in epoch['sources'].items():assert sha(ROOT/name)==digest,name
-        for group in ('external','protected'):
+        if not a.core_manifest:
+            for name,digest in epoch['sources'].items():assert sha(ROOT/name)==digest,name
+        for group in (('inputs','external','protected','tools','artifacts') if a.core_manifest else ('external','protected')):
             for name,digest in epoch[group].items():assert sha(name)==digest,name
-    verify();build=a.accepted/'build';commands=[]
+    verify();build=Path(epoch['build']) if a.core_manifest else a.accepted/'build';commands=[]
     source=ROOT/'engine/tests/core_checked_irq_bench.cpp';firmware=ROOT/'engine/benchmarks/firmware/stm32/checked_irq.S'
     objects=sorted((build/'CMakeFiles/lasecsimul_test_common.dir').rglob('*.obj'))
     ninja=(build/'build.ninja').read_text(encoding='utf-8');section=ninja.split('build checked_mcu_group_test.exe:')[1].split('\nbuild ')[0]
     expected=re.findall(r'CMakeFiles\\lasecsimul_test_common.dir\\[^ ]+\.obj',section.splitlines()[0])
     assert expected and {str(path.relative_to(build)) for path in objects}==set(expected)
-    paths=[*objects,build/'build.ninja',build/'lqemu_checked_host.lib',source,firmware,a.library,a.descriptor,Path(__file__).resolve()]
+    paths=[*objects,build/'build.ninja',build/'lqemu_checked_host.lib',source,firmware,a.library,a.descriptor,manifest,Path(__file__).resolve()]
     inputs={str(path.resolve()):sha(path) for path in paths};save(a.output/'inputs.json',inputs)
     for path in (source,firmware,Path(__file__).resolve()):shutil.copyfile(path,a.output/(path.name+'.txt'))
     env=vc_environment();env['LASECSIMUL_LQEMU_CLOCK']='rational';exe=a.output/'benchmark.exe'
@@ -68,7 +74,7 @@ def main():
     verify()
     for name,digest in inputs.items():assert sha(name)==digest,name
     rates={str(rate):[row['achievedFactor'] for row in rows if row['irqHz']==rate] for rate in (1000,10000,100000)}
-    save(a.output/'report.json',dict(passed=True,smoke=a.smoke,coreObjectsReused=True,coreEpochSha256=sha(a.accepted/'epoch.json'),
+    save(a.output/'report.json',dict(passed=True,smoke=a.smoke,coreObjectsReused=True,coreEpochSha256=sha(manifest),
          historicalRegressionResolved=False,historicalComparison='different backend/clock/firmware; no causal comparison',
          rates=rates,medianFactors={rate:statistics.median(values) for rate,values in rates.items()},
          rows=rows,diagnostic=diagnostic,binarySha256=sha(exe),providerSha256=sha(a.library),
