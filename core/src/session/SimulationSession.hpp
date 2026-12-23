@@ -296,6 +296,11 @@ public:
     /** Inicia uma nova execução real no cold path. Idempotente para pause/resume. */
     void beginExecutionIfNeeded();
     void abortExecutionIfCurrent(uint64_t attemptedId);
+    /** Control-plane identity only; never waits for a solver or advances time. */
+    uint64_t activeExecutionId() const {
+        std::lock_guard<std::mutex> lock(m_executionIdentityMutex);
+        return m_runtimeState.executionActive ? m_runtimeState.sessionExecutionId : 0;
+    }
     simulation::PlanDomain pendingPlanDomains() const {
         std::lock_guard<std::mutex> lock(m_planMutex);
         return m_planInvalidation.domains();

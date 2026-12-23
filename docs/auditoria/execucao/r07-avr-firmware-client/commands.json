@@ -1,0 +1,56 @@
+[
+  {
+    "name": "firmware",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/mcu/checkedMcuFirmware.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 0.18699999999989814
+  },
+  {
+    "name": "serializer",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/test/project/ProjectSerializer.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 0.2029999999995198
+  },
+  {
+    "name": "editor",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/project/checkedMcuProject.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 0.39099999999962165
+  },
+  {
+    "name": "client",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/ipc/CoreClient.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 1.1409999999996217
+  },
+  {
+    "name": "schematic",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/core/schematicModel.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "speed",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/core/coreLifecycle.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 0.07800000000133878
+  }
+]

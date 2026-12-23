@@ -10598,7 +10598,7 @@ function createComponentElement(component: WebviewComponentModel): HTMLElement {
       ? [
           { kind: "separator" },
           { label: t("loadFirmware"), onClick: () => send({ version: WEBVIEW_MESSAGE_VERSION, type: "requestChooseMcuFirmware", componentId: component.id }) },
-          { label: t("debugFirmware"), onClick: () => send({ version: WEBVIEW_MESSAGE_VERSION, type: "requestDebugMcuFirmware", componentId: component.id }) },
+          ...(component.typeId !== "mcu.checked" ? [{ label: t("debugFirmware"), onClick: () => send({ version: WEBVIEW_MESSAGE_VERSION, type: "requestDebugMcuFirmware", componentId: component.id }) }] : []),
           ...serialPortsForTypeId(component.typeId).map((port) => ({
             label: `${t("openSerialMonitor")} ${port.label}`,
             onClick: () => send({
@@ -12197,7 +12197,7 @@ function openTextLabelBatchPropertyDialog(labels: LabelRef[]): void {
 }
 
 function isMcuHostComponent(component: WebviewComponentModel): boolean {
-  return isMcuHostTypeId(component.typeId);
+  return component.typeId === "mcu.checked" || isMcuHostTypeId(component.typeId);
 }
 
 function isMcuHostTypeId(typeId: string): boolean {

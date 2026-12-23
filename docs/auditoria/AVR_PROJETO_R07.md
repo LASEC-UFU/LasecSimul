@@ -1,5 +1,7 @@
 # Perfil AVR no arquivo de projeto — R07 parcial
 
+Atualização posterior: [seleção e carga de firmware no editor](AVR_FIRMWARE_EDITOR_R07.md) liga o menu/Run ao provider explícito e valida o carregador TypeScript com o Core/DLLs reais. A inserção visual do perfil e os gates de placas/periféricos continuam abertos. As pendências abaixo descrevem a entrega anterior de persistência.
+
 O componente raiz `mcu.checked` conserva agora o perfil de criação, o caminho do descritor e a geometria dos pinos no `.lsproj`. Os conversores reais projeto/editor preservam esses campos; a reconstrução e a inserção pelo CoreClient enviam `profile` e `chipDescriptor` no objeto checkedMcu, e os pinos no campo normal do comando. A geometria salva vem dos pinos atuais do editor.
 
 Fragmento de componente no projeto:

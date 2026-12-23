@@ -1,0 +1,258 @@
+[
+  {
+    "name": "atmega328p-1",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "1"
+    },
+    "returncode": 0,
+    "seconds": 0.5460000000002765
+  },
+  {
+    "name": "atmega328p-1.5",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "1.5"
+    },
+    "returncode": 0,
+    "seconds": 0.5470000000004802
+  },
+  {
+    "name": "atmega328p-2",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "2"
+    },
+    "returncode": 0,
+    "seconds": 0.5469999999986612
+  },
+  {
+    "name": "atmega328p-2.5",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "2.5"
+    },
+    "returncode": 0,
+    "seconds": 0.5310000000008586
+  },
+  {
+    "name": "atmega328p-3",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "3"
+    },
+    "returncode": 0,
+    "seconds": 0.5319999999992433
+  },
+  {
+    "name": "atmega328p-0",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "0"
+    },
+    "returncode": 0,
+    "seconds": 0.5150000000012369
+  },
+  {
+    "name": "atmega328p-switch",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "switch"
+    },
+    "returncode": 0,
+    "seconds": 0.6409999999996217
+  },
+  {
+    "name": "atmega328p-cross",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "0"
+    },
+    "returncode": 0,
+    "seconds": 0.5779999999995198
+  },
+  {
+    "name": "atmega32u4-1",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "1"
+    },
+    "returncode": 0,
+    "seconds": 0.5779999999995198
+  },
+  {
+    "name": "atmega32u4-1.5",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "1.5"
+    },
+    "returncode": 0,
+    "seconds": 0.5470000000004802
+  },
+  {
+    "name": "atmega32u4-2",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "2"
+    },
+    "returncode": 0,
+    "seconds": 0.5310000000008586
+  },
+  {
+    "name": "atmega32u4-2.5",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "2.5"
+    },
+    "returncode": 0,
+    "seconds": 0.5469999999986612
+  },
+  {
+    "name": "atmega32u4-3",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "3"
+    },
+    "returncode": 0,
+    "seconds": 0.5310000000008586
+  },
+  {
+    "name": "atmega32u4-0",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "0"
+    },
+    "returncode": 0,
+    "seconds": 0.5319999999992433
+  },
+  {
+    "name": "atmega32u4-switch",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "switch"
+    },
+    "returncode": 0,
+    "seconds": 0.5780000000013388
+  },
+  {
+    "name": "atmega32u4-cross",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "0"
+    },
+    "returncode": 0,
+    "seconds": 0.6399999999994179
+  }
+]

@@ -1848,6 +1848,11 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
         resp.ok = true;
         return resp;
     }
+    if (msg.type == "getExecutionIdentity") {
+        resp.ok = true;
+        resp.payloadJson = nlohmann::json{{"sessionExecutionId",std::to_string(session.activeExecutionId())}}.dump();
+        return resp;
+    }
     if (msg.type == "getSimulationTime") {
         // Achado de auditoria de UI 2026-07-09 (paridade SimulIDE: `InfoWidget::setRate()` mostra a
         // taxa REAL alcançada, não uma configuração estática) -- `Scheduler::nowNs()` já existe e é

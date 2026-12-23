@@ -453,6 +453,12 @@
           "default": "",
           "description": "Override avançado do executável GHDL. Deixe vazio para usar automaticamente o runtime integrado à extensão."
         },
+        "lasecsimul.lqemu.avrProviderPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Caminho absoluto da DLL do provider AVR experimental checked. Escolhido no ambiente local; o projeto conserva somente descritor e firmware. O perfil GPIO ainda não representa uma placa Arduino completa."
+        },
         "lasecsimul.network.wifiNetworks": {
           "type": "array",
           "items": {

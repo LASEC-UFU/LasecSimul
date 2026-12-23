@@ -1,0 +1,86 @@
+{
+  "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb",
+  "logNormalization": "LF; trailing empty lines removed",
+  "logs": {
+    "atmega328p-0.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega328p-0.log",
+      "originalSha256": "12551692f3a1173fe92529611b71b5740b93528f33ca4ff4e6d79af5f241545a",
+      "publishedSha256": "b986feecdd97a57d00d7cae61b0cda72e32c4fd4c7f26d6d3a954cad7ae59b63"
+    },
+    "atmega328p-1.5.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega328p-1.5.log",
+      "originalSha256": "22b0362b43c7c4b0203e474e5f20a8a717bbf13a5ad9da2390ebdf509c66a1fb",
+      "publishedSha256": "8da189521258e17aa57a7d65e16fdf711b98848fa01d7b1b61a76f91aedeed82"
+    },
+    "atmega328p-1.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega328p-1.log",
+      "originalSha256": "5bc139be359172943cd2f0444bc5d73317063b2b958db3b5151605440b0887ef",
+      "publishedSha256": "135e778263e4f9dfc5e76b2e8cc087c181251c2ccbce04cb6286e333e3ca2f1f"
+    },
+    "atmega328p-2.5.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega328p-2.5.log",
+      "originalSha256": "5f1cf0fcb4a9601d0563158896268619975ade36276970c449bab5bc71d9223d",
+      "publishedSha256": "5800067434c72454f356d84b5afd1bda4dfb19de971f305ac7fc4bebc1ebc97a"
+    },
+    "atmega328p-2.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega328p-2.log",
+      "originalSha256": "3511a3acd0feb0b3253efd6a8b9cb554b2c921e8c6c702a92e87070cecdb10ba",
+      "publishedSha256": "f2f27728e08c503b7459b35f34326504d43a740497c9229b89d752d0102441f1"
+    },
+    "atmega328p-3.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega328p-3.log",
+      "originalSha256": "33d5237da763eeee4fc04c1e2730d928b4bf379db178207ad9cb74efd6972f86",
+      "publishedSha256": "87268c5b0b3285498db3154e2e68c938ec31870f50cca651584c595be8b69e5b"
+    },
+    "atmega328p-cross.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega328p-cross.log",
+      "originalSha256": "0b16e048dfda576a4f44b395720ecfe7abb19a742aa1fcc511daccfe789599c1",
+      "publishedSha256": "ff346df39abecfbd4c73a4ae3aca34db73994ec54ed676ecf77c91796239a057"
+    },
+    "atmega328p-switch.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega328p-switch.log",
+      "originalSha256": "f9f882ce8e395a0eb73c7c5092098671ee7656dd948ac5fab59c83650093b01e",
+      "publishedSha256": "c68bab49bf406fbe4dac62b5d04ab61f581d495d4609419982274a9be2e43c1f"
+    },
+    "atmega32u4-0.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega32u4-0.log",
+      "originalSha256": "4ad77f00dc7f9d5d705c658299ca7c7b3b56b4836cb1afd4b64f73e9e0092601",
+      "publishedSha256": "80b4b5ccc6c4520879d35c0c0907ffc23956b0aa9149ac86650847770346cdde"
+    },
+    "atmega32u4-1.5.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega32u4-1.5.log",
+      "originalSha256": "df32edc1f7f47a0c98a3f082503245d0db01b055cbbb0adb29822ad2b3cccaee",
+      "publishedSha256": "8dbad3df5a2955442c84d46213ee22132f7271acaabae7717aa4dd1dbf730dbf"
+    },
+    "atmega32u4-1.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega32u4-1.log",
+      "originalSha256": "87193d0d04149130caf1497672020bcae4357ddf3df3e9c1d6fdcb0d171f0a1a",
+      "publishedSha256": "c909528dbde61564c2ff639dc0ed854c3488cf6c42b6b5b98839085c85f36b5a"
+    },
+    "atmega32u4-2.5.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega32u4-2.5.log",
+      "originalSha256": "52d01302f6ea6aa4143ff3d27e8554adc3761dffecd496f7d7713cd8175a6fd8",
+      "publishedSha256": "d950604e0d0c221e2ce410932726d02934352aebf9495945301bfff1433f906a"
+    },
+    "atmega32u4-2.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega32u4-2.log",
+      "originalSha256": "9b7dc27ff708b1468bc79207edadf26393e8cbfb99e9490e9ad9b3a1cdc9f741",
+      "publishedSha256": "2f51e8dbcc5c2106407b4dbc9d2fc59dc5e42593687c918cbe3abbb8364e3545"
+    },
+    "atmega32u4-3.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega32u4-3.log",
+      "originalSha256": "06c3dea7c1a9c265ba1c7d4a8e6b1e82824e7564abbb2a45d7f2e8a38c1263e2",
+      "publishedSha256": "efb4ed5ec5543206920ed6aa474cc7bc9dfffb20941c75132f8ec1d76825f782"
+    },
+    "atmega32u4-cross.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega32u4-cross.log",
+      "originalSha256": "d421af513bf4713ea14d2ac0b6163282e26bc50bed6d028b58db574a7277da79",
+      "publishedSha256": "600155f809d6bb09a99370635ecd8438aebf2ebe6b8cd46135c866d8d396d4d7"
+    },
+    "atmega32u4-switch.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-editor-native-2cffe6a893984fb09dd20b9290575beb\\atmega32u4-switch.log",
+      "originalSha256": "30d9b5bf34f549bf71128b3facf2857e53faa3a909bbabf485d08f130db40d61",
+      "publishedSha256": "54385b5379fc94abcfeec9e710f8dc966fa756e280dbbd05aac61eb4a1c1ec7c"
+    }
+  }
+}

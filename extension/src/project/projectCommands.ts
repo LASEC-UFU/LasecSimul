@@ -69,6 +69,8 @@ export function projectWithRelativeExternalRefs(project: ProjectDocument, target
         ...component.checkedMcu,
         chipDescriptor: portableSystemRef(component.checkedMcu.chipDescriptor),
       } } : {}),
+      ...(component.typeId === "mcu.checked" && typeof component.properties.firmwarePath === "string" && component.properties.firmwarePath
+        ? { properties: { ...component.properties, firmwarePath: portableSystemRef(component.properties.firmwarePath) } } : {}),
       ...(component.plc ? { plc: {
         ...component.plc,
         ...(component.plc.iecProjectRef ? { iecProjectRef: portable(component.plc.iecProjectRef) } : {}),

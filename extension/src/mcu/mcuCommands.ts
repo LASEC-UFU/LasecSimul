@@ -15,6 +15,7 @@ import { InternalComponentSnapshot } from "../ui/webview/messages";
 import { WebviewComponentModel } from "../ui/webview/model";
 import { logSimulation, reportFirmwareDiagnostic } from "../diagnostics/simulationLog";
 import { IpcError } from "../ipc/protocol";
+import { chooseCheckedProviderIfMissing, loadCheckedProjectFirmware } from "./checkedMcuFirmware";
 
 export interface McuCommandOptions {
   syncSchematicPanel: () => void;
@@ -200,16 +201,21 @@ function persistBoardOverlayOperatorWrite(
 export async function chooseMcuFirmwareCommand(componentId: string, options: McuCommandOptions): Promise<void> {
   const component = getComponentById(componentId);
   if (!component) return;
+  if (component.typeId === "mcu.checked" && state.simulationStatus !== "stopped") {
+    options.reportCoreWarning("selecionar firmware checked", new Error("Pare a simulacao antes de trocar o firmware AVR checked."));
+    return;
+  }
   const picked = await vscode.window.showOpenDialog({
     canSelectMany: false,
-    filters: { Firmware: ["bin", "elf", "hex"] },
+    filters: { Firmware: component.typeId === "mcu.checked" ? ["bin", "elf"] : ["bin", "elf", "hex"] },
     title: `Selecionar firmware para ${component.label}`,
   });
   const selected = picked?.[0];
   if (!selected) return;
+  if (component.typeId === "mcu.checked" && !(await chooseCheckedProviderIfMissing())) return;
 
   const firmwarePath = selected.fsPath;
-  const qemuBinaryOverride = resolveQemuBinaryOverride(component.properties, component.typeId);
+  const qemuBinaryOverride = component.typeId === "mcu.checked" ? undefined : resolveQemuBinaryOverride(component.properties, component.typeId);
   state.schematicState = {
     ...state.schematicState,
     components: state.schematicState.components.map((entry) =>
@@ -276,6 +282,8 @@ export interface McuFirmwareTarget {
   label: string;
   firmwarePath: string;
   qemuBinaryOverride: string | undefined;
+  backend?: "lqemu";
+  checkedMcu?: WebviewComponentModel["checkedMcu"];
   resolveCoreId: () => Promise<string | undefined>;
 }
 
@@ -326,12 +334,13 @@ function collectMcuHostEntries(options: McuCommandOptions): McuFirmwareTarget[] 
       }
       continue;
     }
-    if (!isMcuHostTypeId(component.typeId)) continue;
+    if (component.typeId !== "mcu.checked" && !isMcuHostTypeId(component.typeId)) continue;
     entries.push({
       id: mcuFirmwareTargetId(component.id),
       label: component.label,
       firmwarePath: projectFirmwarePath(component.properties.firmwarePath),
-      qemuBinaryOverride: resolveQemuBinaryOverride(component.properties, component.typeId),
+      qemuBinaryOverride: component.typeId === "mcu.checked" ? undefined : resolveQemuBinaryOverride(component.properties, component.typeId),
+      ...(component.typeId === "mcu.checked" ? { backend: "lqemu" as const, checkedMcu: component.checkedMcu } : {}),
       resolveCoreId: () => Promise.resolve(resolveMcuTargetCoreId(component.id)),
     });
   }
@@ -423,12 +432,20 @@ export async function ensureAllMcuFirmwareUpToDate(options: McuCommandOptions, d
     }
     if (target.id === debuggedTargetId) continue;
     const targetCoreId = await target.resolveCoreId();
-    if (!state.coreClient || !targetCoreId) continue;
+    if (!state.coreClient || !targetCoreId) {
+      if (target.backend === "lqemu") return { ok: false, message: `MCU checked sem instancia ativa no Core: ${target.label}` };
+      continue;
+    }
     const previous = lastLoadedFirmwareByCoreId.get(targetCoreId);
-    if (previous && previous.path === target.firmwarePath && previous.mtimeMs === stat.mtimeMs && previous.size === stat.size) continue;
+    if (target.backend !== "lqemu" && previous && previous.path === target.firmwarePath && previous.mtimeMs === stat.mtimeMs && previous.size === stat.size) continue;
     try {
-      await state.coreClient.loadMcuFirmware(targetCoreId, target.firmwarePath, target.qemuBinaryOverride);
-      lastLoadedFirmwareByCoreId.set(targetCoreId, { path: target.firmwarePath, mtimeMs: stat.mtimeMs, size: stat.size });
+      if (target.backend === "lqemu") {
+        if (!(await loadCheckedProjectFirmware(state.coreClient, targetCoreId, target.firmwarePath, target.checkedMcu,
+          state.currentProjectFilePath ? path.dirname(state.currentProjectFilePath) : process.cwd()))) continue;
+      } else {
+        await state.coreClient.loadMcuFirmware(targetCoreId, target.firmwarePath, target.qemuBinaryOverride);
+        lastLoadedFirmwareByCoreId.set(targetCoreId, { path: target.firmwarePath, mtimeMs: stat.mtimeMs, size: stat.size });
+      }
       logSimulation("info", `Firmware carregado: ${target.firmwarePath}`, { device: target.label, stage: "firmware" });
     } catch (err) {
       const detail = await state.coreClient.getMcuLogs(targetCoreId).catch(() => undefined);

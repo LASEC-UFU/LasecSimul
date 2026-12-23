@@ -1,0 +1,18 @@
+
+coreLifecycle — RollingRateSampler
+
+  ✓ resetOriginEveryTick=true (solver elétrico): primeira amostra nunca relata
+  ✓ resetOriginEveryTick=true: relata só quando a janela mínima passa, e taxa bate com Δvalor/Δparede
+  ✓ resetOriginEveryTick=true: origem SEMPRE avança pro tick atual, mesmo quando a janela não fecha (nunca acumula atraso)
+  ✓ resetOriginEveryTick=false (MCU/QEMU): preserva a origem até a janela fechar, em vez de resample a cada tick
+  ✓ resetOriginEveryTick=false: detecta corretamente uma taxa MAIS LENTA que tempo real (o próprio bug reportado)
+  ✓ valueNs=undefined limpa a amostra e relata undefined SÓ se havia uma amostra anterior (nunca relata repetidamente por uma fonte que nunca existiu)
+  ✓ reset() limpa a amostra (equivalente a começar uma corrida nova, ex.: Run após Stop)
+  ✓ reconexão do Core coalesce chamadas concorrentes
+  ✓ reconexão permite nova tentativa depois de falha
+  ✓ velocidades solicitadas preservam os cinco fatores exatos e Livre
+  ✓ medição distingue circuito e MCU abaixo da taxa solicitada
+  ✓ medição descarta reinício, relógio inválido e MCU removido
+  ✓ reinício independente do MCU descarta imediatamente sua taxa
+
+Resultado: 13 passaram, 0 falharam

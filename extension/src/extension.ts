@@ -676,12 +676,14 @@ async function runSimulationWithFirmwareCheck(debuggedTargetId?: string): Promis
   // O programa do CLP é compilado antes: carregar o artefato refaz o Core, o que exige parado.
   if (!(await ensureAllPlcsBuilt({ syncSchematicPanel }))) return;
   if (state.coreClient) await syncPythonInterpreter(state.coreClient, (message) => logSimulation("info", message, { stage: "python-environment" }));
-  await runSimulation();
+  const checkedStartup = state.schematicState.components.some(component => component.typeId === "mcu.checked");
+  await runSimulation(checkedStartup ? { startPaused: true } : undefined);
   if ((state.simulationStatus as string) !== "running") return;
   const result = await ensureAllMcuFirmwareUpToDate(mcuCommandOptions(), debuggedTargetId);
   if (!result.ok) { await stopSimulation(); return; } // já logado dentro do carregador
-  if (!(await ensureAllFpgasReady(fpgaCommandOptions()))) return;
-  await registerAllPauseConditions();
+  if (!(await ensureAllFpgasReady(fpgaCommandOptions()))) { if (checkedStartup) stopSimulation(); return; }
+  if (!(await registerAllPauseConditions())) { if (checkedStartup) stopSimulation(); return; }
+  if (checkedStartup && (state.simulationStatus as string) === "running") await state.coreClient?.resume();
   } finally {
     startSimulationPreparationPending = false;
   }

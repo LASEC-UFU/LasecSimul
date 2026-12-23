@@ -176,6 +176,7 @@ async function startsInSource(gdb: string, symbolFile: string, elf: Buffer): Pro
 async function startDebugging(options: McuDebugOptions, targetId: string | undefined): Promise<void> {
   const target = await selectTarget(options, targetId);
   if (!target) return;
+  if (target.backend === "lqemu") throw new Error("O perfil AVR checked ainda nao oferece depuracao GDB.");
   if (!fs.existsSync(target.firmwarePath)) throw new Error(`o firmware de "${target.label}" não existe mais: ${target.firmwarePath}`);
   const symbolFile = await selectSymbolFile(target.firmwarePath);
   if (!symbolFile || !(await ensureCppTools())) return;

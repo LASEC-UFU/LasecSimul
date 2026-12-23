@@ -1,0 +1,881 @@
+[
+  {
+    "name": "configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "C:\\SourceCode\\LasecSimul\\core",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "-DFETCHCONTENT_SOURCE_DIR_EIGEN=C:\\SourceCode\\LasecSimul\\core\\build\\_deps\\eigen-src",
+      "-DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON=C:\\SourceCode\\LasecSimul\\core\\build\\_deps\\nlohmann_json-src",
+      "-DLASECSIMUL_CHECKED_CAMPAIGN_TARGETS=checked_avr_gpio_test;checked_f411_test;checked_avr_ipc_test"
+    ],
+    "returncode": 0,
+    "seconds": 8.656999999999243
+  },
+  {
+    "name": "build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build",
+      "--target",
+      "checked_mcu_campaign",
+      "--parallel",
+      "8"
+    ],
+    "returncode": 0,
+    "seconds": 28.889999999999418
+  },
+  {
+    "name": "atmega328p-descriptor",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+      "C:\\SourceCode\\LasecSimul\\engine\\chips\\atmega328p-16mhz-cpu.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip"
+    ],
+    "returncode": 0,
+    "seconds": 0.14100000000144064
+  },
+  {
+    "name": "atmega328p-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\avr_gpio_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.09399999999914144
+  },
+  {
+    "name": "atmega328p-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega32u4-descriptor",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+      "C:\\SourceCode\\LasecSimul\\engine\\chips\\atmega32u4-16mhz-cpu.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip"
+    ],
+    "returncode": 0,
+    "seconds": 0.07799999999951979
+  },
+  {
+    "name": "atmega32u4-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\avr_gpio_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.09399999999914144
+  },
+  {
+    "name": "atmega32u4-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.0
+  },
+  {
+    "name": "atmega328p-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "1",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.0
+  },
+  {
+    "name": "atmega328p-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "1",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "1.5",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "1.5",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega328p-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "2",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "2",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "2.5",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "2.5",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega328p-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "3",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "3",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega328p-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "0",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega328p-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "0",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "switch",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "switch",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "0",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega32u4-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "1",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "1",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "1.5",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "1.5",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega32u4-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "2",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "2",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "2.5",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "2.5",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega32u4-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "3",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "3",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "0",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega32u4-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "0",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "switch",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "switch",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega32u4-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "0",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "ipc-atmega328p-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "1"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "ipc-atmega328p-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "1.5"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "ipc-atmega328p-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "2"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "ipc-atmega328p-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "2.5"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "ipc-atmega328p-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "3"
+    ],
+    "returncode": 0,
+    "seconds": 0.09400000000096043
+  },
+  {
+    "name": "ipc-atmega328p-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "ipc-atmega328p-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "switch"
+    ],
+    "returncode": 0,
+    "seconds": 0.06300000000010186
+  },
+  {
+    "name": "ipc-atmega328p-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega328p.elf",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "ipc-atmega32u4-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "1"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "ipc-atmega32u4-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "1.5"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "ipc-atmega32u4-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "2"
+    ],
+    "returncode": 0,
+    "seconds": 0.06300000000010186
+  },
+  {
+    "name": "ipc-atmega32u4-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "2.5"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "ipc-atmega32u4-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "3"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "ipc-atmega32u4-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "ipc-atmega32u4-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "switch"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "ipc-atmega32u4-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\atmega32u4.elf",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "arm-descriptor",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+      "C:\\SourceCode\\LasecSimul\\engine\\chips\\stm32f411ce.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\stm32f411ce.lqchip"
+    ],
+    "returncode": 0,
+    "seconds": 0.09399999999914144
+  },
+  {
+    "name": "arm-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\arm-none-eabi-gcc.EXE",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,--build-id=none,-Ttext=0x08000000,-e,reset",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\st_f411_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\f411.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.0930000000007567
+  },
+  {
+    "name": "f411-service-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\f411.elf",
+      "1",
+      "service"
+    ],
+    "returncode": 0,
+    "seconds": 0.2819999999992433
+  },
+  {
+    "name": "f411-exclusive-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\f411.elf",
+      "1",
+      "exclusive"
+    ],
+    "returncode": 0,
+    "seconds": 0.1720000000004802
+  },
+  {
+    "name": "f411-service-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\f411.elf",
+      "1.5",
+      "service"
+    ],
+    "returncode": 0,
+    "seconds": 0.28100000000085856
+  },
+  {
+    "name": "f411-exclusive-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\f411.elf",
+      "1.5",
+      "exclusive"
+    ],
+    "returncode": 0,
+    "seconds": 0.125
+  },
+  {
+    "name": "f411-service-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\f411.elf",
+      "2",
+      "service"
+    ],
+    "returncode": 0,
+    "seconds": 0.375
+  },
+  {
+    "name": "f411-exclusive-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\f411.elf",
+      "2",
+      "exclusive"
+    ],
+    "returncode": 0,
+    "seconds": 0.17199999999866122
+  },
+  {
+    "name": "f411-service-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\f411.elf",
+      "2.5",
+      "service"
+    ],
+    "returncode": 0,
+    "seconds": 0.2970000000004802
+  },
+  {
+    "name": "f411-exclusive-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\f411.elf",
+      "2.5",
+      "exclusive"
+    ],
+    "returncode": 0,
+    "seconds": 0.1710000000002765
+  },
+  {
+    "name": "f411-service-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\f411.elf",
+      "3",
+      "service"
+    ],
+    "returncode": 0,
+    "seconds": 0.2819999999992433
+  },
+  {
+    "name": "f411-exclusive-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\f411.elf",
+      "3",
+      "exclusive"
+    ],
+    "returncode": 0,
+    "seconds": 0.1710000000002765
+  },
+  {
+    "name": "f411-service-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\f411.elf",
+      "0",
+      "service"
+    ],
+    "returncode": 0,
+    "seconds": 0.28100000000085856
+  },
+  {
+    "name": "f411-exclusive-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-firmware-core-8c4a3cd1618c4eaea2c140cda9da267d\\f411.elf",
+      "0",
+      "exclusive"
+    ],
+    "returncode": 0,
+    "seconds": 0.17199999999866122
+  }
+]

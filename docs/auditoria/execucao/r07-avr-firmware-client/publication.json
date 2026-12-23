@@ -1,0 +1,51 @@
+{
+  "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-firmware-client-76b4f10712074f53919d121ad62dd308",
+  "logNormalization": "LF; trailing empty lines removed",
+  "logs": {
+    "client.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-firmware-client-76b4f10712074f53919d121ad62dd308\\client.log",
+      "originalSha256": "0216620fdb143309cf2e37dfb41e0c012d8dd5a510228e7fc422191f081533c0",
+      "publishedSha256": "db2f56bd34c6dfb3fd7c9700459ce013e9897a958c1cd40ae6fa00ea8e3cd516"
+    },
+    "editor.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-firmware-client-76b4f10712074f53919d121ad62dd308\\editor.log",
+      "originalSha256": "9079a8001f857c511cf71c383a4c1e836c1549e86a1c2dd82a3a512ea6895732",
+      "publishedSha256": "9079a8001f857c511cf71c383a4c1e836c1549e86a1c2dd82a3a512ea6895732"
+    },
+    "firmware.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-firmware-client-76b4f10712074f53919d121ad62dd308\\firmware.log",
+      "originalSha256": "1b73e9cf8ddfa9b229b8548523405214b6a10a48db0abcc52a3844241aac0957",
+      "publishedSha256": "1b73e9cf8ddfa9b229b8548523405214b6a10a48db0abcc52a3844241aac0957"
+    },
+    "schematic.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-firmware-client-76b4f10712074f53919d121ad62dd308\\schematic.log",
+      "originalSha256": "9857628e3c845acbbf0c9a6cf76c9a99e6792e7a6513970fcce276ab481f206b",
+      "publishedSha256": "5ead177cf868a2a1b652bcc7a11f317bcc5280fd13729fa9599148e30eac6e76"
+    },
+    "serializer.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-firmware-client-76b4f10712074f53919d121ad62dd308\\serializer.log",
+      "originalSha256": "cef2ed26f5085e74cb3995afd5eba7e8d5e2939b32d86fd6cb76a35c15f583f5",
+      "publishedSha256": "cef2ed26f5085e74cb3995afd5eba7e8d5e2939b32d86fd6cb76a35c15f583f5"
+    },
+    "speed.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-firmware-client-76b4f10712074f53919d121ad62dd308\\speed.log",
+      "originalSha256": "dac162687afa275bc69196965de7472b9ff84f5731e55bd8f966a7bdb66c854a",
+      "publishedSha256": "b20bb879a3dc7100be083ae3abeddb5b4fa3e030fb0e28d351d4bb20028f1203"
+    },
+    "compile.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-firmware-client-4956bdeab0aa41c5aa67b73d32b67e08\\compile.log",
+      "originalSha256": "c0a0c23f1cbfe6f6d33a33e2e35751269ada6a6a7c912abf7d527b750938f724",
+      "publishedSha256": "c0a0c23f1cbfe6f6d33a33e2e35751269ada6a6a7c912abf7d527b750938f724"
+    },
+    "compile-tests.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-firmware-client-4956bdeab0aa41c5aa67b73d32b67e08\\compile-tests.log",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "compilation": {
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-firmware-client-4956bdeab0aa41c5aa67b73d32b67e08\\report.json",
+    "published": "compiled-manifest.json",
+    "sha256": "898bae015e605bb0e0eed7f6a939b39786c080bce8f8ecde7349bb634fde9860"
+  }
+}

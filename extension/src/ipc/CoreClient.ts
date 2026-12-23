@@ -621,6 +621,10 @@ export class CoreClient {
     const resp = await this.request("getSimulationTime", {});
     return resp as { simulatedNs: number; mcuVirtualNs?: number };
   }
+  /** Active Core execution, serialized as uint64 text; "0" means stopped. */
+  async getExecutionIdentity(): Promise<{ sessionExecutionId: string }> {
+    return await this.request("getExecutionIdentity", {}) as { sessionExecutionId: string };
+  }
 
   async getPerformanceMetrics(): Promise<Record<string, unknown>> {
     return await this.request("getPerformanceMetrics", {}) as Record<string, unknown>;

@@ -13,6 +13,11 @@ using namespace lasecsimul;
 #define CHECK(x) do{if(!(x))throw std::runtime_error("line "+std::to_string(__LINE__)+": " #x);}while(0)
 int main(int argc,char** argv){
     try{
+        // External TypeScript integration clients use the same CoreApplication
+        // and complete common Core graph, with no custom component factories.
+        if(argc==3 && std::string(argv[1])=="--pipe"){
+            app::CoreApplication host({argv[2]});return host.run();
+        }
         CHECK(argc==5);const std::string rate=argv[4];const auto pipe="avr-create-ipc-"+std::to_string(GetCurrentProcessId());
         app::CoreApplication app({pipe});auto& session=app.sessionForTesting();int serverResult=-1;HANDLE connection=INVALID_HANDLE_VALUE;
         std::thread server([&]{serverResult=app.run();});
@@ -28,6 +33,7 @@ int main(int argc,char** argv){
             };
             auto ok=[&](const std::string& type,nlohmann::json payload){auto result=request(type,std::move(payload));if(!result.value("ok",false))throw std::runtime_error(type+": "+result.value("error",std::string{}));return result["payload"];};
             ok("hello",{{"clientVersion","0.1.0"}});
+            CHECK(ok("getExecutionIdentity",nlohmann::json::object()).at("sessionExecutionId")=="0");
             nlohmann::json creation{{"typeId","mcu.checked"},{"checkedMcu",{{"profile","avr-gpio"},{"chipDescriptor",argv[2]}}},
                 {"pins",nlohmann::json::array({{{"id","PB0"},{"x",0},{"y",0}},{{"id","PB5"},{"x",10},{"y",0}}})}};
             unsigned refused=0;
@@ -53,6 +59,8 @@ int main(int argc,char** argv){
             uint64_t generation=0,execution=0,instance=0;
             for(unsigned epoch=0;epoch<2;++epoch){
                 ok("setSimulationConfig",{{"realTimeRate",rate=="switch"?1:std::stod(rate)}});ok("start",{{"startPaused",true}});
+                const auto activeId=ok("getExecutionIdentity",nlohmann::json::object()).at("sessionExecutionId").get<std::string>();
+                CHECK(activeId!="0" && session.scheduler().nowNs()==0 && session.scheduler().isPaused());
                 std::vector<unsigned> edges;std::exception_ptr failure;
                 for(unsigned cycle:{3u,10u,15u})session.scheduler().scheduleAt((cycle*1000000000ULL+15999999)/16000000+1,[&,cycle]{try{
                     const double v=session.nodeVoltageOfPin(0,"PB5");CHECK(cycle==10?std::abs(v)<1e-6:std::abs(v-5.0*1000/1040)<1e-5);edges.push_back(cycle);
@@ -63,6 +71,7 @@ int main(int argc,char** argv){
                 const auto loaded=ok("loadMcuFirmware",{{"instanceId",chip},{"backend","lqemu"},{"cpuLibrary",argv[1]},{"chipDescriptor",argv[2]},
                     {"firmwarePath",argv[3]},{"firmwareFormat","elf"},{"gdbPort",0}});
                 CHECK(loaded["backend"]=="lqemu");const auto identity=loaded.at("runtimeIdentity");
+                CHECK(identity.at("sessionExecutionId")==activeId && session.scheduler().nowNs()==0);
                 const auto nextGeneration=std::stoull(identity.at("launchGeneration").get<std::string>()),nextExecution=std::stoull(identity.at("sessionExecutionId").get<std::string>());
                 const auto nextInstance=std::stoull(identity.at("runtimeInstanceId").get<std::string>());
                 CHECK(nextGeneration>generation && nextExecution && nextExecution!=execution && nextInstance && (!instance || nextInstance==instance));
@@ -81,7 +90,9 @@ int main(int argc,char** argv){
                     CHECK(std::chrono::steady_clock::now()<publicationDeadline);Sleep(1);
                 }
                 CHECK(session.scheduler().isPaused() && session.scheduler().nowNs()==1500);
+                CHECK(ok("getExecutionIdentity",nlohmann::json::object()).at("sessionExecutionId")==activeId);
                 ok("stop",nlohmann::json::object());CHECK(!session.mcuComponentForTesting(0)->firmwareRunning() && !GetModuleHandleA(argv[1]));
+                CHECK(ok("getExecutionIdentity",nlohmann::json::object()).at("sessionExecutionId")=="0");
             }
             ok("shutdown",nlohmann::json::object());CloseHandle(connection);connection=INVALID_HANDLE_VALUE;server.join();CHECK(serverResult==0);
             std::cout<<"AVR ordinary IPC: created=builtin checkedProfile=explicit invalidCreation="<<refused<<" epochs=2 rate="<<rate

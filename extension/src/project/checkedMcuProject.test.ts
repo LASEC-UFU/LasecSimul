@@ -29,11 +29,12 @@ Module._load = load;
   const oldDirectory = path.join(directory, "old"), newDirectory = path.join(directory, "moved");
   const pins = [{ id: "PB0", x: 0, y: 0 }, { id: "PB5", x: 64, y: 12 }];
   const descriptor = path.join(oldDirectory, "chips", "chip-á.lqchip");
-  project.components.push({ id: "avr", typeId: "mcu.checked", properties: {}, label: "AVR laboratório",
+  project.components.push({ id: "avr", typeId: "mcu.checked", properties: { firmwarePath: path.join(oldDirectory, "firmware", "program.elf") }, label: "AVR laboratório",
     checkedMcu: { profile: "avr-gpio", chipDescriptor: descriptor, pins }, visual: { x: 23, y: 45, rotation: 90 } });
   state.currentProjectFilePath = path.join(oldDirectory, "circuit.lsproj");
   const portable = commands.projectWithRelativeExternalRefs(project, state.currentProjectFilePath);
   assert.strictEqual(portable.components[0]!.checkedMcu!.chipDescriptor, "chips/chip-á.lqchip");
+  assert.strictEqual(portable.components[0]!.properties.firmwarePath, "firmware/program.elf");
   const file = path.join(newDirectory, "circuit.lsproj"); await serializer.save(file, portable);
   state.schematicState = commands.projectToWebviewState(await serializer.load(file), newDirectory);
   state.currentProjectFilePath = file;

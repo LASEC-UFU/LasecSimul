@@ -1,0 +1,1 @@
+AVR GPIO Core circuit: model=atmega32u4 rate=3 origin=0 epochs=2 high=4.807692 low=0 padSnapshots=33,1,33 controls=descriptor,shared,rollback arena=absent leases=retired dll=unloaded
