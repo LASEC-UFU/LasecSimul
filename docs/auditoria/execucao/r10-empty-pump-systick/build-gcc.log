@@ -1,0 +1,35 @@
+[1/9] Building CXX object CMakeFiles/native_idle.dir/C_/SourceCode/LasecSimul/core/src/mcu/lqemu/CheckedCpuService.cpp.obj
+@REPO@/core/src/mcu/lqemu/CheckedCpuService.cpp:13:9: warning: 'NOMINMAX' redefined
+   13 | #define NOMINMAX
+      |         ^~~~~~~~
+In file included from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/x86_64-w64-mingw32/bits/c++config.h:733,
+                 from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/requires_hosted.h:31,
+                 from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/filesystem:37,
+                 from @REPO@/core/src/mcu/lqemu/CheckedCpuService.hpp:3,
+                 from @REPO@/core/src/mcu/lqemu/CheckedCpuService.cpp:2:
+C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/x86_64-w64-mingw32/bits/os_defines.h:45:9: note: this is the location of the previous definition
+   45 | #define NOMINMAX 1
+      |         ^~~~~~~~
+[2/9] Building CXX object CMakeFiles/native_idle.dir/C_/SourceCode/LasecSimul/core/src/mcu/lqemu/CheckedCpuSession.cpp.obj
+@REPO@/core/src/mcu/lqemu/CheckedCpuSession.cpp:13:9: warning: 'NOMINMAX' redefined
+   13 | #define NOMINMAX
+      |         ^~~~~~~~
+In file included from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/x86_64-w64-mingw32/bits/c++config.h:733,
+                 from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/cstdint:40,
+                 from @REPO@/core/src/mcu/lqemu/CheckedCpuSession.hpp:3,
+                 from @REPO@/core/src/mcu/lqemu/CheckedCpuSession.cpp:2:
+C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/x86_64-w64-mingw32/bits/os_defines.h:45:9: note: this is the location of the previous definition
+   45 | #define NOMINMAX 1
+      |         ^~~~~~~~
+[3/9] Building C object CMakeFiles/native_idle.dir/C_/SourceCode/LasecSimul/engine/core/src/time.c.obj
+[4/9] Building C object CMakeFiles/native_idle.dir/C_/SourceCode/LasecSimul/engine/chips/src/chip.c.obj
+[5/9] Building C object CMakeFiles/native_idle.dir/C_/SourceCode/LasecSimul/engine/chips/src/chip_cpu.c.obj
+[6/9] Building CXX object CMakeFiles/native_idle.dir/C_/SourceCode/LasecSimul/core/src/mcu/lqemu/CheckedCpuScheduler.cpp.obj
+[7/9] Building CXX object CMakeFiles/native_idle.dir/C_/SourceCode/LasecSimul/core/src/simulation/Scheduler.cpp.obj
+In file included from @REPO@/core/src/simulation/Scheduler.cpp:2:
+@REPO@/core/src/mcu/ConsumerTrace.hpp: In lambda function:
+@REPO@/core/src/mcu/ConsumerTrace.hpp:565:90: warning: '++' expression of 'volatile'-qualified type is deprecated [-Wvolatile]
+  565 |         while (std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(5)) { ++sink; }
+      |                                                                                          ^~~~
+[8/9] Building CXX object CMakeFiles/native_idle.dir/C_/SourceCode/LasecSimul/engine/tests/core_idle_systick.cpp.obj
+[9/9] Linking CXX executable native_idle.exe

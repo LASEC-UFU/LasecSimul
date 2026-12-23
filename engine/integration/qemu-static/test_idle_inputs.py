@@ -8,18 +8,24 @@ from test_service_api import ROOT,sha,save,vc_environment
 def main():
     if not __debug__:raise SystemExit('Input verification requires Python without -O')
     p=argparse.ArgumentParser(description=__doc__)
-    for name in ('accepted','library','descriptor','firmware','output'):p.add_argument('--'+name,type=Path,required=True)
+    group=p.add_mutually_exclusive_group(required=True)
+    group.add_argument('--accepted',type=Path)
+    group.add_argument('--core-manifest',type=Path)
+    for name in ('library','descriptor','firmware','output'):p.add_argument('--'+name,type=Path,required=True)
     a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False)
-    assert json.loads((a.accepted/'report.json').read_text(encoding='utf-8'))['passed']
-    epoch=json.loads((a.accepted/'epoch.json').read_text(encoding='utf-8'))
+    manifest=a.core_manifest if a.core_manifest else a.accepted/'epoch.json'
+    if not a.core_manifest:assert json.loads((a.accepted/'report.json').read_text(encoding='utf-8'))['passed']
+    epoch=json.loads(manifest.read_text(encoding='utf-8'))
+    if a.core_manifest:assert epoch['passed']
     def verify():
-        for name,digest in epoch['sources'].items():assert sha(ROOT/name)==digest,name
-        for group in ('external','protected'):
+        if not a.core_manifest:
+            for name,digest in epoch['sources'].items():assert sha(ROOT/name)==digest,name
+        for group in (('inputs','external','protected','tools','artifacts') if a.core_manifest else ('external','protected')):
             for name,digest in epoch[group].items():assert sha(name)==digest,name
-    verify();build=a.accepted/'build';objects=sorted((build/'CMakeFiles/lasecsimul_test_common.dir').rglob('*.obj'));assert len(objects)==80
+    verify();build=Path(epoch['build']) if a.core_manifest else a.accepted/'build';objects=sorted((build/'CMakeFiles/lasecsimul_test_common.dir').rglob('*.obj'));assert len(objects)==80
     ninja=(build/'build.ninja').read_text(encoding='utf-8');section=ninja.split('build checked_mcu_group_test.exe:')[1].split('\nbuild ')[0]
     source=ROOT/'engine/tests/core_idle_inputs.cpp';runtime=ROOT/'core/src/mcu/lqemu/McuComponentChecked.cpp'
-    paths=[*objects,build/'lqemu_checked_host.lib',source,runtime,a.library,a.descriptor,a.firmware,Path(__file__).resolve()]
+    paths=[*objects,build/'lqemu_checked_host.lib',source,runtime,a.library,a.descriptor,a.firmware,manifest,Path(__file__).resolve()]
     inputs={str(path.resolve()):sha(path) for path in paths};save(a.output/'inputs.json',inputs)
     shutil.copyfile(source,a.output/'core_idle_inputs.cpp.txt');shutil.copyfile(__file__,a.output/'runner.py')
     env=vc_environment();env['LASECSIMUL_LQEMU_CLOCK']='rational';env['LASECSIMUL_LQEMU_IDLE_HORIZON']='1';commands=[]

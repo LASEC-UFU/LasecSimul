@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "cases": [
+    "accepted-0-1",
+    "accepted-0-1.5",
+    "accepted-0-2",
+    "accepted-0-2.5",
+    "accepted-0-3",
+    "accepted-0-0",
+    "accepted-123456789-1",
+    "accepted-123456789-1.5",
+    "accepted-123456789-2",
+    "accepted-123456789-2.5",
+    "accepted-123456789-3",
+    "accepted-123456789-0"
+  ],
+  "negativeControls": 1,
+  "coreObjectsReused": true,
+  "binaries": {
+    "inputs.exe": "24de5794b6da49c4ff97f6d365445446f2b67ddbe1c066d08d5b4aa9e50bc857",
+    "negative.exe": "82dfcfef6b8045e8a28070150cfdd95b5be944f054e99ab3210c58d196b3b2c4"
+  },
+  "privateMutation": "wake before accepted transient step"
+}

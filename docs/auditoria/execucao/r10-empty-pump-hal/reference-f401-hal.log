@@ -1,0 +1,16 @@
+[LQEMU] clock=rational-ps
+halRam=1212238900,17303040,0,0,0,84000000,84000000,42000000,84000000,1,0,8,90,
+halEdges=1@31000,0@3026000,1@6026000,0@8026000,
+halWrites=10:0:0:512:4@3188,10:0:0:1536:4@3375,10:0:0:1792:4@3563,6:0:64:268435456:4@9063,11:0:0:32768:4@9625,6:0:0:65667:4@12438,6:1:96:0:4@14938,6:0:4:121721864:4@16500,6:1:96:1:4@16563,10:0:0:2:1@20375,6:0:8:7168:4@21250,6:0:8:64512:4@21625,6:0:8:64512:4@22000,6:0:8:64514:4@23188,6:0:8:61450:4@23498,6:0:8:4106:4@23593,6:0:48:1:4@25962,0:0:8:201326594:4@26402,0:0:4:0:4@26474,0:0:12:1677721600:4@26557,0:0:0:2818572289:4@26640,0:0:12:1677721600:4@28450,0:0:0:2818572289:4@28521,0:0:24:1:4@30009,0:0:24:65536:4@3025331,0:0:24:1:4@6025295,0:0:24:65536:4@8025343,
+halControl=1794,32768,4106,
+halClock=84000000@23188,
+[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped
+[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0
+[LQEMU] TCG owner context detached
+[LQEMU] vcpu fiber exited; RCU reader detached
+[LQEMU] I/O cleanup and CPU owner detach synchronized
+[LQEMU] CPU TCG resources retired bytes=0 cpus=0; RCU drain required
+[LQEMU] RCU callbacks drained and thread joined; pending=0
+[LQEMU] TCG executable cache released bytes=1073741824; JIT unregistered
+[LQEMU] TCG contexts released contexts=1 pools=1 tables=2 knownBytes=70236
+Checked F401 HAL: realCube=1 gpio=circuit tick=HAL leases=retired

@@ -9,6 +9,7 @@ def main():
     if not __debug__:raise SystemExit('Native idle verification requires Python without -O')
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('provider','descriptor','fractional','output'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--jobs',type=int,default=8)
     a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False);inputs=closure()
     test=ROOT/'engine/tests/core_idle_systick.cpp';firmware=ROOT/'engine/tests/fixtures/st_idle_systick.S'
     inputs.update({str(path.resolve()):sha(path) for path in (test,firmware,Path(__file__).resolve(),a.provider,a.descriptor,a.fractional)})
@@ -25,7 +26,7 @@ def main():
            'if(MINGW)','target_link_options(native_idle PRIVATE -municode)','endif()']
     (project/'CMakeLists.txt').write_text('\n'.join(lines)+'\n',encoding='utf-8');commands=[];traces={};cases=[]
     def run(cmd,name,env):
-        commands.append(dict(name=name,command=cmd,idleHorizon=env.get('LASECSIMUL_LQEMU_IDLE_HORIZON')));save(a.output/'commands.json',commands)
+        commands.append(dict(name=name,command=cmd,idleHorizon=env.get('LASECSIMUL_LQEMU_IDLE_HORIZON'),skipEmptyPump=env.get('LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP','0')));save(a.output/'commands.json',commands)
         with (a.output/(name+'.log')).open('wb') as log:r=subprocess.run(cmd,cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT,timeout=120)
         commands[-1]['returncode']=r.returncode;save(a.output/'commands.json',commands);assert not r.returncode,name
         return (a.output/(name+'.log')).read_text(encoding='utf-8',errors='replace')
@@ -38,7 +39,8 @@ def main():
         env=vc_environment() if compiler=='msvc' else dict(base);env['PATH']='C:/Program Files/CMake/bin;'+env['PATH'];build=a.output/('build-'+compiler)
         flags=['-DCMAKE_C_COMPILER=cl','-DCMAKE_CXX_COMPILER=cl'] if compiler=='msvc' else ['-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin/gcc.exe','-DCMAKE_CXX_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin/g++.exe']
         run(['cmake','-S',str(project),'-B',str(build),'-G','Ninja','-DCMAKE_BUILD_TYPE=Release',*flags],'configure-'+compiler,env)
-        run(['cmake','--build',str(build),'-j','8'],'build-'+compiler,env);env['LASECSIMUL_LQEMU_CLOCK']='rational'
+        assert a.jobs>0
+        run(['cmake','--build',str(build),'-j',str(a.jobs)],'build-'+compiler,env);env['LASECSIMUL_LQEMU_CLOCK']='rational'
         for hz,descriptor in ((16000000,a.descriptor),(12000000,a.fractional)):
             for mode in ('1','0'):
                 env['LASECSIMUL_LQEMU_IDLE_HORIZON']=mode

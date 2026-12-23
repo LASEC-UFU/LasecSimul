@@ -1,0 +1,9 @@
+[1/9] Building CXX object CMakeFiles\native_idle.dir\C_\SourceCode\LasecSimul\core\src\mcu\lqemu\CheckedCpuService.cpp.obj
+[2/9] Building CXX object CMakeFiles\native_idle.dir\C_\SourceCode\LasecSimul\core\src\mcu\lqemu\CheckedCpuSession.cpp.obj
+[3/9] Building C object CMakeFiles\native_idle.dir\C_\SourceCode\LasecSimul\engine\core\src\time.c.obj
+[4/9] Building C object CMakeFiles\native_idle.dir\C_\SourceCode\LasecSimul\engine\chips\src\chip.c.obj
+[5/9] Building C object CMakeFiles\native_idle.dir\C_\SourceCode\LasecSimul\engine\chips\src\chip_cpu.c.obj
+[6/9] Building CXX object CMakeFiles\native_idle.dir\C_\SourceCode\LasecSimul\core\src\mcu\lqemu\CheckedCpuScheduler.cpp.obj
+[7/9] Building CXX object CMakeFiles\native_idle.dir\C_\SourceCode\LasecSimul\engine\tests\core_idle_systick.cpp.obj
+[8/9] Building CXX object CMakeFiles\native_idle.dir\C_\SourceCode\LasecSimul\core\src\simulation\Scheduler.cpp.obj
+[9/9] Linking CXX executable native_idle.exe

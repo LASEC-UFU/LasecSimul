@@ -1,0 +1,860 @@
+[
+  {
+    "name": "firmware-16000000",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin/arm-none-eabi-gcc.exe",
+      "-x",
+      "assembler-with-cpp",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,-Ttext=0",
+      "-Wl,-e,reset",
+      "-Wl,--build-id=none",
+      "-DCPU_HZ=16000000",
+      "@REPO@\\engine\\tests\\fixtures\\st_idle_systick.S",
+      "-o",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.elf"
+    ],
+    "idleHorizon": null,
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "binary-16000000",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin/arm-none-eabi-objcopy.exe",
+      "-O",
+      "binary",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.elf",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin"
+    ],
+    "idleHorizon": null,
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "firmware-12000000",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin/arm-none-eabi-gcc.exe",
+      "-x",
+      "assembler-with-cpp",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,-Ttext=0",
+      "-Wl,-e,reset",
+      "-Wl,--build-id=none",
+      "-DCPU_HZ=12000000",
+      "@REPO@\\engine\\tests\\fixtures\\st_idle_systick.S",
+      "-o",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.elf"
+    ],
+    "idleHorizon": null,
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "binary-12000000",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin/arm-none-eabi-objcopy.exe",
+      "-O",
+      "binary",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.elf",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin"
+    ],
+    "idleHorizon": null,
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "configure-gcc",
+    "command": [
+      "cmake",
+      "-S",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\project",
+      "-B",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin/gcc.exe",
+      "-DCMAKE_CXX_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin/g++.exe"
+    ],
+    "idleHorizon": null,
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "build-gcc",
+    "command": [
+      "cmake",
+      "--build",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc",
+      "-j",
+      "2"
+    ],
+    "idleHorizon": null,
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-16000000-1-0-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "1",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-16000000-1-0-1.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "1.5",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-16000000-1-0-2",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "2",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-16000000-1-0-2.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "2.5",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-16000000-1-0-3",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "3",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-16000000-1-0-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "0",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-16000000-1-123456789-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "1",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-16000000-1-123456789-1.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "1.5",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-16000000-1-123456789-2",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "2",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-16000000-1-123456789-2.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "2.5",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-16000000-1-123456789-3",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "3",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-16000000-1-123456789-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "0",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-16000000-0-0-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "0",
+      "0"
+    ],
+    "idleHorizon": "0",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-12000000-1-0-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "1",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-12000000-1-0-1.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "1.5",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-12000000-1-0-2",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "2",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-12000000-1-0-2.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "2.5",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-12000000-1-0-3",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "3",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-12000000-1-0-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "0",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-12000000-1-123456789-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "1",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-12000000-1-123456789-1.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "1.5",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-12000000-1-123456789-2",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "2",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-12000000-1-123456789-2.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "2.5",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-12000000-1-123456789-3",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "3",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-12000000-1-123456789-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "0",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "gcc-12000000-0-0-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-gcc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "0",
+      "0"
+    ],
+    "idleHorizon": "0",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "configure-msvc",
+    "command": [
+      "cmake",
+      "-S",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\project",
+      "-B",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=cl",
+      "-DCMAKE_CXX_COMPILER=cl"
+    ],
+    "idleHorizon": null,
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "build-msvc",
+    "command": [
+      "cmake",
+      "--build",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc",
+      "-j",
+      "2"
+    ],
+    "idleHorizon": null,
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-1-0-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "1",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-1-0-1.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "1.5",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-1-0-2",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "2",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-1-0-2.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "2.5",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-1-0-3",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "3",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-1-0-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "0",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-1-123456789-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "1",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-1-123456789-1.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "1.5",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-1-123456789-2",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "2",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-1-123456789-2.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "2.5",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-1-123456789-3",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "3",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-1-123456789-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "0",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-0-0-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-16000000.bin",
+      "0",
+      "0"
+    ],
+    "idleHorizon": "0",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-12000000-1-0-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "1",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-12000000-1-0-1.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "1.5",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-12000000-1-0-2",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "2",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-12000000-1-0-2.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "2.5",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-12000000-1-0-3",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "3",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-12000000-1-0-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "0",
+      "0"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-12000000-1-123456789-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "1",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-12000000-1-123456789-1.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "1.5",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-12000000-1-123456789-2",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "2",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-12000000-1-123456789-2.5",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "2.5",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-12000000-1-123456789-3",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "3",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-12000000-1-123456789-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "0",
+      "123456789"
+    ],
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-12000000-0-0-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\build-msvc\\native_idle.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "@TEMP@\\lqemu-empty-pump-systick-867d4bb6332a4494addb602978302db8\\systick-12000000.bin",
+      "0",
+      "0"
+    ],
+    "idleHorizon": "0",
+    "skipEmptyPump": "1",
+    "returncode": 0
+  }
+]

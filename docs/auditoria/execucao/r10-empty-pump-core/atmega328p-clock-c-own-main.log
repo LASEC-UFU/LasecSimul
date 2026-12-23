@@ -1,0 +1,31 @@
+
+C:\Users\Administrator\AppData\Local\Temp\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\atmega328p-clock-c.elf:     file format elf32-avr
+
+
+Disassembly of section .text:
+
+0000011c <main>:
+ 11c:	80 e2       	ldi	r24, 0x20	; 32
+ 11e:	84 b9       	out	0x04, r24	; 4
+ 120:	83 e0       	ldi	r24, 0x03	; 3
+ 122:	84 bd       	out	0x24, r24	; 36
+ 124:	85 bd       	out	0x25, r24	; 37
+ 126:	81 e0       	ldi	r24, 0x01	; 1
+ 128:	80 93 6e 00 	sts	0x006E, r24	; 0x80006e <__TEXT_REGION_LENGTH__+0x7f806e>
+ 12c:	78 94       	sei
+
+0000012e <.L6>:
+ 12e:	0e 94 82 00 	call	0x104	; 0x104 <clock_ms>
+ 132:	63 30       	cpi	r22, 0x03	; 3
+ 134:	70 40       	sbci	r23, 0x00	; 0
+ 136:	81 40       	sbci	r24, 0x01	; 1
+ 138:	90 40       	sbci	r25, 0x00	; 0
+ 13a:	c8 f3       	brcs	.-14     	; 0x12e <.L6>
+ 13c:	80 e2       	ldi	r24, 0x20	; 32
+ 13e:	85 b9       	out	0x05, r24	; 5
+ 140:	85 ea       	ldi	r24, 0xA5	; 165
+ 142:	80 93 10 01 	sts	0x0110, r24	; 0x800110 <__data_end+0xa>
+
+00000146 <.L7>:
+ 146:	00 00       	nop
+ 148:	fe cf       	rjmp	.-4      	; 0x146 <.L7>

@@ -1,0 +1,1 @@
+AVR Timer0 Core: model=atmega328p mode=3 rate=3 origin=123456789 scenario=normal epochs=2 IRQ=5 acceptedTimestamps=verified reset=local leases=retired

@@ -8,15 +8,23 @@ from test_service_api import ROOT,sha,save,vc_environment
 def main():
     if not __debug__:raise SystemExit('Regression verification requires Python without -O')
     p=argparse.ArgumentParser(description=__doc__)
-    for name in ('accepted','hal','io-dma','output','library'):p.add_argument('--'+name,type=Path,required=True)
+    group=p.add_mutually_exclusive_group(required=True)
+    group.add_argument('--accepted',type=Path)
+    group.add_argument('--core-manifest',type=Path)
+    for name in ('hal','io-dma','output','library'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--jobs',type=int,default=8)
+    p.add_argument('--skip-empty-pump',choices=('0','1'))
     a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False)
-    epoch=json.loads((a.accepted/'epoch.json').read_text(encoding='utf-8'))
+    manifest=a.core_manifest if a.core_manifest else a.accepted/'epoch.json'
+    epoch=json.loads(manifest.read_text(encoding='utf-8'))
+    if a.core_manifest:assert epoch['passed']
     def verify():
-        for name,digest in epoch['sources'].items():assert sha(ROOT/name)==digest,name
-        for group in ('external','protected'):
+        if not a.core_manifest:
+            for name,digest in epoch['sources'].items():assert sha(ROOT/name)==digest,name
+        for group in (('inputs','external','protected','tools','artifacts') if a.core_manifest else ('external','protected')):
             for name,digest in epoch[group].items():assert sha(name)==digest,name
-    verify();build=a.accepted/'build';selected=[]
-    inputs={str(a.library.resolve()):sha(a.library),str(Path(__file__).resolve()):sha(__file__),str((a.accepted/'epoch.json').resolve()):sha(a.accepted/'epoch.json')}
+    verify();build=Path(epoch['build']) if a.core_manifest else a.accepted/'build';selected=[]
+    inputs={str(a.library.resolve()):sha(a.library),str(Path(__file__).resolve()):sha(__file__),str(manifest.resolve()):sha(manifest)}
     for folder in (a.hal,a.io_dma):
         report=json.loads((folder/'report.json').read_text(encoding='utf-8'));assert report['passed']
         inputs[str((folder/'report.json').resolve())]=sha(folder/'report.json')
@@ -31,7 +39,9 @@ def main():
     save(a.output/'core-objects.json',objects)
     targets=sorted({Path(row['command'][0]).stem for _,row in selected})
     env=vc_environment();env['PATH']='C:/Program Files/CMake/bin;'+env['PATH']
-    command=['cmake','--build',str(build),'--target',*targets,'--parallel','8'];save(a.output/'build-command.json',command)
+    if a.skip_empty_pump is not None:env['LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP']=a.skip_empty_pump
+    assert a.jobs>0
+    command=['cmake','--build',str(build),'--target',*targets,'--parallel',str(a.jobs)];save(a.output/'build-command.json',command)
     with (a.output/'build.log').open('wb') as log:result=subprocess.run(command,cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT,timeout=600)
     assert not result.returncode,'build';cases=[]
     for folder,row in selected:
@@ -49,6 +59,6 @@ def main():
     verify()
     for name,digest in {**inputs,**objects}.items():assert sha(name)==digest,name
     save(a.output/'report.json',dict(passed=True,cases=cases,coreObjectsReused=True,baselineTracesEqual=True,
-         executables={name:sha(build/(name+'.exe')) for name in targets}))
+         executables={name:sha(build/(name+'.exe')) for name in targets},skipEmptyPump=env.get('LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP','0')))
     print(json.dumps(dict(passed=True,output=str(a.output),cases=len(cases))))
 if __name__=='__main__':main()

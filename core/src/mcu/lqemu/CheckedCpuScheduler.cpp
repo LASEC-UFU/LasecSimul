@@ -40,6 +40,8 @@ CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,
         throw std::invalid_argument("invalid checked board descriptor");
     const char* retained=std::getenv("LASECSIMUL_LQEMU_IDLE_HORIZON");
     m_idlePlanning=idlePlanning && m_continuous && (!retained || std::string_view(retained)!="0");
+    const char* emptyPump=std::getenv("LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP");
+    m_skipEmptyPump=emptyPump && std::string_view(emptyPump)=="1";
     m_hz=config.reset_hz;initializeTimer();
 }
 CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,std::shared_ptr<const ServiceEpoch> epoch,uint32_t core,
@@ -375,7 +377,16 @@ void CheckedCpuScheduler::step()
     else if(status || !run.has_stop || run.time_status)fail(run.time_status?run.time_status:status?status:-EPROTO);
     else if(run.result.stop==LQ_STOP_SLEEP)m_sleeping=true;
     else if(run.result.stop!=LQ_STOP_EXIT && run.result.stop!=LQ_STOP_BUDGET)m_terminal=true;
-    arm(edgeNs(0));
+    // The retained same-time pump normally observes no available cycle and
+    // rearms at the next edge. Do not elide it when it can drain a commit,
+    // apply a clock boundary, retire, catch up time, or coordinate a service.
+    // Planned AVR instructions retain their separate admission/completion path.
+    const auto completedEdge=edgeNs(0);
+    if(m_skipEmptyPump && m_continuous && !m_epoch && !m_terminal && !m_result.status &&
+       !status && run.has_stop && run.result.cycles && run.result.stop==LQ_STOP_BUDGET &&
+       completedEdge==now && m_scheduler.nextLoudEventSnapshotNs()>now &&
+       (!m_board.boundaryPending || !m_board.boundaryPending()))arm(edgeNs(1));
+    else arm(completedEdge);
 }
 void CheckedCpuScheduler::stepPlanned()
 {

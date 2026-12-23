@@ -1,0 +1,3795 @@
+[
+  {
+    "name": "configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "@REPO@\\core",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "-DFETCHCONTENT_SOURCE_DIR_EIGEN=@REPO@\\core\\build\\_deps\\eigen-src",
+      "-DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON=@REPO@\\core\\build\\_deps\\nlohmann_json-src",
+      "-DLASECSIMUL_CHECKED_CAMPAIGN_TARGETS=checked_avr_gpio_test;checked_f411_test;checked_avr_timer_test;checked_avr_clock_c_test;checked_avr_ipc_test"
+    ],
+    "returncode": 0,
+    "seconds": 10.485000000000582
+  },
+  {
+    "name": "build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build",
+      "--target",
+      "checked_mcu_campaign",
+      "--parallel",
+      "2"
+    ],
+    "returncode": 0,
+    "seconds": 391.3899999999994
+  },
+  {
+    "name": "atmega328p-descriptor",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "@REPO@\\engine\\tools\\compile_chip.py",
+      "@REPO@\\engine\\chips\\atmega328p-16mhz-cpu.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip"
+    ],
+    "returncode": 0,
+    "seconds": 0.07800000000133878
+  },
+  {
+    "name": "atmega328p-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "@REPO@\\engine\\tests\\fixtures\\avr_gpio_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.09399999999914144
+  },
+  {
+    "name": "atmega328p-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-descriptor",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "@REPO@\\engine\\tools\\compile_chip.py",
+      "@REPO@\\engine\\chips\\atmega32u4-16mhz-cpu.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip"
+    ],
+    "returncode": 0,
+    "seconds": 0.07800000000133878
+  },
+  {
+    "name": "atmega32u4-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "@REPO@\\engine\\tests\\fixtures\\avr_gpio_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.07799999999951979
+  },
+  {
+    "name": "atmega32u4-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "1",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "1",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega328p-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "1.5",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "1.5",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "2",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "2",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega328p-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "2.5",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "2.5",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "3",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega328p-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "3",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "0",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "0",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "switch",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega328p-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "switch",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "0",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "1",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "1",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega32u4-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "1.5",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "1.5",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "2",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "2",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega32u4-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "2.5",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "2.5",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "3",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "3",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega32u4-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "0",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "0",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "switch",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "switch",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega32u4-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "0",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-0-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=0",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.09399999999914144
+  },
+  {
+    "name": "atmega328p-timer-0-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega328p-timer-0-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "1",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.06300000000010186
+  },
+  {
+    "name": "atmega328p-timer-0-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "1",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega328p-timer-0-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "1.5",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega328p-timer-0-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "1.5",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega328p-timer-0-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "2",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega328p-timer-0-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "2",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega328p-timer-0-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "2.5",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega328p-timer-0-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "2.5",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega328p-timer-0-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "3",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega328p-timer-0-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "3",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega328p-timer-0-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "0",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-0-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "0",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega328p-timer-0-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "switch",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-0-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "switch",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega328p-timer-0-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "0",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega328p-timer-0-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-0.elf",
+      "0",
+      "123456789",
+      "0",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "atmega328p-timer-2-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=2",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.11000000000058208
+  },
+  {
+    "name": "atmega328p-timer-2-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-2-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "1",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega328p-timer-2-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "1",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-2-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "1.5",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-2-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "1.5",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega328p-timer-2-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "2",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-2-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "2",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega328p-timer-2-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "2.5",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-2-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "2.5",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-2-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "3",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega328p-timer-2-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "3",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-2-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "0",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-2-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega328p-timer-2-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "switch",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-2-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "switch",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-2-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-2-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega328p-timer-3-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=3",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.125
+  },
+  {
+    "name": "atmega328p-timer-3-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-3-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "1",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega328p-timer-3-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "1",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega328p-timer-3-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "1.5",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046000000000276486
+  },
+  {
+    "name": "atmega328p-timer-3-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "1.5",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega328p-timer-3-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "2",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega328p-timer-3-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "2",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046000000000276486
+  },
+  {
+    "name": "atmega328p-timer-3-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "2.5",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega328p-timer-3-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "2.5",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega328p-timer-3-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "3",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega328p-timer-3-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "3",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega328p-timer-3-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "0",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega328p-timer-3-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "0",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega328p-timer-3-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "switch",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega328p-timer-3-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "switch",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega328p-timer-3-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "0",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega328p-timer-3-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-3.elf",
+      "0",
+      "123456789",
+      "3",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.07800000000133878
+  },
+  {
+    "name": "atmega328p-timer-7-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=7",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.09399999999914144
+  },
+  {
+    "name": "atmega328p-timer-7-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.0
+  },
+  {
+    "name": "atmega328p-timer-7-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "1",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-7-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "1",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-7-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "1.5",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega328p-timer-7-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "1.5",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-7-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "2",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-7-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "2",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega328p-timer-7-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "2.5",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-7-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "2.5",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega328p-timer-7-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "3",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega328p-timer-7-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "3",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-7-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "0",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega328p-timer-7-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "0",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-7-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "switch",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-7-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "switch",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega328p-timer-7-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "0",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-7-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-7.elf",
+      "0",
+      "123456789",
+      "7",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega328p-timer-bad-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DBAD_TIMER",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-bad.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.14099999999962165
+  },
+  {
+    "name": "atmega328p-timer-bad",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-bad.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "bad"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-legacy",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "legacy"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega32u4-timer-0-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=0",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.17199999999866122
+  },
+  {
+    "name": "atmega32u4-timer-0-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega32u4-timer-0-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "1",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega32u4-timer-0-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "1",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega32u4-timer-0-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "1.5",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega32u4-timer-0-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "1.5",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega32u4-timer-0-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "2",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega32u4-timer-0-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "2",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega32u4-timer-0-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "2.5",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "atmega32u4-timer-0-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "2.5",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.11000000000058208
+  },
+  {
+    "name": "atmega32u4-timer-0-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "3",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046000000000276486
+  },
+  {
+    "name": "atmega32u4-timer-0-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "3",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega32u4-timer-0-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "0",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega32u4-timer-0-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "0",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega32u4-timer-0-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "switch",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega32u4-timer-0-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "switch",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-0-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "0",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-0-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-0.elf",
+      "0",
+      "123456789",
+      "0",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "atmega32u4-timer-2-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=2",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.10899999999855936
+  },
+  {
+    "name": "atmega32u4-timer-2-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega32u4-timer-2-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "1",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-2-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "1",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega32u4-timer-2-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "1.5",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega32u4-timer-2-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "1.5",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega32u4-timer-2-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "2",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-2-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "2",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-2-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "2.5",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-2-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "2.5",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega32u4-timer-2-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "3",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-2-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "3",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-2-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "0",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega32u4-timer-2-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-2-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "switch",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-2-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "switch",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega32u4-timer-2-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-2-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega32u4-timer-3-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=3",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.10899999999855936
+  },
+  {
+    "name": "atmega32u4-timer-3-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega32u4-timer-3-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "1",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega32u4-timer-3-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "1",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega32u4-timer-3-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "1.5",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046000000000276486
+  },
+  {
+    "name": "atmega32u4-timer-3-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "1.5",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega32u4-timer-3-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "2",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega32u4-timer-3-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "2",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega32u4-timer-3-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "2.5",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega32u4-timer-3-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "2.5",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega32u4-timer-3-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "3",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega32u4-timer-3-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "3",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega32u4-timer-3-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "0",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "atmega32u4-timer-3-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "0",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega32u4-timer-3-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "switch",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega32u4-timer-3-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "switch",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega32u4-timer-3-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "0",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega32u4-timer-3-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-3.elf",
+      "0",
+      "123456789",
+      "3",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.07899999999972351
+  },
+  {
+    "name": "atmega32u4-timer-7-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=7",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.10900000000037835
+  },
+  {
+    "name": "atmega32u4-timer-7-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-7-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "1",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-7-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "1",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-7-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "1.5",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-7-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "1.5",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-7-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "2",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega32u4-timer-7-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "2",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-7-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "2.5",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-7-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "2.5",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega32u4-timer-7-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "3",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-7-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "3",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-7-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "0",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega32u4-timer-7-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "0",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-7-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "switch",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-7-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "switch",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-7-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "0",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000144064
+  },
+  {
+    "name": "atmega32u4-timer-7-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-7.elf",
+      "0",
+      "123456789",
+      "7",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-bad-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DBAD_TIMER",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-bad.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.09400000000096043
+  },
+  {
+    "name": "atmega32u4-timer-bad",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-bad.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "bad"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-legacy",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "legacy"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-clock-c-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-Os",
+      "@REPO@\\engine\\tests\\fixtures\\avr_clock_core.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.125
+  },
+  {
+    "name": "atmega328p-clock-c-symbols",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-nm.EXE",
+      "-n",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000000858563
+  },
+  {
+    "name": "atmega328p-clock-c-own-main",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=main",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-clock-c-own-clock_ms",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=clock_ms",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-clock-c-own-__vector_16",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=__vector_16",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega328p-clock-c-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf",
+      "1",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.21899999999914144
+  },
+  {
+    "name": "atmega328p-clock-c-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf",
+      "1",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.2180000000007567
+  },
+  {
+    "name": "atmega328p-clock-c-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf",
+      "1.5",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.23400000000037835
+  },
+  {
+    "name": "atmega328p-clock-c-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf",
+      "1.5",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.2039999999997235
+  },
+  {
+    "name": "atmega328p-clock-c-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf",
+      "2",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.2180000000007567
+  },
+  {
+    "name": "atmega328p-clock-c-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf",
+      "2",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.18800000000010186
+  },
+  {
+    "name": "atmega328p-clock-c-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf",
+      "2.5",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.23399999999855936
+  },
+  {
+    "name": "atmega328p-clock-c-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf",
+      "2.5",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.25
+  },
+  {
+    "name": "atmega328p-clock-c-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf",
+      "3",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.23399999999855936
+  },
+  {
+    "name": "atmega328p-clock-c-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf",
+      "3",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.23399999999855936
+  },
+  {
+    "name": "atmega328p-clock-c-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf",
+      "0",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.28100000000085856
+  },
+  {
+    "name": "atmega328p-clock-c-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf",
+      "0",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.2039999999997235
+  },
+  {
+    "name": "atmega328p-clock-c-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf",
+      "switch",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.15600000000085856
+  },
+  {
+    "name": "atmega328p-clock-c-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf",
+      "switch",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.1569999999992433
+  },
+  {
+    "name": "atmega328p-clock-c-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p-clock-c.elf",
+      "0",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.15600000000085856
+  },
+  {
+    "name": "atmega32u4-clock-c-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-Os",
+      "@REPO@\\engine\\tests\\fixtures\\avr_clock_core.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.125
+  },
+  {
+    "name": "atmega32u4-clock-c-symbols",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-nm.EXE",
+      "-n",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-clock-c-own-main",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=main",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-clock-c-own-clock_ms",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=clock_ms",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.015000000001236913
+  },
+  {
+    "name": "atmega32u4-clock-c-own-__vector_23",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=__vector_23",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.0
+  },
+  {
+    "name": "atmega32u4-clock-c-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf",
+      "1",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.18699999999989814
+  },
+  {
+    "name": "atmega32u4-clock-c-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf",
+      "1",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.20300000000133878
+  },
+  {
+    "name": "atmega32u4-clock-c-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf",
+      "1.5",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.2029999999995198
+  },
+  {
+    "name": "atmega32u4-clock-c-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf",
+      "1.5",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.2029999999995198
+  },
+  {
+    "name": "atmega32u4-clock-c-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf",
+      "2",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.1720000000004802
+  },
+  {
+    "name": "atmega32u4-clock-c-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf",
+      "2",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.18699999999989814
+  },
+  {
+    "name": "atmega32u4-clock-c-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf",
+      "2.5",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.23400000000037835
+  },
+  {
+    "name": "atmega32u4-clock-c-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf",
+      "2.5",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.2970000000004802
+  },
+  {
+    "name": "atmega32u4-clock-c-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf",
+      "3",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.18800000000010186
+  },
+  {
+    "name": "atmega32u4-clock-c-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf",
+      "3",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.1720000000004802
+  },
+  {
+    "name": "atmega32u4-clock-c-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf",
+      "0",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.2029999999995198
+  },
+  {
+    "name": "atmega32u4-clock-c-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf",
+      "0",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.2029999999995198
+  },
+  {
+    "name": "atmega32u4-clock-c-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf",
+      "switch",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.20300000000133878
+  },
+  {
+    "name": "atmega32u4-clock-c-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf",
+      "switch",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.25
+  },
+  {
+    "name": "atmega32u4-clock-c-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4-clock-c.elf",
+      "0",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.26599999999962165
+  },
+  {
+    "name": "ipc-atmega328p-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "1"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "ipc-atmega328p-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "1.5"
+    ],
+    "returncode": 0,
+    "seconds": 0.06300000000010186
+  },
+  {
+    "name": "ipc-atmega328p-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "2"
+    ],
+    "returncode": 0,
+    "seconds": 0.125
+  },
+  {
+    "name": "ipc-atmega328p-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "2.5"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "ipc-atmega328p-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "3"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "ipc-atmega328p-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "ipc-atmega328p-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "switch"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "ipc-atmega328p-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega328p.elf",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "ipc-atmega32u4-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "1"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "ipc-atmega32u4-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "1.5"
+    ],
+    "returncode": 0,
+    "seconds": 0.06300000000010186
+  },
+  {
+    "name": "ipc-atmega32u4-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "2"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "ipc-atmega32u4-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "2.5"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "ipc-atmega32u4-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "3"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  },
+  {
+    "name": "ipc-atmega32u4-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.04700000000048021
+  },
+  {
+    "name": "ipc-atmega32u4-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "switch"
+    ],
+    "returncode": 0,
+    "seconds": 0.046000000000276486
+  },
+  {
+    "name": "ipc-atmega32u4-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_avr_ipc_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\atmega32u4.elf",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.06300000000010186
+  },
+  {
+    "name": "arm-descriptor",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "@REPO@\\engine\\tools\\compile_chip.py",
+      "@REPO@\\engine\\chips\\stm32f411ce.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\stm32f411ce.lqchip"
+    ],
+    "returncode": 0,
+    "seconds": 0.09399999999914144
+  },
+  {
+    "name": "arm-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\arm-none-eabi-gcc.EXE",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,--build-id=none,-Ttext=0x08000000,-e,reset",
+      "@REPO@\\engine\\tests\\fixtures\\st_f411_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\f411.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.0930000000007567
+  },
+  {
+    "name": "f411-service-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\f411.elf",
+      "1",
+      "service"
+    ],
+    "returncode": 0,
+    "seconds": 0.2970000000004802
+  },
+  {
+    "name": "f411-exclusive-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\f411.elf",
+      "1",
+      "exclusive"
+    ],
+    "returncode": 0,
+    "seconds": 0.1569999999992433
+  },
+  {
+    "name": "f411-service-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\f411.elf",
+      "1.5",
+      "service"
+    ],
+    "returncode": 0,
+    "seconds": 0.28100000000085856
+  },
+  {
+    "name": "f411-exclusive-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\f411.elf",
+      "1.5",
+      "exclusive"
+    ],
+    "returncode": 0,
+    "seconds": 0.1569999999992433
+  },
+  {
+    "name": "f411-service-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\f411.elf",
+      "2",
+      "service"
+    ],
+    "returncode": 0,
+    "seconds": 0.31199999999989814
+  },
+  {
+    "name": "f411-exclusive-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\f411.elf",
+      "2",
+      "exclusive"
+    ],
+    "returncode": 0,
+    "seconds": 0.1720000000004802
+  },
+  {
+    "name": "f411-service-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\f411.elf",
+      "2.5",
+      "service"
+    ],
+    "returncode": 0,
+    "seconds": 0.28100000000085856
+  },
+  {
+    "name": "f411-exclusive-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\f411.elf",
+      "2.5",
+      "exclusive"
+    ],
+    "returncode": 0,
+    "seconds": 0.17199999999866122
+  },
+  {
+    "name": "f411-service-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\f411.elf",
+      "3",
+      "service"
+    ],
+    "returncode": 0,
+    "seconds": 0.28100000000085856
+  },
+  {
+    "name": "f411-exclusive-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\f411.elf",
+      "3",
+      "exclusive"
+    ],
+    "returncode": 0,
+    "seconds": 0.15600000000085856
+  },
+  {
+    "name": "f411-service-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\f411.elf",
+      "0",
+      "service"
+    ],
+    "returncode": 0,
+    "seconds": 0.2969999999986612
+  },
+  {
+    "name": "f411-exclusive-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build\\checked_f411_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\stm32f411ce.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\f411.elf",
+      "0",
+      "exclusive"
+    ],
+    "returncode": 0,
+    "seconds": 0.15600000000085856
+  }
+]

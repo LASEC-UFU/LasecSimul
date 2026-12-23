@@ -1,0 +1,14 @@
+[
+  "cmake",
+  "--build",
+  "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\build",
+  "--target",
+  "checked_f411_hal_dma_test",
+  "checked_f411_hal_io_test",
+  "checked_f411_hal_test",
+  "checked_stm32_hal_dma_test",
+  "checked_stm32_hal_io_test",
+  "checked_stm32_hal_test",
+  "--parallel",
+  "2"
+]

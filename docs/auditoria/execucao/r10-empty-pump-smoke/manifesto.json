@@ -1,0 +1,122 @@
+{
+  "passed": true,
+  "smoke": true,
+  "coreObjectsReused": true,
+  "coreEpochSha256": "664d456c485e2dcc3f30fd2d5a44d88a34ed99537f4ac53cb2132c316f450baf",
+  "historicalRegressionResolved": false,
+  "historicalComparison": "different backend/clock/firmware; no causal comparison",
+  "rates": {
+    "1000": [
+      20.027638140634075
+    ],
+    "10000": [
+      2.720821905881329
+    ],
+    "100000": [
+      0.27204229495968196
+    ]
+  },
+  "medianFactors": {
+    "1000": 20.027638140634075,
+    "10000": 2.720821905881329,
+    "100000": 0.27204229495968196
+  },
+  "rows": [
+    {
+      "name": "measured-0-100000",
+      "achievedFactor": 0.27204229495968196,
+      "affinityRestored": true,
+      "backend": "checked-exclusive",
+      "clockHz": 16000000,
+      "events": 0,
+      "hostCpuNs": 343750000,
+      "interrupts": 10000,
+      "irqHz": 100000,
+      "measuredVirtualNs": 100000000,
+      "ownerCpu": 4,
+      "pacingSleepNs": 0,
+      "passed": true,
+      "profileEnabled": false,
+      "requestedFactor": 0.0,
+      "settleIterations": 0,
+      "settleNs": 0,
+      "steps": 0,
+      "wallSeconds": 0.3675899,
+      "warmupNs": 100000000
+    },
+    {
+      "name": "measured-0-10000",
+      "achievedFactor": 2.720821905881329,
+      "affinityRestored": true,
+      "backend": "checked-exclusive",
+      "clockHz": 16000000,
+      "events": 0,
+      "hostCpuNs": 31250000,
+      "interrupts": 1000,
+      "irqHz": 10000,
+      "measuredVirtualNs": 100000000,
+      "ownerCpu": 4,
+      "pacingSleepNs": 0,
+      "passed": true,
+      "profileEnabled": false,
+      "requestedFactor": 0.0,
+      "settleIterations": 0,
+      "settleNs": 0,
+      "steps": 0,
+      "wallSeconds": 0.0367536,
+      "warmupNs": 100000000
+    },
+    {
+      "name": "measured-0-1000",
+      "achievedFactor": 20.027638140634075,
+      "affinityRestored": true,
+      "backend": "checked-exclusive",
+      "clockHz": 16000000,
+      "events": 0,
+      "hostCpuNs": 0,
+      "interrupts": 100,
+      "irqHz": 1000,
+      "measuredVirtualNs": 100000000,
+      "ownerCpu": 4,
+      "pacingSleepNs": 0,
+      "passed": true,
+      "profileEnabled": false,
+      "requestedFactor": 0.0,
+      "settleIterations": 0,
+      "settleNs": 0,
+      "steps": 0,
+      "wallSeconds": 0.0049931,
+      "warmupNs": 100000000
+    }
+  ],
+  "diagnostic": {
+    "name": "diagnostic-profile",
+    "achievedFactor": 0.2506160141628122,
+    "affinityRestored": true,
+    "backend": "checked-exclusive",
+    "clockHz": 16000000,
+    "events": 160002,
+    "hostCpuNs": 390625000,
+    "interrupts": 10000,
+    "irqHz": 100000,
+    "measuredVirtualNs": 100000000,
+    "ownerCpu": 4,
+    "pacingSleepNs": 0,
+    "passed": true,
+    "profileEnabled": true,
+    "requestedFactor": 0.0,
+    "settleIterations": 0,
+    "settleNs": 12312700,
+    "steps": 150002,
+    "wallSeconds": 0.3990168,
+    "warmupNs": 100000000
+  },
+  "binarySha256": "637c10c50871237c51aa23a2c7e510c23f9248d5ddbb4d3886e99ce173a39dcd",
+  "providerSha256": "05bb2a7fed741ae191f06e746c74ede7ffea7b997c6660cbe30fb19f85a6c1a4",
+  "firmwareSha256": {
+    "firmware-1000.elf": "740c5f32ad1877178ee38a53c1a20219e727464ab9ba0f32b01fad8bc51e7eb2",
+    "firmware-10000.elf": "53960883473437f6e02a549fd01c135eea0ef303d30696e6f36fec05227ab0cd",
+    "firmware-100000-broken.elf": "055d71be531e18a6be1645a332598de05d0b6f9351cf0769e557ca666a8ccde9",
+    "firmware-100000.elf": "0368f518a26b49c46c00b86ea4931a5f875b4e02b3c0e0e81ed3886f810e9d62"
+  }
+}
