@@ -4,11 +4,11 @@
 
 | Alvo solicitado | Evidência atual | Backend/modelo novo | Lacunas e critério de aceite |
 |---|---|---|---|
-| Black Pill STM32F411 | [fatia CE](FATIA_F411_R03.md), [HAL/clock](HAL_F411_R03.md) e [TIM2/USART2/DMA1](IO_DMA_F411_R03.md) com firmware/circuito próprios | parcial: boot/GPIO/EXTI, HAL 100 MHz, FLASH/VOS/SysTick e recorte IO/DMA direto/FIFO; clock variável no serviço recusado | fixar revisão da placa; HSE físico, demais AF/IPs/modos/canais, programação de Flash, USB, lifecycle e bancada física |
+| Black Pill STM32F411 | [fatia CE](FATIA_F411_R03.md), [HAL/clock](HAL_F411_R03.md), [TIM2/USART2/DMA1](IO_DMA_F411_R03.md) e [serviço de um core](CLOCK_SERVICO_R01.md) com firmware/circuito próprios | parcial: boot/GPIO/EXTI, HAL 100 MHz, FLASH/VOS/SysTick e recorte IO/DMA direto/FIFO; clock variável/Stop-Start no serviço de um core | fixar revisão da placa; HSE físico, demais AF/IPs/modos/canais, programação de Flash, USB, clock multicore e bancada física |
 | ESP32 LX6 | adaptador espressif-esp32 e QEMU de referência | F: sem aceite checked Xtensa equivalente ao ARM | boot/ROM, dois núcleos, IRAM/DRAM/Flash/aliases/cache, timers/IRQ/intercore; cenários ESP-IDF e fallback declarado para recursos ausentes |
 | ESP32-S3 LX7 | adaptador específico S3 e referência | F: não herda aceite LX6/ARM | diferenças de ISA/SoC/ROM, multicore, memória/periféricos e USB por capacidades; firmware S3 real |
-| Uno R3 ATmega328P | direção AVR em cpu/README; não há execução AVR comprovada pelos testes novos | F/G: mecanismo a escolher | ISA/flags, Harvard, EEPROM/Flash, IRQ, timers/PWM/ADC/UART/SPI/I2C, Arduino core e avrdude/loader conforme formato acordado |
-| Leonardo ATmega32U4 | sem campanha específica localizada | F | reutilizar AVR sem supor equivalência de mapa/timers; USB exigido pelo firmware deve ser suportado ou recusado explicitamente |
+| Uno R3 ATmega328P | [experimento AVR](EXPERIMENTO_AVR_R07.md): forma de CPU finita, ISA parcial, dados/pilha/IRQ e inicialização testados | experimental isolado; mecanismo a escolher, sem backend de placa registrado | ISA/corpus diferencial completos, EEPROM/Flash programável, controlador IRQ, timers/PWM/ADC/UART/SPI/I2C, Arduino core e loader |
+| Leonardo ATmega32U4 | [experimento AVR](EXPERIMENTO_AVR_R07.md): forma finita com SRAM/vetores próprios e slots reservados recusados | experimental isolado; sem aceite de placa | demais diferenças de mapa/timers, controlador IRQ e firmware real; USB exigido pelo firmware deve ser suportado ou recusado explicitamente |
 | Due SAM3X8E | ISA Cortex-M3 como requisito do usuário | F/G: backend M4F atual não certifica M3/SAM | perfil CPU, controladores de IRQ/clock, memória, PIO, timers, UART/USART/SPI/TWI/ADC/DAC e DMA/PDC específicos; Arduino SAM real |
 | outros ATmega | alvo genérico sem variantes fixadas | G/F | escolher lista finita de part numbers/memórias/fuses/boot; não prometer “todos os AVR” |
 

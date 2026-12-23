@@ -8,6 +8,8 @@ trocar o mecanismo de execução não muda periférico nenhum.
 | `tcg/` | ARM primeiro; Xtensa e RISC-V planejados | fábrica e tabela v2 ARM experimentais, com execução/depuração/snapshots/tempo ocioso reais; integração e aceite no Core pendentes |
 | `avr/` | AVR | experimento isolado de 21 mnemônicos base/aliases, blocos, Harvard/dados, pilha e IRQ serializada, sem registro de backend/chip; escolha interpretador/TCG ainda pendente ([R07](../../docs/auditoria/EXPERIMENTO_AVR_R07.md)) |
 
+O experimento AVR possui formas de CPU finitas `atmega328p` e `atmega32u4` para inicialização, limites de SRAM e vetores. Isso não registra nem certifica Uno/Leonardo ou periféricos.
+
 Regra da interface: nenhuma chamada por instrução. A CPU executa até gastar um orçamento de ciclos, dormir, ou encontrar algo que
 só o MCU Engine resolve (um acesso de MMIO que precisa de evento, uma interrupção nova).
 

@@ -3,8 +3,30 @@
 #include <errno.h>
 #include <stdbool.h>
 #include <limits.h>
+#include <string.h>
+static const uint16_t vectors328[]={2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50};
+static const uint16_t vectors32u4[]={2,4,6,8,UINT16_MAX,UINT16_MAX,14,UINT16_MAX,18,20,22,24,UINT16_MAX,UINT16_MAX,UINT16_MAX,
+    32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84};
+static const LqAvrPrototypeProfile profiles[]={
+    {"atmega328p",32768,2048,0x100,0x8ff,25,vectors328},
+    {"atmega32u4",32768,2560,0x100,0xaff,42,vectors32u4},
+};
+const LqAvrPrototypeProfile *lq_avr_prototype_profile(const char *name)
+{if(name)for(unsigned i=0;i<2;++i)if(!strcmp(name,profiles[i].name))return &profiles[i];return NULL;}
 static bool overlap(const void *a,size_t n,const void *b,size_t m)
 {const uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;return n && m && (x<=y?y-x<n:x-y<m);}
+int lq_avr_prototype_init(LqAvrPrototype *s,const char *name,uint8_t *ram,size_t bytes,uint16_t reset_pc)
+{
+    const LqAvrPrototypeProfile *p=lq_avr_prototype_profile(name);
+    if(!s || !p || !ram || bytes!=p->sram_bytes || reset_pc>=p->flash_bytes/2 || overlap(s,sizeof(*s),ram,bytes))return -EINVAL;
+    LqAvrPrototype next={0};next.profile=p;next.sram=ram;next.sram_size=bytes;next.sp=p->ram_end;
+    next.pc=reset_pc;next.irq_count=p->irq_count;next.irq_vectors=p->irq_vectors;*s=next;return 0;
+}
+int lq_avr_prototype_reset_cpu(LqAvrPrototype *s,uint16_t reset_pc)
+{
+    if(!s || (s->profile!=&profiles[0] && s->profile!=&profiles[1]))return -EINVAL;
+    return lq_avr_prototype_init(s,s->profile->name,s->sram,s->sram_size,reset_pc);
+}
 static bool backing_valid(const LqAvrPrototype *s,const uint8_t *flash,size_t size)
 {return s->sram_size<=0xff00 && (!s->sram_size || s->sram) &&
     !overlap(s,sizeof(*s),flash,size) && !overlap(s->sram,s->sram_size,flash,size) &&

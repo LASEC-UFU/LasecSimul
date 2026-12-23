@@ -5,6 +5,13 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
+typedef struct LqAvrPrototypeProfile {
+    const char *name;
+    size_t flash_bytes,sram_bytes;
+    uint16_t sram_base,ram_end;
+    unsigned irq_count;
+    const uint16_t *irq_vectors; /* reserved entries are UINT16_MAX */
+} LqAvrPrototypeProfile;
 typedef struct LqAvrPrototype {
     uint8_t r[32],sreg;
     uint16_t pc; /* word address, 14 bits; only the 32-KiB flash experiment */
@@ -16,7 +23,16 @@ typedef struct LqAvrPrototype {
     const uint16_t *irq_vectors; /* borrowed word addresses, priority by index */
     unsigned irq_count;
     uint8_t irq_delay; /* completed guest instructions before next admission */
+    const LqAvrPrototypeProfile *profile; /* optional finite CPU experiment */
 } LqAvrPrototype;
+const LqAvrPrototypeProfile *lq_avr_prototype_profile(const char*);
+/* Deterministic CPU initialization / new CPU epoch, serialized, RAM preserved.
+ * Zeroing unspecified GP registers is emulator policy, not a silicon guarantee.
+ * reset_pc is explicit: no implicit boot fuse/bootloader/IVSEL behavior.
+ * Buffers and profile are retained by reset_cpu; counters return to zero.
+ * Neither operation resets peripherals or the Core's virtual clock. */
+int lq_avr_prototype_init(LqAvrPrototype*,const char*,uint8_t*,size_t,uint16_t);
+int lq_avr_prototype_reset_cpu(LqAvrPrototype*,uint16_t);
 /* NOP/LDI/ADD/ADC/SUB/SBC/RJMP/BRBS/BRBC only. Borrowed read-only 32-KiB flash.
  * One instruction, no partial mutation: insufficient budget => EAGAIN;
  * unsupported opcode => ENOTSUP. Failed calls preserve state and used.

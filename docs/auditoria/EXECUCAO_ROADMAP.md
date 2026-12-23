@@ -1,5 +1,7 @@
 # Execução da proposta auditada
 
+Perfis R07: [formas CPU 328P/32U4](EXPERIMENTO_AVR_R07.md) fixam memória e vetores distintos, slots reservados e inicialização/reset de CPU com SRAM preservada. Passaram 32.768 origens e 67 pedidos de vetor por compilador; builds portáteis 52/52 GCC/MSVC. Não são placas registradas; clocks/periféricos/boot, demais variantes, TCG e firmware real seguem pendentes.
+
 IRQ R07: [admissão AVR](EXPERIMENTO_AVR_R07.md) acrescenta BSET/BCLR e RETI com tabela/latch serializados, entrada de quatro ciclos sem instrução aposentada e atraso após SEI/RETI. Passaram 4.096 pares de prioridade e 2.048 pares SREG por compilador; testes portáteis 51/51 GCC/MSVC e oito controles negativos. Não é controlador de chip; reset, regras adicionais, TCG, firmware e integração permanecem pendentes.
 
 Pilha R07: [SP/chamadas AVR](EXPERIMENTO_AVR_R07.md) acrescenta PUSH/POP/RCALL/RET e IN/OUT de SP/SREG. Por compilador: 524.288 casos SP, 2.048 pares I/O e chamada aninhada com sete instruções/19 ciclos. Passaram 50/50 testes portáteis GCC/MSVC e seis controles negativos. IRQ/latências/reset, chips/periféricos, TCG e firmware real continuam pendentes.
@@ -54,7 +56,7 @@ Comandos, logs e hashes: [execucao/r02-windows/manifesto.json](execucao/r02-wind
 | R04 | parcial: coortes/MMIO, idle racional e por deadline exclusivo, SysTick/IRQ, entradas aceitas e cancelamento exercitados; idle/clock no serviço, demais produtores, precisão e equivalência de filas pendentes |
 | R05 | parcial: recorte DMA1/USART2 direto/FIFO e cenários de desconexão/canal/stop exercitados; demais modos/IPs, Flash, watchdog/baixo consumo e erros por recurso pendentes |
 | R06 | pendente: LX6/LX7 separados, memória/boot/multicore e ESP-IDF |
-| R07 | pendente: experimento AVR, instruções/Harvard e corpus Uno/Leonardo |
+| R07 | parcial: experimento AVR com ISA/dados/pilha/IRQ e formas CPU 328P/32U4; comparação TCG, instruções restantes, periféricos, integração e corpus Uno/Leonardo pendentes |
 | R08 | pendente: perfil M3/SAM, IP e Arduino Due |
 | R09 | pendente: aceite completo de fatores/Livre, gráficos/FPGA/CLP/áudio e backpressure |
 | R10 | parcial: 1.000 Stop/Start por clock/fator (12.000 execuções), memória e shutdown no recorte ARM; corpus integral, outros chips, rebuild/distribuição e soak ativo pendentes |

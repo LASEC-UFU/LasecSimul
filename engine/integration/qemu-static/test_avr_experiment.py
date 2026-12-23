@@ -10,6 +10,7 @@ def main():
     own=[ROOT/n for n in ('engine/cpu/avr/prototype.c','engine/cpu/avr/prototype.h','engine/tests/avr_prototype_test.c','engine/tests/avr_block_test.c','engine/tests/avr_memory_test.c','engine/CMakeLists.txt')]+[Path(__file__).resolve()]
     own.append(ROOT/'engine/tests/avr_stack_test.c')
     own.append(ROOT/'engine/tests/avr_irq_test.c')
+    own.append(ROOT/'engine/tests/avr_profile_test.c')
     inputs={str(x):sha(x) for x in own};save(a.output/'inputs.json',inputs);commands=[]
     def run(name,cmd,env,expected=0):
         with (a.output/(name+'.log')).open('wb') as f:r=subprocess.run(cmd,cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=300)
@@ -21,7 +22,7 @@ def main():
             exe=d/(name+'.exe');files=[str(source),str(ROOT/('engine/tests/'+test+'.c'))];inc=str(ROOT/'engine/cpu/avr')
             cmd=[cc,'/nologo','/std:c11','/W4','/WX','/O2','/I'+inc,*files,'/Fe'+str(exe),'/Fo'+str(d)+'/'] if compiler=='msvc' else [cc,'-std=c11','-Wall','-Wextra','-Werror','-O2','-I'+inc,*files,'-o',str(exe)]
             run(compiler+'-'+name+'-build',cmd,env);return exe
-        for test in ('avr_prototype_test','avr_block_test','avr_memory_test','avr_stack_test','avr_irq_test'):
+        for test in ('avr_prototype_test','avr_block_test','avr_memory_test','avr_stack_test','avr_irq_test','avr_profile_test'):
             exe=compile(test,own[0],test);run(compiler+'-'+test,[str(exe)],env)
         variant=d/'bad-cost.c';text=own[0].read_text(encoding='utf-8');anchor='if(branch)cost=taken?2:1;';assert text.count(anchor)==1
         variant.write_text(text.replace(anchor,'if(branch)cost=1;'),encoding='utf-8')

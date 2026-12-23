@@ -1,0 +1,1 @@
+AVR profiles: models=2 resetOrigins=32768 vectorRequests=67 reserved32u4=6 ram=preserved boot=explicit counters=newEpoch
