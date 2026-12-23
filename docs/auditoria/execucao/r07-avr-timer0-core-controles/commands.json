@@ -1,0 +1,110 @@
+[
+  {
+    "name": "configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\project",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\build",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\build",
+      "--parallel",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "global-origin",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\build\\global-origin.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-core-dfe7a524655c4dfd974cc8e9d3a5eb4e\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-core-dfe7a524655c4dfd974cc8e9d3a5eb4e\\atmega328p-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "rounded-clock",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\build\\rounded-clock.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-core-dfe7a524655c4dfd974cc8e9d3a5eb4e\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-core-dfe7a524655c4dfd974cc8e9d3a5eb4e\\atmega328p-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "future-query",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\build\\future-query.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-core-dfe7a524655c4dfd974cc8e9d3a5eb4e\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-core-dfe7a524655c4dfd974cc8e9d3a5eb4e\\atmega328p-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "missing-ack",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\build\\missing-ack.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-core-dfe7a524655c4dfd974cc8e9d3a5eb4e\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-core-dfe7a524655c4dfd974cc8e9d3a5eb4e\\atmega328p-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "missing-epoch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\build\\missing-epoch.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-irq-receipts-53bec4faa66d43939487187060074e3a\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-core-dfe7a524655c4dfd974cc8e9d3a5eb4e\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer-core-dfe7a524655c4dfd974cc8e9d3a5eb4e\\atmega328p-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 1,
+    "expected": 1
+  }
+]

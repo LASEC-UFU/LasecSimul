@@ -1,0 +1,16 @@
+{
+  "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-product-20c4f491acaa4191877e159ffdabf346",
+  "files": {
+    "build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-product-20c4f491acaa4191877e159ffdabf346\\build.log",
+      "sourceSha256": "098f1bec25aaf98c5156867669ce96a65782632bd06acd55157b7cf51730ff1c",
+      "publishedSha256": "2368521165f876609ee1fe951723e651f1975daed54eb75a78b9a41e00f37b31"
+    },
+    "manifesto.json": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-product-20c4f491acaa4191877e159ffdabf346\\report.json",
+      "sourceSha256": "35a1de0b53a8ee5cadba5187a4197e0dfda715faeb63c408c475eb617f67448c",
+      "publishedSha256": "35a1de0b53a8ee5cadba5187a4197e0dfda715faeb63c408c475eb617f67448c"
+    }
+  },
+  "binariesPublished": false
+}

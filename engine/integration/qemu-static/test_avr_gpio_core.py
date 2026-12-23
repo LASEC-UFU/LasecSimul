@@ -21,6 +21,8 @@ def main():
     parser.add_argument('--compiler',choices=('gcc','msvc'),default='msvc')
     parser.add_argument('--jobs',type=int,default=8)
     parser.add_argument('--ipc',action='store_true')
+    parser.add_argument('--timer0',action='store_true',help='Also exercise Timer0 firmware/IRQ/epochs in the Core')
+    parser.add_argument('--legacy-avr-provider',type=Path,help='Old provider without IRQ receipts; must be refused for Timer0')
     parser.add_argument('--reuse-build',type=Path,help='Reuse an isolated Core build; CMake/Ninja rebuild changed dependencies')
     parser.add_argument('--protected-manifest',type=Path)
     args=parser.parse_args();out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
@@ -31,11 +33,13 @@ def main():
                    'engine/periph','engine/signal','engine/cpu/include','engine/cpu/avr','project/schema/block-library','test/core/simulation'):
         paths.update(p for p in (ROOT/prefix).rglob('*') if p.is_file() and p.suffix in ('.cpp','.hpp','.c','.h','.inc','.cmake','.json','.xml','.txt','.S'))
     paths.update(ROOT/name for name in ('core/CMakeLists.txt','engine/tools/compile_chip.py','engine/tests/fixtures/avr_gpio_core.S','engine/tests/fixtures/st_f411_core.S'))
+    if args.timer0:paths.add(ROOT/'engine/tests/fixtures/avr_timer0_core.S')
     paths.add(Path(__file__).resolve());inputs={str(p):sha(p) for p in paths};save(out/'inputs.json',inputs)
     protected={}
     if args.protected_manifest:protected=json.loads(args.protected_manifest.read_text(encoding='utf-8'))['protected']
     for name,digest in protected.items():assert sha(name)==digest,name
     external={str(p.resolve()):sha(p) for p in (args.avr_gcc,args.avr_msvc,args.avr_manifest,args.arm_provider)}
+    if args.legacy_avr_provider:external[str(args.legacy_avr_provider.resolve())]=sha(args.legacy_avr_provider)
     assert sha(args.arm_provider)=='38b1f70ed7f02cf2f94425bf1268f4b7c8bd1d06ce3948e24f3cdff41f422f27'
     dependencies={name:{str(p.relative_to(folder)):sha(p) for p in folder.rglob('*') if p.is_file() and '.git' not in p.parts}
                   for name,folder in (('eigen',args.eigen),('json',args.json))};save(out/'dependencies.json',dependencies)
@@ -51,6 +55,7 @@ def main():
         commands.append(dict(name=name,command=cmd,returncode=result.returncode,seconds=time.monotonic()-start));save(out/'commands.json',commands)
         assert result.returncode==0,name
     targets=['checked_avr_gpio_test','checked_f411_test']
+    if args.timer0:targets.append('checked_avr_timer_test')
     if args.ipc:targets.append('checked_avr_ipc_test')
     build=args.reuse_build.resolve() if args.reuse_build else out/'build'
     reused_objects={}
@@ -77,6 +82,28 @@ def main():
                 name=model+'-'+rate+'-'+origin
                 run(name,[str(build/'checked_avr_gpio_test.exe'),str(provider.resolve()),str(out/(model+'.lqchip')),str(out/(model+'.elf')),rate,origin],90);cases.append(name)
         name=model+'-cross';run(name,[str(build/'checked_avr_gpio_test.exe'),str(cross.resolve()),str(out/(model+'.lqchip')),str(out/(model+'.elf')),'0','123456789'],90);cases.append(name)
+    timer_cases=[]
+    if args.timer0:
+        for model in ('atmega328p','atmega32u4'):
+            for mode in (0,2,3,7):
+                elf=out/(model+'-timer-'+str(mode)+'.elf')
+                run(model+'-timer-'+str(mode)+'-firmware',['avr-gcc','-mmcu='+model,'-nostdlib','-Wl,-e,entry','-Wl,-Ttext=0','-DTIMER_MODE='+str(mode),str(ROOT/'engine/tests/fixtures/avr_timer0_core.S'),'-o',str(elf)])
+                run(model+'-timer-'+str(mode)+'-own-disassembly',['avr-objdump','-d',str(elf)])
+                artifacts[str(elf)]=sha(elf)
+                for rate in ('1','1.5','2','2.5','3','0','switch'):
+                    for origin in ('0','123456789'):
+                        name=model+'-timer-'+str(mode)+'-'+rate+'-'+origin
+                        run(name,[str(build/'checked_avr_timer_test.exe'),str(provider.resolve()),str(out/(model+'.lqchip')),str(elf),rate,origin,str(mode),'2','normal'],90);timer_cases.append(name)
+                for scenario in ('cross','rc'):
+                    name=model+'-timer-'+str(mode)+'-'+scenario
+                    run(name,[str(build/'checked_avr_timer_test.exe'),str((cross if scenario=='cross' else provider).resolve()),str(out/(model+'.lqchip')),str(elf),'0','123456789',str(mode),'2','normal' if scenario=='cross' else 'rc'],90);timer_cases.append(name)
+            bad=out/(model+'-timer-bad.elf')
+            run(model+'-timer-bad-firmware',['avr-gcc','-mmcu='+model,'-nostdlib','-Wl,-e,entry','-Wl,-Ttext=0','-DBAD_TIMER',str(ROOT/'engine/tests/fixtures/avr_timer0_core.S'),'-o',str(bad)])
+            artifacts[str(bad)]=sha(bad)
+            name=model+'-timer-bad';run(name,[str(build/'checked_avr_timer_test.exe'),str(provider.resolve()),str(out/(model+'.lqchip')),str(bad),'0','123456789','2','2','bad'],90);timer_cases.append(name)
+            if args.legacy_avr_provider:
+                name=model+'-timer-legacy';run(name,[str(build/'checked_avr_timer_test.exe'),str(args.legacy_avr_provider.resolve()),str(out/(model+'.lqchip')),str(out/(model+'-timer-2.elf')),'0','123456789','2','2','legacy'],90);timer_cases.append(name)
+        artifacts[str(build/'checked_avr_timer_test.exe')]=sha(build/'checked_avr_timer_test.exe')
     descriptor=out/'stm32f411ce.lqchip';firmware=out/'f411.elf'
     ipc_cases=[]
     if args.ipc:
@@ -97,7 +124,7 @@ def main():
         reusedCommonObjectsBefore=reused_objects,unchangedReusedCommonObjects=sum(sha(p)==h for p,h in reused_objects.items()),
         inputs=inputs,external=external,tools=tools,
         artifacts=artifacts,protected=protected,commands=commands,avrCases=cases,avrEpochs=2*len(cases),
-        ipcCases=ipc_cases,ipcEpochs=2*len(ipc_cases),armCases=12,boardAcceptance=False))
+        ipcCases=ipc_cases,ipcEpochs=2*len(ipc_cases),timerCases=timer_cases,timerEpochs=2*len(timer_cases),armCases=12,boardAcceptance=False))
     print(json.dumps(dict(passed=True,output=str(out),compiler=args.compiler,avrEpochs=2*len(cases))))
 
 

@@ -1,0 +1,51 @@
+{
+  "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80",
+  "files": {
+    "build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\build.log",
+      "sourceSha256": "eb9d1ca51f14efeb824a1a2eaf0bc6bfeb9c968c436c07ae7fcbff0815092304",
+      "publishedSha256": "ca3e1f725b96f8f75c5dd1927ff6773d7a8b736d934dc8b94f05840b2dd40e3b"
+    },
+    "commands.json": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\commands.json",
+      "sourceSha256": "b1f1bf8684fcba3c86eaa783ac94f87a8bde14344a70b007a8f71a4e8ab8de72",
+      "publishedSha256": "b1f1bf8684fcba3c86eaa783ac94f87a8bde14344a70b007a8f71a4e8ab8de72"
+    },
+    "configure.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\configure.log",
+      "sourceSha256": "5bc0bec45c183a67a7eeb59df6e2fd0e9eb287c9aed9ebe0fb9316e79b6d500e",
+      "publishedSha256": "5bc0bec45c183a67a7eeb59df6e2fd0e9eb287c9aed9ebe0fb9316e79b6d500e"
+    },
+    "future-query.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\future-query.log",
+      "sourceSha256": "0f62843ea72ffbfc1177a5c34827f40bf839a39a238715b8d25b3323f9e0884c",
+      "publishedSha256": "140e80bd7e11a3427619e9b2912b4e2d3f7dbbcf24ee95b2c3dadcab01fa8cb5"
+    },
+    "global-origin.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\global-origin.log",
+      "sourceSha256": "a7e3463977aa4cadc765b5bac0504b76e80fae655c628e550e8dc366537e28a3",
+      "publishedSha256": "7f463e2082555ee5f7d419ff548389f82b47c8310d2965dcbc31b0a2ec158fc5"
+    },
+    "missing-ack.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\missing-ack.log",
+      "sourceSha256": "5953ac03bbec919de3d4abf43bc77e3995b1fee9d5f7f014d68fe38503570201",
+      "publishedSha256": "86510cde7f8fb283fbe569dde555d63591d6745fdb5c75a306ec8235bded96b4"
+    },
+    "missing-epoch.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\missing-epoch.log",
+      "sourceSha256": "c07ec21b8b26df8edf13cb4528172b42a1f2ec1cabb874bdfc0ea0ce6b5827a7",
+      "publishedSha256": "f0a9e94c469f0ac6b4e5975755f222e423d5012c4db8f004049a2f400f56853e"
+    },
+    "manifesto.json": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\report.json",
+      "sourceSha256": "fcedc2a3369bcee562caaef78375f7641c8bd1f0293615fd824f3299627d3749",
+      "publishedSha256": "fcedc2a3369bcee562caaef78375f7641c8bd1f0293615fd824f3299627d3749"
+    },
+    "rounded-clock.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-controls-b8e17269458a4358bca18f39ea48bc80\\rounded-clock.log",
+      "sourceSha256": "ec2e51aeb20eac4e26864aaf89c8a13f419ebd2fe0f32d410c3894bf13f5371a",
+      "publishedSha256": "d4bbf98326e9b4eb4ad0f5172923b1963fd6f69d38a3e40bead87fe3e70ae48a"
+    }
+  },
+  "binariesPublished": false
+}

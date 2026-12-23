@@ -1,0 +1,21 @@
+{
+  "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-gcc-host-9c2c50e344024b0d98735aca42532299",
+  "files": {
+    "CheckedAvrGpioAdapter.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-gcc-host-9c2c50e344024b0d98735aca42532299\\CheckedAvrGpioAdapter.log",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "McuComponentChecked.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-gcc-host-9c2c50e344024b0d98735aca42532299\\McuComponentChecked.log",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "manifesto.json": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer-gcc-host-9c2c50e344024b0d98735aca42532299\\report.json",
+      "sourceSha256": "ff5783408b65647b957ec7cdb76c26e15f4927c82b8b1f55e8e6677e5a201bdc",
+      "publishedSha256": "ff5783408b65647b957ec7cdb76c26e15f4927c82b8b1f55e8e6677e5a201bdc"
+    }
+  },
+  "binariesPublished": false
+}

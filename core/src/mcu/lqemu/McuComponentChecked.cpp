@@ -4,6 +4,7 @@
 #include "CheckedIrqSource.hpp"
 #include "CheckedIrqAcceptance.hpp"
 #include "CheckedClockSource.hpp"
+#include "CheckedEpochSource.hpp"
 #include "CheckedTimedModule.hpp"
 #include "CheckedSubwordModule.hpp"
 #include "CheckedAcceptedInputs.hpp"
@@ -23,6 +24,7 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
     lqemu::CheckedIrqSource* m_irqSource;
     lqemu::CheckedIrqAcceptance* m_irqAcceptance;
     lqemu::CheckedClockSource* m_clockSource;
+    lqemu::CheckedEpochSource* m_epochSource;
     lqemu::CheckedAcceptedInputs* m_inputs;
     lqemu::CheckedMemorySource* m_memory;
     std::exception_ptr m_inputFailure;
@@ -82,7 +84,8 @@ public:
     CheckedRuntime(McuComponent& owner,CheckedFirmware image)
         :m_owner(owner),m_image(std::move(image)),m_irqSource(dynamic_cast<lqemu::CheckedIrqSource*>(owner.m_adapter.get())),
          m_irqAcceptance(dynamic_cast<lqemu::CheckedIrqAcceptance*>(owner.m_adapter.get())),
-         m_clockSource(checkedClockSource(owner.m_adapter.get())),m_inputs(dynamic_cast<lqemu::CheckedAcceptedInputs*>(owner.m_adapter.get())),
+         m_clockSource(checkedClockSource(owner.m_adapter.get())),m_epochSource(dynamic_cast<lqemu::CheckedEpochSource*>(owner.m_adapter.get())),
+         m_inputs(dynamic_cast<lqemu::CheckedAcceptedInputs*>(owner.m_adapter.get())),
          m_memory(dynamic_cast<lqemu::CheckedMemorySource*>(owner.m_adapter.get())),
          m_driver(makeDriver({
             [this](uint32_t address,unsigned size,uint64_t at){
@@ -144,7 +147,9 @@ public:
     int start() {
         int status;
         try{
-            if(m_clockSource){std::lock_guard lock(m_owner.m_callbackState->mutex);m_clockSource->startClock(m_owner.m_scheduler.nowNs());}
+            const auto origin=m_owner.m_scheduler.nowNs();
+            if(m_epochSource){std::lock_guard lock(m_owner.m_callbackState->mutex);m_epochSource->startCheckedEpoch(origin);}
+            if(m_clockSource){std::lock_guard lock(m_owner.m_callbackState->mutex);m_clockSource->startClock(origin);}
             if(m_memory){
                 std::vector<lqemu::CheckedMemoryRegion> regions;regions.reserve(m_image.memory.size());
                 for(const auto& map:m_image.memory){
@@ -223,6 +228,7 @@ public:
             {
                 std::lock_guard lock(m_owner.m_callbackState->mutex);
                 if(m_clockSource && m_clockSource->requiresCheckedClock())m_clockSource->stopClock();
+                if(m_epochSource)m_epochSource->stopCheckedEpoch();
                 for(auto& wakeup:m_owner.m_moduleWakeups)wakeup.forget();
                 for(auto& wakeup:m_owner.m_moduleHardWakeups)wakeup.forget();
                 m_owner.m_wakeupsEpoch.reset();

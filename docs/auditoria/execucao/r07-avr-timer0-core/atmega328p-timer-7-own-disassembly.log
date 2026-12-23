@@ -1,0 +1,37 @@
+
+C:\Users\Administrator\AppData\Local\Temp\lqemu-avr-timer-core-dfe7a524655c4dfd974cc8e9d3a5eb4e\atmega328p-timer-7.elf:     file format elf32-avr
+
+
+Disassembly of section .text:
+
+00000000 <__ctors_end>:
+   0:	7f c0       	rjmp	.+254    	; 0x100 <main>
+	...
+  36:	00 00       	nop
+  38:	72 c0       	rjmp	.+228    	; 0x11e <timer_isr>
+	...
+
+00000100 <main>:
+ 100:	00 e2       	ldi	r16, 0x20	; 32
+ 102:	04 b9       	out	0x04, r16	; 4
+ 104:	20 e0       	ldi	r18, 0x00	; 0
+ 106:	0f e1       	ldi	r16, 0x1F	; 31
+ 108:	07 bd       	out	0x27, r16	; 39
+ 10a:	03 e0       	ldi	r16, 0x03	; 3
+ 10c:	04 bd       	out	0x24, r16	; 36
+ 10e:	02 e0       	ldi	r16, 0x02	; 2
+ 110:	00 93 6e 00 	sts	0x006E, r16	; 0x80006e <__DATA_REGION_ORIGIN__+0xe>
+ 114:	0a e0       	ldi	r16, 0x0A	; 10
+ 116:	05 bd       	out	0x25, r16	; 37
+ 118:	78 94       	sei
+	...
+
+0000011c <loop>:
+ 11c:	ff cf       	rjmp	.-2      	; 0x11c <loop>
+
+0000011e <timer_isr>:
+ 11e:	2f 5f       	subi	r18, 0xFF	; 255
+ 120:	20 93 10 01 	sts	0x0110, r18	; 0x800110 <_edata+0x10>
+ 124:	00 e2       	ldi	r16, 0x20	; 32
+ 126:	03 b9       	out	0x03, r16	; 3
+ 128:	18 95       	reti
