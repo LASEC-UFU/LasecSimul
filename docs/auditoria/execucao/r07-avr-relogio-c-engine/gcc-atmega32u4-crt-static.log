@@ -1,0 +1,1 @@
+Core ELF -> checked AVR: model=atmega32u4 payload=crt route=static runs=4864 outputs=cycles=instructions=io-frontiers=verified

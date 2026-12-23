@@ -1,0 +1,1 @@
+line 32: !memcmp(expected,s.r,32) && s.sreg==(uint8_t)value && used==1 && s.cycles==1 && s.instructions==1 && s.pc==1

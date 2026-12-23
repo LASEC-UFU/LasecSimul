@@ -1,0 +1,1 @@
+line 14: lq_avr_prototype_step(&short_step,flash,sizeof(flash),1,&used)==-EAGAIN && used==99 && !memcmp(&short_step,&before,sizeof(before))

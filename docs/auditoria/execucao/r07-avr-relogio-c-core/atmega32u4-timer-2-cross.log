@@ -1,0 +1,1 @@
+AVR Timer0 Core: model=atmega32u4 mode=2 rate=0 origin=123456789 scenario=normal epochs=2 IRQ=5 acceptedTimestamps=verified reset=local leases=retired

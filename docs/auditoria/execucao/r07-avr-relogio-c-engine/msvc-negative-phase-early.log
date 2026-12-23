@@ -1,0 +1,1 @@
+line 65: !count() && !reg(16) && !bus.reads && !bus.writes

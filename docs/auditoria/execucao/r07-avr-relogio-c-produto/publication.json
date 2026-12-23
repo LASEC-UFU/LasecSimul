@@ -1,0 +1,16 @@
+{
+  "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-clock-c-product-982ef312c9ad49019ce4768a49cfd61f",
+  "files": {
+    "build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-clock-c-product-982ef312c9ad49019ce4768a49cfd61f\\build.log",
+      "sourceSha256": "098f1bec25aaf98c5156867669ce96a65782632bd06acd55157b7cf51730ff1c",
+      "publishedSha256": "2368521165f876609ee1fe951723e651f1975daed54eb75a78b9a41e00f37b31"
+    },
+    "manifesto.json": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-clock-c-product-982ef312c9ad49019ce4768a49cfd61f\\report.json",
+      "sourceSha256": "724afd7502b1e72560d78db8a3831d4f0c17861078e39afca87500c6c3d74d9a",
+      "publishedSha256": "724afd7502b1e72560d78db8a3831d4f0c17861078e39afca87500c6c3d74d9a"
+    }
+  },
+  "binariesPublished": false
+}

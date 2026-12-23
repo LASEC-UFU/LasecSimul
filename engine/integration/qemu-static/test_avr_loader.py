@@ -33,6 +33,7 @@ def main():
              'engine/tests/fixtures/avr_crt.c', 'engine/CMakeLists.txt']
     tracked = subprocess.check_output(['git', 'ls-files', 'engine', 'core/src', 'core/include'], cwd=ROOT, text=True).splitlines()
     names += [name for name in tracked if Path(name).suffix in ('.c', '.cpp', '.h', '.hpp', '.py', '.xml')]
+    names += ['engine/tests/avr_word_move_test.c']
     names += ['engine/chips/'+model+'-16mhz-cpu.xml' for model in ('atmega328p', 'atmega32u4')]
     if args.avr_checked:
         names += ['engine/cpu/avr/checked.c', 'engine/cpu/avr/exports.def', 'engine/tests/avr_checked_test.cpp',

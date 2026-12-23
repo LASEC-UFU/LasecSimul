@@ -1,0 +1,9 @@
+[1/9] Building C object CMakeFiles\lqemu_checked_host.dir\C_\SourceCode\LasecSimul\engine\cpu\avr\gpio.c.obj
+[2/9] Building CXX object CMakeFiles\lqemu_checked_host.dir\src\mcu\lqemu\CheckedAvrGpioAdapter.cpp.obj
+[3/9] Linking CXX static library lqemu_checked_host.lib
+[4/9] Linking CXX executable checked_avr_gpio_test.exe
+[5/9] Linking CXX executable checked_avr_timer_test.exe
+[6/9] Linking CXX executable checked_f411_test.exe
+[7/9] Linking CXX executable checked_avr_ipc_test.exe
+[8/9] Building CXX object CMakeFiles\checked_avr_clock_c_test.dir\test\core\mcu\CheckedAvrClockCTest.cpp.obj
+[9/9] Linking CXX executable checked_avr_clock_c_test.exe

@@ -22,6 +22,7 @@ def main():
     parser.add_argument('--jobs',type=int,default=8)
     parser.add_argument('--ipc',action='store_true')
     parser.add_argument('--timer0',action='store_true',help='Also exercise Timer0 firmware/IRQ/epochs in the Core')
+    parser.add_argument('--clock-c',action='store_true',help='Also execute the own C fractional clock with avr-libc startup')
     parser.add_argument('--legacy-avr-provider',type=Path,help='Old provider without IRQ receipts; must be refused for Timer0')
     parser.add_argument('--reuse-build',type=Path,help='Reuse an isolated Core build; CMake/Ninja rebuild changed dependencies')
     parser.add_argument('--protected-manifest',type=Path)
@@ -34,6 +35,7 @@ def main():
         paths.update(p for p in (ROOT/prefix).rglob('*') if p.is_file() and p.suffix in ('.cpp','.hpp','.c','.h','.inc','.cmake','.json','.xml','.txt','.S'))
     paths.update(ROOT/name for name in ('core/CMakeLists.txt','engine/tools/compile_chip.py','engine/tests/fixtures/avr_gpio_core.S','engine/tests/fixtures/st_f411_core.S'))
     if args.timer0:paths.add(ROOT/'engine/tests/fixtures/avr_timer0_core.S')
+    if args.clock_c:paths.add(ROOT/'engine/tests/fixtures/avr_clock_core.c')
     paths.add(Path(__file__).resolve());inputs={str(p):sha(p) for p in paths};save(out/'inputs.json',inputs)
     protected={}
     if args.protected_manifest:protected=json.loads(args.protected_manifest.read_text(encoding='utf-8'))['protected']
@@ -56,6 +58,7 @@ def main():
         assert result.returncode==0,name
     targets=['checked_avr_gpio_test','checked_f411_test']
     if args.timer0:targets.append('checked_avr_timer_test')
+    if args.clock_c:targets.append('checked_avr_clock_c_test')
     if args.ipc:targets.append('checked_avr_ipc_test')
     build=args.reuse_build.resolve() if args.reuse_build else out/'build'
     reused_objects={}
@@ -104,6 +107,25 @@ def main():
             if args.legacy_avr_provider:
                 name=model+'-timer-legacy';run(name,[str(build/'checked_avr_timer_test.exe'),str(args.legacy_avr_provider.resolve()),str(out/(model+'.lqchip')),str(out/(model+'-timer-2.elf')),'0','123456789','2','2','legacy'],90);timer_cases.append(name)
         artifacts[str(build/'checked_avr_timer_test.exe')]=sha(build/'checked_avr_timer_test.exe')
+    clock_cases=[]
+    if args.clock_c:
+        driver=shutil.which('avr-gcc',path=env['PATH'])
+        for model in ('atmega328p','atmega32u4'):
+            for name in ('crt'+model+'.o','libgcc.a','libc.a','device-specs/specs-'+model):
+                path=Path(subprocess.check_output([driver,'-mmcu='+model,'-print-file-name='+name],env=env,text=True).strip());assert path.is_file();tools[str(path.resolve())]=sha(path)
+            elf=out/(model+'-clock-c.elf')
+            run(model+'-clock-c-firmware',['avr-gcc','-mmcu='+model,'-Os',str(ROOT/'engine/tests/fixtures/avr_clock_core.c'),'-o',str(elf)])
+            run(model+'-clock-c-symbols',['avr-nm','-n',str(elf)])
+            symbols={line.split()[-1]:int(line.split()[0],16) for line in (out/(model+'-clock-c-symbols.log')).read_text().splitlines() if len(line.split())==3}
+            for name in ('main','clock_ms','__vector_'+('23' if model=='atmega32u4' else '16')):
+                run(model+'-clock-c-own-'+name,['avr-objdump','-d','--disassemble='+name,str(elf)])
+            artifacts[str(elf)]=sha(elf)
+            for rate in ('1','1.5','2','2.5','3','0','switch'):
+                for origin in ('0','123456789'):
+                    name=model+'-clock-c-'+rate+'-'+origin
+                    run(name,[str(build/'checked_avr_clock_c_test.exe'),str(provider.resolve()),str(out/(model+'.lqchip')),str(elf),rate,origin,str(symbols['milliseconds']),str(symbols['fraction'])],90);clock_cases.append(name)
+            name=model+'-clock-c-cross';run(name,[str(build/'checked_avr_clock_c_test.exe'),str(cross.resolve()),str(out/(model+'.lqchip')),str(elf),'0','123456789',str(symbols['milliseconds']),str(symbols['fraction'])],90);clock_cases.append(name)
+        artifacts[str(build/'checked_avr_clock_c_test.exe')]=sha(build/'checked_avr_clock_c_test.exe')
     descriptor=out/'stm32f411ce.lqchip';firmware=out/'f411.elf'
     ipc_cases=[]
     if args.ipc:
@@ -124,7 +146,7 @@ def main():
         reusedCommonObjectsBefore=reused_objects,unchangedReusedCommonObjects=sum(sha(p)==h for p,h in reused_objects.items()),
         inputs=inputs,external=external,tools=tools,
         artifacts=artifacts,protected=protected,commands=commands,avrCases=cases,avrEpochs=2*len(cases),
-        ipcCases=ipc_cases,ipcEpochs=2*len(ipc_cases),timerCases=timer_cases,timerEpochs=2*len(timer_cases),armCases=12,boardAcceptance=False))
+        ipcCases=ipc_cases,ipcEpochs=2*len(ipc_cases),timerCases=timer_cases,timerEpochs=2*len(timer_cases),clockCases=clock_cases,clockEpochs=2*len(clock_cases),armCases=12,boardAcceptance=False))
     print(json.dumps(dict(passed=True,output=str(out),compiler=args.compiler,avrEpochs=2*len(cases))))
 
 

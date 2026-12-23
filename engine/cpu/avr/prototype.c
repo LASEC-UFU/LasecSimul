@@ -52,15 +52,18 @@ int lq_avr_prototype_next_cycles(const LqAvrPrototype *s,const uint8_t *flash,si
     const bool arithmetic=imm==0x5000 || imm==0x4000 || imm==0x3000 || family==0x1400 || family==0x0400 ||
         family==0x0c00 || family==0x1c00 || family==0x1800 || family==0x0800;
     const bool branch=family==0xf000 || family==0xf400;
+    const bool move=family==0x2c00 || (op&0xff00)==0x0100;
+    const bool word_math=(op&0xfe00)==0x9600;
     const bool taken=branch && (((s->sreg>>(op&7))&1)==(family==0xf000));
     if((op&0xfe0e)==0x940e || op==0x9508 || op==0x9518)cost=4;
     else if((op&0xf000)==0xd000 || (op&0xfe0e)==0x940c)cost=3;
     else if(shape==0x920f || shape==0x900f || shape==0x9000 || shape==0x9200 || shape==0x900d || shape==0x920d)cost=2;
     else if((op&0xf800)==0xb000 || (op&0xf800)==0xb800)cost=1;
     else if(op==0x95c8 || shape==0x9004 || shape==0x9005)cost=3;
+    else if(word_math)cost=2;
     else if(branch)cost=taken?2:1;
     else if((op&0xf000)==0xc000)cost=2;
-    else if(op!=0 && imm!=0xe000 && !arithmetic && family!=0x2400 && (op&0xff0f)!=0x9408)return -ENOTSUP;
+    else if(op!=0 && imm!=0xe000 && !arithmetic && !move && family!=0x2400 && (op&0xff0f)!=0x9408)return -ENOTSUP;
     *out=cost;return 0;
 }
 int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,unsigned budget,unsigned *used)
@@ -174,6 +177,20 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
             if(direct)next.pc=(uint16_t)((s->pc+2)&0x3fff);
         }
     }else if(longjump)next.pc=(uint16_t)longtarget;
+    else if(family==0x2c00)next.r[d]=s->r[r];
+    else if((op&0xff00)==0x0100){
+        const unsigned dest=((op>>4)&15)*2,source=(op&15)*2;
+        next.r[dest]=s->r[source];next.r[dest+1]=s->r[source+1];
+    }else if((op&0xfe00)==0x9600){
+        const unsigned dest=24+((op>>4)&3)*2,k=(op&15)|((op>>2)&0x30);
+        const unsigned a=s->r[dest]|((unsigned)s->r[dest+1]<<8);
+        const bool sub=(op&0x0100)!=0;
+        const uint16_t value=(uint16_t)(sub?a-k:a+k);
+        const bool n=(value&0x8000)!=0,old_n=(a&0x8000)!=0;
+        const bool v=sub?old_n&&!n:!old_n&&n,c=sub?!old_n&&n:old_n&&!n;
+        next.r[dest]=(uint8_t)value;next.r[dest+1]=(uint8_t)(value>>8);
+        next.sreg=(uint8_t)((s->sreg&0xe0)|((n!=v)?16:0)|(v?8:0)|(n?4:0)|(!value?2:0)|(c?1:0));
+    }
     else if(exclusive_or){
         const uint8_t value=s->r[d]^s->r[r];next.r[d]=value;
         next.sreg=(uint8_t)((s->sreg&0xe1)|(value&0x80?20:0)|(!value?2:0));

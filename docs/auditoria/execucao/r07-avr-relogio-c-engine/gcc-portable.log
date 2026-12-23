@@ -1,0 +1,135 @@
+Test project C:/Users/Administrator/AppData/Local/Temp/lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528/build-gcc
+      Start  1: avr_prototype_test
+ 1/65 Test  #1: avr_prototype_test ...............   Passed    0.11 sec
+      Start  2: avr_block_test
+ 2/65 Test  #2: avr_block_test ...................   Passed    0.10 sec
+      Start  3: avr_memory_test
+ 3/65 Test  #3: avr_memory_test ..................   Passed    0.18 sec
+      Start  4: avr_stack_test
+ 4/65 Test  #4: avr_stack_test ...................   Passed    0.17 sec
+      Start  5: avr_irq_test
+ 5/65 Test  #5: avr_irq_test .....................   Passed    0.01 sec
+      Start  6: avr_profile_test
+ 6/65 Test  #6: avr_profile_test .................   Passed    0.01 sec
+      Start  7: avr_immediate_test
+ 7/65 Test  #7: avr_immediate_test ...............   Passed    0.33 sec
+      Start  8: avr_startup_isa_test
+ 8/65 Test  #8: avr_startup_isa_test .............   Passed    0.10 sec
+      Start  9: avr_gpio_test
+ 9/65 Test  #9: avr_gpio_test ....................   Passed    0.01 sec
+      Start 10: avr_timer0_test
+10/65 Test #10: avr_timer0_test ..................   Passed    0.10 sec
+      Start 11: avr_word_move_test
+11/65 Test #11: avr_word_move_test ...............   Passed    2.48 sec
+      Start 12: cpu_api_test
+12/65 Test #12: cpu_api_test .....................   Passed    0.01 sec
+      Start 13: license_notices_test
+13/65 Test #13: license_notices_test .............   Passed    0.09 sec
+      Start 14: cpu_profile_diagnostics_test
+14/65 Test #14: cpu_profile_diagnostics_test .....   Passed    0.15 sec
+      Start 15: chip_image_test
+15/65 Test #15: chip_image_test ..................   Passed    0.01 sec
+      Start 16: chip_image_v1_test
+16/65 Test #16: chip_image_v1_test ...............   Passed    0.01 sec
+      Start 17: chip_image_v3_test
+17/65 Test #17: chip_image_v3_test ...............   Passed    0.01 sec
+      Start 18: chip_cpu_test
+18/65 Test #18: chip_cpu_test ....................   Passed    0.01 sec
+      Start 19: chip_cpu_cpp_test
+19/65 Test #19: chip_cpu_cpp_test ................   Passed    0.01 sec
+      Start 20: chip_compiler_test
+20/65 Test #20: chip_compiler_test ...............   Passed    0.19 sec
+      Start 21: memory_test
+21/65 Test #21: memory_test ......................   Passed    0.01 sec
+      Start 22: memory_tail_test
+22/65 Test #22: memory_tail_test .................   Passed    0.19 sec
+      Start 23: dbgmcu_test
+23/65 Test #23: dbgmcu_test ......................   Passed    0.01 sec
+      Start 24: st_gpio_test
+24/65 Test #24: st_gpio_test .....................   Passed    0.01 sec
+      Start 25: st_exti_test
+25/65 Test #25: st_exti_test .....................   Passed    0.01 sec
+      Start 26: st_rcc_test
+26/65 Test #26: st_rcc_test ......................   Passed    0.01 sec
+      Start 27: st_rcc_clock_test
+27/65 Test #27: st_rcc_clock_test ................   Passed    0.01 sec
+      Start 28: st_rcc_limits_test
+28/65 Test #28: st_rcc_limits_test ...............   Passed    0.06 sec
+      Start 29: st_clock_control_test
+29/65 Test #29: st_clock_control_test ............   Passed    0.01 sec
+      Start 30: tick_clock_test
+30/65 Test #30: tick_clock_test ..................   Passed    0.01 sec
+      Start 31: st_dma_test
+31/65 Test #31: st_dma_test ......................   Passed    0.04 sec
+      Start 32: st_dma_peripheral_test
+32/65 Test #32: st_dma_peripheral_test ...........   Passed    0.02 sec
+      Start 33: st_dma_burst_test
+33/65 Test #33: st_dma_burst_test ................   Passed    0.05 sec
+      Start 34: st_timer_test
+34/65 Test #34: st_timer_test ....................   Passed    0.01 sec
+      Start 35: st_timer_pwm_test
+35/65 Test #35: st_timer_pwm_test ................   Passed    0.01 sec
+      Start 36: st_timer_capture_test
+36/65 Test #36: st_timer_capture_test ............   Passed    0.01 sec
+      Start 37: register_bank_test
+37/65 Test #37: register_bank_test ...............   Passed    0.01 sec
+      Start 38: register_bank_v1_test
+38/65 Test #38: register_bank_v1_test ............   Passed    0.01 sec
+      Start 39: register_bank_v3_test
+39/65 Test #39: register_bank_v3_test ............   Passed    0.01 sec
+      Start 40: avr_checked_atmega328p
+40/65 Test #40: avr_checked_atmega328p ...........   Passed    0.02 sec
+      Start 41: avr_checked_dll_atmega328p
+41/65 Test #41: avr_checked_dll_atmega328p .......   Passed    0.06 sec
+      Start 42: avr_step_atmega328p
+42/65 Test #42: avr_step_atmega328p ..............   Passed    0.01 sec
+      Start 43: avr_step_dll_atmega328p
+43/65 Test #43: avr_step_dll_atmega328p ..........   Passed    0.01 sec
+      Start 44: avr_checked_atmega32u4
+44/65 Test #44: avr_checked_atmega32u4 ...........   Passed    0.02 sec
+      Start 45: avr_checked_dll_atmega32u4
+45/65 Test #45: avr_checked_dll_atmega32u4 .......   Passed    0.05 sec
+      Start 46: avr_step_atmega32u4
+46/65 Test #46: avr_step_atmega32u4 ..............   Passed    0.01 sec
+      Start 47: avr_step_dll_atmega32u4
+47/65 Test #47: avr_step_dll_atmega32u4 ..........   Passed    0.01 sec
+      Start 48: chip_memory_test
+48/65 Test #48: chip_memory_test .................   Passed    0.01 sec
+      Start 49: time_events_test
+49/65 Test #49: time_events_test .................   Passed    0.02 sec
+      Start 50: init_registry_test
+50/65 Test #50: init_registry_test ...............   Passed    0.01 sec
+      Start 51: library_inventory_test
+51/65 Test #51: library_inventory_test ...........   Passed    0.08 sec
+      Start 52: notify_test
+52/65 Test #52: notify_test ......................   Passed    0.01 sec
+      Start 53: integration_acceptance_test
+53/65 Test #53: integration_acceptance_test ......   Passed    0.09 sec
+      Start 54: profile_staging_test
+54/65 Test #54: profile_staging_test .............   Passed    0.11 sec
+      Start 55: bitmap_test
+55/65 Test #55: bitmap_test ......................   Passed    0.03 sec
+      Start 56: iov_test
+56/65 Test #56: iov_test .........................   Passed    0.01 sec
+      Start 57: field_test
+57/65 Test #57: field_test .......................   Passed    0.01 sec
+      Start 58: spi_test
+58/65 Test #58: spi_test .........................   Passed    0.01 sec
+      Start 59: uart_signal_test
+59/65 Test #59: uart_signal_test .................   Passed    0.02 sec
+      Start 60: st_usart_test
+60/65 Test #60: st_usart_test ....................   Passed    0.01 sec
+      Start 61: iov_socket_test
+61/65 Test #61: iov_socket_test ..................   Passed    0.01 sec
+      Start 62: st_timer_center_test
+62/65 Test #62: st_timer_center_test .............   Passed    0.26 sec
+      Start 63: st_timer_slave_test
+63/65 Test #63: st_timer_slave_test ..............   Passed    0.02 sec
+      Start 64: st_timer_etr_test
+64/65 Test #64: st_timer_etr_test ................   Passed    0.02 sec
+      Start 65: st_timer_link_test
+65/65 Test #65: st_timer_link_test ...............   Passed    0.03 sec
+
+100% tests passed out of 65
+
+Total Test time (real) =   5.78 sec

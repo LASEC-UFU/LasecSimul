@@ -1,0 +1,288 @@
+{
+  "passed": true,
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\avr\\prototype.c": "de007a46e337b370a97bceff3924d411781f8d5c2428ebb48eb74bbb1a1a4d84",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_word_move_test.c": "ce0dd717876792a7ae36f6310cf4495a75306e97e7561a14e5583b255940ae49",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\avr\\prototype.h": "00b294a725a9316b8a80b192f589ece7f99a31daa562152d9f23f3ca205acb9a",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_avr_word_move_controls.py": "65fa2e7294a6a6f3ed109d81ad512d23307c4ef1c37d4fbdf48c67899feba587"
+  },
+  "tools": {
+    "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE": "75e87953e9d04e8a5d81225397292e9f8ae599a0ed85f70ed175767577aaa9f6",
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE": "88c8344236a27a6e727e0a8edc49aaa2690bdc7a9464b9d18cc7abe70a9f1c0d"
+  },
+  "artifacts": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\positive.exe": "a07bcf758ab3eab970596639d6a86c672c4364ea8217e6dcd6fe743ae3704975",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\word-one-cycle.exe": "51baa9082b70eafdc0866c68365e71273e1637c02f26de301d42d5bfff0cd1bb",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\word-no-carry.exe": "fc365bac52b84aa46804b8749bfcb60a62027e18330824f8eca6aab761a16211",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\move-flags.exe": "909ce82f0adb725f0d0a5d1198d0783280e6e0d9e21770ff4dfac960e6b1c7dc",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\move-word-high.exe": "b1d86b97bbced623f45307c9af462349a6590212dc968472dffbba65b522e708",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\positive.exe": "aab47226080485c94c83551871c7cbade56a637a096f017158e1481b7adfa7ea",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\word-one-cycle.exe": "f0c5e9411f5161fae9610c5080a73114f551a5aebe50187a13cbf7a8141deb40",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\word-no-carry.exe": "d29a47c6b9c22aac00b6a5534b59a0c34e8a095b5e6831c09c1603a2574993e2",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\move-flags.exe": "3ea73d5106a810e8453cab9a3ec493c8c9d61199a82598ba62fe567fa7ece9fd",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\move-word-high.exe": "e053cded5b77fc39d923208ec6b9459a6b170cc4a78294e5555dcd7c83c6b3f9"
+  },
+  "commands": [
+    {
+      "name": "gcc-positive-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2",
+        "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+        "C:\\SourceCode\\LasecSimul\\engine\\cpu\\avr\\prototype.c",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_word_move_test.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\positive.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-positive",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\positive.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-word-one-cycle-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2",
+        "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\word-one-cycle.c",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_word_move_test.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\word-one-cycle.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-word-one-cycle",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\word-one-cycle.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "gcc-word-no-carry-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2",
+        "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\word-no-carry.c",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_word_move_test.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\word-no-carry.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-word-no-carry",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\word-no-carry.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "gcc-move-flags-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2",
+        "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\move-flags.c",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_word_move_test.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\move-flags.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-move-flags",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\move-flags.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "gcc-move-word-high-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2",
+        "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\move-word-high.c",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_word_move_test.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\move-word-high.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-move-word-high",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\gcc\\move-word-high.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "msvc-positive-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/W4",
+        "/WX",
+        "/O2",
+        "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+        "C:\\SourceCode\\LasecSimul\\engine\\cpu\\avr\\prototype.c",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_word_move_test.c",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\positive.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc/"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-positive",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\positive.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-word-one-cycle-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/W4",
+        "/WX",
+        "/O2",
+        "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\word-one-cycle.c",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_word_move_test.c",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\word-one-cycle.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc/"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-word-one-cycle",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\word-one-cycle.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "msvc-word-no-carry-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/W4",
+        "/WX",
+        "/O2",
+        "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\word-no-carry.c",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_word_move_test.c",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\word-no-carry.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc/"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-word-no-carry",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\word-no-carry.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "msvc-move-flags-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/W4",
+        "/WX",
+        "/O2",
+        "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\move-flags.c",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_word_move_test.c",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\move-flags.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc/"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-move-flags",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\move-flags.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "msvc-move-word-high-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/W4",
+        "/WX",
+        "/O2",
+        "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\move-word-high.c",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_word_move_test.c",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\move-word-high.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc/"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-move-word-high",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-controls-c239aef6629d4a93bae210a674450a6a\\msvc\\move-word-high.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    }
+  ],
+  "controls": 8
+}

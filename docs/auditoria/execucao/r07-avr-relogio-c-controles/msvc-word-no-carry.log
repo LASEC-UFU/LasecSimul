@@ -1,0 +1,1 @@
+line 22: (s.r[reg]|((unsigned)s.r[reg+1]<<8))==expected && s.sreg==flags && used==2 && s.cycles==2 && s.instructions==1 && s.pc==1
