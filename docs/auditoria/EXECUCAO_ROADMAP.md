@@ -1,5 +1,7 @@
 # Execução da proposta auditada
 
+CRT R07: [startup AVR](EXPERIMENTO_AVR_R07.md) executa fonte C própria ligada ao CRT real, com cópia `.data`, limpeza `.bss` e entrada em `main`. Passaram 19.456 execuções com CRT e outras 19.456 de regressão sem CRT; builds portáteis 54/54 GCC/MSVC e doze controles negativos. Arduino/periféricos, loader de produto, comparação externa/TCG e integração continuam pendentes.
+
 C compilado R07: [smoke AVR](EXPERIMENTO_AVR_R07.md) executa fonte própria compilada por avr-gcc para os dois perfis, sem CRT/periféricos. Passaram 19.456 execuções variando entrada/orçamento e 8.388.608 casos SUBI por compilador; builds portáteis 53/53 GCC/MSVC, dez controles negativos. Arduino/boot, loader geral, comparação externa/TCG e integração permanecem pendentes.
 
 Perfis R07: [formas CPU 328P/32U4](EXPERIMENTO_AVR_R07.md) fixam memória e vetores distintos, slots reservados e inicialização/reset de CPU com SRAM preservada. Passaram 32.768 origens e 67 pedidos de vetor por compilador; builds portáteis 52/52 GCC/MSVC. Não são placas registradas; clocks/periféricos/boot, demais variantes, TCG e firmware real seguem pendentes.

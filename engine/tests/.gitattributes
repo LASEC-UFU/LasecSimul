@@ -22,3 +22,5 @@ avr_irq_test.c text eol=lf
 avr_profile_test.c text eol=lf
 avr_immediate_test.c text eol=lf
 avr_firmware_test.c text eol=lf
+avr_crt_test.c text eol=lf
+avr_startup_isa_test.c text eol=lf

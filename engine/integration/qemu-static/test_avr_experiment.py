@@ -12,6 +12,7 @@ def main():
     own.append(ROOT/'engine/tests/avr_irq_test.c')
     own.append(ROOT/'engine/tests/avr_profile_test.c')
     own.extend(ROOT/name for name in ('engine/tests/avr_immediate_test.c','engine/tests/avr_firmware_test.c','engine/tests/fixtures/avr_sum.c'))
+    own.extend(ROOT/name for name in ('engine/tests/avr_startup_isa_test.c','engine/tests/avr_crt_test.c','engine/tests/fixtures/avr_crt.c'))
     inputs={str(x):sha(x) for x in own}
     toolenv=dict(os.environ);toolenv['PATH']='C:/SourceCode/tools/msys64/ucrt64/bin;'+toolenv['PATH']
     driver='C:/SourceCode/tools/msys64/ucrt64/bin/avr-gcc.exe'
@@ -22,6 +23,8 @@ def main():
         tools.append(path)
     for model in ('atmega328p','atmega32u4'):
         tools.append(Path(subprocess.check_output([driver,'-print-file-name=device-specs/specs-'+model],env=toolenv,text=True).strip()))
+        for name in ('crt'+model+'.o','libgcc.a','libc.a'):
+            tools.append(Path(subprocess.check_output([driver,'-mmcu='+model,'-print-file-name='+name],env=toolenv,text=True).strip()))
     inputs.update({str(x.resolve()):sha(x) for x in tools})
     save(a.output/'inputs.json',inputs);commands=[];artifacts={}
     def run(name,cmd,env,expected=0):
@@ -34,7 +37,7 @@ def main():
             exe=d/(name+'.exe');files=[str(source),str(ROOT/('engine/tests/'+test+'.c'))];inc=str(ROOT/'engine/cpu/avr')
             cmd=[cc,'/nologo','/std:c11','/W4','/WX','/O2','/I'+inc,*files,'/Fe'+str(exe),'/Fo'+str(d)+'/'] if compiler=='msvc' else [cc,'-std=c11','-Wall','-Wextra','-Werror','-O2','-I'+inc,*files,'-o',str(exe)]
             run(compiler+'-'+name+'-build',cmd,env);return exe
-        for test in ('avr_prototype_test','avr_block_test','avr_memory_test','avr_stack_test','avr_irq_test','avr_profile_test','avr_immediate_test'):
+        for test in ('avr_prototype_test','avr_block_test','avr_memory_test','avr_stack_test','avr_irq_test','avr_profile_test','avr_immediate_test','avr_startup_isa_test'):
             exe=compile(test,own[0],test);run(compiler+'-'+test,[str(exe)],env)
         exe=compile('avr_firmware_test',own[0],'firmware')
         for model in ('atmega328p','atmega32u4'):
@@ -43,6 +46,14 @@ def main():
             run(compiler+'-'+model+'-disassembly',['C:/SourceCode/tools/msys64/ucrt64/bin/avr-objdump.exe','-d',str(elf)],env)
             run(compiler+'-'+model+'-binary',['C:/SourceCode/tools/msys64/ucrt64/bin/avr-objcopy.exe','-O','binary','-j','.text',str(elf),str(binary)],env)
             run(compiler+'-'+model+'-firmware',[str(exe),model,str(binary)],env)
+            artifacts.update({str(x):sha(x) for x in (exe,elf,binary)})
+        exe=compile('avr_crt_test',own[0],'crt')
+        for model in ('atmega328p','atmega32u4'):
+            elf=d/(model+'-crt.elf');binary=d/(model+'-crt.bin')
+            run(compiler+'-'+model+'-crt-guest',[driver,'-mmcu='+model,'-Os',str(ROOT/'engine/tests/fixtures/avr_crt.c'),'-o',str(elf)],env)
+            run(compiler+'-'+model+'-crt-disassembly',['C:/SourceCode/tools/msys64/ucrt64/bin/avr-objdump.exe','-d',str(elf)],env)
+            run(compiler+'-'+model+'-crt-binary',['C:/SourceCode/tools/msys64/ucrt64/bin/avr-objcopy.exe','-O','binary',str(elf),str(binary)],env)
+            run(compiler+'-'+model+'-crt',[str(exe),model,str(binary)],env)
             artifacts.update({str(x):sha(x) for x in (exe,elf,binary)})
         variant=d/'bad-cost.c';text=own[0].read_text(encoding='utf-8');anchor='if(branch)cost=taken?2:1;';assert text.count(anchor)==1
         variant.write_text(text.replace(anchor,'if(branch)cost=1;'),encoding='utf-8')
@@ -56,15 +67,18 @@ def main():
         variant=d/'bad-irq-delay.c';anchor='next.irq_delay=1;';assert text.count(anchor)==2
         variant.write_text(text.replace(anchor,'next.irq_delay=0;'),encoding='utf-8')
         exe=compile('avr_irq_test',variant,'negative-irq');run(compiler+'-negative-irq',[str(exe)],env,1)
-        variant=d/'bad-immediate.c';anchor='b=subi?r:s->r[r];';assert text.count(anchor)==1
-        variant.write_text(text.replace(anchor,'b=subi?(r&15):s->r[r];'),encoding='utf-8')
+        variant=d/'bad-immediate.c';anchor='b=immediate?r:s->r[r];';assert text.count(anchor)==1
+        variant.write_text(text.replace(anchor,'b=immediate?(r&15):s->r[r];'),encoding='utf-8')
         exe=compile('avr_immediate_test',variant,'negative-immediate');run(compiler+'-negative-immediate',[str(exe)],env,1)
+        variant=d/'bad-compare.c';anchor='if(!compare)next.r[d]=result;';assert text.count(anchor)==1
+        variant.write_text(text.replace(anchor,'next.r[d]=result;'),encoding='utf-8')
+        exe=compile('avr_startup_isa_test',variant,'negative-compare');run(compiler+'-negative-compare',[str(exe)],env,1)
         build=a.output/('build-'+compiler)
         run(compiler+'-configure',['cmake','-S',str(ROOT/'engine'),'-B',str(build),'-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_C_COMPILER='+cc],env)
         run(compiler+'-build',['cmake','--build',str(build),'-j','8'],env)
         run(compiler+'-ctest',['ctest','--test-dir',str(build),'--output-on-failure'],env)
     for n,h in inputs.items():assert sha(n)==h,n
     for n,h in artifacts.items():assert sha(n)==h,n
-    save(a.output/'report.json',dict(passed=True,inputs=inputs,commands=commands,negativeControls=10,artifacts=artifacts,productionBackend=False))
+    save(a.output/'report.json',dict(passed=True,inputs=inputs,commands=commands,negativeControls=12,artifacts=artifacts,productionBackend=False))
     print(json.dumps(dict(passed=True,output=str(a.output))))
 if __name__=='__main__':main()

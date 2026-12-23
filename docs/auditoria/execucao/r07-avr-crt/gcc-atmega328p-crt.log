@@ -1,0 +1,1 @@
+AVR CRT: model=atmega328p runs=4864 inputs=256 partitions=19 data=3 bss=zero r1=cleared startup=38Instructions55Cycles

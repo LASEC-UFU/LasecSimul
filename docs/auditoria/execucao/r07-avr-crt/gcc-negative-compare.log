@@ -1,0 +1,1 @@
+line 19: !lq_avr_prototype_step(&s,flash,sizeof(flash),1,&used) && s.sreg==flags && s.r[24]==(kind==3?value:a) && s.r[25]==b

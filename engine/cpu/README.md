@@ -6,7 +6,7 @@ trocar o mecanismo de execução não muda periférico nenhum.
 | Mecanismo | Arquiteturas | Situação |
 |---|---|---|
 | `tcg/` | ARM primeiro; Xtensa e RISC-V planejados | fábrica e tabela v2 ARM experimentais, com execução/depuração/snapshots/tempo ocioso reais; integração e aceite no Core pendentes |
-| `avr/` | AVR | experimento isolado de 22 mnemônicos base/aliases, blocos, Harvard/dados, pilha, IRQ e smoke C compilado, sem registro de backend/chip; escolha interpretador/TCG ainda pendente ([R07](../../docs/auditoria/EXPERIMENTO_AVR_R07.md)) |
+| `avr/` | AVR | experimento isolado de 31 mnemônicos base/aliases, blocos, Harvard/dados, pilha, IRQ e smoke C com CRT, sem registro de backend/chip; escolha interpretador/TCG ainda pendente ([R07](../../docs/auditoria/EXPERIMENTO_AVR_R07.md)) |
 
 O experimento AVR possui formas de CPU finitas `atmega328p` e `atmega32u4` para inicialização, limites de SRAM e vetores. Isso não registra nem certifica Uno/Leonardo ou periféricos.
 

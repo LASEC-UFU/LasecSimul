@@ -34,6 +34,9 @@ add_test(NAME avr_profile_test COMMAND avr_profile_test)
 add_executable(avr_immediate_test tests/avr_immediate_test.c)
 target_link_libraries(avr_immediate_test PRIVATE lqemu_avr_prototype)
 add_test(NAME avr_immediate_test COMMAND avr_immediate_test)
+add_executable(avr_startup_isa_test tests/avr_startup_isa_test.c)
+target_link_libraries(avr_startup_isa_test PRIVATE lqemu_avr_prototype)
+add_test(NAME avr_startup_isa_test COMMAND avr_startup_isa_test)
 
 # A interface de CPU e o registro dos mecanismos desta compilação
 add_library(lqemu_cpu STATIC cpu/src/engines.c cpu/test/lqemu_test_cpu.c)

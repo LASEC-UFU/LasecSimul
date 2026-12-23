@@ -1,0 +1,1 @@
+line 13: !lq_avr_prototype_step(&s,flash,sizeof(flash),1,&used) && s.r[reg]==v && s.sreg==flags && s.pc==1 && used==1
