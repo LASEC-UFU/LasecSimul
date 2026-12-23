@@ -249,14 +249,14 @@ function renderTreeNode(node: PaletteTreeNode, depth: number): HTMLElement {
   label.textContent = node.label;
   const meta = document.createElement("div");
   meta.className = "palette-item__meta";
-  meta.textContent = node.paletteActionCommand ? "Abrir ferramenta" : node.disabled ? (node.disabledReason ?? t("unavailable")) : node.pinCount === 0 ? t("visual") : pinCountLabel(node.pinCount);
+  meta.textContent = node.paletteActionCommand === "lasecsimul.insertCheckedAvr" ? "Inserir perfil" : node.paletteActionCommand ? "Abrir ferramenta" : node.disabled ? (node.disabledReason ?? t("unavailable")) : node.pinCount === 0 ? t("visual") : pinCountLabel(node.pinCount);
   text.append(label, meta);
 
   row.title = node.typeId === "action.ident"
     ? "Identificar modelos dinâmicos a partir de dados de entrada e saída"
     : node.disabled
     ? `${node.typeId}\n${node.pathSegments.join(" > ")}\n${node.disabledReason ?? t("unavailable")}`
-    : node.paletteActionCommand ? "Abrir o ambiente de projeto e análise de controladores" : `${node.typeId}\n${node.pathSegments.join(" > ")}\n${t("addHint")}`;
+    : node.paletteActionCommand === "lasecsimul.insertCheckedAvr" ? "Inserir perfil AVR experimental de GPIO a 5 V" : node.paletteActionCommand ? "Abrir o ambiente de projeto e análise de controladores" : `${node.typeId}\n${node.pathSegments.join(" > ")}\n${t("addHint")}`;
 
   row.append(icon, text);
 

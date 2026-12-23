@@ -1,0 +1,4 @@
+> tsc -p ./
+> tsc -p ./tsconfig.webview.json
+Webview ESM imports resolved.
+> tsc -p ./tsconfig.lab-embed.json

@@ -1,0 +1,10 @@
+{
+  "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\production",
+  "logNormalization": "LF; trailing empty lines removed",
+  "logs": {
+    "build.log": {
+      "originalSha256": "ff91c358a408d77fd9ef116a68ba0c74dff1643723b31ccd5c78ba7432db20ee",
+      "publishedSha256": "a0a6b28aadc02671c81ccc6efa570fcc8fa274fcb52419e4fa6c40f9231e9145"
+    }
+  }
+}

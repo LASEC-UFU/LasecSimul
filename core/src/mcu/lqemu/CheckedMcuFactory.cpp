@@ -4,9 +4,19 @@
 #include "mcu/CheckedFirmwareLoader.hpp"
 #include "mcu/McuComponent.hpp"
 #include "registry/ComponentRegistry.hpp"
+#include "lqemu/chip_cpu.h"
+#include <algorithm>
 #include <cmath>
 #include <set>
 namespace lasecsimul::mcu::lqemu {
+CheckedMcuProfileInfo inspectCheckedMcuProfile(const std::filesystem::path& path){
+    const auto descriptor=readCheckedChipDescriptorFile(path);
+    const auto adapter=makeCheckedAvrGpioAdapter(descriptor);LqChipCpuConfig cpu{};
+    if(!lq_chip_cpu_config(descriptor.data(),descriptor.size(),&cpu))throw std::invalid_argument("invalid checked MCU descriptor");
+    CheckedMcuProfileInfo info;info.model=cpu.model;
+    for(const auto& pin:adapter->pinMap())info.pinIds.push_back(pin.pinId);
+    return info;
+}
 void registerCheckedMcuFactory(registry::ComponentRegistry& factories,simulation::Scheduler& scheduler){
     factories.registerFactory("mcu.checked",[&scheduler](const registry::ComponentParams& params){
         if(params.checkedMcuProfile!="avr-gpio")throw std::invalid_argument("unsupported checked MCU creation profile");

@@ -1,0 +1,85 @@
+[
+  {
+    "name": "compile",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "scripts/compile.js"
+    ],
+    "returncode": 0,
+    "seconds": 33.98500000000058
+  },
+  {
+    "name": "compile-tests",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "node_modules/typescript/bin/tsc",
+      "-p",
+      "tsconfig.test.json"
+    ],
+    "returncode": 0,
+    "seconds": 15.0470000000023
+  },
+  {
+    "name": "insertion",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/mcu/checkedMcuInsertion.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 0.5929999999971187
+  },
+  {
+    "name": "firmware",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/mcu/checkedMcuFirmware.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 0.7190000000009604
+  },
+  {
+    "name": "serializer",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/test/project/ProjectSerializer.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 0.3600000000005821
+  },
+  {
+    "name": "editor",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/project/checkedMcuProject.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 1.1090000000003783
+  },
+  {
+    "name": "client",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/ipc/CoreClient.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 1.1719999999986612
+  },
+  {
+    "name": "schematic",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/core/schematicModel.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 0.125
+  },
+  {
+    "name": "speed",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/core/coreLifecycle.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 0.10900000000037835
+  }
+]

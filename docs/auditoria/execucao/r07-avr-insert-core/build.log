@@ -1,0 +1,4 @@
+[1/4] Linking CXX executable checked_f411_test.exe
+[2/4] Linking CXX executable checked_avr_gpio_test.exe
+[3/4] Building CXX object CMakeFiles\checked_avr_ipc_test.dir\test\core\mcu\CheckedAvrIpcTest.cpp.obj
+[4/4] Linking CXX executable checked_avr_ipc_test.exe

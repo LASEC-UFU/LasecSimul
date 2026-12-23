@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\extension\\test\\e2e\\checked-avr-browser.cjs": "bf46a2f91bbf779d567ecf644a077f85174dde299a2899047c69fb1d93e8c63b",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-insert-client-8572255d6d9f477e813829abdbf5d1c4\\report.json": "7ee1c15c4cb391f25e241aeda8c65a3c8c19b3e788364e0b27088d6093fb52c0",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\report.json": "0d0f320cebb460f16f72468227d0a64a88a80da96b2a59cd6c93f4dbfc009912",
+    "C:\\SourceCode\\LasecSimul\\extension\\src\\ui\\webview\\styles.css": "131f06df1b88ae7f54775cdd407ea9ce3a2357de3c44b8fb33b6b28f1aec0a71",
+    "C:\\SourceCode\\LasecSimul\\extension\\src\\ui\\palette\\styles.css": "be839e6f47f2f23b98f43e33bfb2ad73fa4ca24d6a844c04e51b8e73b0e03988"
+  },
+  "artifacts": {
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-insert-browser-a037fb800a624ecc9dd2cb730fb1b310\\atmega328p.png": "5183dce637293b78c14c0718ffe864b87fa9594feda08b58cf068b3f7cc36c9c",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-insert-browser-a037fb800a624ecc9dd2cb730fb1b310\\atmega32u4.png": "90176d757096e1a88d4b944b22c606b62b12bfb5ab929cad4dfdaae72875e86e",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-insert-browser-a037fb800a624ecc9dd2cb730fb1b310\\palette.png": "62df92bf2ce4cffe2626a001e829151c008390d8370b4c70f9a012a15166244f"
+  },
+  "observations": [
+    {
+      "model": "atmega328p",
+      "pins": 23,
+      "labelsOverlap": false,
+      "firmwareMenu": true,
+      "unknownPlaceholder": false
+    },
+    {
+      "model": "atmega32u4",
+      "pins": 26,
+      "labelsOverlap": false,
+      "firmwareMenu": true,
+      "unknownPlaceholder": false
+    }
+  ],
+  "paletteActionForwarded": true,
+  "vscodeSurfaceMocked": true,
+  "browser": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "browserSha256": "1a7fa2bbad9290770f9dd025122066455ebb41bc960ae8951168d0db9082de33"
+}

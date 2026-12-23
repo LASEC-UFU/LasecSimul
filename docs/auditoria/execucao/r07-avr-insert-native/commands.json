@@ -1,0 +1,274 @@
+[
+  {
+    "name": "atmega328p-1",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "1",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega328p-1-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.5620000000017171
+  },
+  {
+    "name": "atmega328p-1.5",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "1.5",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega328p-1.5-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.5309999999990396
+  },
+  {
+    "name": "atmega328p-2",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "2",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega328p-2-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.5780000000013388
+  },
+  {
+    "name": "atmega328p-2.5",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "2.5",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega328p-2.5-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.5469999999986612
+  },
+  {
+    "name": "atmega328p-3",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "3",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega328p-3-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.5309999999990396
+  },
+  {
+    "name": "atmega328p-0",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "0",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega328p-0-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.5309999999990396
+  },
+  {
+    "name": "atmega328p-switch",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "switch",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega328p-switch-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.5320000000028813
+  },
+  {
+    "name": "atmega328p-cross",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega328p.elf",
+      "LQEMU_AVR_REAL_RATE": "0",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega328p-cross-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.5929999999971187
+  },
+  {
+    "name": "atmega32u4-1",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "1",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega32u4-1-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.6410000000032596
+  },
+  {
+    "name": "atmega32u4-1.5",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "1.5",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega32u4-1.5-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.5469999999986612
+  },
+  {
+    "name": "atmega32u4-2",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "2",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega32u4-2-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.5309999999990396
+  },
+  {
+    "name": "atmega32u4-2.5",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "2.5",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega32u4-2.5-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.5309999999990396
+  },
+  {
+    "name": "atmega32u4-3",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "3",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega32u4-3-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.5630000000019209
+  },
+  {
+    "name": "atmega32u4-0",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "0",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega32u4-0-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.5619999999980791
+  },
+  {
+    "name": "atmega32u4-switch",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "switch",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega32u4-switch-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.5790000000015425
+  },
+  {
+    "name": "atmega32u4-cross",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "C:\\SourceCode\\LasecSimul\\extension\\out-test\\src\\mcu\\checkedMcuFirmware.realCore.test.js"
+    ],
+    "environment": {
+      "LQEMU_AVR_REAL_HOST": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build\\lasecsimul-core.exe",
+      "LQEMU_AVR_REAL_PROVIDER": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "LQEMU_AVR_REAL_DESCRIPTOR": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.lqchip",
+      "LQEMU_AVR_REAL_FIRMWARE": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-core-76550787bfb94d35a209197a46f3ae07\\atmega32u4.elf",
+      "LQEMU_AVR_REAL_RATE": "0",
+      "LQEMU_AVR_REAL_STATE_OUT": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79\\atmega32u4-cross-state.json"
+    },
+    "returncode": 0,
+    "seconds": 0.5459999999984575
+  }
+]

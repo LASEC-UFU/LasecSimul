@@ -1,0 +1,15 @@
+[
+  {
+    "command": [
+      "C:/Program Files/CMake/bin/cmake.exe",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-ipc-b1035e0a17064255a5ed0748b5fd6659\\build",
+      "--target",
+      "lasecsimul-core",
+      "--parallel",
+      "8"
+    ],
+    "returncode": 0,
+    "seconds": 78.875
+  }
+]

@@ -1848,6 +1848,16 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
         resp.ok = true;
         return resp;
     }
+    if (msg.type == "inspectCheckedMcu") {
+        try {
+            const auto payload=nlohmann::json::parse(msg.payloadJson);
+            if(!payload.is_object() || payload.at("profile").get<std::string>()!="avr-gpio")throw std::invalid_argument("unsupported checked MCU profile");
+            for(const auto& item:payload.items())if(item.key()!="profile" && item.key()!="chipDescriptor")throw std::invalid_argument("unknown checked MCU inspection field");
+            const auto info=mcu::lqemu::inspectCheckedMcuProfile(std::filesystem::u8path(payload.at("chipDescriptor").get<std::string>()));
+            resp.ok=true;resp.payloadJson=nlohmann::json{{"profile","avr-gpio"},{"model",info.model},{"pinIds",info.pinIds}}.dump();
+        }catch(const std::exception& e){resp.ok=false;resp.error=std::string("inspectCheckedMcu failed: ")+e.what();}
+        return resp;
+    }
     if (msg.type == "getExecutionIdentity") {
         resp.ok = true;
         resp.payloadJson = nlohmann::json{{"sessionExecutionId",std::to_string(session.activeExecutionId())}}.dump();

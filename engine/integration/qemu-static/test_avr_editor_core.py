@@ -17,6 +17,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ('native', 'client', 'output'):
         parser.add_argument('--' + option, type=Path, required=True)
+    parser.add_argument('--production-manifest', type=Path, help='Accepted official lasecsimul-core build with the same sources')
     args = parser.parse_args()
     native_dir = args.native.resolve()
     native_manifest = native_dir / 'report.json'
@@ -35,6 +36,16 @@ def main():
     build = Path(native['build'])
     host = build / 'checked_avr_ipc_test.exe'
     assert str(host) in native['artifacts']
+    if args.production_manifest:
+        production = json.loads(args.production_manifest.read_text(encoding='utf-8-sig'))
+        assert production['passed'] and production['productionMain'] and production['inputs'] == native['inputs']
+        assert len(production['artifacts']) == 1
+        for name, digest in production['artifacts'].items():
+            assert sha(name) == digest, name
+            host = Path(name)
+            assert host.name == 'lasecsimul-core.exe'
+            inputs[name] = digest
+        inputs[str(args.production_manifest.resolve())] = sha(args.production_manifest)
     libraries = {kind: next(Path(p) for p in native['external']
                            if p.replace('\\', '/').endswith('build-' + kind + '/engine/lqemu-cpu-avr.dll'))
                  for kind in ('gcc', 'msvc')}
@@ -53,6 +64,7 @@ def main():
             env = dict(os.environ, LASECSIMUL_LQEMU_CLOCK='rational', LQEMU_AVR_REAL_HOST=str(host),
                        LQEMU_AVR_REAL_PROVIDER=str(libraries[kind]), LQEMU_AVR_REAL_DESCRIPTOR=str(native_dir / (model + '.lqchip')),
                        LQEMU_AVR_REAL_FIRMWARE=str(native_dir / (model + '.elf')), LQEMU_AVR_REAL_RATE=rate)
+            env['LQEMU_AVR_REAL_STATE_OUT'] = str(out / (name + '-state.json'))
             selected = {key: value for key, value in env.items() if key.startswith('LQEMU_AVR_REAL_')}
             start = time.monotonic()
             with (out / (name + '.log')).open('wb') as log:
@@ -64,9 +76,10 @@ def main():
             assert result.returncode == 0, name
     for name, digest in inputs.items():
         assert sha(name) == digest, name
-    save(out / 'report.json', dict(passed=True, inputs=inputs, commands=commands, cases=len(commands),
+    artifacts = {str(p): sha(p) for p in out.glob('*-state.json')}
+    save(out / 'report.json', dict(passed=True, inputs=inputs, artifacts=artifacts, commands=commands, cases=len(commands),
                                    nativeEpochs=2 * len(commands), realCoreApplication=True,
-                                   vscodeSurfaceMocked=True, productionMain=False, throughputMeasured=False))
+                                   vscodeSurfaceMocked=True, productionMain=bool(args.production_manifest), throughputMeasured=False))
     print(json.dumps(dict(passed=True, output=str(out), nativeEpochs=2 * len(commands))))
 
 

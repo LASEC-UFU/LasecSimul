@@ -46,7 +46,8 @@ def main():
     commands = []
     cases = [] if reused else [('compile', ['scripts/compile.js']),
                               ('compile-tests', ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.test.json'])]
-    cases += [('firmware', ['out-test/src/mcu/checkedMcuFirmware.test.js']),
+    cases += [('insertion', ['out-test/src/mcu/checkedMcuInsertion.test.js']),
+              ('firmware', ['out-test/src/mcu/checkedMcuFirmware.test.js']),
               ('serializer', ['out-test/test/project/ProjectSerializer.test.js']),
               ('editor', ['out-test/src/project/checkedMcuProject.test.js']),
               ('client', ['out-test/src/ipc/CoreClient.test.js']),
@@ -60,7 +61,7 @@ def main():
         commands.append(dict(name=name, command=command, returncode=result.returncode, seconds=time.monotonic() - start))
         save(out / 'commands.json', commands)
         assert result.returncode == 0, name
-    artifacts = {str(p): sha(p) for p in (ext / 'out-test').rglob('*.js')}
+    artifacts = {str(p): sha(p) for folder in ('out-test', 'out-webview') for p in (ext / folder).rglob('*.js')}
     if reused:
         assert artifacts == accepted['artifacts']
     for name, digest in {**inputs, **tools}.items():

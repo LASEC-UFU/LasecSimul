@@ -4,6 +4,7 @@
 #include "mcu/McuComponent.hpp"
 #include <nlohmann/json.hpp>
 #include <cmath>
+#include <algorithm>
 #include <iostream>
 #include <thread>
 #define WIN32_LEAN_AND_MEAN
@@ -34,6 +35,15 @@ int main(int argc,char** argv){
             auto ok=[&](const std::string& type,nlohmann::json payload){auto result=request(type,std::move(payload));if(!result.value("ok",false))throw std::runtime_error(type+": "+result.value("error",std::string{}));return result["payload"];};
             ok("hello",{{"clientVersion","0.1.0"}});
             CHECK(ok("getExecutionIdentity",nlohmann::json::object()).at("sessionExecutionId")=="0");
+            const auto profile=ok("inspectCheckedMcu",{{"profile","avr-gpio"},{"chipDescriptor",argv[2]}});
+            const bool is328=profile.at("model")=="atmega328p";
+            CHECK(profile.at("model")=="atmega328p" || profile.at("model")=="atmega32u4");
+            CHECK(profile.at("pinIds").size()==(is328?23:26));
+            CHECK(std::find(profile.at("pinIds").begin(),profile.at("pinIds").end(),"PB5")!=profile.at("pinIds").end());
+            CHECK(!request("inspectCheckedMcu",{{"profile","other"},{"chipDescriptor",argv[2]}}).value("ok",true));
+            CHECK(!request("inspectCheckedMcu",{{"profile","avr-gpio"},{"chipDescriptor",argv[3]}}).value("ok",true));
+            CHECK(!request("inspectCheckedMcu",{{"profile","avr-gpio"},{"chipDescriptor",argv[2]},{"cpuLibrary",argv[1]}}).value("ok",true));
+            CHECK(!GetModuleHandleA(argv[1]) && session.scheduler().nowNs()==0);
             nlohmann::json creation{{"typeId","mcu.checked"},{"checkedMcu",{{"profile","avr-gpio"},{"chipDescriptor",argv[2]}}},
                 {"pins",nlohmann::json::array({{{"id","PB0"},{"x",0},{"y",0}},{{"id","PB5"},{"x",10},{"y",0}}})}};
             unsigned refused=0;

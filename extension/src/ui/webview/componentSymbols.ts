@@ -1840,6 +1840,7 @@ function builtinComponentBox(typeId: string): ComponentBox | undefined {
   if (isMathTypeId(typeId)) return MATH_DEFAULT_BOX[typeId] ? { ...MATH_DEFAULT_BOX[typeId]! } : undefined;
   switch (typeId) {
     case "plc.instance": return { width: 96, height: 96 };
+    case "mcu.checked": return { width: 160, height: 336 }; // GPIO lab, up to 26 logical pads
     case JUNCTION_TYPE_ID: return { width: 0, height: 0 };
     case "connectors.bus": return { width: 24, height: 64 }; // logic/bus.cpp: tronco vertical
     case TUNNEL_TYPE_ID: return tunnelBox();
@@ -2266,6 +2267,12 @@ export function componentSymbolSvg(typeId: string, properties?: Record<string, u
   switch (typeId) {
     case TUNNEL_TYPE_ID:
       return builtinPaintSvg(tunnelPaintSpec(properties), box, properties);
+
+    case "mcu.checked":
+      return `<rect x="6" y="4" width="${box.width - 12}" height="${box.height - 8}" rx="6" class="symbol-stroke checked-avr-body" fill="none"/>` +
+        `<text x="${midX}" y="${yMid - 16}" text-anchor="middle" font-size="14" fill="currentColor">AVR</text>` +
+        `<text x="${midX}" y="${yMid + 2}" text-anchor="middle" font-size="10" fill="currentColor">GPIO 5 V</text>` +
+        `<text x="${midX}" y="${yMid + 18}" text-anchor="middle" font-size="9" fill="currentColor">Experimental</text>`;
 
     case "digital.generic_fpga":
       // O bloco programável existe antes do VHDL e, nesse estado, possui zero pinos. O fallback

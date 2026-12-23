@@ -126,7 +126,7 @@ export class ComponentPaletteViewProvider implements vscode.WebviewViewProvider 
       return;
     }
     if (message.type === "runPaletteAction") {
-      if (["lasecsimul.openControlDesigner", "lasecsimul.openIdent", "lasecsimul.openHmi3d"].includes(message.command)) this.onRunAction(message.command);
+      if (["lasecsimul.openControlDesigner", "lasecsimul.openIdent", "lasecsimul.openHmi3d", "lasecsimul.insertCheckedAvr"].includes(message.command)) this.onRunAction(message.command);
       return;
     }
     if (message.type === "windowGeometry") {
@@ -163,8 +163,13 @@ export class ComponentPaletteViewProvider implements vscode.WebviewViewProvider 
       defaultProperties: {}, paletteActionCommand: "lasecsimul.openIdent",
     };
     const tools = componentPreferences().sections.includes("control") ? paletteItemsOf(this.extensionUri.fsPath, [action, identAction]) : [];
+    const checked = componentPreferences().sections.includes("digital") ? paletteItemsOf(this.extensionUri.fsPath, [{
+      typeId: "action.checkedAvr", label: "AVR experimental (GPIO 5 V)", category: "Microcontroladores",
+      folderPath: ["Microcontroladores", "Experimental"], workspaceSection: "digital", pinCount: 0,
+      defaultProperties: {}, paletteActionCommand: "lasecsimul.insertCheckedAvr",
+    }]) : [];
     return {
-      catalog: [...(this.items ?? []), ...tools].map((item) => this.entryForWebview(item)),
+      catalog: [...(this.items ?? []), ...tools, ...checked].map((item) => this.entryForWebview(item)),
       language: this.language,
       enabledSections: componentPreferences().sections,
     };

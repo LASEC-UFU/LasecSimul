@@ -1,0 +1,2 @@
+[LasecSimul Core] [Core] IPC escutando em 'avr-editor-real-12136'
+Checked editor/native Core: epochs=2 rate=2 GPIO=4.807692 startPaused=zero cache=per-execution changes=refused restart=fresh shutdown=clean

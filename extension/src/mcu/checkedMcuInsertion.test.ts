@@ -1,0 +1,57 @@
+import * as assert from "assert";
+import { CoreClient } from "../ipc/CoreClient";
+import { MockCoreServer } from "../ipc/testSupport/MockCoreServer";
+import { PROTOCOL_VERSION, RequestEnvelope } from "../ipc/protocol";
+const Module = require("module") as { _load: (name: string, parent: NodeModule | null, main: boolean) => unknown };
+const load = Module._load;let selected: string | undefined, onDialog: (() => void) | undefined;
+Module._load = function (name, parent, main): unknown {
+  if (name === "vscode") return { env: { language: "pt-BR" }, workspace: { getConfiguration: () => ({ get: (_key: string, fallback: unknown) => fallback }) },
+    window: { showOpenDialog: async () => { onDialog?.();return selected ? [{ fsPath: selected }] : undefined; } } };
+  return load.call(this, name, parent, main);
+};
+const { state, coreInstanceIdByComponentId } = require("../state") as typeof import("../state");
+const { insertCheckedMcuCommand } = require("./checkedMcuInsertion") as typeof import("./checkedMcuInsertion");
+const { componentBox, pinLocalPosition } = require("../ui/webview/componentSymbols") as typeof import("../ui/webview/componentSymbols");
+Module._load = load;
+(async () => {
+  const pinIds = [...Array.from({ length: 8 }, (_, i) => `PB${i}`), ...Array.from({ length: 7 }, (_, i) => `PC${i}`), ...Array.from({ length: 8 }, (_, i) => `PD${i}`)];
+  const received: RequestEnvelope[] = [], warnings: unknown[] = [];let refuse = false, stale = false, invalid = false, id = 0;
+  const server = new MockCoreServer(`avr-insert-${process.pid}`, PROTOCOL_VERSION, msg => {
+    received.push(msg);
+    if (msg.type === "inspectCheckedMcu") return { id: msg.id, ok: true, payload: { profile: "avr-gpio", model: "atmega328p", pinIds: invalid ? [...pinIds.slice(0, -1), "PB0"] : pinIds } };
+    if (msg.type === "addComponent") {
+      if (refuse) return { id: msg.id, ok: false, error: "creation refused" };
+      if (stale) state.schematicState = { ...state.schematicState, components: [] };
+      return { id: msg.id, ok: true, payload: { instanceId: String(++id) } };
+    }
+    return { id: msg.id, ok: true, payload: {} };
+  });
+  const client = new CoreClient(`avr-insert-${process.pid}`);let next = 0, sync = 0, connected = true, initialize = false;
+  const options = { ensureCoreConnected: async () => { if (initialize) state.schematicState = { ...state.schematicState };return connected; }, nextId: () => `avr-${++next}`,
+    syncSchematicPanel: () => { ++sync; }, reportCoreWarning: (_action: string, error: unknown) => warnings.push(error) };
+  const count = (type: string) => received.filter(msg => msg.type === type).length;
+  try {
+    await server.start();await client.start();state.coreClient = client;state.simulationStatus = "stopped";
+    state.schematicState = { ...state.schematicState, components: [] };
+    assert.strictEqual(await insertCheckedMcuCommand(options), false);assert.strictEqual(count("inspectCheckedMcu"), 0);
+    selected = "C:/chips/chip-á.lqchip";connected = false;
+    assert.strictEqual(await insertCheckedMcuCommand(options), false);connected = true;
+    state.simulationStatus = "running";assert.strictEqual(await insertCheckedMcuCommand(options), false);state.simulationStatus = "stopped";
+    onDialog = () => { state.schematicState = { ...state.schematicState }; };
+    assert.strictEqual(await insertCheckedMcuCommand(options), false);assert.strictEqual(count("inspectCheckedMcu"), 0);onDialog = undefined;
+    invalid = true;assert.strictEqual(await insertCheckedMcuCommand(options), false);assert.strictEqual(count("addComponent"), 0);invalid = false;
+    refuse = true;assert.strictEqual(await insertCheckedMcuCommand(options), false);assert.strictEqual(state.schematicState.components.length, 0);refuse = false;
+    stale = true;assert.strictEqual(await insertCheckedMcuCommand(options), false);assert.strictEqual(state.schematicState.components.length, 0);assert.strictEqual(count("removeComponent"), 1);stale = false;
+    initialize = true;assert.strictEqual(await insertCheckedMcuCommand(options), true);assert.strictEqual(sync, 1);
+    const component = state.schematicState.components[0]!;assert.strictEqual(component.pins.length, 23);
+    assert.strictEqual(coreInstanceIdByComponentId.get(component.id), String(id));
+    assert.deepStrictEqual(state.schematicState.selectedComponentIds, [component.id]);
+    const box = componentBox(component.typeId, component.properties);assert.ok(box.height >= 300);
+    component.pins.forEach((pin, index) => {
+      assert.deepStrictEqual({ x: pin.x, y: pin.y }, pinLocalPosition(pin.id, index, 23, component.typeId));
+      assert.ok(pin.x >= 0 && pin.x <= box.width && pin.y > 0 && pin.y < box.height);
+    });
+    assert.strictEqual(count("loadMcuFirmware"), 0);assert.ok(warnings.length >= 4);
+  } finally { state.coreClient = undefined;await client.stop();await server.stop(); }
+  console.log("AVR insertion: cold inspection, cancel/stopped/stale/invalid/refused/rollback/selection/pin geometry passed; no firmware load.");
+})().catch(error => { console.error(error);process.exitCode = 1; });

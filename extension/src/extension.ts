@@ -127,6 +127,7 @@ import {
   updateExposedComponentPropertyCommand,
   warmMcuRuntimes,
 } from "./mcu/mcuCommands";
+import { insertCheckedMcuCommand } from "./mcu/checkedMcuInsertion";
 import {
   configureFpgaCommand,
   ensureAllFpgasReady,
@@ -3343,6 +3344,10 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
         .catch((err: unknown) => reportCoreWarning("configurar simulação", err));
     }),
     vscode.commands.registerCommand("lasecsimul.openSchematicEditor", () => openSchematicEditor(context.extensionUri)),
+    vscode.commands.registerCommand("lasecsimul.insertCheckedAvr", async () => {
+      if (!state.schematicPanel) openSchematicEditor(context.extensionUri);
+      await insertCheckedMcuCommand({ ensureCoreConnected, nextId: () => nextId("component"), syncSchematicPanel, reportCoreWarning });
+    }),
     vscode.commands.registerCommand("lasecsimul.openDslEditor", () => void openDslCommand()),
     vscode.commands.registerCommand("lasecsimul.applyDsl", () => void commitDslCommand()),
     vscode.commands.registerCommand("lasecsimul.newSubcircuit", () => triggerCreateSubcircuitFromSelection(state.schematicPanel)),

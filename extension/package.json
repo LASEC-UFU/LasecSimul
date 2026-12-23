@@ -52,6 +52,11 @@
         "icon": "$(code)"
       },
       {
+        "command": "lasecsimul.insertCheckedAvr",
+        "title": "LasecSimul: Inserir AVR experimental (GPIO 5 V)",
+        "icon": "$(circuit-board)"
+      },
+      {
         "command": "lasecsimul.openCalculusLab",
         "title": "LasecSimul: Laboratório de Cálculo",
         "icon": "$(graph-line)"

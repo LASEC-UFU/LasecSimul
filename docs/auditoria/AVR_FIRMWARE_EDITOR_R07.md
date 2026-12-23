@@ -1,5 +1,7 @@
 # Seleção e carga de firmware AVR no editor — R07 parcial
 
+Atualização posterior: [inserção visual do laboratório AVR](AVR_INSERCAO_VISUAL_R07.md) acrescenta a ação da paleta/Command Palette, inspeção fria de modelo/pinos, símbolo próprio e teste renderizado. O carregador também foi ensaiado com o executável oficial isolado; as limitações de interface abaixo descrevem a etapa anterior.
+
 O perfil raiz `mcu.checked` agora aparece como MCU no menu de contexto do esquemático e usa **Carregar firmware** para selecionar ELF/BIN. Quando falta um provider local, o diálogo pede sua DLL e grava o caminho na configuração de máquina `lasecsimul.lqemu.avrProviderPath`. O projeto conserva descritor, pinos e firmware; não incorpora o caminho da DLL. Selecionar ou abrir o projeto não executa a CPU.
 
 O Run com um perfil checked abre a execução com `startPaused`, carrega os firmwares e prepara FPGA/condições de pausa antes de retomar o Core. Assim, a carga AVR começa no tempo virtual zero. A rota usa `loadCheckedMcuFirmware` e backend `lqemu` explícito. Perfil/arquivo/provider inválido é diagnosticado; não há fallback para o executável QEMU. A escolha de novo firmware checked durante execução ou pausa pede Stop, de acordo com a capacidade atual do Core. GDB não é oferecido no menu checked e o comando de depuração também recusa esse backend antes de iniciar ferramentas.

@@ -12,18 +12,21 @@ function required(name: string): string { const value = process.env[name];if (!v
 const host = required("LQEMU_AVR_REAL_HOST"), provider = required("LQEMU_AVR_REAL_PROVIDER");
 const descriptorSource = required("LQEMU_AVR_REAL_DESCRIPTOR"), firmwareSource = required("LQEMU_AVR_REAL_FIRMWARE");
 const rate = process.env.LQEMU_AVR_REAL_RATE ?? "0";
+let selectedDescriptor = "";
 const Module = require("module") as { _load: (name: string, parent: NodeModule | null, main: boolean) => unknown };
 const load = Module._load;
 Module._load = function (name, parent, main): unknown {
   if (name === "vscode") return { env: { language: "pt-BR" },
     workspace: { getConfiguration: (section: string) => ({ get: (key: string, fallback: unknown) =>
       section === "lasecsimul.lqemu" && key === "avrProviderPath" ? provider : fallback }) },
-    window: { showErrorMessage: async () => undefined, showWarningMessage: async () => undefined } };
+    window: { showErrorMessage: async () => undefined, showWarningMessage: async () => undefined,
+      showOpenDialog: async () => [{ fsPath: selectedDescriptor }] } };
   return load.call(this, name, parent, main);
 };
 const commands = require("./mcuCommands") as typeof import("./mcuCommands");
 const projects = require("../project/projectCommands") as typeof import("../project/projectCommands");
 const lifecycle = require("../core/coreLifecycle") as typeof import("../core/coreLifecycle");
+const { insertCheckedMcuCommand } = require("./checkedMcuInsertion") as typeof import("./checkedMcuInsertion");
 const { state, coreInstanceIdByComponentId } = require("../state") as typeof import("../state");
 Module._load = load;
 
@@ -32,9 +35,6 @@ Module._load = load;
   const descriptor = path.join(directory, "chip-á.lqchip"), firmware = path.join(directory, "program.elf");
   fs.copyFileSync(descriptorSource, descriptor);fs.copyFileSync(firmwareSource, firmware);
   const serializer = new ProjectSerializer(), project = createEmptyProject(), file = path.join(directory, "circuit.lsproj");
-  const pins = [{ id: "PB0", x: 0, y: 0 }, { id: "PB5", x: 64, y: 12 }];
-  project.components.push({ id: "avr", typeId: "mcu.checked", properties: { firmwarePath: "program.elf" },
-    checkedMcu: { profile: "avr-gpio", chipDescriptor: "chip-á.lqchip", pins } });
   await serializer.save(file, project);state.currentProjectFilePath = file;
   state.schematicState = projects.projectToWebviewState(await serializer.load(file), directory);
   const pipe = `avr-editor-real-${process.pid}`, processHost = new CoreProcess({ executablePath: host, pipeName: pipe });
@@ -48,8 +48,17 @@ Module._load = load;
   client.loadCheckedMcuFirmware = async (...args) => { const result = await nativeLoad(...args);receipts.push(result.runtimeIdentity);return result; };
   try {
     processHost.start();await client.start();assert.ifError(startupError);state.coreClient = client;
+    state.simulationStatus = "stopped";selectedDescriptor = descriptor;
+    assert.strictEqual(await insertCheckedMcuCommand({ ensureCoreConnected: async () => true, nextId: () => "avr",
+      syncSchematicPanel: () => {}, reportCoreWarning: options.reportCoreWarning }), true);
+    assert.strictEqual((await client.getExecutionIdentity()).sessionExecutionId, "0");
+    state.schematicState.components[0]!.properties.firmwarePath = "program.elf";
+    project.components = state.schematicState.components.map(projects.webviewComponentToProjectComponent);
+    await serializer.save(file, projects.projectWithRelativeExternalRefs(project, file));
+    state.schematicState = projects.projectToWebviewState(await serializer.load(file), directory);
+    if (process.env.LQEMU_AVR_REAL_STATE_OUT) fs.writeFileSync(process.env.LQEMU_AVR_REAL_STATE_OUT, JSON.stringify({ ...state.schematicState, catalog: [] }));
     const live = state.schematicState.components[0]!;
-    assert.strictEqual(await lifecycle.pushComponentToCore(live.id, live.typeId, live.properties, lifecycle.pinsForProjectComponent(live)), true);
+    assert.ok(lifecycle.pinsForProjectComponent(live).length >= 23);
     const id = coreInstanceIdByComponentId.get("avr")!;assert.ok(id);
     const source = (await client.addComponent("sources.fixed_volt", { voltage: 5, out: true })).instanceId;
     const resistor = (await client.addComponent("passive.resistor", { resistance: 1000 })).instanceId;

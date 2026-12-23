@@ -1,0 +1,70 @@
+{
+  "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-insert-native-115c609cb7fd45859787caa877204b79",
+  "logNormalization": "LF; trailing empty lines removed",
+  "logs": {
+    "atmega328p-0.log": {
+      "originalSha256": "57a0d9461cf87d98b432bdc8b1da796822c29f9abff3efcba00ae6d4f49e268c",
+      "publishedSha256": "8b90b927c4328fa8e8ef10b23c17f1cecc220bfb5b9d43ab5e651d6cc1eea55b"
+    },
+    "atmega328p-1.5.log": {
+      "originalSha256": "640ec6a095772cdfb062e6b78bd507d3284d81b7a3f80b3592558f67b6097fb8",
+      "publishedSha256": "006486e8f1c3f5c6ee9d5315316922d3e92d83c767dcb1a10ed215009af3120c"
+    },
+    "atmega328p-1.log": {
+      "originalSha256": "044c58d08d9007479dd1aec5b0c5532762638c84a1c39cf28f0b7b639f5e99b4",
+      "publishedSha256": "8ec717ed5ee1fbff620dad561a5ecbc5bf9f7946e6c298f3a968b7d367483cf2"
+    },
+    "atmega328p-2.5.log": {
+      "originalSha256": "047840aae0526623db80f2fd383c721714eb72f7b98cfc0a67974f6a9c03c788",
+      "publishedSha256": "4f8f8f07ec859e47faf01e4da0d2d4b0463e5a1d5e523fe3596f6742eb618525"
+    },
+    "atmega328p-2.log": {
+      "originalSha256": "5938635db04d76bab360b9f296d5ddf3b3ee424cd77d0eb7d56ecf1f65b8c171",
+      "publishedSha256": "204a46914da1d22c2167fda7058b6f074729708a5a639fc04d393edaa920a2e0"
+    },
+    "atmega328p-3.log": {
+      "originalSha256": "5fe1607d9eab9d95f0e53387bdab441d6deeb426b25629a792ea4c39f315a131",
+      "publishedSha256": "b4e34691085d02f04c32a8d5168b8ea5d3882b0e74c6cb2844baa68480c5655c"
+    },
+    "atmega328p-cross.log": {
+      "originalSha256": "24c36ae171470496ea660fa0cd6fc0c094b22bc44123399b54daaa87415d35e8",
+      "publishedSha256": "ca85fbf3a981bc5b8a606123c980cac602ca3cdc85962be7748cbd6b7d751021"
+    },
+    "atmega328p-switch.log": {
+      "originalSha256": "9e70c71f2d4f465ee411dc902f4e5c018906643d1069e4cc1611b43d68566184",
+      "publishedSha256": "9e6e88bd070142478ed39142f06f5356dfe79bd073f3cd718307d20b970c864d"
+    },
+    "atmega32u4-0.log": {
+      "originalSha256": "f13d8faded111952a0c4742ea0f04d7d934146f332867cd1d497dc27cb750675",
+      "publishedSha256": "12045063784968e0f55303dab19413124cec06c8649748aba8c3cd6dcd7f4b8a"
+    },
+    "atmega32u4-1.5.log": {
+      "originalSha256": "cd57871d07e6359238451b379def061e5d4407c6e082c580426f49c059b41d67",
+      "publishedSha256": "d6fe4f1a7ada17b929e348f3d985eb25a2e9f05c98913b4cf00092d23ac3ac02"
+    },
+    "atmega32u4-1.log": {
+      "originalSha256": "a0b4498c36bfa0f5460cf02a3455e310f86d91f715ad698940a1c14b01a727f9",
+      "publishedSha256": "33c3f5c2fe1989131803f81abbb62b4b5d13a76ad8dc6d0b64793e05919eae7b"
+    },
+    "atmega32u4-2.5.log": {
+      "originalSha256": "7c6d3eb4c1de0945cc747435636dc279b7d3649a04a35f3fab8d34fc4f1fb728",
+      "publishedSha256": "d7736ba26960a91533fbff180f66d99c3386846805a996b264a3a6ffb30d05b5"
+    },
+    "atmega32u4-2.log": {
+      "originalSha256": "6ccf98c761de9a858cbce029e0f0e57d6e3290eabe526f3fc7ccced21843344b",
+      "publishedSha256": "84021e5f77948dedfb81982d6b2f51a27dfda8b1e353e7876a8cb4365fc89769"
+    },
+    "atmega32u4-3.log": {
+      "originalSha256": "24bb1f95c9ff2f27152adfa1b579fee59fc7e1a68f0b3cb37f2c638dab8fa878",
+      "publishedSha256": "96fdad9604769ba30f19d2e34e822f3dc3c58e338d0887341e053d3ee76050cd"
+    },
+    "atmega32u4-cross.log": {
+      "originalSha256": "d171934ab4a61f99769e3252c4c21876d3e4544644e28c7a6a25878bb66f3a88",
+      "publishedSha256": "d82752bef29cea580f0852139fe07f7fc43294f3327137bc5673cea2e1df7681"
+    },
+    "atmega32u4-switch.log": {
+      "originalSha256": "cb2a93059b89921d4f8d8d70288951c7ab5b977300d2c46b1564d9831ccc64b3",
+      "publishedSha256": "258542eaa81a4763d1ea0315d236a99bd82d8ffb68b98031af144a23cd2e2960"
+    }
+  }
+}

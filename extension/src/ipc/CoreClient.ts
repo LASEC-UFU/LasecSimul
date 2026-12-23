@@ -309,6 +309,13 @@ export class CoreClient {
       throw new Error("Perfil checked inválido ou descritor do chip vazio");
     return this.addComponent("mcu.checked", {}, pins, instanceName, [], undefined, options);
   }
+  async inspectCheckedMcu(options: { profile: "avr-gpio"; chipDescriptor: string }): Promise<{
+    profile: "avr-gpio"; model: "atmega328p" | "atmega32u4"; pinIds: string[];
+  }> {
+    return await this.request("inspectCheckedMcu", options) as {
+      profile: "avr-gpio"; model: "atmega328p" | "atmega32u4"; pinIds: string[];
+    };
+  }
 
   /** `requiresRestart: true` quando a propriedade alterada tem essa flag no schema (`Core` já
    * aplicou a mudança normalmente; reinício automático não é feito aqui — ver Épico A do roadmap de

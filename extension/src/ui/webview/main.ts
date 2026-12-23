@@ -11421,7 +11421,7 @@ function updateComponentElement(el: HTMLElement, component: WebviewComponentMode
   // paleta, pedido original) -- sem esta exceção, TODO pino do Símbolo caía em `isUnknownComponent`
   // e desenhava o placeholder "?" tracejado vermelho de componente desconhecido (bug real: o pino
   // nunca mostrava seu lead+círculo simples, só o marcador de erro).
-  const isUnknownComponent = !catalogEntry && !component.subcircuitRef && !component.deviceRef && component.typeId !== SYMBOL_PIN_TYPE_ID;
+  const isUnknownComponent = !catalogEntry && !component.subcircuitRef && !component.deviceRef && component.typeId !== SYMBOL_PIN_TYPE_ID && component.typeId !== "mcu.checked";
   const meterClass = isMeter ? `component--meter component--${component.typeId.replace(/[._]/g, "-")}` : "";
 
   // CSS aplica da direita pra esquerda: scale (flip) primeiro, rotate depois -- mesma ordem usada
@@ -11577,6 +11577,14 @@ function updateComponentElement(el: HTMLElement, component: WebviewComponentMode
       const count = instrumentHistoryKind(component.typeId) === "channelHistory" ? 4 : 8;
       if (Number.isInteger(channel) && channel >= 0 && channel < count) updateInstrumentTunnel(component, channel, count, input.value);
     });
+  });
+  if (component.typeId === "mcu.checked") component.pins.forEach((pin, index) => {
+    const point = pinLocalPosition(pin.id, index, component.pins.length, component.typeId, component.properties);
+    const left = index % 2 === 0, label = document.createElementNS(SVG_NS, "text");
+    label.setAttribute("x", String(point.x + (left ? 10 : -10)));label.setAttribute("y", String(point.y));
+    label.setAttribute("text-anchor", left ? "start" : "end");label.setAttribute("dominant-baseline", "middle");
+    label.setAttribute("font-size", "11");label.setAttribute("fill", "currentColor");label.setAttribute("pointer-events", "none");
+    label.setAttribute("class", "checked-avr-pin-label");label.textContent = pin.id;bodyGroup.appendChild(label);
   });
   svg.appendChild(bodyGroup);
 
@@ -12256,6 +12264,8 @@ function augmentRuntimePropertyFields(component: WebviewComponentModel, fields: 
       group: t("firmwareGroup"),
     });
   }
+  if (component.typeId === "mcu.checked") return augmented.filter(field => field.key !== "qemuBinaryOverride")
+    .map(field => field.key === "firmwarePath" ? { ...field, label: t("firmwarePath"), group: t("firmwareGroup") } : field);
   if (!existingKeys.has("qemuBinaryOverride")) {
     augmented.push({
       key: "qemuBinaryOverride",
