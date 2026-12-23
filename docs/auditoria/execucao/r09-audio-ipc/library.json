@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "devices": [
+    {
+      "typeId": "outputs.audio_out",
+      "manifest": "@REPO@\\devices\\simulide-complex\\audio_out.lsdevice"
+    }
+  ]
+}

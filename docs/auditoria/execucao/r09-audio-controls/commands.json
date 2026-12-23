@@ -1,0 +1,301 @@
+[
+  {
+    "name": "gcc-scheduler",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "-std=c++20",
+      "-O2",
+      "-I@REPO@\\core\\include",
+      "-I@REPO@\\core\\src",
+      "-c",
+      "@REPO@\\core\\src\\simulation\\Scheduler.cpp",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\scheduler.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-positive-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "-std=c++20",
+      "-O2",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\positive",
+      "-I@REPO@\\core\\include",
+      "-I@REPO@\\core\\src",
+      "@REPO@\\core\\test\\core\\components\\AudioOutTest.cpp",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\scheduler.obj",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\positive.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-positive",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\positive.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-floor-grid-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "-std=c++20",
+      "-O2",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\floor-grid",
+      "-I@REPO@\\core\\include",
+      "-I@REPO@\\core\\src",
+      "@REPO@\\core\\test\\core\\components\\AudioOutTest.cpp",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\scheduler.obj",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\floor-grid.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-floor-grid",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\floor-grid.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-seal-tail-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "-std=c++20",
+      "-O2",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\seal-tail",
+      "-I@REPO@\\core\\include",
+      "-I@REPO@\\core\\src",
+      "@REPO@\\core\\test\\core\\components\\AudioOutTest.cpp",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\scheduler.obj",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\seal-tail.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-seal-tail",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\seal-tail.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-speculative-value-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "-std=c++20",
+      "-O2",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\speculative-value",
+      "-I@REPO@\\core\\include",
+      "-I@REPO@\\core\\src",
+      "@REPO@\\core\\test\\core\\components\\AudioOutTest.cpp",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\scheduler.obj",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\speculative-value.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-speculative-value",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\speculative-value.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-overwrite-unacked-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "-std=c++20",
+      "-O2",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\overwrite-unacked",
+      "-I@REPO@\\core\\include",
+      "-I@REPO@\\core\\src",
+      "@REPO@\\core\\test\\core\\components\\AudioOutTest.cpp",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\scheduler.obj",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\overwrite-unacked.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-overwrite-unacked",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\gcc\\overwrite-unacked.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-scheduler",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c++20",
+      "/O2",
+      "/MD",
+      "/EHsc",
+      "/I@REPO@\\core\\include",
+      "/I@REPO@\\core\\src",
+      "/c",
+      "@REPO@\\core\\src\\simulation\\Scheduler.cpp",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\scheduler.obj"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-positive-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c++20",
+      "/O2",
+      "/MD",
+      "/EHsc",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\positive",
+      "/I@REPO@\\core\\include",
+      "/I@REPO@\\core\\src",
+      "@REPO@\\core\\test\\core\\components\\AudioOutTest.cpp",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\scheduler.obj",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\positive.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-positive",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\positive.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-floor-grid-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c++20",
+      "/O2",
+      "/MD",
+      "/EHsc",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\floor-grid",
+      "/I@REPO@\\core\\include",
+      "/I@REPO@\\core\\src",
+      "@REPO@\\core\\test\\core\\components\\AudioOutTest.cpp",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\scheduler.obj",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\floor-grid.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-floor-grid",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\floor-grid.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-seal-tail-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c++20",
+      "/O2",
+      "/MD",
+      "/EHsc",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\seal-tail",
+      "/I@REPO@\\core\\include",
+      "/I@REPO@\\core\\src",
+      "@REPO@\\core\\test\\core\\components\\AudioOutTest.cpp",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\scheduler.obj",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\seal-tail.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-seal-tail",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\seal-tail.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-speculative-value-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c++20",
+      "/O2",
+      "/MD",
+      "/EHsc",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\speculative-value",
+      "/I@REPO@\\core\\include",
+      "/I@REPO@\\core\\src",
+      "@REPO@\\core\\test\\core\\components\\AudioOutTest.cpp",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\scheduler.obj",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\speculative-value.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-speculative-value",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\speculative-value.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-overwrite-unacked-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c++20",
+      "/O2",
+      "/MD",
+      "/EHsc",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\overwrite-unacked",
+      "/I@REPO@\\core\\include",
+      "/I@REPO@\\core\\src",
+      "@REPO@\\core\\test\\core\\components\\AudioOutTest.cpp",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\scheduler.obj",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\overwrite-unacked.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-overwrite-unacked",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-controls-d12c64155879430eb19f9968fcea57af\\msvc\\overwrite-unacked.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  }
+]

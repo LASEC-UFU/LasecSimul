@@ -25,6 +25,7 @@ def main():
     parser.add_argument('--timer0',action='store_true',help='Also exercise Timer0 firmware/IRQ/epochs in the Core')
     parser.add_argument('--clock-c',action='store_true',help='Also execute the own C fractional clock with avr-libc startup')
     parser.add_argument('--logic-c',action='store_true',help='Execute own C byte logic through the Core circuit and GPIO')
+    parser.add_argument('--audio',action='store_true',help='Also verify native rational audio capture and retention')
     parser.add_argument('--legacy-avr-provider',type=Path,help='Old provider without IRQ receipts; must be refused for Timer0')
     parser.add_argument('--reuse-build',type=Path,help='Reuse an isolated Core build; CMake/Ninja rebuild changed dependencies')
     parser.add_argument('--protected-manifest',type=Path)
@@ -39,6 +40,7 @@ def main():
     if args.timer0:paths.add(ROOT/'engine/tests/fixtures/avr_timer0_core.S')
     if args.clock_c:paths.add(ROOT/'engine/tests/fixtures/avr_clock_core.c')
     if args.logic_c:paths.add(ROOT/'engine/tests/fixtures/avr_logic_core.c')
+    if args.audio:paths.add(ROOT/'devices/simulide-complex/audio_out.lsdevice')
     paths.add(Path(__file__).resolve());inputs={str(p):sha(p) for p in paths};save(out/'inputs.json',inputs)
     protected={}
     if args.protected_manifest:protected=json.loads(args.protected_manifest.read_text(encoding='utf-8'))['protected']
@@ -63,6 +65,7 @@ def main():
     if args.timer0:targets.append('checked_avr_timer_test')
     if args.clock_c:targets.append('checked_avr_clock_c_test')
     if args.logic_c:targets.append('checked_avr_logic_c_test')
+    if args.audio:targets+=['audio_out_test','audio_capture_test']
     if args.ipc:targets.append('checked_avr_ipc_test')
     build=args.reuse_build.resolve() if args.reuse_build else out/'build'
     reused_objects={}
@@ -148,6 +151,15 @@ def main():
                     run(name,[str(build/'checked_avr_logic_c_test.exe'),str(provider.resolve()),str(out/(model+'.lqchip')),str(elf),rate,origin,str(symbols['results'])],90);logic_cases.append(name)
             name=model+'-logic-c-cross';run(name,[str(build/'checked_avr_logic_c_test.exe'),str(cross.resolve()),str(out/(model+'.lqchip')),str(elf),'0','123456789',str(symbols['results'])],90);logic_cases.append(name)
         artifacts[str(build/'checked_avr_logic_c_test.exe')]=sha(build/'checked_avr_logic_c_test.exe')
+    audio_cases=[]
+    if args.audio:
+        run('audio-unit',[str(build/'audio_out_test.exe')])
+        for sample_rate in ('44100','48000'):
+            for rate in ('1','1.5','2','2.5','3','0','switch'):
+                for origin in ('0','123456789'):
+                    name='audio-'+sample_rate+'-'+rate+'-'+origin
+                    run(name,[str(build/'audio_capture_test.exe'),rate,sample_rate,origin],90);audio_cases.append(name)
+        artifacts.update({str(p):sha(p) for p in (build/'audio_out_test.exe',build/'audio_capture_test.exe')})
     descriptor=out/'stm32f411ce.lqchip';firmware=out/'f411.elf'
     ipc_cases=[]
     if args.ipc:
@@ -169,7 +181,7 @@ def main():
         inputs=inputs,external=external,tools=tools,
         artifacts=artifacts,protected=protected,commands=commands,avrCases=cases,avrEpochs=2*len(cases),
         ipcCases=ipc_cases,ipcEpochs=2*len(ipc_cases),timerCases=timer_cases,timerEpochs=2*len(timer_cases),clockCases=clock_cases,clockEpochs=2*len(clock_cases),
-        logicCases=logic_cases,logicEpochs=2*len(logic_cases),armCases=12,boardAcceptance=False))
+        logicCases=logic_cases,logicEpochs=2*len(logic_cases),audioCases=audio_cases,audioEpochs=2*len(audio_cases),armCases=12,boardAcceptance=False))
     print(json.dumps(dict(passed=True,output=str(out),compiler=args.compiler,avrEpochs=2*len(cases))))
 
 

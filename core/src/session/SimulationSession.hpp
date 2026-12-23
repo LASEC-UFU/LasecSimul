@@ -1057,6 +1057,7 @@ private:
     std::vector<uint32_t>& m_dynamicComponentIndices = m_runtimeState.execution.dynamicComponents;
     /** Built-in oscilloscope acquisition runs at accepted steps, never at the visual-device tick. */
     std::vector<uint32_t> m_oscilloscopeIndices;
+    std::vector<uint32_t> m_audioOutIndices;
     std::vector<uint32_t> m_logicAnalyzerIndices;
     std::shared_ptr<simulation::Scheduler::Timer> m_nativeSamplingTimer;
     std::optional<uint64_t> m_nativeSamplingScheduledNs;

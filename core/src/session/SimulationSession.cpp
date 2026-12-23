@@ -9,6 +9,7 @@
 #include "../python/PythonProgramBlock.hpp"
 #include "../components/blocks/LibraryBlock.hpp"
 #include "../components/meters/Oscope.hpp"
+#include "../components/outputs/AudioOut.hpp"
 #include "../components/meters/LogicAnalyzer.hpp"
 #include <array>
 #include <algorithm>
@@ -42,12 +43,15 @@ namespace lasecsimul::session {
 namespace {
 std::optional<ComponentTelemetryHistoryStats> instrumentHistoryStats(const IComponentModel* component) {
     const auto convert=[](const auto& s) {
-        return ComponentTelemetryHistoryStats{s.totalRecorded,s.overwritten,s.cleared,s.clockRewinds,
+        auto result=ComponentTelemetryHistoryStats{s.totalRecorded,s.overwritten,s.cleared,s.clockRewinds,
             s.explicitResets,s.sampleIntervalNs,s.oldestNs,s.latestNs,s.bufferedSamples,
             s.generation,s.fromSeq,s.toSeq,s.sealedToSeq,s.channels,s.vectorHistory};
+        if constexpr(requires {s.sampleRateHz;})result.sampleRateHz=s.sampleRateHz;
+        return result;
     };
     if(const auto* scope=dynamic_cast<const components::Oscope*>(component)) return convert(scope->historyStats());
     if(const auto* analyzer=dynamic_cast<const components::LogicAnalyzer*>(component)) return convert(analyzer->historyStats());
+    if(const auto* audio=dynamic_cast<const components::AudioOut*>(component)) return convert(audio->historyStats());
     return std::nullopt;
 }
 // Abaixo disso, duas tensões são consideradas "a mesma" — evita reativar listeners por ruído de
@@ -498,6 +502,7 @@ simulation::PlanDomain SimulationSession::refreshComponentExecutionLists(uint32_
     }
     const bool isOscilloscope=component && dynamic_cast<components::Oscope*>(component)!=nullptr;
     setMembership(m_oscilloscopeIndices,isOscilloscope);
+    setMembership(m_audioOutIndices,component && dynamic_cast<components::AudioOut*>(component)!=nullptr);
     setMembership(m_logicAnalyzerIndices,component && dynamic_cast<components::LogicAnalyzer*>(component)!=nullptr);
     if (setMembership(m_dynamicComponentIndices, component && component->isDynamic() && !isOscilloscope)) {
         // Sai ou entra na lista: zera o acumulado em vez de deixar (index reciclado por uma
@@ -1001,6 +1006,13 @@ SimulationPerformanceSnapshot SimulationSession::performanceMetrics() const {
 
 void SimulationSession::registerKnownPluginTypes() {
     for (const std::string& typeId : m_globalCache.knownDeviceTypeIds()) {
+        if(typeId==components::AudioOut::kTypeId) {
+            if(const auto* old=m_globalCache.metadata().find(typeId)) {
+                auto native=*old;native.propertySchema=components::AudioOut::propertySchema();
+                native.readoutFormat=components::AudioOut::readoutFormat();
+                m_globalCache.metadata().registerMetadata(std::move(native));
+            }
+        }
         m_components.replaceFactory(typeId, [this, typeId](const registry::ComponentParams& params) {
             ComponentMeta meta;
             meta.typeId = typeId;
@@ -1388,6 +1400,8 @@ void SimulationSession::onStableStepUnlocked(uint64_t timestampNs) {
     m_runtimeState.virtualTimeNs = timestampNs;
     for(uint32_t index:m_oscilloscopeIndices)
         static_cast<components::Oscope*>(m_componentInstances[index].get())->sampleAcceptedAt(timestampNs);
+    for(uint32_t index:m_audioOutIndices)
+        static_cast<components::AudioOut*>(m_componentInstances[index].get())->sampleAcceptedAt(timestampNs);
     publishElectricalSensorsToSignalUnlocked();
     publishHartOutputsToSignalUnlocked();
     publishElectricalBridgeSensorsToSignalUnlocked();
@@ -2996,6 +3010,10 @@ void SimulationSession::scheduleNativeSamplingUnlocked(bool prime) {
         include(*static_cast<components::Oscope*>(m_componentInstances[index].get()));
     for(uint32_t index:m_logicAnalyzerIndices)
         include(*static_cast<components::LogicAnalyzer*>(m_componentInstances[index].get()));
+    for(uint32_t index:m_audioOutIndices) {
+        const auto due=static_cast<components::AudioOut*>(m_componentInstances[index].get())->nextSampleNs();
+        if(due && (!next || *due<*next))next=due;
+    }
     if(next==m_nativeSamplingScheduledNs)return;
     if(!m_nativeSamplingTimer) {
         if(!next)return;
@@ -3750,7 +3768,8 @@ InstrumentHistorySnapshot SimulationSession::instrumentHistorySnapshotUnlocked(u
     if(!stats) throw std::invalid_argument("historico por sequencia requer instrumento nativo");
     // Native instruments return zero for an undersized buffer. Their exact size
     // avoids treating a full ring as empty; no persistent telemetry subscription.
-    const size_t capacity=stats->vectorHistory
+    const auto* audio=dynamic_cast<const components::AudioOut*>(&instance);
+    const size_t capacity=audio?audio->historyStateSize():stats->vectorHistory
         ? static_cast<components::LogicAnalyzer&>(instance).historyStateSize()
         : static_cast<components::Oscope&>(instance).historyStateSize();
     if(capacity>kMaxComponentStateBytes) throw std::runtime_error("historico nativo excede limite de estado");
@@ -3780,8 +3799,9 @@ uint32_t SimulationSession::subscribeInstrumentHistory(uint32_t componentIndex, 
         const auto initial = self.instrumentHistorySnapshotUnlocked(componentIndex);
         auto* analog = dynamic_cast<components::Oscope*>(self.m_componentInstances[componentIndex].get());
         auto* digital = dynamic_cast<components::LogicAnalyzer*>(self.m_componentInstances[componentIndex].get());
-        const uint64_t capacity = analog ? components::Oscope::kHistoryCapacity : components::LogicAnalyzer::kHistoryCapacity;
-        const uint64_t maximum = analog ? analog->maximumHistoryStateSize() : digital->maximumHistoryStateSize();
+        auto* audio = dynamic_cast<components::AudioOut*>(self.m_componentInstances[componentIndex].get());
+        const uint64_t capacity = audio?components::AudioOut::kHistoryCapacity:analog ? components::Oscope::kHistoryCapacity : components::LogicAnalyzer::kHistoryCapacity;
+        const uint64_t maximum = audio?audio->maximumHistoryStateSize():analog ? analog->maximumHistoryStateSize() : digital->maximumHistoryStateSize();
         if (maximum > kMaxComponentStateBytes) throw std::runtime_error("captura nativa excede limite de estado");
         auto registration = self.m_instrumentCaptures.subscribe(componentIndex, capacity, maximum,
             [&self, componentIndex] { return *instrumentHistoryStats(self.m_componentInstances[componentIndex].get()); },
@@ -3790,7 +3810,8 @@ uint32_t SimulationSession::subscribeInstrumentHistory(uint32_t componentIndex, 
             !self.m_runtimeState.executionActive && initial.stats.bufferedSamples > 0, captureKey, self.instrumentIssuedUntilNs());
         if (registration.created) {
             if (analog) analog->setHistoryRetentionGuard(registration.guard);
-            else digital->setHistoryRetentionGuard(registration.guard);
+            else if(digital) digital->setHistoryRetentionGuard(registration.guard);
+            else audio->setHistoryRetentionGuard(registration.guard);
         }
         self.m_instrumentCaptures.advanceLimit(self.m_scheduler.nowNsUnlocked(), self.m_runtimeState.virtualTimeNs,
             self.m_instrumentCaptures.hasActive()?self.instrumentIssuedUntilNs():0);
@@ -4057,6 +4078,8 @@ void SimulationSession::finishStopSimulation(bool retainOwner) {
             analyzer->closeHistory();
         if (auto* scope = dynamic_cast<components::Oscope*>(m_componentInstances[index].get()))
             scope->closeHistory();
+        if (auto* audio = dynamic_cast<components::AudioOut*>(m_componentInstances[index].get()))
+            audio->closeHistory();
     }
     m_instrumentCaptures.closeAll();
     // No owner join while holding the identity lock. The ordinary worker has
@@ -5083,6 +5106,8 @@ void SimulationSession::beginExecutionIfNeeded() {
             analyzer->beginHistory();
         if (auto* scope = dynamic_cast<components::Oscope*>(m_componentInstances[index].get()))
             scope->beginHistory();
+        if (auto* audio = dynamic_cast<components::AudioOut*>(m_componentInstances[index].get()))
+            audio->beginHistory();
     }
     for (const uint32_t index : m_plcComponentIndices) {
         if (index < m_componentInstances.size() && m_componentInstances[index])

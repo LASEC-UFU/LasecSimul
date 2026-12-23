@@ -19,6 +19,7 @@ struct ComponentTelemetryHistoryStats {
     uint64_t generation = 1, fromSeq = 0, toSeq = 0, sealedToSeq = 0;
     uint32_t channels = 0;
     bool vectorHistory = false;
+    uint32_t sampleRateHz = 0; // nonzero for rational audio acquisition
 };
 
 struct InstrumentHistorySnapshot {

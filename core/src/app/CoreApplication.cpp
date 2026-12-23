@@ -27,6 +27,7 @@
 #include "../components/meters/FreqMeter.hpp"
 #include "../components/meters/LogicAnalyzer.hpp"
 #include "../components/meters/Oscope.hpp"
+#include "../components/outputs/AudioOut.hpp"
 #include "../components/meters/Probe.hpp"
 #include "../components/sources/Battery.hpp"
 #include "../components/sources/Clock.hpp"
@@ -952,7 +953,11 @@ void registerBuiltinComponents(ComponentRegistry& reg, registry::ComponentMetada
     registerOutputState("outputs.servo", "Servo Motor", 3,
                         {components::detail::numberSchema("minPulse", "Pulso Minimo", "us", 1000.0, 1.0, 10.0),
                          components::detail::numberSchema("maxPulse", "Pulso Maximo", "us", 2000.0, 1.0, 10.0)});
-    registerOutputState("outputs.audio_out", "Audio Out", 1, {});
+    reg.registerFactory("outputs.audio_out", [&scheduler](const ComponentParams& p) {
+        return components::AudioOut::create(scheduler,p.pinList,p.properties);
+    });
+    registerBuiltinMetadata("outputs.audio_out", "Audio Out", components::AudioOut::propertySchema(),
+                            englishName("Audio Out"), components::AudioOut::readoutFormat(),std::nullopt,{"in","gnd"});
     // `stamp()` real (resistor de verdade) -- antes `SimulidePassiveState` (no-op), lâmpada era um
     // circuito aberto (achado de auditoria 2026-07-08). Sem modelo de resistência variável com
     // temperatura/corrente (`lamp.cpp` real tem isso) -- só a carga resistiva fixa.
@@ -2542,6 +2547,7 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
                 {"clockRewinds",s.clockRewinds},{"explicitResets",s.explicitResets},
                 {"sampleIntervalNs",s.sampleIntervalNs},{"oldestNs",s.oldestNs},{"latestNs",s.latestNs},
                 {"bufferedSamples",s.bufferedSamples},{"sealedOnly",sealedOnly}};
+            if(s.sampleRateHz)result["sampleRateHz"]=s.sampleRateHz;
             if(capture) {
                 result["subscriptionId"]=lease.subscriptionId;result["ready"]=true;result["closed"]=lease.closed;
                 result["reset"]=captureReset;result["requiredUntilNs"]=lease.requiredUntilNs;

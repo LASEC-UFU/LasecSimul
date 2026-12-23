@@ -1,4 +1,5 @@
 #include "PluginRuntime.hpp"
+#include "components/outputs/AudioOut.hpp"
 #include <chrono>
 #include <cstdio>
 #include <string>
@@ -186,6 +187,10 @@ const LsdnHostApi kHostApi = {
 std::unique_ptr<IComponentModel> PluginRuntime::createDeviceInstance(const std::string& typeId, ComponentMeta meta,
                                                                      const registry::ComponentParams& params,
                                                                      simulation::Scheduler& scheduler) {
+    // Audio acquisition needs accepted-time sampling and lossless leases owned
+    // by the Core. The canonical package retains its pins/property metadata.
+    if(typeId==components::AudioOut::kTypeId)
+        return components::AudioOut::create(scheduler,params.pinList,params.properties);
     auto module = m_cache.activeDeviceModule(typeId);
     if (!module) {
         throw std::runtime_error("Nenhum PluginModule ativo para typeId: " + typeId);
