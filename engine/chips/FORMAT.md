@@ -74,3 +74,10 @@ records. The experimental TCG bridge embeds the compiled F405 image and creates
 DBGMCU through this loader; other devices retain their existing initialization.
 Producing this metadata does not instantiate other peripheral behavior or
 replace the QEMU CPU/memory infrastructure.
+
+Format 3 also permits CPU/storage profiles with no peripheral records. A clock
+and memory remain mandatory; formats 1/2 retain their peripheral requirement.
+The experimental AVR profiles use byte-addressed Flash at zero and the AVR ELF
+data-space tag 0x800000 (SRAM at 0x800100), so Harvard spaces remain distinct in
+the Core map. Their 16 MHz clock is an explicit experimental choice, not a fuse
+reset guarantee. Metadata and file loading do not register an AVR runtime.

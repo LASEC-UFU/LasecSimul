@@ -235,7 +235,7 @@ def compile_descriptor(path: Path, format_version=VERSION):
         sha = source.get("sha256")
         require(len(sha) == 64 and all(c in "0123456789abcdef" for c in sha), "invalid source SHA256")
         rows["source"].append(tuple(string(source.get(k)) for k in ("path", "license", "sha256")))
-    require(rows["clock"] and rows["memory"] and rows["peripheral"], "empty chip")
+    require(rows["clock"] and rows["memory"] and (rows["peripheral"] or format_version == 3), "empty chip")
     chip_name = string(chip.get("name"))
     offset = 32 + len(TABLES) * 16
     directory, payload = bytearray(), bytearray()

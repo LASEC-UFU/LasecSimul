@@ -12,6 +12,10 @@ typedef struct LqChipMemoryRegion {
  * Only page-aligned direct regions are supported by the current MCU bus.
  * Descriptor bytes are not retained. Failure releases the entire partial map. */
 LqChipMemory *lq_chip_memory_create(const LqChipView *);
+/* Cold storage only: supports byte-granular bases, including Harvard-tagged
+ * SRAM. Keeps the same allocation/reset/alias ownership but creates no bus;
+ * lq_chip_memory_bus() returns NULL. Does not expand the mapped bus capability. */
+LqChipMemory *lq_chip_memory_create_storage(const LqChipView *);
 void lq_chip_memory_destroy(LqChipMemory *);
 LqMemory *lq_chip_memory_bus(LqChipMemory *);
 uint32_t lq_chip_memory_count(const LqChipMemory *);

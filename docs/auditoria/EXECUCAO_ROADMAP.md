@@ -1,5 +1,7 @@
 # Execução da proposta auditada
 
+Loader R07: [preparação AVR no Core](EXPERIMENTO_AVR_R07.md) carrega ELF/BIN nos dois perfis com Flash/SRAM Harvard distintas, validação finita e armazenamento sem barramento. Por compilador GCC/MSVC: 4 imagens AVR válidas/38 recusas, 8 ARM válidas/33 recusas e 55/55 testes portáteis. Não registra runtime AVR checked nem fecha Uno/Leonardo; ponte CPU/API, causalidade elétrica, periféricos e comparação independente continuam pendentes.
+
 GPIO R07: [I/O e portas AVR](EXPERIMENTO_AVR_R07.md) acrescenta callbacks com ciclo/retorno imediato e modelo digital PIN/DDR/PORT dos dois perfis. Passaram 392 casos válidos de pino e 76 execuções C/CRT com trace de writes/ciclos, além das regressões; builds portáteis 55/55 GCC/MSVC e dezesseis controles negativos. Sem integração elétrica/Core, mux/fuses, PUD/sincronizador ou controle de IRQ de GPIO.
 
 CRT R07: [startup AVR](EXPERIMENTO_AVR_R07.md) executa fonte C própria ligada ao CRT real, com cópia `.data`, limpeza `.bss` e entrada em `main`. Passaram 19.456 execuções com CRT e outras 19.456 de regressão sem CRT; builds portáteis 54/54 GCC/MSVC e doze controles negativos. Arduino/periféricos, loader de produto, comparação externa/TCG e integração continuam pendentes.

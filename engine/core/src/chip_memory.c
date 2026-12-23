@@ -18,7 +18,7 @@ void lq_chip_memory_destroy(LqChipMemory *memory)
     free(memory->regions);
     free(memory);
 }
-LqChipMemory *lq_chip_memory_create(const LqChipView *view)
+static LqChipMemory *create(const LqChipView *view, bool mapped)
 {
     uint32_t count = lq_chip_count(view, LQ_CHIP_MEMORY);
     if (!count) return NULL;
@@ -32,8 +32,10 @@ LqChipMemory *lq_chip_memory_create(const LqChipView *view)
     memory->count = count;
     memory->allocations = calloc(count, sizeof(void *));
     if (!memory->allocations) goto fail;
-    memory->bus = lq_memory_create();
-    if (!memory->bus) goto fail;
+    if (mapped) {
+        memory->bus = lq_memory_create();
+        if (!memory->bus) goto fail;
+    }
     /* Allocate owners first: alias order in the descriptor is irrelevant. */
     for (uint32_t i = 0; i < count; ++i) {
         const uint8_t *record = lq_chip_record(view, LQ_CHIP_MEMORY, i);
@@ -42,7 +44,7 @@ LqChipMemory *lq_chip_memory_create(const LqChipView *view)
         region->size = lq_chip_word(record, 2);
         region->access = lq_chip_word(record, 3);
         region->kind = lq_chip_word(record, 4);
-        if (!region->size || region->base % 4096) goto fail;
+        if (!region->size || (mapped && region->base % 4096)) goto fail;
         if (region->kind == 4) continue;
         if (region->kind < 1 || region->kind > 3) goto fail;
         /* QEMU's transitional RAMBlock adapter needs page-aligned backing.
@@ -53,7 +55,7 @@ LqChipMemory *lq_chip_memory_create(const LqChipView *view)
         if (!memory->allocations[i]) goto fail;
         region->host = (void *)(((uintptr_t)memory->allocations[i] + 4095u) & ~(uintptr_t)4095u);
         memset(region->host, region->kind == 1 ? 0 : 255, (size_t)padded);
-        if (lq_memory_map_direct(memory->bus, region->base, region->size, region->host, region->access) != LQ_MEM_OK) goto fail;
+        if (mapped && lq_memory_map_direct(memory->bus, region->base, region->size, region->host, region->access) != LQ_MEM_OK) goto fail;
     }
     for (uint32_t i = 0; i < count; ++i) {
         LqChipMemoryRegion *region = &memory->regions[i];
@@ -63,13 +65,15 @@ LqChipMemory *lq_chip_memory_create(const LqChipView *view)
         LqChipMemoryRegion *owner = &memory->regions[target];
         if (owner->kind == 4 || region->size > owner->size || region->access != owner->access) goto fail;
         region->host = owner->host;
-        if (lq_memory_map_alias(memory->bus, region->base, region->size, owner->base) != LQ_MEM_OK) goto fail;
+        if (mapped && lq_memory_map_alias(memory->bus, region->base, region->size, owner->base) != LQ_MEM_OK) goto fail;
     }
     return memory;
 fail:
     lq_chip_memory_destroy(memory);
     return NULL;
 }
+LqChipMemory *lq_chip_memory_create(const LqChipView *view) { return create(view, true); }
+LqChipMemory *lq_chip_memory_create_storage(const LqChipView *view) { return create(view, false); }
 LqMemory *lq_chip_memory_bus(LqChipMemory *memory) { return memory ? memory->bus : NULL; }
 uint32_t lq_chip_memory_count(const LqChipMemory *memory) { return memory ? memory->count : 0; }
 const LqChipMemoryRegion *lq_chip_memory_region(const LqChipMemory *memory, uint32_t index)

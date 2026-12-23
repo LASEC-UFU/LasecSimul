@@ -64,7 +64,8 @@ bool lq_chip_open(LqChipView *out, const void *image, size_t size) {
         v.sections[s].count = count;
     }
     if (end != v.strings || !lq_chip_name(&v) || !*lq_chip_name(&v) || lq_chip_count(&v, LQ_CHIP_CPU) != 1 ||
-        !lq_chip_count(&v, LQ_CHIP_CLOCK) || !lq_chip_count(&v, LQ_CHIP_MEMORY) || !lq_chip_count(&v, LQ_CHIP_PERIPHERAL)) return false;
+        !lq_chip_count(&v, LQ_CHIP_CLOCK) || !lq_chip_count(&v, LQ_CHIP_MEMORY) ||
+        (version != 3 && !lq_chip_count(&v, LQ_CHIP_PERIPHERAL))) return false;
     const uint8_t *cpu = lq_chip_record(&v, LQ_CHIP_CPU, 0);
     uint32_t irq_lines = lq_chip_word(cpu, 3);
     if (!str(&v, cpu, 0) || !str(&v, cpu, 1) || !lq_chip_word(cpu, 2) || !irq_lines || irq_lines > 65536) return false;

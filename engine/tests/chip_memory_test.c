@@ -30,6 +30,17 @@ int main(int argc, char **argv)
     LqChipView unsupported;
     CHECK(lq_chip_open(&unsupported, image, (size_t)length));
     CHECK(lq_chip_memory_create(&unsupported) == NULL);
+    LqChipMemory *storage = lq_chip_memory_create_storage(&unsupported);
+    CHECK(storage != NULL && lq_chip_memory_bus(storage) == NULL);
+    if (storage) {
+        const LqChipMemoryRegion *r = lq_chip_memory_region(storage, last);
+        const uint8_t byte = 0x39;
+        CHECK(r && r->base % 4096 == 1);
+        CHECK(lq_chip_memory_load(storage, r->base+r->size-1, &byte, 1) == LQ_MEM_OK);
+        CHECK(((uint8_t *)r->host)[r->size-1] == byte);
+        CHECK(lq_chip_memory_load(storage, r->base+r->size, &byte, 1) == LQ_MEM_UNMAPPED);
+    }
+    lq_chip_memory_destroy(storage);
     *base_low = saved;
     free(image);
     if (!memory) return 1;

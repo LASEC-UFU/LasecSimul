@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Experimental CPU storage profile, not an Uno board/peripheral claim.
+     Data uses AVR ELF/GDB address tagging; clock is explicit, not fuse reset. -->
+<chip version="1" name="atmega328p-16mhz-cpu">
+  <cpu model="atmega328p" architecture="avre" reset-hz="16000000" irq-lines="25" priority-bits="0"/>
+  <memories>
+    <memory name="flash" kind="flash" base="0" size="32768" access="rx"/>
+    <memory name="sram" kind="ram" base="0x800100" size="2048" access="rw"/>
+  </memories>
+  <clocks><clock name="CPU" reset-hz="16000000"/></clocks>
+</chip>

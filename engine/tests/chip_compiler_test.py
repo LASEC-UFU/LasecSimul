@@ -21,6 +21,17 @@ BASE = '''<chip version="1" name="test">
 
 
 class DescriptorTest(unittest.TestCase):
+    def test_cpu_storage_v3(self):
+        text = BASE[:BASE.index('<peripherals>')] + '</chip>'
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'cpu.xml'
+            path.write_text(text, encoding='utf-8')
+            _, rows = compile_descriptor(path, 3)
+            self.assertEqual(rows['peripheral'], [])
+            for version in (1, 2):
+                with self.assertRaises(DescriptorError):
+                    compile_descriptor(path, version)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)

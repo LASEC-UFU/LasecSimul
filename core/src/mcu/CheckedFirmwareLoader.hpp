@@ -13,6 +13,7 @@ struct CheckedFirmwareFile {
 };
 struct CheckedMcuFileLaunch {uint32_t componentIndex;CheckedFirmwareFile file;};
 // Cold path: validates the complete load plan, physical placement and M4
-// vectors before publishing an image. Never loads/executes the provider DLL.
+// vectors or the finite AVR reset/storage profile before publishing an image.
+// Never loads/executes the provider DLL or establishes runtime support.
 CheckedFirmware loadCheckedFirmwareFile(const CheckedFirmwareFile&);
 }
