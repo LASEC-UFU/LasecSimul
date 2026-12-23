@@ -1,0 +1,43 @@
+{
+  "passed": true,
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\avr\\prototype.c": "1076343b6692b099b127cfe0d9d415047e6690222ebb064ff8da8e782684bcb2",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\avr\\prototype.h": "7c254babf7baa8f2dd86c980dc8ea86c7287c77b79fcbefaac977005750cecc5",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_prototype_test.c": "1be02746a1e1e0040887c321078950b94fa7ceb691c7e18796e4082e32dcf92d",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_block_test.c": "0bac0bd57b0e60357a05c7e80b6dbb28cb653cecfe594dc7d8a9f5056f7324b4",
+    "C:\\SourceCode\\LasecSimul\\engine\\CMakeLists.txt": "c64c3f9f5b2ee7f70cb62de67ba202a6f08ce8211b2a652822485e6ac037bea0",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_avr_experiment.py": "f1ccc60b7292c8b2e910066461cf6562688743292c325be1e462d3b592b36adb"
+  },
+  "portableTestsPerCompiler": 48,
+  "arithmeticCasesPerCompiler": 2097152,
+  "branchCasesPerCompiler": 1572864,
+  "registerPairsPerCompiler": 4096,
+  "budgetPartitions": 19,
+  "negativeControls": 2,
+  "productionBackend": false,
+  "entries": {
+    "commands.json": "957baaea6f928ee024d36782c9f07d5cfb7f46889b9c40dcbaade70dad0a6f6f",
+    "gcc-avr_block_test-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "gcc-avr_block_test.log": "f13fea202045b5c0316f72ae7891aa765152643b4f86da224ea1e9e354f4db4a",
+    "gcc-avr_prototype_test-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "gcc-avr_prototype_test.log": "000f38e3a5d8a89e2a4df75f7069b42f4d3baa47308c2b4e5150607b4bf2394b",
+    "gcc-bad-cost.c.txt": "c425478e4d64a1753d3a753dd1a0999f474317f97d694806f981523eb4ae7ef0",
+    "gcc-build.log": "7718186df5750c7eb22cfa827effb265b88564a6ca00a478a060d4dfb11dd7b5",
+    "gcc-configure.log": "2688815222e54574fce22b960b4cdd9d4dd18a98565e28084471a135e6ecbda1",
+    "gcc-ctest.log": "c70d1e837e7bfec9d425ee760c1fbd6d54a41b8df99b89378b10b51137791090",
+    "gcc-negative-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "gcc-negative.log": "ecc8ae8f03968ded34826cd973b24ad9a9c2bc76a59d54d5f52040a69a6ce91f",
+    "inputs.json": "b7b159fa2a5456b3628ffe1559cf29bea2f229b6c0674596fe9edc02023f921e",
+    "msvc-avr_block_test-build.log": "9cfc69721e5cb4d4a4774070683aff48d5d801776d3f2fa90bdc4a7433712a12",
+    "msvc-avr_block_test.log": "f13fea202045b5c0316f72ae7891aa765152643b4f86da224ea1e9e354f4db4a",
+    "msvc-avr_prototype_test-build.log": "cd1cd55e522dc0402077e84781ae0488af4eb73b514f4c390862d943b28ac7f3",
+    "msvc-avr_prototype_test.log": "000f38e3a5d8a89e2a4df75f7069b42f4d3baa47308c2b4e5150607b4bf2394b",
+    "msvc-bad-cost.c.txt": "c425478e4d64a1753d3a753dd1a0999f474317f97d694806f981523eb4ae7ef0",
+    "msvc-build.log": "77eed5cf4d675b0ed82ef1783e4091a25ad02b80bf6681bc9c9c60b3cc29139e",
+    "msvc-configure.log": "2e8bc7a85e2de44eda11671543d9d64b4a5238b0060893bc57fa04bfcf886ff3",
+    "msvc-ctest.log": "8ba023ed69f49105c8f44719d4603eb2607937431a295c63733c976160146b76",
+    "msvc-negative-build.log": "42531502da1c93fb3dc4b2350847e606b0d82d2e05fd83aaa792f1beb9f2c15a",
+    "msvc-negative.log": "ecc8ae8f03968ded34826cd973b24ad9a9c2bc76a59d54d5f52040a69a6ce91f",
+    "report.json": "f5f4be1ef4b74f91be421ffa70db1ac6469373520da4292a1af80865e6d6d7dd"
+  }
+}

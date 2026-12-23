@@ -1,5 +1,7 @@
 # Execução da proposta auditada
 
+Ampliação R07: [branches e blocos AVR](EXPERIMENTO_AVR_R07.md) acrescenta BRBS/BRBC e execução por orçamento. Por compilador: 1.572.864 branches, 4.096 pares de registradores e 19 partições de orçamento, além da matriz ALU anterior. Passaram 48/48 testes portáteis GCC/MSVC e dois controles negativos. Segue um experimento isolado; dados/IRQ/chips, comparação TCG e firmware real permanecem pendentes.
+
 Início R07: [experimento AVR](EXPERIMENTO_AVR_R07.md) implementa sete instruções isoladas e testa 2.097.152 combinações aritméticas por compilador, mais recusas e controle negativo. Engine portátil: 47/47 GCC e MSVC. Não registra backend ou chip; Harvard/dados/IRQ, comparação com TCG, integração e firmware Uno/Leonardo continuam pendentes.
 
 Campanha mista R09: [MCU/FPGA/CLP e retenção](VELOCIDADE_GLOBAL_R09.md) passou em 14 combinações legado/racional, com 112 amostras idênticas e 28 limites de consumidor respeitados. Usa a rota MCU legada em processo novo; não fecha o mesmo corpus no serviço checked. A inspeção confirmou que o componente Audio Out não fornece ainda o fluxo de amostras necessário; áudio permanece implementação pendente.

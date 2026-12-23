@@ -1,0 +1,236 @@
+[
+  {
+    "name": "gcc-avr_prototype_test-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin/gcc.exe",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\SourceCode\\LasecSimul\\engine\\cpu\\avr\\prototype.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_prototype_test.c",
+      "-o",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\gcc\\avr_prototype_test.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-avr_prototype_test",
+    "command": [
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\gcc\\avr_prototype_test.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-avr_block_test-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin/gcc.exe",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\SourceCode\\LasecSimul\\engine\\cpu\\avr\\prototype.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_block_test.c",
+      "-o",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\gcc\\avr_block_test.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-avr_block_test",
+    "command": [
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\gcc\\avr_block_test.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin/gcc.exe",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\gcc\\bad-cost.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_block_test.c",
+      "-o",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\gcc\\negative.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-negative",
+    "command": [
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\gcc\\negative.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-configure",
+    "command": [
+      "cmake",
+      "-S",
+      "C:\\SourceCode\\LasecSimul\\engine",
+      "-B",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\build-gcc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin/gcc.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-build",
+    "command": [
+      "cmake",
+      "--build",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\build-gcc",
+      "-j",
+      "8"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-ctest",
+    "command": [
+      "ctest",
+      "--test-dir",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\build-gcc",
+      "--output-on-failure"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-avr_prototype_test-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\SourceCode\\LasecSimul\\engine\\cpu\\avr\\prototype.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_prototype_test.c",
+      "/FeC:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\msvc\\avr_prototype_test.exe",
+      "/FoC:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\msvc/"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-avr_prototype_test",
+    "command": [
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\msvc\\avr_prototype_test.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-avr_block_test-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\SourceCode\\LasecSimul\\engine\\cpu\\avr\\prototype.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_block_test.c",
+      "/FeC:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\msvc\\avr_block_test.exe",
+      "/FoC:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\msvc/"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-avr_block_test",
+    "command": [
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\msvc\\avr_block_test.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\msvc\\bad-cost.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_block_test.c",
+      "/FeC:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\msvc\\negative.exe",
+      "/FoC:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\msvc/"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-negative",
+    "command": [
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\msvc\\negative.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-configure",
+    "command": [
+      "cmake",
+      "-S",
+      "C:\\SourceCode\\LasecSimul\\engine",
+      "-B",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\build-msvc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-build",
+    "command": [
+      "cmake",
+      "--build",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\build-msvc",
+      "-j",
+      "8"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-ctest",
+    "command": [
+      "ctest",
+      "--test-dir",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-blocks-398178f65a6f460bb8f58c29a9ff217f\\build-msvc",
+      "--output-on-failure"
+    ],
+    "returncode": 0,
+    "expected": 0
+  }
+]

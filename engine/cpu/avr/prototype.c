@@ -10,12 +10,18 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
     unsigned cost=1,d=(op>>4)&31,r=(op&15)|((op>>5)&16);
     const unsigned family=op&0xfc00;
     const bool arithmetic=family==0x0c00 || family==0x1c00 || family==0x1800 || family==0x0800;
-    if((op&0xf000)==0xc000)cost=2;
+    const bool branch=family==0xf000 || family==0xf400;
+    const bool taken=branch && (((s->sreg>>(op&7))&1)==(family==0xf000));
+    if(branch)cost=taken?2:1;
+    else if((op&0xf000)==0xc000)cost=2;
     else if(op!=0 && (op&0xf000)!=0xe000 && !arithmetic)return -ENOTSUP;
     if(budget<cost)return -EAGAIN;
     if(s->cycles>UINT64_MAX-cost)return -ERANGE;
     LqAvrPrototype next=*s;next.pc=(uint16_t)((s->pc+1)&0x3fff);
-    if((op&0xf000)==0xc000){
+    if(branch){
+        const int raw=(int)((op>>3)&127),offset=raw>=64?raw-128:raw;
+        if(taken)next.pc=(uint16_t)(((int)s->pc+1+offset)&0x3fff);
+    }else if((op&0xf000)==0xc000){
         const int offset=(op&0x800)?(int)(op&0xfff)-4096:(int)(op&0xfff);
         next.pc=(uint16_t)(((int)s->pc+1+offset)&0x3fff);
     }else if((op&0xf000)==0xe000)next.r[16+((op>>4)&15)]=(uint8_t)((op&15)|((op>>4)&0xf0));
@@ -34,4 +40,16 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
         next.r[d]=result;
     }
     next.cycles+=cost;*s=next;*used=cost;return 0;
+}
+LqAvrPrototypeRun lq_avr_prototype_run(LqAvrPrototype *s,const uint8_t *flash,size_t size,unsigned budget)
+{
+    LqAvrPrototypeRun out={0,0,0};
+    if(!s || !flash || size!=32768 || s->pc>=16384){out.status=-EINVAL;return out;}
+    while(out.cycles<budget){
+        unsigned used=0;
+        const int status=lq_avr_prototype_step(s,flash,size,budget-(unsigned)out.cycles,&used);
+        if(status){out.status=status==-EAGAIN?0:status;break;}
+        out.cycles+=used;++out.instructions;
+    }
+    return out;
 }

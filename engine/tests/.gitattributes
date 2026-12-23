@@ -15,3 +15,4 @@ cpu_idle_query_client.cpp text eol=lf
 cpu_service_clock_client.cpp text eol=lf
 core_service_f411_hal.cpp text eol=lf
 avr_prototype_test.c text eol=lf
+avr_block_test.c text eol=lf
