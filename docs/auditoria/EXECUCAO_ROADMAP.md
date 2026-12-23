@@ -1,5 +1,7 @@
 # Execução da proposta auditada
 
+Atualização R09: [velocidade global](VELOCIDADE_GLOBAL_R09.md) corrige a espera fixa antiga interferindo nos fatores selecionados. Compilação da extensão, controlador e gráficos com IPC/Core real passaram nos seis fatores, incluindo retenção, pausa e reinício. Aceite FPGA/CLP/áudio e throughput sustentado seguem abertos.
+
 Atualização R01/R04: [clock no serviço](CLOCK_SERVICO_R01.md) integra um core racional com HAL F411 a 100 MHz e Stop/Start. Passaram reconstrução de 916 unidades, 20 clientes de baseline, 20 casos dedicados de clock, Core novo, 39 execuções HAL nos fatores/origens e 67 regressões exclusivas. Clock multicore, demais corpus/produtores, precisão, outros chips e distribuição permanecem pendentes; esta atualização não encerra o roteiro completo.
 
 Objetivo vigente do usuário: entregar o proposto em `AUDITORIA_ARQUITETURAL_LQEMU.md`. A solicitação autoriza avançar no roteiro; não transforma o piloto F411 na conclusão do escopo. Permanecem os alvos F411, LX6, LX7, ATmega328P, ATmega32U4, SAM3X8E e variantes AVR delimitadas, além dos requisitos globais de velocidade/observação. O objetivo inteiro continua aberto.

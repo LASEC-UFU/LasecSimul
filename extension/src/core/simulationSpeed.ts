@@ -41,7 +41,7 @@ export function registerSimulationSpeed(context: vscode.ExtensionContext): void 
       })), { title: "Velocidade da simulação", placeHolder: "Escolha o ritmo do sistema simulado" });
       if (picked) {
         const target = vscode.workspace.workspaceFolders?.length ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global;
-        if (picked.rate === 0 && config.get<number>("targetStepUs", 0) !== 0)
+        if (config.get<number>("targetStepUs", 0) !== 0)
           await config.update("targetStepUs", 0, target);
         await config.update("realTimeRate", picked.rate, target);
       }

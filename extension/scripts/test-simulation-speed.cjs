@@ -37,7 +37,9 @@ const path = require("node:path");
   const select = commands.get("lasecsimul.selectSimulationSpeed");
   assert.equal(typeof select, "function");
   for (const [index, factor] of [1, 1.5, 2, 2.5, 3].entries()) {
+    stepUs = 1000;
     choice = index; await select(); assert.equal(rate, factor);
+    assert.equal(stepUs, 0, `Factor ${factor} retained the legacy per-cycle throttle`);
     assert.deepEqual(menu.map(item => item.rate), [1, 1.5, 2, 2.5, 3, 0]);
   }
   controller.sampleSimulationSpeed(1000, 0, 0);

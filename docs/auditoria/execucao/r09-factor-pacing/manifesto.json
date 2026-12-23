@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\extension\\src\\core\\simulationSpeed.ts": "e1886f3b2a159031614b414288e62ab4a2511a7b26f6c5060244648c83f89d9f",
+    "C:\\SourceCode\\LasecSimul\\extension\\scripts\\test-simulation-speed.cjs": "a14d6da06c59814703d97c2ec3741edef4b0c22495a74493d64d58528463acd5",
+    "C:\\SourceCode\\LasecSimul\\extension\\src\\visual\\scopeSeries.realCore.test.ts": "7aee8ae98e82c2fbca97410a45fb72bd7e8386e428154e4b96d2524be7aecfab",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-service-clock-core-be2225b5ab7d48d480a57245c63a1f62\\build\\core_bootstrap_test.exe": "b240173297d5ae77fc083d7dcfd2c31f5a46f8d6d4d8e9c74808b0b8ab32586e"
+  },
+  "coreEpoch": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-service-clock-core-be2225b5ab7d48d480a57245c63a1f62",
+  "runs": [
+    {
+      "command": [
+        "node",
+        "scripts/test-simulation-speed.cjs"
+      ],
+      "cwd": "extension",
+      "returncode": 0,
+      "logSha256": "b72156d21b20482fd0a9fc83e4c04b0a74ea5a2d9c0a01778b143bc54bb02e21"
+    },
+    {
+      "command": [
+        "node",
+        "out/visual/scopeSeries.realCore.test.js"
+      ],
+      "cwd": "extension",
+      "returncode": 0,
+      "logSha256": "87e1110074469ab095cc867d5265d5a88dca9c9d759084fd8275e3c6a4c8d545"
+    }
+  ],
+  "rates": [
+    1,
+    1.5,
+    2,
+    2.5,
+    3,
+    0
+  ],
+  "fpgaPlcAudioAcceptance": false
+}
