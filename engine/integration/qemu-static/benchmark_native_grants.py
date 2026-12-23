@@ -18,6 +18,10 @@ def main():
         return (out/(name+'.log')).read_text()
     run('build',[cc,'/nologo','/std:c11','/W4','/WX','/O2','/I'+str(ROOT/'engine/cpu/include'),source,'/Fe'+str(exe),'/Fo'+str(out)+'/'])
     run('invalid-grant',[exe,a.library,a.descriptor,'0','262144'],1)
+    mmio=[]
+    for grant in [1,2,4,16,64,256]:
+        text=run('mmio-'+str(grant),[exe,a.library,a.descriptor,str(grant),'262144','mmio'])
+        v=json.loads(next(s.split('=',1)[1] for s in text.splitlines() if s.startswith('mmioGrant=')));assert v['passed'] and v['yieldAfterCommit'] and v['readConsumedBeforeReturn'];mmio.append(v)
     rows=[]
     for n in range(7):
         for grant in ([1,4,16,64,256] if n%2==0 else [256,64,16,4,1]):
@@ -27,6 +31,6 @@ def main():
             rows.append(dict(round=n,**v));save(out/'runs.json',rows)
     for f,h in inputs.items():assert sha(f)==h,f
     summary={str(g):dict(nsPerInstruction=statistics.median(r['nsPerInstruction'] for r in rows if r['grant']==g),nsPerCall=statistics.median(r['nsPerCall'] for r in rows if r['grant']==g)) for g in [1,4,16,64,256]}
-    save(out/'report.json',dict(passed=True,inputs=inputs,artifacts={str(exe):sha(exe)},commands=commands,rows=rows,summary=summary,coreGrantChanged=False,interruptsTested=False,clockHz=16000000,cyclesAreSilicon=False))
+    save(out/'report.json',dict(passed=True,inputs=inputs,artifacts={str(exe):sha(exe)},commands=commands,rows=rows,mmioCases=mmio,summary=summary,coreGrantChanged=False,interruptsTested=False,clockHz=16000000,cyclesAreSilicon=False))
     print(json.dumps(dict(output=str(out),summary=summary)))
 if __name__=='__main__':main()

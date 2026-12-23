@@ -1,0 +1,1095 @@
+{
+  "passed": true,
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\native_grant_bench.c": "cad86fa9945aadf67b8e4a0e8a8cdc42406f78324e96e351f7982d766019a71b",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\benchmark_native_grants.py": "0b3a6d0926693167c6112eeb2696994d873061e8702b7e80eb57462d0d7d485f",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll": "05bb2a7fed741ae191f06e746c74ede7ffea7b997c6660cbe30fb19f85a6c1a4",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip": "b61cee3bffe7916f62febc436eeb07186c2a31abe1dd236072f0ae6177571535",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu.h": "05b276fc579315fa40269e7fb1e22f63a2d55b20abd81035f2d5b097d22cf69c",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_checked.h": "eb59a535c3a6e07a0b7f9ccf1f0d03ec2262c05ea736144e67912c50aad44cda",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_clock.h": "3d1867dac23e1cdcd2493f378994888dd35d8d2f2b85c880be757d10ea75de23",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_idle.h": "813c74ee3ea44d373e6f0005b0cc4146d7ae37ba8354a6a35ee8ca175c664642",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_service.h": "c0a569725ca0b9a4bb0898cd07437354467a1239a4e266916c1e8125fcfda5e4",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_service_time.h": "006971667c2c6d2f24bb6d3dad98fcc0d528b9d45016695c8b8843633f11ba59",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_step.h": "a409471623cd31691d0366d23e6d448dfaf493c7f6b4f27a0b8c45e93599fb3a",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_step_events.h": "b642e4657c97e21f4b0176a5d719bac0e571e59ee72bbda27b8fa0a4f1eb358c",
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE": "88c8344236a27a6e727e0a8edc49aaa2690bdc7a9464b9d18cc7abe70a9f1c0d"
+  },
+  "artifacts": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe": "7d63f574ba934d46afee68f747fef649cc8b2641ba15e44be70119f20c5f6e71"
+  },
+  "commands": [
+    {
+      "name": "build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/W4",
+        "/WX",
+        "/O2",
+        "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\include",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\native_grant_bench.c",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518/"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "invalid-grant",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "0",
+        "262144"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "mmio-1",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "1",
+        "262144",
+        "mmio"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "mmio-2",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "2",
+        "262144",
+        "mmio"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "mmio-4",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "4",
+        "262144",
+        "mmio"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "mmio-16",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "16",
+        "262144",
+        "mmio"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "mmio-64",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "64",
+        "262144",
+        "mmio"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "mmio-256",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "256",
+        "262144",
+        "mmio"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "0-1",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "1",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "0-4",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "4",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "0-16",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "16",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "0-64",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "64",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "0-256",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "256",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "1-256",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "256",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "1-64",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "64",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "1-16",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "16",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "1-4",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "4",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "1-1",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "1",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "2-1",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "1",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "2-4",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "4",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "2-16",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "16",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "2-64",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "64",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "2-256",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "256",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "3-256",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "256",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "3-64",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "64",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "3-16",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "16",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "3-4",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "4",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "3-1",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "1",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "4-1",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "1",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "4-4",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "4",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "4-16",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "16",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "4-64",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "64",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "4-256",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "256",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "5-256",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "256",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "5-64",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "64",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "5-16",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "16",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "5-4",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "4",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "5-1",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "1",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "6-1",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "1",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "6-4",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "4",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "6-16",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "16",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "6-64",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "64",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "6-256",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-mmio-grants-f3c856bafc11448d9675ecba0f07d518\\grant.exe",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "256",
+        "262144"
+      ],
+      "returncode": 0,
+      "expected": 0
+    }
+  ],
+  "rows": [
+    {
+      "round": 0,
+      "passed": true,
+      "grant": 1,
+      "instructions": 262144,
+      "calls": 262144,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.2567224,
+      "nsPerCall": 979.318,
+      "nsPerInstruction": 979.318,
+      "affinityRestored": true
+    },
+    {
+      "round": 0,
+      "passed": true,
+      "grant": 4,
+      "instructions": 262144,
+      "calls": 65536,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0505494,
+      "nsPerCall": 771.323,
+      "nsPerInstruction": 192.831,
+      "affinityRestored": true
+    },
+    {
+      "round": 0,
+      "passed": true,
+      "grant": 16,
+      "instructions": 262144,
+      "calls": 16384,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0137374,
+      "nsPerCall": 838.464,
+      "nsPerInstruction": 52.404,
+      "affinityRestored": true
+    },
+    {
+      "round": 0,
+      "passed": true,
+      "grant": 64,
+      "instructions": 262144,
+      "calls": 4096,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0044382,
+      "nsPerCall": 1083.545,
+      "nsPerInstruction": 16.93,
+      "affinityRestored": true
+    },
+    {
+      "round": 0,
+      "passed": true,
+      "grant": 256,
+      "instructions": 262144,
+      "calls": 1024,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0021169,
+      "nsPerCall": 2067.285,
+      "nsPerInstruction": 8.075,
+      "affinityRestored": true
+    },
+    {
+      "round": 1,
+      "passed": true,
+      "grant": 256,
+      "instructions": 262144,
+      "calls": 1024,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0017986,
+      "nsPerCall": 1756.445,
+      "nsPerInstruction": 6.861,
+      "affinityRestored": true
+    },
+    {
+      "round": 1,
+      "passed": true,
+      "grant": 64,
+      "instructions": 262144,
+      "calls": 4096,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0045135,
+      "nsPerCall": 1101.929,
+      "nsPerInstruction": 17.218,
+      "affinityRestored": true
+    },
+    {
+      "round": 1,
+      "passed": true,
+      "grant": 16,
+      "instructions": 262144,
+      "calls": 16384,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0137334,
+      "nsPerCall": 838.22,
+      "nsPerInstruction": 52.389,
+      "affinityRestored": true
+    },
+    {
+      "round": 1,
+      "passed": true,
+      "grant": 4,
+      "instructions": 262144,
+      "calls": 65536,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0506782,
+      "nsPerCall": 773.288,
+      "nsPerInstruction": 193.322,
+      "affinityRestored": true
+    },
+    {
+      "round": 1,
+      "passed": true,
+      "grant": 1,
+      "instructions": 262144,
+      "calls": 262144,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.212298,
+      "nsPerCall": 809.853,
+      "nsPerInstruction": 809.853,
+      "affinityRestored": true
+    },
+    {
+      "round": 2,
+      "passed": true,
+      "grant": 1,
+      "instructions": 262144,
+      "calls": 262144,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.2120672,
+      "nsPerCall": 808.972,
+      "nsPerInstruction": 808.972,
+      "affinityRestored": true
+    },
+    {
+      "round": 2,
+      "passed": true,
+      "grant": 4,
+      "instructions": 262144,
+      "calls": 65536,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0509882,
+      "nsPerCall": 778.018,
+      "nsPerInstruction": 194.505,
+      "affinityRestored": true
+    },
+    {
+      "round": 2,
+      "passed": true,
+      "grant": 16,
+      "instructions": 262144,
+      "calls": 16384,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0135774,
+      "nsPerCall": 828.699,
+      "nsPerInstruction": 51.794,
+      "affinityRestored": true
+    },
+    {
+      "round": 2,
+      "passed": true,
+      "grant": 64,
+      "instructions": 262144,
+      "calls": 4096,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0044278,
+      "nsPerCall": 1081.006,
+      "nsPerInstruction": 16.891,
+      "affinityRestored": true
+    },
+    {
+      "round": 2,
+      "passed": true,
+      "grant": 256,
+      "instructions": 262144,
+      "calls": 1024,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0021284,
+      "nsPerCall": 2078.516,
+      "nsPerInstruction": 8.119,
+      "affinityRestored": true
+    },
+    {
+      "round": 3,
+      "passed": true,
+      "grant": 256,
+      "instructions": 262144,
+      "calls": 1024,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0021524,
+      "nsPerCall": 2101.953,
+      "nsPerInstruction": 8.211,
+      "affinityRestored": true
+    },
+    {
+      "round": 3,
+      "passed": true,
+      "grant": 64,
+      "instructions": 262144,
+      "calls": 4096,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0043375,
+      "nsPerCall": 1058.96,
+      "nsPerInstruction": 16.546,
+      "affinityRestored": true
+    },
+    {
+      "round": 3,
+      "passed": true,
+      "grant": 16,
+      "instructions": 262144,
+      "calls": 16384,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0135266,
+      "nsPerCall": 825.598,
+      "nsPerInstruction": 51.6,
+      "affinityRestored": true
+    },
+    {
+      "round": 3,
+      "passed": true,
+      "grant": 4,
+      "instructions": 262144,
+      "calls": 65536,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.052266,
+      "nsPerCall": 797.516,
+      "nsPerInstruction": 199.379,
+      "affinityRestored": true
+    },
+    {
+      "round": 3,
+      "passed": true,
+      "grant": 1,
+      "instructions": 262144,
+      "calls": 262144,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.2122412,
+      "nsPerCall": 809.636,
+      "nsPerInstruction": 809.636,
+      "affinityRestored": true
+    },
+    {
+      "round": 4,
+      "passed": true,
+      "grant": 1,
+      "instructions": 262144,
+      "calls": 262144,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.2099235,
+      "nsPerCall": 800.795,
+      "nsPerInstruction": 800.795,
+      "affinityRestored": true
+    },
+    {
+      "round": 4,
+      "passed": true,
+      "grant": 4,
+      "instructions": 262144,
+      "calls": 65536,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0501868,
+      "nsPerCall": 765.79,
+      "nsPerInstruction": 191.447,
+      "affinityRestored": true
+    },
+    {
+      "round": 4,
+      "passed": true,
+      "grant": 16,
+      "instructions": 262144,
+      "calls": 16384,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0136924,
+      "nsPerCall": 835.718,
+      "nsPerInstruction": 52.232,
+      "affinityRestored": true
+    },
+    {
+      "round": 4,
+      "passed": true,
+      "grant": 64,
+      "instructions": 262144,
+      "calls": 4096,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0043523,
+      "nsPerCall": 1062.573,
+      "nsPerInstruction": 16.603,
+      "affinityRestored": true
+    },
+    {
+      "round": 4,
+      "passed": true,
+      "grant": 256,
+      "instructions": 262144,
+      "calls": 1024,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0021404,
+      "nsPerCall": 2090.234,
+      "nsPerInstruction": 8.165,
+      "affinityRestored": true
+    },
+    {
+      "round": 5,
+      "passed": true,
+      "grant": 256,
+      "instructions": 262144,
+      "calls": 1024,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0021209,
+      "nsPerCall": 2071.191,
+      "nsPerInstruction": 8.091,
+      "affinityRestored": true
+    },
+    {
+      "round": 5,
+      "passed": true,
+      "grant": 64,
+      "instructions": 262144,
+      "calls": 4096,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0054699,
+      "nsPerCall": 1335.425,
+      "nsPerInstruction": 20.866,
+      "affinityRestored": true
+    },
+    {
+      "round": 5,
+      "passed": true,
+      "grant": 16,
+      "instructions": 262144,
+      "calls": 16384,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0138265,
+      "nsPerCall": 843.903,
+      "nsPerInstruction": 52.744,
+      "affinityRestored": true
+    },
+    {
+      "round": 5,
+      "passed": true,
+      "grant": 4,
+      "instructions": 262144,
+      "calls": 65536,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0519401,
+      "nsPerCall": 792.543,
+      "nsPerInstruction": 198.136,
+      "affinityRestored": true
+    },
+    {
+      "round": 5,
+      "passed": true,
+      "grant": 1,
+      "instructions": 262144,
+      "calls": 262144,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.2129523,
+      "nsPerCall": 812.349,
+      "nsPerInstruction": 812.349,
+      "affinityRestored": true
+    },
+    {
+      "round": 6,
+      "passed": true,
+      "grant": 1,
+      "instructions": 262144,
+      "calls": 262144,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.2098248,
+      "nsPerCall": 800.418,
+      "nsPerInstruction": 800.418,
+      "affinityRestored": true
+    },
+    {
+      "round": 6,
+      "passed": true,
+      "grant": 4,
+      "instructions": 262144,
+      "calls": 65536,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0462118,
+      "nsPerCall": 705.136,
+      "nsPerInstruction": 176.284,
+      "affinityRestored": true
+    },
+    {
+      "round": 6,
+      "passed": true,
+      "grant": 16,
+      "instructions": 262144,
+      "calls": 16384,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0137015,
+      "nsPerCall": 836.273,
+      "nsPerInstruction": 52.267,
+      "affinityRestored": true
+    },
+    {
+      "round": 6,
+      "passed": true,
+      "grant": 64,
+      "instructions": 262144,
+      "calls": 4096,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0043663,
+      "nsPerCall": 1065.991,
+      "nsPerInstruction": 16.656,
+      "affinityRestored": true
+    },
+    {
+      "round": 6,
+      "passed": true,
+      "grant": 256,
+      "instructions": 262144,
+      "calls": 1024,
+      "r0": 131072,
+      "pc": 256,
+      "seconds": 0.0021234,
+      "nsPerCall": 2073.633,
+      "nsPerInstruction": 8.1,
+      "affinityRestored": true
+    }
+  ],
+  "mmioCases": [
+    {
+      "passed": true,
+      "grant": 1,
+      "calls": 6,
+      "instructions": 6,
+      "writeCycle": 3,
+      "readCycle": 4,
+      "yieldAfterCommit": true,
+      "readConsumedBeforeReturn": true
+    },
+    {
+      "passed": true,
+      "grant": 2,
+      "calls": 4,
+      "instructions": 6,
+      "writeCycle": 3,
+      "readCycle": 4,
+      "yieldAfterCommit": true,
+      "readConsumedBeforeReturn": true
+    },
+    {
+      "passed": true,
+      "grant": 4,
+      "calls": 3,
+      "instructions": 6,
+      "writeCycle": 3,
+      "readCycle": 4,
+      "yieldAfterCommit": true,
+      "readConsumedBeforeReturn": true
+    },
+    {
+      "passed": true,
+      "grant": 16,
+      "calls": 3,
+      "instructions": 6,
+      "writeCycle": 3,
+      "readCycle": 4,
+      "yieldAfterCommit": true,
+      "readConsumedBeforeReturn": true
+    },
+    {
+      "passed": true,
+      "grant": 64,
+      "calls": 3,
+      "instructions": 6,
+      "writeCycle": 3,
+      "readCycle": 4,
+      "yieldAfterCommit": true,
+      "readConsumedBeforeReturn": true
+    },
+    {
+      "passed": true,
+      "grant": 256,
+      "calls": 3,
+      "instructions": 6,
+      "writeCycle": 3,
+      "readCycle": 4,
+      "yieldAfterCommit": true,
+      "readConsumedBeforeReturn": true
+    }
+  ],
+  "summary": {
+    "1": {
+      "nsPerInstruction": 809.636,
+      "nsPerCall": 809.636
+    },
+    "4": {
+      "nsPerInstruction": 193.322,
+      "nsPerCall": 773.288
+    },
+    "16": {
+      "nsPerInstruction": 52.267,
+      "nsPerCall": 836.273
+    },
+    "64": {
+      "nsPerInstruction": 16.891,
+      "nsPerCall": 1081.006
+    },
+    "256": {
+      "nsPerInstruction": 8.1,
+      "nsPerCall": 2073.633
+    }
+  },
+  "coreGrantChanged": false,
+  "interruptsTested": false,
+  "clockHz": 16000000,
+  "cyclesAreSilicon": false
+}

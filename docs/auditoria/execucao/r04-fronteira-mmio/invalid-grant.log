@@ -1,0 +1,1 @@
+line 30: grant && grant<=4096 && total && total<=16777216 && total%grant==0 && total%2==0

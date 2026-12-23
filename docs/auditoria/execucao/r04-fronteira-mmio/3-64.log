@@ -1,0 +1,11 @@
+[LQEMU] clock=rational-ps
+[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped
+[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0
+[LQEMU] TCG owner context detached
+[LQEMU] vcpu fiber exited; RCU reader detached
+[LQEMU] I/O cleanup and CPU owner detach synchronized
+[LQEMU] CPU TCG resources retired bytes=0 cpus=0; RCU drain required
+[LQEMU] RCU callbacks drained and thread joined; pending=0
+[LQEMU] TCG executable cache released bytes=1073741824; JIT unregistered
+[LQEMU] TCG contexts released contexts=1 pools=1 tables=1 knownBytes=70236
+nativeGrant={"passed":true,"grant":64,"instructions":262144,"calls":4096,"r0":131072,"pc":256,"seconds":0.004337500,"nsPerCall":1058.960,"nsPerInstruction":16.546,"affinityRestored":true}
