@@ -1,0 +1,33 @@
+[
+  {
+    "name": "build",
+    "command": [
+      "cmake",
+      "--build",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-service-clock-core-be2225b5ab7d48d480a57245c63a1f62\\build",
+      "--target",
+      "plc_session_integration_test",
+      "fpga_component_real_ghdl_test",
+      "--parallel",
+      "8"
+    ],
+    "returncode": 0,
+    "logSha256": "e699cb309cf53187a590b106abddd3d44b43bd7c565ea71693df738aba3204e3"
+  },
+  {
+    "name": "plc_session_integration_test",
+    "command": [
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-service-clock-core-be2225b5ab7d48d480a57245c63a1f62\\build\\plc_session_integration_test.exe"
+    ],
+    "returncode": 0,
+    "logSha256": "800abfb0e0a1fd944e4931ea5ecf7fd173c65eed9a10eff2c486451b1976a2f2"
+  },
+  {
+    "name": "fpga_component_real_ghdl_test",
+    "command": [
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-service-clock-core-be2225b5ab7d48d480a57245c63a1f62\\build\\fpga_component_real_ghdl_test.exe"
+    ],
+    "returncode": 0,
+    "logSha256": "d65d8bc1fcc30ac5241830eb6b85ac807ff433a0236e40083fed9111d6e0b49b"
+  }
+]

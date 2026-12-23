@@ -1,0 +1,10 @@
+[1/10] Building CXX object CMakeFiles\plc_worker_driver_hello.dir\test\core\plc\fixtures\hello.generated.cpp.obj
+[2/10] Building CXX object CMakeFiles\plc_worker_driver_hello.dir\src\plc\PlcWorkerDriverHello.cpp.obj
+[3/10] Building CXX object CMakeFiles\plc_misbehaving_worker.dir\test\core\plc\fixtures\misbehaving_worker.cpp.obj
+[4/10] Linking CXX executable plc_misbehaving_worker.exe
+[5/10] Building CXX object CMakeFiles\plc_worker_driver_hello.dir\src\plc\PlcScanSession.cpp.obj
+[6/10] Linking CXX executable plc_worker_driver_hello.exe
+[7/10] Building CXX object CMakeFiles\plc_session_integration_test.dir\test\core\plc\PlcSessionIntegrationTest.cpp.obj
+[8/10] Linking CXX executable plc_session_integration_test.exe
+[9/10] Building CXX object CMakeFiles\fpga_component_real_ghdl_test.dir\test\core\fpga\FpgaComponentRealGhdlTest.cpp.obj
+[10/10] Linking CXX executable fpga_component_real_ghdl_test.exe

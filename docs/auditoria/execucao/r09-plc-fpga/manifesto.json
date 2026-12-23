@@ -1,0 +1,34 @@
+{
+  "passed": true,
+  "counts": {
+    "plc_session_integration_test": {
+      "PLC_SAMPLE": 56,
+      "PLC_PACING": 7
+    },
+    "fpga_component_real_ghdl_test": {
+      "FPGA_SAMPLE": 112,
+      "FPGA_PACING": 7,
+      "FPGA_PLC_PACING": 7
+    }
+  },
+  "coreObjectsReused": true,
+  "coreEpoch": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-service-clock-core-be2225b5ab7d48d480a57245c63a1f62",
+  "inputs": {
+    "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\ghdl.exe": "10efe17ed4ce2e6a08b07ac3f9013fa968b740b5deeea0b63d3fb6a43cd5f0d4",
+    "C:\\SourceCode\\LasecSimul\\fpga\\ghdl-vpi\\build\\win-x64\\lasecsimul_vpi.dll": "042204705161aa22afc51913e7f025075555bf96058f50280185657f5784bc1e",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_global_speed_backends.py": "e0a0b9bb851adfb56cca91be01b7cd4c9aef33dcb5af2ef5ff469c55e163eef6",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-core-be2225b5ab7d48d480a57245c63a1f62\\epoch.json": "01c9b54bb200140e9c6b6123f8e68e6e4604da5ff55ad125546d48269d6d9096"
+  },
+  "entries": {
+    "build.log": "e699cb309cf53187a590b106abddd3d44b43bd7c565ea71693df738aba3204e3",
+    "commands.json": "d7ce53fe82bef81d78d28bb9cef882a6a4e9ae6c9c38b39a14f30ba6f9f300fd",
+    "core-objects.json": "a1bba451683c4e0a46ef47e069094ac94046ec160ccb1dce7475f023863fa395",
+    "fpga_component_real_ghdl_test.log": "d65d8bc1fcc30ac5241830eb6b85ac807ff433a0236e40083fed9111d6e0b49b",
+    "inputs.json": "4f1a4d212e03e7a138c2baa9cd802989533fd291acc47cd6a072d8195768782b",
+    "plc_session_integration_test.log": "800abfb0e0a1fd944e4931ea5ecf7fd173c65eed9a10eff2c486451b1976a2f2",
+    "report.json": "efeac7e03b9825a43383cbe81d6d7e1629bf711a8ecb9988baec8dd152485a8b",
+    "runner.py": "e0a0b9bb851adfb56cca91be01b7cd4c9aef33dcb5af2ef5ff469c55e163eef6"
+  },
+  "audioAcceptance": false,
+  "hardwareAcceptance": false
+}

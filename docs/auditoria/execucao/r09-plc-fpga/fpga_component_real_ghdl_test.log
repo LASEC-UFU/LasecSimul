@@ -1,0 +1,160 @@
+OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=6)
+OK: duas instancias FPGA da MESMA compilacao (cache vNext) rodam de forma independente
+OK: stop() de uma instancia nao afeta a outra; Stop global encerra a remanescente
+OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=0 t=1000001 count=0 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=0 t=11000001 count=1 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=0 t=21000001 count=2 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=0 t=31000001 count=3 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=0 t=41000001 count=4 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=0 t=51000001 count=5 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=0 t=61000001 count=6 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=0 t=71000001 count=7 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_PACING rate=1.00 dynamic=0 samples=8 pause=1
+OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=7)
+OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=0 t=1000001 count=0 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=0 t=11000001 count=1 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=0 t=21000001 count=2 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=0 t=31000001 count=3 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=0 t=41000001 count=4 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=0 t=51000001 count=5 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=0 t=61000001 count=6 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=0 t=71000001 count=7 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_PACING rate=1.50 dynamic=0 samples=8 pause=1
+OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=7)
+OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=0 t=1000001 count=0 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=0 t=11000001 count=1 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=0 t=21000001 count=2 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=0 t=31000001 count=3 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=0 t=41000001 count=4 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=0 t=51000001 count=5 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=0 t=61000001 count=6 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=0 t=71000001 count=7 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_PACING rate=2.00 dynamic=0 samples=8 pause=1
+OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=7)
+OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=0 t=1000001 count=0 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=0 t=11000001 count=1 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=0 t=21000001 count=2 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=0 t=31000001 count=3 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=0 t=41000001 count=4 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=0 t=51000001 count=5 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=0 t=61000001 count=6 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=0 t=71000001 count=7 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_PACING rate=2.50 dynamic=0 samples=8 pause=1
+OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=7)
+OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=0 t=1000001 count=0 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=0 t=11000001 count=1 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=0 t=21000001 count=2 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=0 t=31000001 count=3 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=0 t=41000001 count=4 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=0 t=51000001 count=5 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=0 t=61000001 count=6 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=0 t=71000001 count=7 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_PACING rate=3.00 dynamic=0 samples=8 pause=1
+OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=7)
+OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=0 t=1000001 count=0 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=0 t=11000001 count=1 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=0 t=21000001 count=2 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=0 t=31000001 count=3 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=0 t=41000001 count=4 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=0 t=51000001 count=5 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=0 t=61000001 count=6 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=0 t=71000001 count=7 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_PACING rate=0.00 dynamic=0 samples=8 pause=1
+OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=7)
+OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=0 t=1000001 count=0 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=0 t=11000001 count=1 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=0 t=21000001 count=2 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=0 t=31000001 count=3 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=0 t=41000001 count=4 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=0 t=51000001 count=5 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=0 t=61000001 count=6 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=0 t=71000001 count=7 comb=1 scan=-1 plc=0 ack=0 mcu=0
+FPGA_PACING rate=1.00 dynamic=1 samples=8 pause=1
+OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=7)
+OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=1 t=101000001 count=1 comb=1 scan=100000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=1 t=201000001 count=2 comb=1 scan=200000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=1 t=301000001 count=3 comb=1 scan=300000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=1 t=401000001 count=4 comb=1 scan=400000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=1 t=501000001 count=5 comb=1 scan=500000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=1 t=601000001 count=6 comb=1 scan=600000000 plc=1 ack=1 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=1 t=701000001 count=7 comb=1 scan=700000000 plc=1 ack=1 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=0 mixed=1 t=801000001 count=8 comb=1 scan=800000000 plc=1 ack=1 mcu=0
+FPGA_PLC_PACING rate=1.00 dynamic=0 samples=8 pause=1
+OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=8)
+OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=1 t=101000001 count=1 comb=1 scan=100000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=1 t=201000001 count=2 comb=1 scan=200000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=1 t=301000001 count=3 comb=1 scan=300000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=1 t=401000001 count=4 comb=1 scan=400000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=1 t=501000001 count=5 comb=1 scan=500000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=1 t=601000001 count=6 comb=1 scan=600000000 plc=1 ack=1 mcu=0
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=1 t=701000001 count=7 comb=1 scan=700000000 plc=1 ack=1 mcu=0
+FPGA_SAMPLE rate=1.50 dynamic=0 mixed=1 t=801000001 count=8 comb=1 scan=800000000 plc=1 ack=1 mcu=0
+FPGA_PLC_PACING rate=1.50 dynamic=0 samples=8 pause=1
+OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=8)
+OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=1 t=101000001 count=1 comb=1 scan=100000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=1 t=201000001 count=2 comb=1 scan=200000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=1 t=301000001 count=3 comb=1 scan=300000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=1 t=401000001 count=4 comb=1 scan=400000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=1 t=501000001 count=5 comb=1 scan=500000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=1 t=601000001 count=6 comb=1 scan=600000000 plc=1 ack=1 mcu=0
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=1 t=701000001 count=7 comb=1 scan=700000000 plc=1 ack=1 mcu=0
+FPGA_SAMPLE rate=2.00 dynamic=0 mixed=1 t=801000001 count=8 comb=1 scan=800000000 plc=1 ack=1 mcu=0
+FPGA_PLC_PACING rate=2.00 dynamic=0 samples=8 pause=1
+OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=8)
+OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=1 t=101000001 count=1 comb=1 scan=100000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=1 t=201000001 count=2 comb=1 scan=200000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=1 t=301000001 count=3 comb=1 scan=300000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=1 t=401000001 count=4 comb=1 scan=400000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=1 t=501000001 count=5 comb=1 scan=500000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=1 t=601000001 count=6 comb=1 scan=600000000 plc=1 ack=1 mcu=0
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=1 t=701000001 count=7 comb=1 scan=700000000 plc=1 ack=1 mcu=0
+FPGA_SAMPLE rate=2.50 dynamic=0 mixed=1 t=801000001 count=8 comb=1 scan=800000000 plc=1 ack=1 mcu=0
+FPGA_PLC_PACING rate=2.50 dynamic=0 samples=8 pause=1
+OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=8)
+OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=1 t=101000001 count=1 comb=1 scan=100000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=1 t=201000001 count=2 comb=1 scan=200000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=1 t=301000001 count=3 comb=1 scan=300000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=1 t=401000001 count=4 comb=1 scan=400000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=1 t=501000001 count=5 comb=1 scan=500000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=1 t=601000001 count=6 comb=1 scan=600000000 plc=1 ack=1 mcu=0
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=1 t=701000001 count=7 comb=1 scan=700000000 plc=1 ack=1 mcu=0
+FPGA_SAMPLE rate=3.00 dynamic=0 mixed=1 t=801000001 count=8 comb=1 scan=800000000 plc=1 ack=1 mcu=0
+FPGA_PLC_PACING rate=3.00 dynamic=0 samples=8 pause=1
+OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=8)
+OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=1 t=101000001 count=1 comb=1 scan=100000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=1 t=201000001 count=2 comb=1 scan=200000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=1 t=301000001 count=3 comb=1 scan=300000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=1 t=401000001 count=4 comb=1 scan=400000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=1 t=501000001 count=5 comb=1 scan=500000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=1 t=601000001 count=6 comb=1 scan=600000000 plc=1 ack=1 mcu=0
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=1 t=701000001 count=7 comb=1 scan=700000000 plc=1 ack=1 mcu=0
+FPGA_SAMPLE rate=0.00 dynamic=0 mixed=1 t=801000001 count=8 comb=1 scan=800000000 plc=1 ack=1 mcu=0
+FPGA_PLC_PACING rate=0.00 dynamic=0 samples=8 pause=1
+OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=8)
+OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=1 t=101000001 count=1 comb=1 scan=100000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=1 t=201000001 count=2 comb=1 scan=200000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=1 t=301000001 count=3 comb=1 scan=300000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=1 t=401000001 count=4 comb=1 scan=400000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=1 t=501000001 count=5 comb=1 scan=500000000 plc=0 ack=0 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=1 t=601000001 count=6 comb=1 scan=600000000 plc=1 ack=1 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=1 t=701000001 count=7 comb=1 scan=700000000 plc=1 ack=1 mcu=0
+FPGA_SAMPLE rate=1.00 dynamic=1 mixed=1 t=801000001 count=8 comb=1 scan=800000000 plc=1 ack=1 mcu=0
+FPGA_PLC_PACING rate=1.00 dynamic=1 samples=8 pause=1
+OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=8)
+
+OK: FpgaComponent + Scheduler real + GHDL real (Casos A e B) passou.

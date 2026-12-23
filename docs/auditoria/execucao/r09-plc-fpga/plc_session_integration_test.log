@@ -1,0 +1,64 @@
+PLC_SAMPLE rate=1.00 dynamic=0 t=100000001 scan=100000000 value=0
+PLC_SAMPLE rate=1.00 dynamic=0 t=200000001 scan=200000000 value=0
+PLC_SAMPLE rate=1.00 dynamic=0 t=300000001 scan=300000000 value=0
+PLC_SAMPLE rate=1.00 dynamic=0 t=400000001 scan=400000000 value=0
+PLC_SAMPLE rate=1.00 dynamic=0 t=500000001 scan=500000000 value=0
+PLC_SAMPLE rate=1.00 dynamic=0 t=600000001 scan=600000000 value=1
+PLC_SAMPLE rate=1.00 dynamic=0 t=700000001 scan=700000000 value=1
+PLC_SAMPLE rate=1.00 dynamic=0 t=800000001 scan=800000000 value=1
+PLC_PACING rate=1.00 dynamic=0 samples=8 pause=1
+PLC_SAMPLE rate=1.50 dynamic=0 t=100000001 scan=100000000 value=0
+PLC_SAMPLE rate=1.50 dynamic=0 t=200000001 scan=200000000 value=0
+PLC_SAMPLE rate=1.50 dynamic=0 t=300000001 scan=300000000 value=0
+PLC_SAMPLE rate=1.50 dynamic=0 t=400000001 scan=400000000 value=0
+PLC_SAMPLE rate=1.50 dynamic=0 t=500000001 scan=500000000 value=0
+PLC_SAMPLE rate=1.50 dynamic=0 t=600000001 scan=600000000 value=1
+PLC_SAMPLE rate=1.50 dynamic=0 t=700000001 scan=700000000 value=1
+PLC_SAMPLE rate=1.50 dynamic=0 t=800000001 scan=800000000 value=1
+PLC_PACING rate=1.50 dynamic=0 samples=8 pause=1
+PLC_SAMPLE rate=2.00 dynamic=0 t=100000001 scan=100000000 value=0
+PLC_SAMPLE rate=2.00 dynamic=0 t=200000001 scan=200000000 value=0
+PLC_SAMPLE rate=2.00 dynamic=0 t=300000001 scan=300000000 value=0
+PLC_SAMPLE rate=2.00 dynamic=0 t=400000001 scan=400000000 value=0
+PLC_SAMPLE rate=2.00 dynamic=0 t=500000001 scan=500000000 value=0
+PLC_SAMPLE rate=2.00 dynamic=0 t=600000001 scan=600000000 value=1
+PLC_SAMPLE rate=2.00 dynamic=0 t=700000001 scan=700000000 value=1
+PLC_SAMPLE rate=2.00 dynamic=0 t=800000001 scan=800000000 value=1
+PLC_PACING rate=2.00 dynamic=0 samples=8 pause=1
+PLC_SAMPLE rate=2.50 dynamic=0 t=100000001 scan=100000000 value=0
+PLC_SAMPLE rate=2.50 dynamic=0 t=200000001 scan=200000000 value=0
+PLC_SAMPLE rate=2.50 dynamic=0 t=300000001 scan=300000000 value=0
+PLC_SAMPLE rate=2.50 dynamic=0 t=400000001 scan=400000000 value=0
+PLC_SAMPLE rate=2.50 dynamic=0 t=500000001 scan=500000000 value=0
+PLC_SAMPLE rate=2.50 dynamic=0 t=600000001 scan=600000000 value=1
+PLC_SAMPLE rate=2.50 dynamic=0 t=700000001 scan=700000000 value=1
+PLC_SAMPLE rate=2.50 dynamic=0 t=800000001 scan=800000000 value=1
+PLC_PACING rate=2.50 dynamic=0 samples=8 pause=1
+PLC_SAMPLE rate=3.00 dynamic=0 t=100000001 scan=100000000 value=0
+PLC_SAMPLE rate=3.00 dynamic=0 t=200000001 scan=200000000 value=0
+PLC_SAMPLE rate=3.00 dynamic=0 t=300000001 scan=300000000 value=0
+PLC_SAMPLE rate=3.00 dynamic=0 t=400000001 scan=400000000 value=0
+PLC_SAMPLE rate=3.00 dynamic=0 t=500000001 scan=500000000 value=0
+PLC_SAMPLE rate=3.00 dynamic=0 t=600000001 scan=600000000 value=1
+PLC_SAMPLE rate=3.00 dynamic=0 t=700000001 scan=700000000 value=1
+PLC_SAMPLE rate=3.00 dynamic=0 t=800000001 scan=800000000 value=1
+PLC_PACING rate=3.00 dynamic=0 samples=8 pause=1
+PLC_SAMPLE rate=0.00 dynamic=0 t=100000001 scan=100000000 value=0
+PLC_SAMPLE rate=0.00 dynamic=0 t=200000001 scan=200000000 value=0
+PLC_SAMPLE rate=0.00 dynamic=0 t=300000001 scan=300000000 value=0
+PLC_SAMPLE rate=0.00 dynamic=0 t=400000001 scan=400000000 value=0
+PLC_SAMPLE rate=0.00 dynamic=0 t=500000001 scan=500000000 value=0
+PLC_SAMPLE rate=0.00 dynamic=0 t=600000001 scan=600000000 value=1
+PLC_SAMPLE rate=0.00 dynamic=0 t=700000001 scan=700000000 value=1
+PLC_SAMPLE rate=0.00 dynamic=0 t=800000001 scan=800000000 value=1
+PLC_PACING rate=0.00 dynamic=0 samples=8 pause=1
+PLC_SAMPLE rate=1.00 dynamic=1 t=100000001 scan=100000000 value=0
+PLC_SAMPLE rate=1.00 dynamic=1 t=200000001 scan=200000000 value=0
+PLC_SAMPLE rate=1.00 dynamic=1 t=300000001 scan=300000000 value=0
+PLC_SAMPLE rate=1.00 dynamic=1 t=400000001 scan=400000000 value=0
+PLC_SAMPLE rate=1.00 dynamic=1 t=500000001 scan=500000000 value=0
+PLC_SAMPLE rate=1.00 dynamic=1 t=600000001 scan=600000000 value=1
+PLC_SAMPLE rate=1.00 dynamic=1 t=700000001 scan=700000000 value=1
+PLC_SAMPLE rate=1.00 dynamic=1 t=800000001 scan=800000000 value=1
+PLC_PACING rate=1.00 dynamic=1 samples=8 pause=1
+PLC <-> SimulationSession/Scheduler integration (F9.5): OK
