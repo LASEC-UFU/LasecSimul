@@ -29,7 +29,11 @@ typedef struct LqCpuServiceInfo {
  * without guest execution. open binds one session to an idle core; callers
  * use cpu->start/map/reset/run/close and retain buffers through close success.
  * Handles belong only to this capability's cpu table, never a legacy engine
- * or its clock table. Service start retries EAGAIN until ready on the owner.
+ * or its clock table. CLOCK_OPS uses lq_cpu_clock_api("tcg-arm-service",1):
+ * the current provider supports one rational core only, returns ENOTSUP for
+ * two cores/legacy, and restores the immutable profile frequency at begin
+ * of an unbound epoch, preserving native time/phase/counters.
+ * Service start retries EAGAIN until ready on the owner.
  * Service close refuses live CPU handles before beginning terminal shutdown.
  * All calls except cpu->request_exit are serialized on the start owner.
  * Caller excludes ALL handle users before successful close, including late

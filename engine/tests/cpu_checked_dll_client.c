@@ -108,7 +108,7 @@ int wmain(int argc,wchar_t **argv)
     api=lookup("tcg-arm",2);CHECK(api && api->api_version==2 && api->exclusive_native_runtime && !api->cycles_per_instruction_exact);
     typedef const LqCpuIdleApi *(*IdleLookup)(const char *,uint32_t);
     IdleLookup idle_lookup=(IdleLookup)(void *)GetProcAddress(module,"lq_cpu_idle_api");
-    if(idle_lookup){CHECK(!idle_lookup(NULL,1) && !idle_lookup("tcg-arm-service",1) && !idle_lookup("tcg-arm",99));
+    if(idle_lookup){CHECK(!idle_lookup(NULL,1) && !idle_lookup("wrong",1) && !idle_lookup("tcg-arm",99));
         idle_api=idle_lookup("tcg-arm",1);CHECK(idle_api && idle_api->api_version==1 && idle_api->struct_size>=sizeof(*idle_api) && idle_api->query);
         LqCpuIdleState state,copy;memset(&state,0xa5,sizeof(state));memcpy(&copy,&state,sizeof(copy));
         CHECK(idle_api->query(NULL,&state)==-EINVAL && !memcmp(&state,&copy,sizeof(state)));}

@@ -31,7 +31,7 @@ int wmain(int argc,wchar_t **argv)
     CHECK(!syncLookup(NULL,1) && !syncLookup("wrong",1) && !syncLookup("tcg-arm",0) && !syncLookup("tcg-arm",2));
     const LqCpuServiceSyncApi *syncApi=syncLookup("tcg-arm",1);CHECK(syncApi && syncApi->api_version==1 && syncApi->struct_size==24 && syncApi->join && syncApi->begin);
     LqCpuServiceTimeSample time,unchanged;memset(&time,0xa5,sizeof(time));unchanged=time;
-    CHECK(api->flags&LQ_CPU_SERVICE_REUSABLE_SESSIONS);CHECK(!(api->supported_cpu_ops&(LQ_CPU_SERVICE_CLOCK_OPS|LQ_CPU_SERVICE_SNAPSHOT_OPS)));
+    CHECK(api->flags&LQ_CPU_SERVICE_REUSABLE_SESSIONS);CHECK(!(api->supported_cpu_ops&LQ_CPU_SERVICE_SNAPSHOT_OPS));
     CHECK((api->supported_cpu_ops&(LQ_CPU_SERVICE_TIMER_OPS|LQ_CPU_SERVICE_IDLE_OPS))==(LQ_CPU_SERVICE_TIMER_OPS|LQ_CPU_SERVICE_IDLE_OPS));
     LqCpuCreateInfo cores[2]={{2,"cortex-m4f",image,(size_t)length},{2,"cortex-m4f",image,(size_t)length}};
     LqCpuServiceInfo info={1,2,cores};LqCpuService *service=(void *)(uintptr_t)0x1234;

@@ -20,6 +20,8 @@ struct CheckedCpuService::State {
     const LqCpuServiceApi *api=nullptr;LqCpuService *service=nullptr;void *module=nullptr;
     const LqCpuServiceTimeApi *timeApi=nullptr;
     const LqCpuServiceSyncApi *syncApi=nullptr;
+    const LqCpuClockApi *clockApi=nullptr;
+    const LqCpuIdleApi *idleApi=nullptr;
     std::thread::id owner;bool attempted=false,ready=false,terminal=false;
 };
 CheckedCpuService::CheckedCpuService(const std::filesystem::path& library,std::vector<Core> cores):m_state(std::make_shared<State>())
@@ -71,6 +73,24 @@ int CheckedCpuService::start()
         }
         if((api->supported_cpu_ops&LQ_CPU_SERVICE_IDLE_OPS) && !s.syncApi)
             throw std::runtime_error("checked service idle capability needs synchronization");
+        if((api->supported_cpu_ops&LQ_CPU_SERVICE_CLOCK_OPS) && s.cores.size()==1) {
+            using ClockLookup=const LqCpuClockApi*(*)(const char*,uint32_t);
+            auto lookupClock=reinterpret_cast<ClockLookup>(GetProcAddress(module,"lq_cpu_clock_api"));
+            auto clock=lookupClock?lookupClock("tcg-arm-service",LQ_CPU_CLOCK_API_VERSION):nullptr;
+            if(!clock || clock->api_version!=LQ_CPU_CLOCK_API_VERSION || !clock->get || !clock->set_hz)
+                throw std::runtime_error("checked service clock capability is incompatible");
+            s.clockApi=clock;
+        }
+        if(std::any_of(s.cores.begin(),s.cores.end(),[](const Core& core){return core.requiresClock;}) && !s.clockApi)
+            throw std::runtime_error("checked service plan requires a supported single-core clock capability");
+        if(s.cores.size()==1 && (api->supported_cpu_ops&LQ_CPU_SERVICE_IDLE_OPS)) {
+            using IdleLookup=const LqCpuIdleApi*(*)(const char*,uint32_t);
+            auto lookupIdle=reinterpret_cast<IdleLookup>(GetProcAddress(module,"lq_cpu_idle_api"));
+            auto idle=lookupIdle?lookupIdle("tcg-arm-service",LQ_CPU_IDLE_API_VERSION):nullptr;
+            if(idle && (idle->api_version!=LQ_CPU_IDLE_API_VERSION || idle->struct_size<sizeof(LqCpuIdleApi) || !idle->query))
+                throw std::runtime_error("checked service idle query capability is incompatible");
+            s.idleApi=idle;
+        }
         s.api=api;std::vector<LqCpuCreateInfo> profiles;profiles.reserve(s.cores.size());
         for(const auto& core:s.cores)profiles.push_back({LQ_CPU_CHECKED_API_VERSION,core.model.c_str(),core.descriptor.data(),core.descriptor.size()});
         LqCpuServiceInfo info{LQ_CPU_SERVICE_API_VERSION,static_cast<uint32_t>(profiles.size()),profiles.data()};
@@ -103,6 +123,9 @@ bool CheckedCpuService::closed() const{return !m_state->service;}
 uint32_t CheckedCpuService::flags() const{return m_state->api?m_state->api->flags:0;}
 uint64_t CheckedCpuService::supportedOperations() const{return m_state->api?m_state->api->supported_cpu_ops:0;}
 uint32_t CheckedCpuService::coreCount() const{return static_cast<uint32_t>(m_state->cores.size());}
+bool CheckedCpuService::supportsClock() const{return m_state->clockApi!=nullptr;}
+const LqCpuClockApi* CheckedCpuService::clockApi() const{return m_state->clockApi;}
+const LqCpuIdleApi* CheckedCpuService::idleApi() const{return m_state->idleApi;}
 bool CheckedCpuService::acceptsCore(uint32_t index,const std::filesystem::path& library,const std::string& model,std::span<const uint8_t> descriptor) const
 {
     if(index>=m_state->cores.size() || std::filesystem::absolute(library).lexically_normal()!=m_state->library.lexically_normal())return false;

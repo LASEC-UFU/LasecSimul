@@ -113,7 +113,7 @@ int lq_tcg_arm_instance_rollback_registered(LqTcgArmInstance **slot)
     if(!status){g_free(instance);*slot=NULL;}
     return status;
 }
-static bool owner(LqTcgArmInstance *instance)
+static bool owner(const LqTcgArmInstance *instance)
 {
     return instance && instance->cpu && current_cpu==instance->cpu &&
            qemu_cpu_is_self(instance->cpu) && !qatomic_read(&instance->cpu->running) && !instance->io.active;
@@ -245,12 +245,16 @@ int lq_tcg_arm_instance_native_sync(LqTcgArmInstance *instance)
     if(!status)qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL);
     bql_unlock();return status;
 }
-int lq_tcg_arm_instance_frequency(LqTcgArmInstance *instance,uint64_t hz,bool change,LqClock *out,uint64_t *physical)
+static int frequency_locked(LqTcgArmInstance *instance,uint64_t hz,bool change,LqClock *out,uint64_t *physical)
 {
-    if(!out || !physical)return -EINVAL;
-    int status=operation_begin(instance);if(status)return status;
+    if(first_cpu!=instance->cpu || CPU_NEXT(instance->cpu))return -ENOTSUP;
+    /* A service borrows the warp hold only for this completed transaction.
+     * Binding close must never inherit the exclusive engine's lifetime hold. */
+    const bool scoped=change && !lq_tcg_clock_warp_held() && lq_tcg_arm_service_as_owner(instance->cpu);
+    int status=scoped?lq_tcg_clock_hold_native_warp(instance->cpu,true):0;
+    if(status)return status;
     LqTcgClockSample sample;LqClock next;
-    status=lq_tcg_clock_capture(instance->cpu,&sample);
+    if(!status)status=lq_tcg_clock_capture(instance->cpu,&sample);
     if(!status && sample.mode!=LQ_TCG_CLOCK_RATIONAL)status=-ENOTSUP;
     if(!status && change && lq_clock_compare(&sample.own,&sample.global))status=-EAGAIN;
     if(!status && change)status=lq_tcg_clock_frequency(instance->cpu,hz,false,&next);
@@ -259,7 +263,25 @@ int lq_tcg_arm_instance_frequency(LqTcgArmInstance *instance,uint64_t hz,bool ch
         if(!status){clock_update_hz(lq_tcg_arm_core_clock(instance->core),hz);instance->config.clock_hz=hz;}
     }
     if(!status){*out=change?next:sample.own;*physical=instance->config.clock_hz;}
+    if(scoped){int released=lq_tcg_clock_hold_native_warp(instance->cpu,false);g_assert(!released);}
+    return status;
+}
+int lq_tcg_arm_instance_frequency(LqTcgArmInstance *instance,uint64_t hz,bool change,LqClock *out,uint64_t *physical)
+{
+    if(!out || !physical)return -EINVAL;
+    int status=operation_begin(instance);if(status)return status;
+    status=frequency_locked(instance,hz,change,out,physical);
     bql_unlock();return status;
+}
+uint64_t lq_tcg_arm_instance_clock_hz(const LqTcgArmInstance *instance)
+{g_assert(bql_locked() && owner(instance));return instance->config.clock_hz;}
+int lq_tcg_arm_instance_restore_service_clock(LqTcgArmInstance *instance,uint64_t hz)
+{
+    if(!instance || !bql_locked() || !owner(instance) ||
+       instance->phase!=LQ_ARM_INSTANCE_DORMANT || !lq_tcg_arm_service_as_owner(instance->cpu))return -EBUSY;
+    if(instance->config.clock_hz==hz)return 0;
+    LqClock clock;uint64_t physical;
+    return frequency_locked(instance,hz,true,&clock,&physical);
 }
 int lq_tcg_arm_instance_idle_query(LqTcgArmInstance *instance,LqCpuIdleState *out)
 {

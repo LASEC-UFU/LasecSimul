@@ -163,10 +163,13 @@ static int engine_idle_query(LqCpu *cpu,LqCpuIdleState *out)
     Call call={.op=IDLE_QUERY};const int status=invoke(cpu,&call);
     if(!status)*out=call.idle_state;return status;
 }
+static const LqCpuIdleApi service_idle_api;
 __declspec(dllexport) const LqCpuIdleApi *lq_cpu_idle_api(const char *engine,uint32_t version)
 {
     static const LqCpuIdleApi api={LQ_CPU_IDLE_API_VERSION,sizeof(LqCpuIdleApi),engine_idle_query};
-    return engine && !strcmp(engine,"tcg-arm") && version==LQ_CPU_IDLE_API_VERSION?&api:NULL;
+    if(!engine || version!=LQ_CPU_IDLE_API_VERSION)return NULL;
+    if(!strcmp(engine,"tcg-arm-service"))return &service_idle_api;
+    return !strcmp(engine,"tcg-arm")?&api:NULL;
 }
 static int clock_call(LqCpu *cpu,uint64_t hz,bool change,LqCpuClockState *out)
 {
@@ -177,10 +180,13 @@ static int clock_call(LqCpu *cpu,uint64_t hz,bool change,LqCpuClockState *out)
 }
 static int clock_get(LqCpu *cpu,LqCpuClockState *out){return clock_call(cpu,0,false,out);}
 static int clock_set(LqCpu *cpu,uint64_t hz,LqCpuClockState *out){return clock_call(cpu,hz,true,out);}
+static const LqCpuClockApi service_clock_api;
 const LqCpuClockApi *lq_cpu_clock_api(const char *engine,uint32_t version)
 {
     static const LqCpuClockApi api={LQ_CPU_CLOCK_API_VERSION,clock_get,clock_set};
-    return engine && !strcmp(engine,"tcg-arm") && version==LQ_CPU_CLOCK_API_VERSION?&api:NULL;
+    if(!engine || version!=LQ_CPU_CLOCK_API_VERSION)return NULL;
+    if(!strcmp(engine,"tcg-arm-service"))return &service_clock_api;
+    return !strcmp(engine,"tcg-arm")?&api:NULL;
 }
 const LqCpuEngineChecked lq_cpu_engine_tcg_arm_checked={
     .api_version=LQ_CPU_CHECKED_API_VERSION,.name="tcg-arm",.models=models,

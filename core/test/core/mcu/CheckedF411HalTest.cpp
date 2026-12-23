@@ -10,17 +10,19 @@ int wmain(int argc,wchar_t** argv){try{
     auto word=[&](unsigned i){uint32_t v;std::memcpy(&v,ram+4*i,4);return v;};
     plugins::GlobalPluginCache cache;session::SimulationSession session(cache);
     session.components().registerFactory("hal",[&](const ComponentParams&){return std::make_unique<mcu::McuComponent>(std::move(adapter),session.scheduler());});
+    session.components().registerFactory("hal-peer",[&](const ComponentParams&){return std::make_unique<mcu::McuComponent>(std::make_unique<TracedAdapter>(image.descriptor),session.scheduler());});
     session.components().registerFactory("r",[](const ComponentParams&){return std::make_unique<components::Resistor>(std::array<Pin,2>{Pin{"p"},Pin{"n"}},1000);});
     session.components().registerFactory("g",[](const ComponentParams&){return std::make_unique<components::Ground>(Pin{"p"});});
     session.components().registerFactory("v",[](const ComponentParams&){return std::make_unique<components::FixedVolt>(Pin{"p"},3.3,true);});
     const auto chip=session.addComponent("hal",{}),r=session.addComponent("r",{}),g=session.addComponent("g",{}),v=session.addComponent("v",{});
+    const auto peer=session.addComponent("hal-peer",{});
     session.connectWire(chip,"PC13",r,"p");session.connectWire(r,"n",g,"p");session.connectWire(chip,"PA0",v,"p");auto* component=session.mcuComponentForTesting(chip);
     std::vector<std::pair<uint64_t,bool>> edges;bool level=false;uint64_t version=0;std::shared_ptr<simulation::Scheduler::Timer> sampler;
     sampler=simulation::Scheduler::makeSettledTimer([&]{const auto at=session.scheduler().nowNs();const double voltage=session.nodeVoltageOfPin(chip,"PC13");CHECK(voltage<0.1 || voltage>3.0);const bool high=voltage>3.0;
         if(high!=level){edges.emplace_back(at-origin,high);level=high;}if(at<origin+10000000)session.scheduler().setTimer(sampler,at+1000,simulation::LockstepSync::Quiet,++version);});
     session.scheduler().setRealTimeRate(std::stod(argv[4]));if(origin)session.scheduler().runUntil(origin);session.scheduler().pause();session.scheduler().start();
     bool sharedRefused=false;
-    try{session.loadCheckedMcuFirmwareGroup({{chip,image}});}catch(const std::exception& error){sharedRefused=std::string(error.what()).find("clock changes")!=std::string::npos;}
+    try{session.loadCheckedMcuFirmwareGroup({{chip,image},{peer,image}});}catch(const std::exception& error){sharedRefused=std::string(error.what()).find("clock changes")!=std::string::npos;}
     CHECK(sharedRefused && !component->firmwareRunning());
     bool refused=false;try{session.loadCheckedMcuFirmware(chip,std::move(image));}catch(const std::exception& e){if(!unsupported)std::cerr<<e.what()<<'\n';refused=true;}
     if(unsupported){CHECK(refused);session.stopSimulation();CHECK(lease.expired());std::cout<<"Checked F411 HAL: startup=unsupported leases=retired\n";return 0;}CHECK(!refused);

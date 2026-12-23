@@ -57,6 +57,8 @@ int CheckedCpuSession::start()
     if(m_state->service) {
         LqCpuHost host{m_state.get(),readHost,writeHost};LqCpu *created=nullptr;const LqCpuEngineChecked *api=nullptr;
         const int status=m_state->service->openCore(m_state->core,&host,&created,&api);if(status)return status;
+        m_state->clockApi=m_state->service->clockApi();
+        m_state->idleApi=m_state->service->idleApi();
         m_state->api=api;{std::lock_guard lock(m_state->requests);m_state->cpu=created;}
         return api->start(created);
     }

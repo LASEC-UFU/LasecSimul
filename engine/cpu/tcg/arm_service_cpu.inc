@@ -8,7 +8,7 @@ typedef struct ServiceCpu {
 static int service_dispatch(LqTcgArmInstance *instance,void *opaque)
 {
     Call *call=opaque;
-    if(call->op==CLOCK_GET || call->op==CLOCK_SET || call->op==SAVE || call->op==LOAD || call->op==HOLD || call->op==RELEASE || call->op==IDLE_QUERY)return -ENOTSUP;
+    if(call->op==SAVE || call->op==LOAD || call->op==HOLD || call->op==RELEASE)return -ENOTSUP;
     if(call->op==IDLE)return lq_tcg_arm_instance_service_idle(instance,call->value,&call->idle.cycles,&call->idle.wakeup);
     if(call->op==RUN) {
         LqTcgArmRunResult answer;int status=lq_tcg_arm_instance_run(instance,call->value,tcg_cpu_exec,&answer);
@@ -72,6 +72,23 @@ static int service_cpu_invalidate(LqCpu *cpu,uint32_t address,size_t length){Cal
 static int service_cpu_save(LqCpu *cpu,void *buffer,size_t length,size_t *needed){Call call={.op=SAVE,.buffer=buffer,.length=length,.needed=needed};return service_invoke(cpu,&call);}
 static int service_cpu_load(LqCpu *cpu,const void *buffer,size_t length){Call call={.op=LOAD,.input=buffer,.length=length};return service_invoke(cpu,&call);}
 static int service_cpu_idle(LqCpu *cpu,uint64_t maximum,LqCpuIdleResult *out){if(!out)return -EINVAL;Call call={.op=IDLE,.value=maximum};int status=service_invoke(cpu,&call);if(!status)*out=call.idle;return status;}
+static int service_clock_call(LqCpu *cpu,uint64_t hz,bool change,LqCpuClockState *out)
+{
+    if(!out)return -EINVAL;
+    Call call={.op=change?CLOCK_SET:CLOCK_GET,.value=hz};const int status=service_invoke(cpu,&call);
+    if(!status)*out=(LqCpuClockState){call.clock.now_ps,call.clock.period_num,call.clock.hz,call.clock.phase,call.physical_hz};
+    return status;
+}
+static int service_clock_get(LqCpu *cpu,LqCpuClockState *out){return service_clock_call(cpu,0,false,out);}
+static int service_clock_set(LqCpu *cpu,uint64_t hz,LqCpuClockState *out){return service_clock_call(cpu,hz,true,out);}
+static const LqCpuClockApi service_clock_api={LQ_CPU_CLOCK_API_VERSION,service_clock_get,service_clock_set};
+static int service_idle_query(LqCpu *cpu,LqCpuIdleState *out)
+{
+    if(!out)return -EINVAL;
+    Call call={.op=IDLE_QUERY};const int status=service_invoke(cpu,&call);
+    if(!status)*out=call.idle_state;return status;
+}
+static const LqCpuIdleApi service_idle_api={LQ_CPU_IDLE_API_VERSION,sizeof(LqCpuIdleApi),service_idle_query};
 static const LqCpuEngineChecked service_cpu_api={
     .api_version=LQ_CPU_CHECKED_API_VERSION,.name="tcg-arm-service",.models=models,
     .cycles_per_instruction_exact=false,.exclusive_native_runtime=true,
@@ -85,7 +102,7 @@ __declspec(dllexport) const LqCpuServiceApi *lq_cpu_service_api(const char *name
 {
     static const LqCpuServiceApi api={LQ_CPU_SERVICE_API_VERSION,sizeof(LqCpuServiceApi),
         LQ_CPU_SERVICE_REUSABLE_SESSIONS|LQ_CPU_SERVICE_MULTIPLE_CORES|LQ_CPU_SERVICE_SERIAL_OWNER|LQ_CPU_SERVICE_EXPERIMENTAL,
-        2,LQ_CPU_SERVICE_BASIC_OPS|LQ_CPU_SERVICE_DEBUG_OPS|LQ_CPU_SERVICE_IRQ_OPS|LQ_CPU_SERVICE_IDLE_OPS|LQ_CPU_SERVICE_TIMER_OPS,&service_cpu_api,
+        2,LQ_CPU_SERVICE_BASIC_OPS|LQ_CPU_SERVICE_DEBUG_OPS|LQ_CPU_SERVICE_IRQ_OPS|LQ_CPU_SERVICE_IDLE_OPS|LQ_CPU_SERVICE_TIMER_OPS|LQ_CPU_SERVICE_CLOCK_OPS,&service_cpu_api,
         lq_tcg_arm_service_new,lq_tcg_arm_service_start,service_cpu_open,lq_tcg_arm_service_close};
     return name && !strcmp(name,"tcg-arm") && version==LQ_CPU_SERVICE_API_VERSION?&api:NULL;
 }

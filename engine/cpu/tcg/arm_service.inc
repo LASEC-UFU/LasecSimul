@@ -211,8 +211,9 @@ static int service_time(LqCpuService *s,uint32_t index,LqCpuServiceTimeSample *o
     LqCpuServiceTimeSample sample={.struct_size=sizeof(sample),.core_index=index,
         .bound=s->reserved[index],.generation=s->generations[index]};
     if(!status) {
-        sample.own=(LqCpuClockState){native.own.now_ps,native.own.period_num,native.own.hz,native.own.phase,s->config[index].clock_hz};
-        sample.global=(LqCpuClockState){native.global.now_ps,native.global.period_num,native.global.hz,native.global.phase,s->config[index].clock_hz};
+        const uint64_t hz=lq_tcg_arm_instance_clock_hz(s->instances[index]);
+        sample.own=(LqCpuClockState){native.own.now_ps,native.own.period_num,native.own.hz,native.own.phase,hz};
+        sample.global=(LqCpuClockState){native.global.now_ps,native.global.period_num,native.global.hz,native.global.phase,hz};
         sample.bias_ns=native.bias_ns;
         if(sample.bound)sample.session_cycles=lq_tcg_arm_instance_cycles(s->instances[index]);
     }
@@ -240,6 +241,7 @@ int lq_tcg_arm_service_begin(LqCpuService *s,LqCpuServiceTimeSample *out)
     }
     current_cpu=s->cpus[0];
     int status=lq_tcg_clock_begin_completed(current_cpu);LqTcgClockSample native;
+    if(!status && s->count==1)status=lq_tcg_arm_instance_restore_service_clock(s->instances[0],s->config[0].clock_hz);
     if(!status)status=lq_tcg_clock_capture(current_cpu,&native);
     LqCpuServiceTimeSample sample={.struct_size=sizeof(sample),.generation=s->generations[0]};
     if(!status) {

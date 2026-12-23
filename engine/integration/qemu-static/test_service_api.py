@@ -8,7 +8,7 @@ from test_context_retirement import verify
 ROOT=Path(__file__).resolve().parents[3]
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def save(p,d):p.write_bytes((json.dumps(d,indent=2)+'\n').encode())
-NATIVE=['engine/cpu/tcg/'+n for n in ('arm_core.c','arm_instance.c','arm_instance.h','arm_session.h','arm_engine.c','arm_runtime.c','arm_service.h','arm_service.inc','arm_service_cpu.inc','arm_address_space.inc','arm_retire_tcg.inc','clock_idle.inc','clock_idle.h')]+['engine/cpu/include/lqemu/'+n for n in ('cpu_service.h','cpu_service_time.h','cpu_checked.h','cpu.h','cpu_clock.h','cpu_idle.h')]
+NATIVE=['engine/cpu/tcg/'+n for n in ('arm_core.c','arm_instance.c','arm_instance.h','arm_session.h','arm_engine.c','arm_runtime.c','arm_service.h','arm_service.inc','arm_service_cpu.inc','arm_address_space.inc','arm_retire_tcg.inc','clock_idle.inc','clock_idle.h','clock_frequency.inc','clock_frequency.h')]+['engine/cpu/include/lqemu/'+n for n in ('cpu_service.h','cpu_service_time.h','cpu_checked.h','cpu.h','cpu_clock.h','cpu_idle.h')]
 HOST=['core/src/mcu/lqemu/'+n for n in ('CheckedCpuSession.cpp','CheckedCpuSession.hpp','CheckedCpuService.cpp','CheckedCpuService.hpp')]+['core/test/core/mcu/CheckedCpuServiceTest.cpp','engine/tests/cpu_service_dll_client.c','engine/tests/cpu_checked_dll_client.c','engine/cpu/include/lqemu/cpu_checked.h','engine/cpu/include/lqemu/cpu.h','engine/cpu/include/lqemu/cpu_clock.h','core/CMakeLists.txt']
 def vc_environment():
     path=Path('C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars64.bat')
@@ -71,7 +71,7 @@ def main():
         for name in NATIVE:
             key='fs/project/'+name;dest=packet/key;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,dest)
             recipe['files'][key]=dict(origin=str(ROOT/name),originSha256=sha(ROOT/name),templateSha256=sha(dest))
-        recipe['scope']='Production opt-in service capability, basic session/CPU and rational idle/native timers. Idle semantics require the dedicated campaign; no clock mutation/snapshot/full board capability.'
+        recipe['scope']='Opt-in service with one-core rational clock and idle query. Dedicated clock/epoch/circuit campaigns required; two-core clocks, snapshots and full board capability remain unsupported.'
         save(packet/'recipe.json',recipe);(packet/'recipe.sha256').write_text(sha(packet/'recipe.json')+'\n')
         cmd=[sys.executable,str(packet/'replay.py'),'build','--packet',str(packet),'--output',str(a.output/'build'),'--jobs',str(a.jobs)]
         with (a.output/'build-driver.log').open('wb') as log:r=subprocess.run(cmd,stdout=log,stderr=subprocess.STDOUT)

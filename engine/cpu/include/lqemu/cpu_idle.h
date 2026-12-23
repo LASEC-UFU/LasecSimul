@@ -19,8 +19,9 @@ typedef struct LqCpuIdleApi {
 /* Owner, between slices, excludes other timer/clock writers. Query neither
  * advances time/counters nor dispatches timers or clears pending work. The
  * snapshot expires at the next serialized mutation. Only a rational,
- * exclusive native profile is supported initially; services and legacy
- * clock return no table / ENOTSUP. Refusals preserve output bytes. */
+ * single-core native profile is supported. Service handles require the
+ * "tcg-arm-service" table; two-core services and legacy clocks return
+ * ENOTSUP. Refusals preserve output bytes. */
 const LqCpuIdleApi *lq_cpu_idle_api(const char *engine,uint32_t version);
 #ifdef __cplusplus
 }

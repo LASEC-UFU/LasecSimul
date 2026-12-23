@@ -47,6 +47,9 @@ public:
     };
     using Stopped=std::function<void(const Result&)>;
     class ServiceEpoch {
+    public:
+        bool supportsClock() const {return service && service->supportsClock();}
+    private:
         friend class CheckedCpuScheduler;
         friend struct CheckedServiceBinding;
         simulation::Scheduler *scheduler=nullptr;
@@ -68,7 +71,7 @@ public:
     // every completion edge. Native idle/clock capabilities are still needed
     // for WFI/clock changes; absence fails explicitly, never invents time.
     CheckedCpuScheduler(simulation::Scheduler&,std::shared_ptr<const ServiceEpoch>,uint32_t core,
-                        Board,Stopped,std::function<void(uint64_t)> progress={});
+                        Board,Stopped,std::function<void(uint64_t)> progress={},bool idlePlanning=false);
     ~CheckedCpuScheduler();
     CheckedCpuScheduler(const CheckedCpuScheduler&)=delete;
     CheckedCpuScheduler& operator=(const CheckedCpuScheduler&)=delete;

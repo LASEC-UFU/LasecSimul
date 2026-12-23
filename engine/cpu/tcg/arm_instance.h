@@ -87,6 +87,10 @@ int lq_tcg_arm_instance_load_core(LqTcgArmInstance *,const void *,size_t,
 int lq_tcg_arm_instance_native_hold(LqTcgArmInstance *,bool);
 int lq_tcg_arm_instance_native_sync(LqTcgArmInstance *);
 int lq_tcg_arm_instance_frequency(LqTcgArmInstance *,uint64_t hz,bool change,LqClock *out,uint64_t *physical_hz);
+/* Service owner/BQL. Immutable profile frequency is restored only between
+ * unbound epochs; no time, phase or instruction counter is reset. */
+uint64_t lq_tcg_arm_instance_clock_hz(const LqTcgArmInstance *);
+int lq_tcg_arm_instance_restore_service_clock(LqTcgArmInstance *,uint64_t hz);
 int lq_tcg_arm_instance_native_idle(LqTcgArmInstance *,uint64_t,uint64_t *,bool *);
 int lq_tcg_arm_instance_idle_query(LqTcgArmInstance *,LqCpuIdleState *);
 int lq_tcg_arm_instance_service_idle(LqTcgArmInstance *,uint64_t,uint64_t *,bool *);

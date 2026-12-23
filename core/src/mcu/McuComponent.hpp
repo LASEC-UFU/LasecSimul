@@ -47,7 +47,7 @@ public:
     // Explicit owned-image path, on the Scheduler worker outside its lock.
     // Fixed-frequency checked provider; the legacy loader remains the default.
     void loadCheckedFirmware(CheckedFirmware image);
-    void validateCheckedFirmware(const CheckedFirmware&,bool sharedService=false) const;
+    bool validateCheckedFirmware(const CheckedFirmware&,bool sharedService=false,bool allowSharedClock=false) const;
     int setCheckedIrq(unsigned line,bool level);
     /** (componentIndex deste MCU, bus I2C, transferência) -> resultado. `componentIndex` vai
      * primeiro (não capturado na lambda de quem registra) porque `SimulationSession::addComponent`

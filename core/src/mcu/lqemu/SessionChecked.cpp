@@ -47,15 +47,22 @@ std::vector<RuntimeLaunchIdentity> SimulationSession::loadCheckedMcuFirmwareGrou
             if(launch.image.serviceBinding || !unique.insert(launch.componentIndex).second)throw std::invalid_argument("duplicate MCU or caller-supplied checked binding");
             auto* component=launch.componentIndex<m_componentInstances.size()?dynamic_cast<mcu::McuComponent*>(m_componentInstances[launch.componentIndex].get()):nullptr;
             if(!component)throw std::invalid_argument("checked service member is not an MCU");
-            component->validateCheckedFirmware(launch.image,true);
+            const bool requiresClock=component->validateCheckedFirmware(launch.image,true,launches.size()==1);
             if(std::filesystem::absolute(launch.image.library).lexically_normal()!=library)throw std::invalid_argument("checked group libraries differ");
-            components.push_back(component);indices.push_back(launch.componentIndex);profiles.push_back({launch.image.model,launch.image.descriptor});
+            components.push_back(component);indices.push_back(launch.componentIndex);profiles.push_back({launch.image.model,launch.image.descriptor,requiresClock});
         }
         if(!m_checkedCpuService){
             m_checkedCpuService=std::make_shared<mcu::lqemu::CheckedCpuService>(library,std::move(profiles));m_checkedServiceComponents=indices;
+            try {
             const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(8);int status;
             while((status=m_checkedCpuService->start())==-EAGAIN){if(std::chrono::steady_clock::now()>deadline)throw std::runtime_error("checked service startup timed out");std::this_thread::sleep_for(std::chrono::milliseconds(1));}
             if(status)throw std::runtime_error("checked service startup refused: "+std::to_string(status));
+            }catch(...){
+                // A capability refusal before create has no native runtime.
+                // A partial native start remains owned for quarantine/cleanup.
+                if(m_checkedCpuService->closed()){m_checkedCpuService.reset();m_checkedServiceComponents.clear();}
+                throw;
+            }
         }else {
             if(m_checkedCpuService->closed())throw std::runtime_error("checked service is terminal after execution shutdown");
             if(indices!=m_checkedServiceComponents)throw std::invalid_argument("checked service plan needs the same MCU order");

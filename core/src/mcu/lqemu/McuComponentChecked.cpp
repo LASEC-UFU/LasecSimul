@@ -37,7 +37,7 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
         if(m_image.serviceBinding){
             const auto& binding=*m_image.serviceBinding;
             if(!binding.accepts(m_image.library,m_image.model,m_image.descriptor))throw std::invalid_argument("checked service profile does not match firmware");
-            return std::make_unique<lqemu::CheckedCpuScheduler>(m_owner.m_scheduler,binding.epoch,binding.core,std::move(board),std::move(stopped),std::move(progress));
+            return std::make_unique<lqemu::CheckedCpuScheduler>(m_owner.m_scheduler,binding.epoch,binding.core,std::move(board),std::move(stopped),std::move(progress),true);
         }
         return std::make_unique<lqemu::CheckedCpuScheduler>(m_owner.m_scheduler,m_image.library,m_image.model,m_image.descriptor,std::move(board),std::move(stopped),4096,lqemu::CheckedCpuScheduler::Inputs::Continuous,std::move(progress),true);
     }
@@ -222,7 +222,7 @@ public:
     }
     std::string logs() const override {std::lock_guard lock(m_logMutex);return m_log;}
 };
-void McuComponent::validateCheckedFirmware(const CheckedFirmware& image,bool sharedService) const {
+bool McuComponent::validateCheckedFirmware(const CheckedFirmware& image,bool sharedService,bool allowSharedClock) const {
     std::lock_guard lock(m_callbackState->mutex);
     const bool service=sharedService || static_cast<bool>(image.serviceBinding);
     if(m_controller.isRunning() || m_controller.arenaBridge().isOpen() ||
@@ -239,8 +239,11 @@ void McuComponent::validateCheckedFirmware(const CheckedFirmware& image,bool sha
         for(const auto& range:ranges)if(map.base<range.second && range.first<static_cast<uint64_t>(map.base)+size)throw std::invalid_argument("overlapping checked firmware memory");
         ranges.emplace_back(map.base,static_cast<uint64_t>(map.base)+size);
     }
-    if(service && checkedClockSource(m_adapter.get()))throw std::runtime_error("checked shared service does not support this adapter's clock changes");
+    const bool requiresClock=checkedClockSource(m_adapter.get())!=nullptr;
+    const bool sharedClock=image.serviceBinding?image.serviceBinding->epoch->supportsClock():allowSharedClock;
+    if(service && requiresClock && !sharedClock)throw std::runtime_error("checked shared service does not support this adapter's clock changes");
     if(image.serviceBinding && !image.serviceBinding->accepts(image.library,image.model,image.descriptor))throw std::invalid_argument("checked service profile does not match firmware");
+    return requiresClock;
 }
 void McuComponent::loadCheckedFirmware(CheckedFirmware image) {
     if(!m_scheduler.isCurrentThreadWorker())throw std::runtime_error("checked firmware must start on Scheduler worker outside its lock");

@@ -43,11 +43,13 @@ CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,
     m_hz=config.reset_hz;initializeTimer();
 }
 CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,std::shared_ptr<const ServiceEpoch> epoch,uint32_t core,
-    Board board,Stopped stopped,std::function<void(uint64_t)> progress)
+    Board board,Stopped stopped,std::function<void(uint64_t)> progress,bool idlePlanning)
     :m_scheduler(scheduler),m_board(std::move(board)),m_stopped(std::move(stopped)),m_epoch(std::move(epoch)),m_core(core),
      m_cpu(m_epoch?m_epoch->service:nullptr,core,callbacks()),m_maximum(1),m_continuous(true),m_progress(std::move(progress))
 {
     if(!m_epoch || m_epoch->scheduler!=&scheduler || core>=m_epoch->initial.size())throw std::invalid_argument("invalid checked service epoch/core");
+    const char* retained=std::getenv("LASECSIMUL_LQEMU_IDLE_HORIZON");
+    m_idlePlanning=idlePlanning && m_epoch->initial.size()==1 && (!retained || std::string_view(retained)!="0");
     m_hz=m_epoch->initial[core].own.frequency_hz;initializeTimer();
 }
 CheckedCpuSession::Callbacks CheckedCpuScheduler::callbacks()
@@ -142,7 +144,7 @@ bool CheckedCpuScheduler::planIdle(uint64_t now,uint64_t horizon)
     if(status)throw std::runtime_error("checked idle deadline query refused: "+std::to_string(status));
     LqClock own{sample.own.now_ps,sample.own.denominator,sample.own.phase,sample.own.period_num};
     if(own.now_ps<0 || own.now_ps>LQ_TIME_NEVER-1-m_originPs)throw std::overflow_error("idle query clock range");
-    own.now_ps+=m_originPs;
+    if(m_epoch)own=serviceClock(sample.own);else own.now_ps+=m_originPs;
     if(sample.own.frequency_hz!=m_hz || lq_clock_compare(&own,&m_clock))throw std::runtime_error("idle query clock diverged");
     if(!sample.sleeping){m_sleeping=false;return false;}
     // This is only a maximum bookkeeping interval, never a timer rounding or
@@ -151,8 +153,10 @@ bool CheckedCpuScheduler::planIdle(uint64_t now,uint64_t horizon)
     if(m_inputWakePending.load(std::memory_order_acquire))next=std::min(next,edgeNs(1));
     if(m_board.boundaryPending && m_board.boundaryPending())next=std::min(next,edgeNs(1));
     if(sample.deadline_ps!=LQ_TIME_NEVER){
-        if(sample.deadline_ps<0 || sample.deadline_ps>LQ_TIME_NEVER-1-m_originPs)throw std::overflow_error("idle deadline range");
-        const auto due=sample.deadline_ps+m_originPs;
+        const auto offset=m_epoch?m_epoch->offsetPs:m_originPs;
+        if(sample.deadline_ps<0 || (offset>0 && sample.deadline_ps>LQ_TIME_NEVER-1-offset) ||
+           (offset<0 && sample.deadline_ps< -offset))throw std::overflow_error("idle deadline range");
+        const auto due=sample.deadline_ps+offset;
         next=std::min(next,edgeNs(std::max<uint64_t>(1,lq_clock_cycles_to(&m_clock,due))));
     }
     if(next<=now && horizon>now)throw std::overflow_error("checked idle timeline exhausted");
@@ -179,7 +183,8 @@ int CheckedCpuScheduler::setFrequency(uint64_t hz)
     LqCpuClockState before{},after{};int status=m_cpu.clock(before);if(status)return status;
     LqClock native{before.now_ps,before.denominator,before.phase,before.period_num};LqTime edge=0;
     if(!lq_clock_edge(&native,0,&edge) || native.now_ps>LQ_TIME_NEVER-1-m_originPs)return -EPROTO;
-    LqClock expected=native;expected.now_ps+=m_originPs;
+    LqClock expected=m_epoch?serviceClock(before):native;
+    if(!m_epoch)expected.now_ps+=m_originPs;
     if(lq_clock_compare(&expected,&m_clock))return -EPROTO;
     status=m_cpu.setFrequency(hz,after);
     if(status==-EAGAIN){
@@ -205,7 +210,8 @@ int CheckedCpuScheduler::setFrequency(uint64_t hz)
         lq_clock_advance(&period,1) && lq_clock_advance(&reference,1) && lq_clock_compare(&period,&reference)==0 &&
         !m_cpu.cycles(counter) && counter==m_result.cycles;
     if(!valid){fail(-EPROTO);return -EPROTO;}
-    changed.now_ps+=m_originPs;m_clock=changed;m_hz=hz;
+    if(m_epoch)changed=serviceClock(after);else changed.now_ps+=m_originPs;
+    m_clock=changed;m_hz=hz;
     m_position.store(edgeNs(0),std::memory_order_release);if(m_progress)m_progress(edgeNs(0));
     arm(edgeNs(0));return 0;
 }

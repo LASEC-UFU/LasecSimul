@@ -90,7 +90,8 @@ int wmain(int argc,wchar_t** argv)
         auto initial=sample(0);if(rational)CHECK(!initial.bound && !initial.generation && !initial.session_cycles);
         CHECK(service->sampleTime(2,canary)==-EINVAL && !std::memcmp(&canary,&unchanged,sizeof(canary)));
         CHECK(service->flags()&LQ_CPU_SERVICE_MULTIPLE_CORES);
-        CHECK(!(service->supportedOperations()&(LQ_CPU_SERVICE_CLOCK_OPS|LQ_CPU_SERVICE_SNAPSHOT_OPS)));
+        CHECK(!(service->supportedOperations()&LQ_CPU_SERVICE_SNAPSHOT_OPS));
+        CHECK(!service->supportsClock()); // this fixture creates two cores
         CHECK((service->supportedOperations()&(LQ_CPU_SERVICE_TIMER_OPS|LQ_CPU_SERVICE_IDLE_OPS))==(LQ_CPU_SERVICE_TIMER_OPS|LQ_CPU_SERVICE_IDLE_OPS));
         auto peer=binding(service,1,17,false);for(unsigned i=0;i<4;++i)CHECK(step(*peer.cpu));
         auto peerTime=sample(1);if(rational)CHECK(peerTime.bound && peerTime.generation==1 && peerTime.session_cycles==4 && peerTime.own.now_ps>initial.own.now_ps);
