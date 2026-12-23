@@ -3,6 +3,8 @@
 #include <errno.h>
 #include <stdbool.h>
 #include <limits.h>
+static bool overlap(const void *a,size_t n,const void *b,size_t m)
+{const uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;return n && m && (x<=y?y-x<n:x-y<m);}
 int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,unsigned budget,unsigned *used)
 {
     if(!s || !flash || !used || size!=32768 || s->pc>=16384)return -EINVAL;
@@ -12,13 +14,41 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
     const bool arithmetic=family==0x0c00 || family==0x1c00 || family==0x1800 || family==0x0800;
     const bool branch=family==0xf000 || family==0xf400;
     const bool taken=branch && (((s->sreg>>(op&7))&1)==(family==0xf000));
-    if(branch)cost=taken?2:1;
+    const unsigned shape=op&0xfe0f;
+    const bool direct=shape==0x9000 || shape==0x9200,store=shape==0x9200;
+    const bool lpm=op==0x95c8 || shape==0x9004 || shape==0x9005;
+    if(direct)cost=2;
+    else if(lpm)cost=3;
+    else if(branch)cost=taken?2:1;
     else if((op&0xf000)==0xc000)cost=2;
     else if(op!=0 && (op&0xf000)!=0xe000 && !arithmetic)return -ENOTSUP;
     if(budget<cost)return -EAGAIN;
     if(s->cycles>UINT64_MAX-cost)return -ERANGE;
     LqAvrPrototype next=*s;next.pc=(uint16_t)((s->pc+1)&0x3fff);
-    if(branch){
+    if(direct || lpm){
+        if(s->sram_size>0xff00 || (s->sram_size && !s->sram) ||
+           overlap(s,sizeof(*s),flash,size) || overlap(s->sram,s->sram_size,flash,size) ||
+           overlap(s,sizeof(*s),s->sram,s->sram_size))return -EINVAL;
+        if(lpm){
+            const unsigned z=s->r[30]|((unsigned)s->r[31]<<8);
+            const bool increment=shape==0x9005;
+            if(increment && d>=30)return -ENOTSUP; /* undefined architectural combination */
+            if(z>=size)return -ERANGE;
+            next.r[op==0x95c8?0:d]=flash[z];
+            if(increment){next.r[30]=(uint8_t)(z+1);next.r[31]=(uint8_t)((z+1)>>8);}
+        }else {
+            if(s->pc==16383)return -ERANGE; /* truncated two-word instruction */
+            const unsigned address=flash[2u*s->pc+2]|((unsigned)flash[2u*s->pc+3]<<8);
+            uint8_t *target=NULL;
+            if(address<32)target=&next.r[address];
+            else if(address==0x5f)target=&next.sreg;
+            else if(address<0x100)return -ENOTSUP;
+            else if(address-0x100>=s->sram_size)return -ERANGE;
+            else target=&s->sram[address-0x100];
+            if(store)*target=s->r[d];else next.r[d]=*target;
+            next.pc=(uint16_t)((s->pc+2)&0x3fff);
+        }
+    }else if(branch){
         const int raw=(int)((op>>3)&127),offset=raw>=64?raw-128:raw;
         if(taken)next.pc=(uint16_t)(((int)s->pc+1+offset)&0x3fff);
     }else if((op&0xf000)==0xc000){

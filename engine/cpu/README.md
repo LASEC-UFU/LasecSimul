@@ -6,7 +6,7 @@ trocar o mecanismo de execução não muda periférico nenhum.
 | Mecanismo | Arquiteturas | Situação |
 |---|---|---|
 | `tcg/` | ARM primeiro; Xtensa e RISC-V planejados | fábrica e tabela v2 ARM experimentais, com execução/depuração/snapshots/tempo ocioso reais; integração e aceite no Core pendentes |
-| `avr/` | AVR | experimento isolado de nove instruções e orçamento por bloco, sem registro de backend/chip; escolha interpretador/TCG ainda pendente ([R07](../../docs/auditoria/EXPERIMENTO_AVR_R07.md)) |
+| `avr/` | AVR | experimento isolado de 12 mnemônicos, orçamento por bloco e recorte Harvard/dados, sem registro de backend/chip; escolha interpretador/TCG ainda pendente ([R07](../../docs/auditoria/EXPERIMENTO_AVR_R07.md)) |
 
 Regra da interface: nenhuma chamada por instrução. A CPU executa até gastar um orçamento de ciclos, dormir, ou encontrar algo que
 só o MCU Engine resolve (um acesso de MMIO que precisa de evento, uma interrupção nova).

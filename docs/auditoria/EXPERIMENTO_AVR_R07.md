@@ -25,3 +25,15 @@ Um programa próprio LDI/ADD/BRBC termina após 513 instruções e 768 ciclos. A
 Os builds portáteis novos passaram em 48/48 testes GCC e MSVC. As compilações diretas usaram warnings como erros. Variantes privadas cobrando um ciclo para todo branch foram rejeitadas nos dois compiladores. [Evidências e runner](execucao/r07-avr-blocks/manifesto.json); comandos reproduzíveis em `test_avr_experiment.py`. Dois avisos de compilação do teste foram corrigidos antes da rodada final, sem relaxar os controles.
 
 Continuam ausentes dados/Harvard completos, stack/IRQ/periféricos, cancelamento concorrente, perfil de chip, corpus Arduino e comparação TCG. Não há alegação de throughput, ciclos físicos de placa ou backend AVR selecionável no produto.
+
+## Memória: primeira fatia Harvard e dados
+
+A ampliação seguinte acrescenta LDS/STS de duas palavras e LPM nas formas implícita, Rd,Z e Rd,Z+. São 12 mnemônicos no experimento. PC continua em palavras; LPM usa Z em bytes e lê backing de Flash separado da SRAM. O estado pode tomar emprestada uma janela SRAM em 0x100, com tamanho explícito; os testes usam janelas sintéticas de 2.048/2.560 bytes, sem promover um perfil de chip.
+
+O espaço de dados 0..31 compartilha os registradores e 0x5f compartilha SREG. Outros endereços de I/O são recusados; além da SRAM é erro de faixa. Não há banco genérico de zeros para disfarçar periféricos ausentes. Acesso de memória recusa sobreposição entre Flash, SRAM e estado da CPU. A configuração e os buffers pertencem ao chamador e precisam permanecer válidos durante a chamada. Não há programação de Flash ou EEPROM.
+
+LDS/STS consomem duas palavras e dois ciclos neste recorte AVRe; LPM consome três ciclos. A última palavra da Flash não pode iniciar LDS/STS: o experimento recusa a instrução truncada, sem supor semântica de wrap não demonstrada. Z fora da Flash e combinações indefinidas LPM r30/r31,Z+ são recusadas; o teste atual exerce explicitamente r30. Isso delimita o experimento, não certifica todas as regras de silício. Orçamento insuficiente não modifica registradores, PC, contador ou SRAM.
+
+Por compilador, passaram 262.144 combinações de acesso de dados (todos os endereços de 16 bits, leitura/escrita, duas janelas SRAM), com oráculo de faixa/alias/valor; e 98.304 leituras de Flash (todos os 32.768 endereços nas três formas LPM), incluindo paridade byte alto/baixo, incremento de Z e orçamento curto. Os testes de ALU, branches e blocos anteriores passaram novamente. As formas LDS/STS ainda não têm todos os aliases de registrador exercitados; endereçamento indireto de dados, stack e IRQ continuam ausentes.
+
+Builds novos: 49/49 testes portáteis GCC e MSVC; compilações diretas com warnings como erros. Quatro controles foram rejeitados: custo errado de branch e endereço LPM dividido por dois, em cada compilador. [Manifesto de memória](execucao/r07-avr-memory/manifesto.json), logs e comandos preservam a rodada final. O runner `test_avr_experiment.py` reproduz a campanha. Ainda faltam comparação TCG, chip/periféricos, firmware real e integração Core.

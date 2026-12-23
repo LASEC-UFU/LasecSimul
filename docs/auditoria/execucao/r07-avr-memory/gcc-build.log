@@ -1,0 +1,225 @@
+[1/140] Building C object CMakeFiles/lqemu_chip.dir/chips/src/chip_cpu.c.obj
+[2/140] Building C object CMakeFiles/lqemu_st_rcc.dir/ip/src/st_rcc.c.obj
+[3/140] Building C object CMakeFiles/lqemu_uart.dir/signal/src/uart.c.obj
+[4/140] Building C object CMakeFiles/lqemu_time.dir/core/src/time.c.obj
+[5/140] Building C object CMakeFiles/lqemu_time.dir/core/src/events.c.obj
+[6/140] Building C object CMakeFiles/lqemu_tick_clock.dir/periph/src/tick_clock.c.obj
+[7/140] Building C object CMakeFiles/lqemu_cpu.dir/cpu/src/engines.c.obj
+[8/140] Linking C static library liblqemu_time.a
+[9/140] Building C object CMakeFiles/lqemu_dbgmcu.dir/ip/src/dbgmcu.c.obj
+[10/140] Building C object CMakeFiles/lqemu_avr_prototype.dir/cpu/avr/prototype.c.obj
+[11/140] Building C object CMakeFiles/lqemu_chip.dir/chips/src/chip.c.obj
+[12/140] Linking C static library liblqemu_st_rcc.a
+[13/140] Building C object CMakeFiles/lqemu_cpu.dir/cpu/test/lqemu_test_cpu.c.obj
+[14/140] Building C object CMakeFiles/lqemu_st_exti.dir/ip/src/st_exti.c.obj
+C:/SourceCode/LasecSimul/engine/ip/src/st_exti.c: In function 'lq_st_exti_reset':
+C:/SourceCode/LasecSimul/engine/ip/src/st_exti.c:14:5: warning: this 'if' clause does not guard... [-Wmisleading-indentation]
+   14 |     if(!e)return;uint16_t ports[9];memcpy(ports,e->ports,sizeof(ports));
+      |     ^~
+C:/SourceCode/LasecSimul/engine/ip/src/st_exti.c:14:18: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'
+   14 |     if(!e)return;uint16_t ports[9];memcpy(ports,e->ports,sizeof(ports));
+      |                  ^~~~~~~~
+[15/140] Linking C static library liblqemu_tick_clock.a
+[16/140] Linking C static library liblqemu_chip.a
+[17/140] Building C object CMakeFiles/lqemu_st_clock_control.dir/ip/src/st_clock_control.c.obj
+[18/140] Building C object CMakeFiles/lqemu_st_gpio.dir/ip/src/st_gpio.c.obj
+[19/140] Building C object CMakeFiles/lqemu_memory.dir/core/src/memory.c.obj
+[20/140] Building C object CMakeFiles/lqemu_register_bank.dir/core/src/register_bank.c.obj
+[21/140] Building C object CMakeFiles/lqemu_chip_memory.dir/core/src/chip_memory.c.obj
+[22/140] Linking C static library liblqemu_memory.a
+[23/140] Building C object CMakeFiles/lqemu_st_timer.dir/ip/src/st_timer_link.c.obj
+[24/140] Building C object CMakeFiles/lqemu_init.dir/core/src/init_registry.c.obj
+[25/140] Building C object CMakeFiles/lqemu_notify.dir/integration/qemu-static/notify.c.obj
+[26/140] Linking C static library liblqemu_uart.a
+[27/140] Building C object CMakeFiles/lqemu_st_rcc_clock.dir/ip/src/st_rcc_clock.c.obj
+[28/140] Generating chips/stm32f405.lqchip
+[29/140] Building C object CMakeFiles/lqemu_spi.dir/signal/src/spi.c.obj
+[30/140] Linking C static library liblqemu_avr_prototype.a
+[31/140] Generating chips/stm32f405-v3.lqchip
+[32/140] Generating chips/stm32f405-v1.lqchip
+[33/140] Building C object CMakeFiles/lqemu_bitmap.dir/core/src/bitmap.c.obj
+[34/140] Building C object CMakeFiles/lqemu_st_dma.dir/ip/src/st_dma.c.obj
+[35/140] Linking C static library liblqemu_cpu.a
+[36/140] Building C object CMakeFiles/lqemu_st_usart.dir/ip/src/st_usart.c.obj
+[37/140] Building C object CMakeFiles/avr_prototype_test.dir/tests/avr_prototype_test.c.obj
+[38/140] Building C object CMakeFiles/lqemu_iov.dir/integration/qemu-static/iov.c.obj
+[39/140] Building C object CMakeFiles/avr_block_test.dir/tests/avr_block_test.c.obj
+[40/140] Building C object CMakeFiles/avr_memory_test.dir/tests/avr_memory_test.c.obj
+[41/140] Building C object CMakeFiles/cpu_api_test.dir/tests/cpu_api_test.c.obj
+[42/140] Linking C static library liblqemu_dbgmcu.a
+[43/140] Building C object CMakeFiles/memory_tail_test.dir/tests/memory_tail_test.c.obj
+[44/140] Linking C static library liblqemu_st_gpio.a
+[45/140] Building C object CMakeFiles/dbgmcu_test.dir/tests/dbgmcu_test.c.obj
+[46/140] Linking C static library liblqemu_st_exti.a
+[47/140] Building C object CMakeFiles/memory_test.dir/tests/memory_test.c.obj
+[48/140] Linking C static library liblqemu_st_rcc_clock.a
+[49/140] Building C object CMakeFiles/st_exti_test.dir/tests/st_exti_test.c.obj
+[50/140] Building C object CMakeFiles/st_gpio_test.dir/tests/st_gpio_test.c.obj
+[51/140] Building C object CMakeFiles/st_rcc_test.dir/tests/st_rcc_test.c.obj
+[52/140] Building C object CMakeFiles/lqemu_st_timer.dir/ip/src/st_timer.c.obj
+[53/140] Linking C static library liblqemu_st_clock_control.a
+[54/140] Building C object CMakeFiles/tick_clock_test.dir/tests/tick_clock_test.c.obj
+[55/140] Linking C static library liblqemu_st_timer.a
+[56/140] Linking C static library liblqemu_st_dma.a
+[57/140] Building C object CMakeFiles/st_rcc_clock_test.dir/tests/st_rcc_clock_test.c.obj
+C:/SourceCode/LasecSimul/engine/tests/st_rcc_clock_test.c:7:1: warning: missing initializer for field 'profile' of 'LqStRccClockConfig' [-Wmissing-field-initializers]
+    7 | static const LqStRccClockConfig config={16000000,8000000,500,1000,2000,0,0,0,0,0,0,0};
+      | ^~~~~~
+In file included from C:/SourceCode/LasecSimul/engine/tests/st_rcc_clock_test.c:2:
+C:/SourceCode/LasecSimul/engine/ip/include/lqemu/st_rcc_clock.h:18:14: note: 'profile' declared here
+   18 |     uint32_t profile; /* zero retains the original F405/F401 bus/VCO envelope */
+      |              ^~~~~~~
+[58/140] Building C object CMakeFiles/st_rcc_limits_test.dir/tests/st_rcc_limits_test.c.obj
+C:/SourceCode/LasecSimul/engine/tests/st_rcc_limits_test.c:8:1: warning: missing initializer for field 'profile' of 'LqStRccClockConfig' [-Wmissing-field-initializers]
+    8 | static const LqStRccClockConfig f401={16000000,8000000,500,1000,2000,84000000,84000000,42000000,84000000,192,0x9f,0};
+      | ^~~~~~
+In file included from C:/SourceCode/LasecSimul/engine/tests/st_rcc_limits_test.c:3:
+C:/SourceCode/LasecSimul/engine/ip/include/lqemu/st_rcc_clock.h:18:14: note: 'profile' declared here
+   18 |     uint32_t profile; /* zero retains the original F405/F401 bus/VCO envelope */
+      |              ^~~~~~~
+[59/140] Building C object CMakeFiles/st_clock_control_test.dir/tests/st_clock_control_test.c.obj
+C:/SourceCode/LasecSimul/engine/tests/st_clock_control_test.c: In function 'main':
+C:/SourceCode/LasecSimul/engine/tests/st_clock_control_test.c:9:5: warning: missing initializer for field 'scale1_hz' of 'LqStClockControlConfig' [-Wmissing-field-initializers]
+    9 |     const LqStClockControlConfig c={30000000,84000000,60000000};
+      |     ^~~~~
+In file included from C:/SourceCode/LasecSimul/engine/tests/st_clock_control_test.c:3:
+C:/SourceCode/LasecSimul/engine/ip/include/lqemu/st_clock_control.h:12:83: note: 'scale1_hz' declared here
+   12 | typedef struct LqStClockControlConfig {uint32_t flash_step_hz,scale2_hz,scale3_hz,scale1_hz;} LqStClockControlConfig;
+      |                                                                                   ^~~~~~~~~
+[60/140] Building C object CMakeFiles/cpu_checked_dll_client.dir/tests/cpu_checked_dll_client.c.obj
+[61/140] Building C object CMakeFiles/st_timer_test.dir/tests/st_timer_test.c.obj
+[62/140] Building C object CMakeFiles/cpu_service_dll_client.dir/tests/cpu_service_dll_client.c.obj
+C:/SourceCode/LasecSimul/engine/tests/cpu_service_dll_client.c: In function 'read_host':
+C:/SourceCode/LasecSimul/engine/tests/cpu_service_dll_client.c:14:33: warning: unused parameter 'opaque' [-Wunused-parameter]
+   14 | static uint32_t read_host(void *opaque,uint32_t address,unsigned size,uint64_t cycle,LqMmioResult *out){return 0;}
+      |                           ~~~~~~^~~~~~
+C:/SourceCode/LasecSimul/engine/tests/cpu_service_dll_client.c:14:49: warning: unused parameter 'address' [-Wunused-parameter]
+   14 | static uint32_t read_host(void *opaque,uint32_t address,unsigned size,uint64_t cycle,LqMmioResult *out){return 0;}
+      |                                        ~~~~~~~~~^~~~~~~
+C:/SourceCode/LasecSimul/engine/tests/cpu_service_dll_client.c:14:66: warning: unused parameter 'size' [-Wunused-parameter]
+   14 | static uint32_t read_host(void *opaque,uint32_t address,unsigned size,uint64_t cycle,LqMmioResult *out){return 0;}
+      |                                                         ~~~~~~~~~^~~~
+C:/SourceCode/LasecSimul/engine/tests/cpu_service_dll_client.c:14:80: warning: unused parameter 'cycle' [-Wunused-parameter]
+   14 | static uint32_t read_host(void *opaque,uint32_t address,unsigned size,uint64_t cycle,LqMmioResult *out){return 0;}
+      |                                                                       ~~~~~~~~~^~~~~
+C:/SourceCode/LasecSimul/engine/tests/cpu_service_dll_client.c:14:100: warning: unused parameter 'out' [-Wunused-parameter]
+   14 | static uint32_t read_host(void *opaque,uint32_t address,unsigned size,uint64_t cycle,LqMmioResult *out){return 0;}
+      |                                                                                      ~~~~~~~~~~~~~~^~~
+C:/SourceCode/LasecSimul/engine/tests/cpu_service_dll_client.c: In function 'write_host':
+C:/SourceCode/LasecSimul/engine/tests/cpu_service_dll_client.c:15:30: warning: unused parameter 'opaque' [-Wunused-parameter]
+   15 | static void write_host(void *opaque,uint32_t address,uint32_t value,unsigned size,uint64_t cycle,LqMmioResult *out){}
+      |                        ~~~~~~^~~~~~
+C:/SourceCode/LasecSimul/engine/tests/cpu_service_dll_client.c:15:46: warning: unused parameter 'address' [-Wunused-parameter]
+   15 | static void write_host(void *opaque,uint32_t address,uint32_t value,unsigned size,uint64_t cycle,LqMmioResult *out){}
+      |                                     ~~~~~~~~~^~~~~~~
+C:/SourceCode/LasecSimul/engine/tests/cpu_service_dll_client.c:15:63: warning: unused parameter 'value' [-Wunused-parameter]
+   15 | static void write_host(void *opaque,uint32_t address,uint32_t value,unsigned size,uint64_t cycle,LqMmioResult *out){}
+      |                                                      ~~~~~~~~~^~~~~
+C:/SourceCode/LasecSimul/engine/tests/cpu_service_dll_client.c:15:78: warning: unused parameter 'size' [-Wunused-parameter]
+   15 | static void write_host(void *opaque,uint32_t address,uint32_t value,unsigned size,uint64_t cycle,LqMmioResult *out){}
+      |                                                                     ~~~~~~~~~^~~~
+C:/SourceCode/LasecSimul/engine/tests/cpu_service_dll_client.c:15:92: warning: unused parameter 'cycle' [-Wunused-parameter]
+   15 | static void write_host(void *opaque,uint32_t address,uint32_t value,unsigned size,uint64_t cycle,LqMmioResult *out){}
+      |                                                                                   ~~~~~~~~~^~~~~
+C:/SourceCode/LasecSimul/engine/tests/cpu_service_dll_client.c:15:112: warning: unused parameter 'out' [-Wunused-parameter]
+   15 | static void write_host(void *opaque,uint32_t address,uint32_t value,unsigned size,uint64_t cycle,LqMmioResult *out){}
+      |                                                                                                  ~~~~~~~~~~~~~~^~~
+[63/140] Building C object CMakeFiles/cpu_checked_lifecycle_probe.dir/tests/cpu_checked_lifecycle_probe.c.obj
+C:/SourceCode/LasecSimul/engine/tests/cpu_checked_lifecycle_probe.c: In function 'wmain':
+C:/SourceCode/LasecSimul/engine/tests/cpu_checked_lifecycle_probe.c:34:23: warning: cast between incompatible function types from 'FARPROC' {aka 'long long int (*)()'} to 'const LqCpuEngineChecked * (*)(const char *, uint32_t)' {aka 'const LqCpuEngineChecked * (*)(const char *, unsigned int)'} [-Wcast-function-type]
+   34 |         Lookup lookup=(Lookup)GetProcAddress(module,"lq_cpu_engine_checked");CHECK(lookup);
+      |                       ^
+[64/140] Linking C static library liblqemu_register_bank.a
+[65/140] Linking C static library liblqemu_chip_memory.a
+[66/140] Building C object CMakeFiles/st_timer_pwm_test.dir/tests/st_timer_pwm_test.c.obj
+[67/140] Linking C static library liblqemu_init.a
+[68/140] Building C object CMakeFiles/st_dma_peripheral_test.dir/tests/st_dma_peripheral_test.c.obj
+[69/140] Building C object CMakeFiles/st_dma_test.dir/tests/st_dma_test.c.obj
+[70/140] Linking C static library liblqemu_notify.a
+[71/140] Building C object CMakeFiles/init_registry_test.dir/tests/init_registry_test.c.obj
+[72/140] Linking C static library liblqemu_bitmap.a
+[73/140] Building C object CMakeFiles/notify_test.dir/tests/notify_test.c.obj
+[74/140] Linking C static library liblqemu_iov.a
+[75/140] Building C object CMakeFiles/st_timer_capture_test.dir/tests/st_timer_capture_test.c.obj
+[76/140] Linking C static library liblqemu_spi.a
+[77/140] Building C object CMakeFiles/field_test.dir/tests/field_test.c.obj
+[78/140] Building C object CMakeFiles/time_events_test.dir/tests/time_events_test.c.obj
+[79/140] Linking C static library liblqemu_st_usart.a
+[80/140] Building C object CMakeFiles/spi_test.dir/tests/spi_test.c.obj
+[81/140] Building C object CMakeFiles/iov_test.dir/tests/iov_test.c.obj
+[82/140] Building C object CMakeFiles/bitmap_test.dir/tests/bitmap_test.c.obj
+[83/140] Building C object CMakeFiles/st_dma_burst_test.dir/tests/st_dma_burst_test.c.obj
+[84/140] Building C object CMakeFiles/uart_signal_test.dir/tests/uart_signal_test.c.obj
+[85/140] Building C object CMakeFiles/iov_socket_test.dir/integration/qemu-static/iov.c.obj
+[86/140] Building C object CMakeFiles/st_usart_test.dir/tests/st_usart_test.c.obj
+[87/140] Building C object CMakeFiles/st_timer_center_test.dir/tests/st_timer_center_test.c.obj
+[88/140] Building C object CMakeFiles/chip_memory_test.dir/tests/chip_memory_test.c.obj
+[89/140] Building C object CMakeFiles/chip_cpu_test.dir/tests/chip_cpu_test.c.obj
+[90/140] Building C object CMakeFiles/chip_image_test.dir/tests/chip_image_test.c.obj
+[91/140] Linking C executable avr_prototype_test.exe
+[92/140] Building C object CMakeFiles/st_timer_slave_test.dir/tests/st_timer_slave_test.c.obj
+[93/140] Building C object CMakeFiles/sync_bench.dir/integration/bench/sync_bench.c.obj
+C:/SourceCode/LasecSimul/engine/integration/bench/sync_bench.c: In function 'processes':
+C:/SourceCode/LasecSimul/engine/integration/bench/sync_bench.c:143:5: warning: missing initializer for field 'lpReserved' of 'STARTUPINFOA' [-Wmissing-field-initializers]
+  143 |     STARTUPINFOA si = { sizeof si };
+      |     ^~~~~~~~~~~~
+In file included from C:/SourceCode/tools/msys64/ucrt64/include/winbase.h:29,
+                 from C:/SourceCode/tools/msys64/ucrt64/include/windows.h:70,
+                 from C:/SourceCode/LasecSimul/engine/integration/bench/sync_bench.c:11:
+C:/SourceCode/tools/msys64/ucrt64/include/processthreadsapi.h:53:11: note: 'lpReserved' declared here
+   53 |     LPSTR lpReserved;
+      |           ^~~~~~~~~~
+C:/SourceCode/LasecSimul/engine/integration/bench/sync_bench.c: In function 'processes2':
+C:/SourceCode/LasecSimul/engine/integration/bench/sync_bench.c:213:5: warning: missing initializer for field 'lpReserved' of 'STARTUPINFOA' [-Wmissing-field-initializers]
+  213 |     STARTUPINFOA si = { sizeof si };
+      |     ^~~~~~~~~~~~
+C:/SourceCode/tools/msys64/ucrt64/include/processthreadsapi.h:53:11: note: 'lpReserved' declared here
+   53 |     LPSTR lpReserved;
+      |           ^~~~~~~~~~
+[94/140] Building C object CMakeFiles/register_bank_test.dir/tests/register_bank_test.c.obj
+[95/140] Building C object CMakeFiles/st_timer_etr_test.dir/tests/st_timer_etr_test.c.obj
+[96/140] Building C object CMakeFiles/st_timer_link_test.dir/tests/st_timer_link_test.c.obj
+[97/140] Linking C executable avr_block_test.exe
+[98/140] Linking C executable avr_memory_test.exe
+[99/140] Linking C executable cpu_api_test.exe
+[100/140] Building C object CMakeFiles/iov_socket_test.dir/tests/iov_socket_test.c.obj
+[101/140] Linking C executable cpu_checked_lifecycle_probe.exe
+[102/140] Linking C executable cpu_service_dll_client.exe
+[103/140] Linking C executable cpu_checked_dll_client.exe
+[104/140] Linking C executable chip_image_test.exe
+[105/140] Linking C executable chip_cpu_test.exe
+[106/140] Linking C executable memory_test.exe
+[107/140] Linking C executable memory_tail_test.exe
+[108/140] Building CXX object CMakeFiles/chip_cpu_cpp_test.dir/tests/chip_cpu_cpp_test.cpp.obj
+[109/140] Linking C executable st_exti_test.exe
+[110/140] Linking C executable dbgmcu_test.exe
+[111/140] Linking C executable st_gpio_test.exe
+[112/140] Linking C executable st_rcc_test.exe
+[113/140] Linking C executable st_rcc_clock_test.exe
+[114/140] Linking C executable st_clock_control_test.exe
+[115/140] Linking C executable st_rcc_limits_test.exe
+[116/140] Linking CXX executable chip_cpu_cpp_test.exe
+[117/140] Linking C executable tick_clock_test.exe
+[118/140] Linking C executable st_dma_peripheral_test.exe
+[119/140] Linking C executable st_dma_test.exe
+[120/140] Linking C executable st_dma_burst_test.exe
+[121/140] Linking C executable st_timer_test.exe
+[122/140] Linking C executable st_timer_pwm_test.exe
+[123/140] Linking C executable st_timer_capture_test.exe
+[124/140] Linking C executable register_bank_test.exe
+[125/140] Linking C executable init_registry_test.exe
+[126/140] Linking C executable time_events_test.exe
+[127/140] Linking C executable chip_memory_test.exe
+[128/140] Linking C executable notify_test.exe
+[129/140] Linking C executable bitmap_test.exe
+[130/140] Linking C executable iov_test.exe
+[131/140] Linking C executable field_test.exe
+[132/140] Linking C executable spi_test.exe
+[133/140] Linking C executable uart_signal_test.exe
+[134/140] Linking C executable st_usart_test.exe
+[135/140] Linking C executable iov_socket_test.exe
+[136/140] Linking C executable st_timer_center_test.exe
+[137/140] Linking C executable sync_bench.exe
+[138/140] Linking C executable st_timer_link_test.exe
+[139/140] Linking C executable st_timer_etr_test.exe
+[140/140] Linking C executable st_timer_slave_test.exe

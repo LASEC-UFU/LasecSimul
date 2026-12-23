@@ -7,7 +7,7 @@ from test_service_api import ROOT,sha,save,vc_environment
 def main():
     if not __debug__:raise SystemExit('Verification requires Python without -O')
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False)
-    own=[ROOT/n for n in ('engine/cpu/avr/prototype.c','engine/cpu/avr/prototype.h','engine/tests/avr_prototype_test.c','engine/tests/avr_block_test.c','engine/CMakeLists.txt')]+[Path(__file__).resolve()]
+    own=[ROOT/n for n in ('engine/cpu/avr/prototype.c','engine/cpu/avr/prototype.h','engine/tests/avr_prototype_test.c','engine/tests/avr_block_test.c','engine/tests/avr_memory_test.c','engine/CMakeLists.txt')]+[Path(__file__).resolve()]
     inputs={str(x):sha(x) for x in own};save(a.output/'inputs.json',inputs);commands=[]
     def run(name,cmd,env,expected=0):
         with (a.output/(name+'.log')).open('wb') as f:r=subprocess.run(cmd,cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=300)
@@ -19,16 +19,19 @@ def main():
             exe=d/(name+'.exe');files=[str(source),str(ROOT/('engine/tests/'+test+'.c'))];inc=str(ROOT/'engine/cpu/avr')
             cmd=[cc,'/nologo','/std:c11','/W4','/WX','/O2','/I'+inc,*files,'/Fe'+str(exe),'/Fo'+str(d)+'/'] if compiler=='msvc' else [cc,'-std=c11','-Wall','-Wextra','-Werror','-O2','-I'+inc,*files,'-o',str(exe)]
             run(compiler+'-'+name+'-build',cmd,env);return exe
-        for test in ('avr_prototype_test','avr_block_test'):
+        for test in ('avr_prototype_test','avr_block_test','avr_memory_test'):
             exe=compile(test,own[0],test);run(compiler+'-'+test,[str(exe)],env)
         variant=d/'bad-cost.c';text=own[0].read_text(encoding='utf-8');anchor='if(branch)cost=taken?2:1;';assert text.count(anchor)==1
         variant.write_text(text.replace(anchor,'if(branch)cost=1;'),encoding='utf-8')
         exe=compile('avr_block_test',variant,'negative');run(compiler+'-negative',[str(exe)],env,1)
+        variant=d/'bad-lpm.c';anchor='next.r[op==0x95c8?0:d]=flash[z];';assert text.count(anchor)==1
+        variant.write_text(text.replace(anchor,'next.r[op==0x95c8?0:d]=flash[z/2];'),encoding='utf-8')
+        exe=compile('avr_memory_test',variant,'negative-memory');run(compiler+'-negative-memory',[str(exe)],env,1)
         build=a.output/('build-'+compiler)
         run(compiler+'-configure',['cmake','-S',str(ROOT/'engine'),'-B',str(build),'-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_C_COMPILER='+cc],env)
         run(compiler+'-build',['cmake','--build',str(build),'-j','8'],env)
         run(compiler+'-ctest',['ctest','--test-dir',str(build),'--output-on-failure'],env)
     for n,h in inputs.items():assert sha(n)==h,n
-    save(a.output/'report.json',dict(passed=True,inputs=inputs,commands=commands,negativeControls=2,productionBackend=False))
+    save(a.output/'report.json',dict(passed=True,inputs=inputs,commands=commands,negativeControls=4,productionBackend=False))
     print(json.dumps(dict(passed=True,output=str(a.output))))
 if __name__=='__main__':main()
