@@ -1,0 +1,119 @@
+[
+  {
+    "name": "tsconfig.json",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "@REPO@\\extension\\node_modules\\typescript\\lib\\tsc.js",
+      "-p",
+      "tsconfig.json"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 14.390999999999622
+  },
+  {
+    "name": "tsconfig.webview.json",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "@REPO@\\extension\\node_modules\\typescript\\lib\\tsc.js",
+      "-p",
+      "tsconfig.webview.json"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 11.53099999999904
+  },
+  {
+    "name": "tsconfig.test.json",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "@REPO@\\extension\\node_modules\\typescript\\lib\\tsc.js",
+      "-p",
+      "tsconfig.test.json"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 15.78099999999904
+  },
+  {
+    "name": "ui-webview-electrical-AudioCaptureBuffer",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/ui/webview/electrical/AudioCaptureBuffer.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 0.125
+  },
+  {
+    "name": "visual-ElectricalHistoryFlow",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/visual/ElectricalHistoryFlow.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 0.0790000000015425
+  },
+  {
+    "name": "visual-ElectricalHistorySubscription",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/visual/ElectricalHistorySubscription.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 0.0930000000007567
+  },
+  {
+    "name": "visual-electricalPanels",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/visual/electricalPanels.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 0.1569999999992433
+  },
+  {
+    "name": "ipc-CoreClient",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/ipc/CoreClient.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 1.1559999999990396
+  },
+  {
+    "name": "unchanged-dc-negative",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/visual/audioCapture.realCore.test.js"
+    ],
+    "returncode": 1,
+    "expected": 1,
+    "seconds": 13.5470000000023
+  },
+  {
+    "name": "audio-real-Core",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/visual/audioCapture.realCore.test.js"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 4.375
+  },
+  {
+    "name": "audio-browser",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "test/e2e/run-audio-capture.cjs",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-extension-8f818610b26d4a47ad026d6ff8b3ee5d\\browser"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "seconds": 6.592999999997119
+  }
+]

@@ -8430,7 +8430,7 @@ function instrumentHistoryKind(typeId: string): "channelHistory" | "bitmaskHisto
   if (readoutFormat?.kind === "channelHistory" || readoutFormat?.kind === "bitmaskHistory" || readoutFormat?.kind === "vectorHistory") return readoutFormat.kind;
   if (readoutFormat) return undefined;
   // Fallback legado -- typeId sem readoutFormat no catálogo ainda.
-  if (typeId === "meters.oscope") return "channelHistory";
+  if (typeId === "meters.oscope" || typeId === "outputs.audio_out") return "channelHistory";
   if (typeId === "meters.logic_analyzer") return "bitmaskHistory";
   return undefined;
 }
@@ -8718,7 +8718,7 @@ function requestInstrumentHistoryRefresh(componentId: string): void {
 }
 
 function toggleInstrumentPopup(component: WebviewComponentModel): void {
-  if (component.typeId === "meters.oscope" || component.typeId === "meters.logic_analyzer") {
+  if (component.typeId === "outputs.audio_out" || component.typeId === "meters.oscope" || component.typeId === "meters.logic_analyzer") {
     send({ version: WEBVIEW_MESSAGE_VERSION, type: "requestOpenElectricalInstrument", componentId: component.id });
     return;
   }

@@ -2,6 +2,8 @@
 
 O requisito global continua sendo preservar o tempo virtual e os dados enquanto o usuário escolhe 1x, 1,5x, 2x, 2,5x, 3x ou Livre. A captura de áudio passa a ter um modelo nativo no Core; a reprodução sonora, sua política de aceleração e a integração do consumidor na interface continuam pendentes. Esta etapa não encerra R09 nem a auditoria integral.
 
+Etapa posterior: [AUDIO_INTERFACE_R09.md](AUDIO_INTERFACE_R09.md) conecta a captura à janela, exporta WAV e reproduz uma cópia gravada com velocidade/tom selecionáveis. Também corrige e testa o reinício de um circuito DC sem mudanças entre execuções. Áudio ao vivo sincronizado e gravação contínua em disco permanecem pendentes; os resultados abaixo conservam o escopo da captura original.
+
 ## Contrato implementado
 
 `outputs.audio_out` recebe dois terminais diferenciais, `in` e `gnd`, e carrega o circuito com a impedância configurada, de 8 Ω por padrão. O histórico guarda volts, sem normalização ou clipping de reprodução. O identificador de propriedade existente `frequency` configura a taxa inteira de amostragem entre 1 e 192.000 Hz; o padrão passa a 48.000 Hz. Valores válidos já salvos são preservados.

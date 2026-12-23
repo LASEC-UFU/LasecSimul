@@ -2080,9 +2080,9 @@ function handleWebviewMessage(message: WebviewToHostMessage): void {
       return;
     case "requestOpenElectricalInstrument": {
       const component = state.schematicState.components.find((item) => item.id === message.componentId);
-      if (!component || (component.typeId !== "meters.oscope" && component.typeId !== "meters.logic_analyzer")) return;
+      if (!component || (component.typeId !== "outputs.audio_out" && component.typeId !== "meters.oscope" && component.typeId !== "meters.logic_analyzer")) return;
       ElectricalInstrumentPanel.open(component.id, component.label,
-        component.typeId === "meters.oscope" ? "scope" : "logic",
+        component.typeId === "outputs.audio_out" ? "audio" : component.typeId === "meters.oscope" ? "scope" : "logic",
         (sinceNs) => { void sendInstrumentHistory(component.id, sinceNs, "panel"); },
         (name, content) => { void exportInstrumentDataCommand(name, content); },
         (name, value) => handleWebviewMessage({ version: 1, type: "requestUpdateProperty", componentId: component.id, name, value }),

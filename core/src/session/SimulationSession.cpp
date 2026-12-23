@@ -3011,7 +3011,13 @@ void SimulationSession::scheduleNativeSamplingUnlocked(bool prime) {
     for(uint32_t index:m_logicAnalyzerIndices)
         include(*static_cast<components::LogicAnalyzer*>(m_componentInstances[index].get()));
     for(uint32_t index:m_audioOutIndices) {
-        const auto due=static_cast<components::AudioOut*>(m_componentInstances[index].get())->nextSampleNs();
+        auto& audio=*static_cast<components::AudioOut*>(m_componentInstances[index].get());
+        // Stop clears the audio candidate. A retained, unchanged DC circuit has
+        // no other dirty work on the next Run: acquire a fresh electrical
+        // solution before its first rational sampling deadline is consumed.
+        if(prime && !audio.historyClosed() && !audio.historyStats().bufferedSamples)
+            m_scheduler.dirtySet().insert(index);
+        const auto due=audio.nextSampleNs();
         if(due && (!next || *due<*next))next=due;
     }
     if(next==m_nativeSamplingScheduledNs)return;

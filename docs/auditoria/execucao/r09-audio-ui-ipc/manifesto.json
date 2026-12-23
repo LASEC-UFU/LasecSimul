@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "inputs": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe": "8e7130550801c1823e6ddd5a0c54f9e15f0fb567c31a2d8526009028e4360556",
+    "@REPO@\\devices\\simulide-complex\\audio_out.lsdevice": "5301f02f41507ff1d1faffa83da1c58ca7e15ad0b32cd0385304a2e00ac9dd78",
+    "@REPO@\\devices\\simulide-complex\\build\\win-x64\\device.dll": "e8127faa734736cf38f8597aa745573cf4ac43329d03f5bd9467e688a0454177",
+    "@REPO@\\engine\\integration\\qemu-static\\test_audio_ipc.py": "34362f22d0a8c4599a63a2ccdf406ef012ed7952bf781e175a67a49513de548d"
+  },
+  "rows": 8191,
+  "pages": 17,
+  "pluginFactory": "native-Core",
+  "backpressure": true,
+  "readIsNotAck": true,
+  "rateChangesDoNotRelease": true
+}

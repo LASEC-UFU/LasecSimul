@@ -1,0 +1,4134 @@
+[
+  {
+    "name": "configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "@REPO@\\core",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "-DFETCHCONTENT_SOURCE_DIR_EIGEN=@REPO@\\core\\build\\_deps\\eigen-src",
+      "-DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON=@REPO@\\core\\build\\_deps\\nlohmann_json-src",
+      "-DLASECSIMUL_CHECKED_CAMPAIGN_TARGETS=checked_avr_gpio_test;checked_f411_test;checked_avr_timer_test;checked_avr_clock_c_test;checked_avr_logic_c_test;audio_out_test;audio_capture_test;checked_avr_ipc_test"
+    ],
+    "returncode": 0,
+    "seconds": 10.281000000002678
+  },
+  {
+    "name": "build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build",
+      "--target",
+      "checked_mcu_campaign",
+      "--parallel",
+      "2"
+    ],
+    "returncode": 0,
+    "seconds": 407.2659999999996
+  },
+  {
+    "name": "atmega328p-descriptor",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "@REPO@\\engine\\tools\\compile_chip.py",
+      "@REPO@\\engine\\chips\\atmega328p-16mhz-cpu.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip"
+    ],
+    "returncode": 0,
+    "seconds": 0.0779999999977008
+  },
+  {
+    "name": "atmega328p-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "@REPO@\\engine\\tests\\fixtures\\avr_gpio_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.10900000000037835
+  },
+  {
+    "name": "atmega328p-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-descriptor",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "@REPO@\\engine\\tools\\compile_chip.py",
+      "@REPO@\\engine\\chips\\atmega32u4-16mhz-cpu.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip"
+    ],
+    "returncode": 0,
+    "seconds": 0.09400000000096043
+  },
+  {
+    "name": "atmega32u4-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "@REPO@\\engine\\tests\\fixtures\\avr_gpio_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.125
+  },
+  {
+    "name": "atmega32u4-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf",
+      "1",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000002677552
+  },
+  {
+    "name": "atmega328p-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf",
+      "1",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf",
+      "1.5",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf",
+      "1.5",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf",
+      "2",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf",
+      "2",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf",
+      "2.5",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000002677552
+  },
+  {
+    "name": "atmega328p-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf",
+      "2.5",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf",
+      "3",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf",
+      "3",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf",
+      "0",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf",
+      "0",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf",
+      "switch",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf",
+      "switch",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000325963
+  },
+  {
+    "name": "atmega328p-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.elf",
+      "0",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf",
+      "1",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf",
+      "1",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf",
+      "1.5",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf",
+      "1.5",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf",
+      "2",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf",
+      "2",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf",
+      "2.5",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.03200000000288128
+  },
+  {
+    "name": "atmega32u4-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf",
+      "2.5",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf",
+      "3",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf",
+      "3",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf",
+      "0",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf",
+      "0",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf",
+      "switch",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000325963
+  },
+  {
+    "name": "atmega32u4-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf",
+      "switch",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_gpio_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.elf",
+      "0",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-0-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=0",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.14099999999962165
+  },
+  {
+    "name": "atmega328p-timer-0-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.062000000001717126
+  },
+  {
+    "name": "atmega328p-timer-0-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "1",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega328p-timer-0-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "1",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-0-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "1.5",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000002677552
+  },
+  {
+    "name": "atmega328p-timer-0-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "1.5",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega328p-timer-0-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "2",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega328p-timer-0-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "2",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000002677552
+  },
+  {
+    "name": "atmega328p-timer-0-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "2.5",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-0-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "2.5",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-0-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "3",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-0-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "3",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.03200000000288128
+  },
+  {
+    "name": "atmega328p-timer-0-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "0",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-0-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "0",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-0-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "switch",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-0-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "switch",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.03200000000288128
+  },
+  {
+    "name": "atmega328p-timer-0-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "0",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega328p-timer-0-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-0.elf",
+      "0",
+      "123456789",
+      "0",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.062000000001717126
+  },
+  {
+    "name": "atmega328p-timer-2-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=2",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.09399999999732245
+  },
+  {
+    "name": "atmega328p-timer-2-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-2-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "1",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000325963
+  },
+  {
+    "name": "atmega328p-timer-2-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "1",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-2-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "1.5",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-2-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "1.5",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-2-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "2",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-2-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "2",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-2-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "2.5",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000325963
+  },
+  {
+    "name": "atmega328p-timer-2-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "2.5",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-2-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "3",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-2-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "3",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-2-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "0",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-2-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-2-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "switch",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-2-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "switch",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-2-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000325963
+  },
+  {
+    "name": "atmega328p-timer-2-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-3-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=3",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.09400000000096043
+  },
+  {
+    "name": "atmega328p-timer-3-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-3-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "1",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-3-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "1",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-3-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "1.5",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000002677552
+  },
+  {
+    "name": "atmega328p-timer-3-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "1.5",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-3-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "2",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega328p-timer-3-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "2",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0459999999984575
+  },
+  {
+    "name": "atmega328p-timer-3-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "2.5",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.03200000000288128
+  },
+  {
+    "name": "atmega328p-timer-3-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "2.5",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega328p-timer-3-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "3",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0470000000022992
+  },
+  {
+    "name": "atmega328p-timer-3-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "3",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-3-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "0",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega328p-timer-3-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "0",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000002677552
+  },
+  {
+    "name": "atmega328p-timer-3-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "switch",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega328p-timer-3-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "switch",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega328p-timer-3-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "0",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.03200000000288128
+  },
+  {
+    "name": "atmega328p-timer-3-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-3.elf",
+      "0",
+      "123456789",
+      "3",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.0779999999977008
+  },
+  {
+    "name": "atmega328p-timer-7-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=7",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.07800000000133878
+  },
+  {
+    "name": "atmega328p-timer-7-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.0
+  },
+  {
+    "name": "atmega328p-timer-7-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "1",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-7-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "1",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-7-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "1.5",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000325963
+  },
+  {
+    "name": "atmega328p-timer-7-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "1.5",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-7-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "2",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-7-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "2",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-7-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "2.5",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-7-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "2.5",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-7-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "3",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-7-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "3",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-timer-7-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "0",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000325963
+  },
+  {
+    "name": "atmega328p-timer-7-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "0",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0
+  },
+  {
+    "name": "atmega328p-timer-7-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "switch",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-7-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "switch",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-7-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "0",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0
+  },
+  {
+    "name": "atmega328p-timer-7-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-7.elf",
+      "0",
+      "123456789",
+      "7",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-bad-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DBAD_TIMER",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-bad.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.07800000000133878
+  },
+  {
+    "name": "atmega328p-timer-bad",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-bad.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "bad"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-timer-legacy",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "legacy"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-0-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=0",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.09400000000096043
+  },
+  {
+    "name": "atmega32u4-timer-0-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-0-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "1",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0459999999984575
+  },
+  {
+    "name": "atmega32u4-timer-0-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "1",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0470000000022992
+  },
+  {
+    "name": "atmega32u4-timer-0-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "1.5",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega32u4-timer-0-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "1.5",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-0-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "2",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000002677552
+  },
+  {
+    "name": "atmega32u4-timer-0-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "2",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-0-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "2.5",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-0-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "2.5",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0470000000022992
+  },
+  {
+    "name": "atmega32u4-timer-0-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "3",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-0-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "3",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega32u4-timer-0-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "0",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0470000000022992
+  },
+  {
+    "name": "atmega32u4-timer-0-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "0",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-0-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "switch",
+      "0",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega32u4-timer-0-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "switch",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0470000000022992
+  },
+  {
+    "name": "atmega32u4-timer-0-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "0",
+      "123456789",
+      "0",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-0-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-0.elf",
+      "0",
+      "123456789",
+      "0",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.06299999999828287
+  },
+  {
+    "name": "atmega32u4-timer-2-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=2",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.09400000000096043
+  },
+  {
+    "name": "atmega32u4-timer-2-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-2-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "1",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-2-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "1",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.03200000000288128
+  },
+  {
+    "name": "atmega32u4-timer-2-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "1.5",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-2-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "1.5",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-2-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "2",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-2-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "2",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-2-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "2.5",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-2-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "2.5",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.03200000000288128
+  },
+  {
+    "name": "atmega32u4-timer-2-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "3",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-2-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "3",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-2-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "0",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-2-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-2-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "switch",
+      "0",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.031000000002677552
+  },
+  {
+    "name": "atmega32u4-timer-2-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "switch",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-2-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-2-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega32u4-timer-3-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=3",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.07800000000133878
+  },
+  {
+    "name": "atmega32u4-timer-3-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-3-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "1",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega32u4-timer-3-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "1",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-3-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "1.5",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.03200000000288128
+  },
+  {
+    "name": "atmega32u4-timer-3-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "1.5",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega32u4-timer-3-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "2",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-3-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "2",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0470000000022992
+  },
+  {
+    "name": "atmega32u4-timer-3-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "2.5",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega32u4-timer-3-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "2.5",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0470000000022992
+  },
+  {
+    "name": "atmega32u4-timer-3-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "3",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega32u4-timer-3-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "3",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega32u4-timer-3-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "0",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0470000000022992
+  },
+  {
+    "name": "atmega32u4-timer-3-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "0",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-3-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "switch",
+      "0",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0459999999984575
+  },
+  {
+    "name": "atmega32u4-timer-3-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "switch",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0470000000022992
+  },
+  {
+    "name": "atmega32u4-timer-3-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "0",
+      "123456789",
+      "3",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.046999999998661224
+  },
+  {
+    "name": "atmega32u4-timer-3-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-3.elf",
+      "0",
+      "123456789",
+      "3",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.07800000000133878
+  },
+  {
+    "name": "atmega32u4-timer-7-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DTIMER_MODE=7",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.09400000000096043
+  },
+  {
+    "name": "atmega32u4-timer-7-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-7-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "1",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.09299999999711872
+  },
+  {
+    "name": "atmega32u4-timer-7-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "1",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000325963
+  },
+  {
+    "name": "atmega32u4-timer-7-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "1.5",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-7-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "1.5",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega32u4-timer-7-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "2",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-7-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "2",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-7-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "2.5",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-7-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "2.5",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-7-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "3",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega32u4-timer-7-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "3",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-timer-7-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "0",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-7-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "0",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000325963
+  },
+  {
+    "name": "atmega32u4-timer-7-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "switch",
+      "0",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-7-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "switch",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-7-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "0",
+      "123456789",
+      "7",
+      "2",
+      "normal"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-7-rc",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-7.elf",
+      "0",
+      "123456789",
+      "7",
+      "2",
+      "rc"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "atmega32u4-timer-bad-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-nostdlib",
+      "-Wl,-e,entry",
+      "-Wl,-Ttext=0",
+      "-DBAD_TIMER",
+      "@REPO@\\engine\\tests\\fixtures\\avr_timer0_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-bad.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.07800000000133878
+  },
+  {
+    "name": "atmega32u4-timer-bad",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-bad.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "bad"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-timer-legacy",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_timer_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-timer-2.elf",
+      "0",
+      "123456789",
+      "2",
+      "2",
+      "legacy"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-clock-c-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-Os",
+      "@REPO@\\engine\\tests\\fixtures\\avr_clock_core.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.09299999999711872
+  },
+  {
+    "name": "atmega328p-clock-c-symbols",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-nm.EXE",
+      "-n",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000325963
+  },
+  {
+    "name": "atmega328p-clock-c-own-main",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=main",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.0
+  },
+  {
+    "name": "atmega328p-clock-c-own-clock_ms",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=clock_ms",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.0
+  },
+  {
+    "name": "atmega328p-clock-c-own-__vector_16",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=__vector_16",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-clock-c-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf",
+      "1",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.21900000000096043
+  },
+  {
+    "name": "atmega328p-clock-c-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf",
+      "1",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.15599999999903957
+  },
+  {
+    "name": "atmega328p-clock-c-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf",
+      "1.5",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.17199999999866122
+  },
+  {
+    "name": "atmega328p-clock-c-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf",
+      "1.5",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.20300000000133878
+  },
+  {
+    "name": "atmega328p-clock-c-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf",
+      "2",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.18799999999828287
+  },
+  {
+    "name": "atmega328p-clock-c-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf",
+      "2",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.25
+  },
+  {
+    "name": "atmega328p-clock-c-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf",
+      "2.5",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.21900000000096043
+  },
+  {
+    "name": "atmega328p-clock-c-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf",
+      "2.5",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.1720000000022992
+  },
+  {
+    "name": "atmega328p-clock-c-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf",
+      "3",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.15599999999903957
+  },
+  {
+    "name": "atmega328p-clock-c-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf",
+      "3",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.17199999999866122
+  },
+  {
+    "name": "atmega328p-clock-c-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf",
+      "0",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.15599999999903957
+  },
+  {
+    "name": "atmega328p-clock-c-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf",
+      "0",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.18800000000192085
+  },
+  {
+    "name": "atmega328p-clock-c-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf",
+      "switch",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.17199999999866122
+  },
+  {
+    "name": "atmega328p-clock-c-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf",
+      "switch",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.18700000000171713
+  },
+  {
+    "name": "atmega328p-clock-c-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-clock-c.elf",
+      "0",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.18699999999807915
+  },
+  {
+    "name": "atmega32u4-clock-c-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-Os",
+      "@REPO@\\engine\\tests\\fixtures\\avr_clock_core.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.09400000000096043
+  },
+  {
+    "name": "atmega32u4-clock-c-symbols",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-nm.EXE",
+      "-n",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-clock-c-own-main",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=main",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-clock-c-own-clock_ms",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=clock_ms",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-clock-c-own-__vector_23",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=__vector_23",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-clock-c-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf",
+      "1",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.18700000000171713
+  },
+  {
+    "name": "atmega32u4-clock-c-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf",
+      "1",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.18699999999807915
+  },
+  {
+    "name": "atmega32u4-clock-c-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf",
+      "1.5",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.26600000000325963
+  },
+  {
+    "name": "atmega32u4-clock-c-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf",
+      "1.5",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.26599999999962165
+  },
+  {
+    "name": "atmega32u4-clock-c-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf",
+      "2",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.25
+  },
+  {
+    "name": "atmega32u4-clock-c-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf",
+      "2",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.25
+  },
+  {
+    "name": "atmega32u4-clock-c-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf",
+      "2.5",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.23500000000058208
+  },
+  {
+    "name": "atmega32u4-clock-c-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf",
+      "2.5",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.21799999999711872
+  },
+  {
+    "name": "atmega32u4-clock-c-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf",
+      "3",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.15700000000288128
+  },
+  {
+    "name": "atmega32u4-clock-c-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf",
+      "3",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.17199999999866122
+  },
+  {
+    "name": "atmega32u4-clock-c-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf",
+      "0",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.18800000000192085
+  },
+  {
+    "name": "atmega32u4-clock-c-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf",
+      "0",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.2029999999977008
+  },
+  {
+    "name": "atmega32u4-clock-c-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf",
+      "switch",
+      "0",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.20300000000133878
+  },
+  {
+    "name": "atmega32u4-clock-c-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf",
+      "switch",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.2809999999990396
+  },
+  {
+    "name": "atmega32u4-clock-c-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_clock_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-clock-c.elf",
+      "0",
+      "123456789",
+      "8388865",
+      "8388864"
+    ],
+    "returncode": 0,
+    "seconds": 0.25
+  },
+  {
+    "name": "atmega328p-logic-c-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega328p",
+      "-Os",
+      "@REPO@\\engine\\tests\\fixtures\\avr_logic_core.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.10900000000037835
+  },
+  {
+    "name": "atmega328p-logic-c-symbols",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-nm.EXE",
+      "-n",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-logic-c-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=transform",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-logic-c-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf",
+      "1",
+      "0",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000325963
+  },
+  {
+    "name": "atmega328p-logic-c-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf",
+      "1",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.0
+  },
+  {
+    "name": "atmega328p-logic-c-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf",
+      "1.5",
+      "0",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-logic-c-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf",
+      "1.5",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-logic-c-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf",
+      "2",
+      "0",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-logic-c-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf",
+      "2",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-logic-c-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf",
+      "2.5",
+      "0",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-logic-c-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf",
+      "2.5",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000325963
+  },
+  {
+    "name": "atmega328p-logic-c-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf",
+      "3",
+      "0",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-logic-c-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf",
+      "3",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-logic-c-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf",
+      "0",
+      "0",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-logic-c-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf",
+      "0",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-logic-c-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf",
+      "switch",
+      "0",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega328p-logic-c-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf",
+      "switch",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega328p-logic-c-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega328p-logic-core.elf",
+      "0",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000325963
+  },
+  {
+    "name": "atmega32u4-logic-c-firmware",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-gcc.EXE",
+      "-mmcu=atmega32u4",
+      "-Os",
+      "@REPO@\\engine\\tests\\fixtures\\avr_logic_core.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.09399999999732245
+  },
+  {
+    "name": "atmega32u4-logic-c-symbols",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-nm.EXE",
+      "-n",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-logic-c-own-disassembly",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\avr-objdump.EXE",
+      "-d",
+      "--disassemble=transform",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf"
+    ],
+    "returncode": 0,
+    "seconds": 0.01600000000325963
+  },
+  {
+    "name": "atmega32u4-logic-c-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf",
+      "1",
+      "0",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-logic-c-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf",
+      "1",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-logic-c-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf",
+      "1.5",
+      "0",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-logic-c-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf",
+      "1.5",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-logic-c-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf",
+      "2",
+      "0",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-logic-c-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf",
+      "2",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.03200000000288128
+  },
+  {
+    "name": "atmega32u4-logic-c-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf",
+      "2.5",
+      "0",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-logic-c-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf",
+      "2.5",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.0319999999992433
+  },
+  {
+    "name": "atmega32u4-logic-c-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf",
+      "3",
+      "0",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-logic-c-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf",
+      "3",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-logic-c-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf",
+      "0",
+      "0",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-logic-c-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf",
+      "0",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-logic-c-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf",
+      "switch",
+      "0",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "atmega32u4-logic-c-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf",
+      "switch",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "atmega32u4-logic-c-cross",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\checked_avr_logic_c_test.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-logic-cc48d54004ff4d588cecd237fe35aba3\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\atmega32u4-logic-core.elf",
+      "0",
+      "123456789",
+      "8388866"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "audio-unit",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_out_test.exe"
+    ],
+    "returncode": 0,
+    "seconds": 0.030999999999039574
+  },
+  {
+    "name": "audio-44100-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "1",
+      "44100",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.5790000000015425
+  },
+  {
+    "name": "audio-44100-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "1",
+      "44100",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.5780000000013388
+  },
+  {
+    "name": "audio-44100-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "1.5",
+      "44100",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.4069999999992433
+  },
+  {
+    "name": "audio-44100-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "1.5",
+      "44100",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.4370000000017171
+  },
+  {
+    "name": "audio-44100-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "2",
+      "44100",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.35900000000037835
+  },
+  {
+    "name": "audio-44100-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "2",
+      "44100",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.3279999999977008
+  },
+  {
+    "name": "audio-44100-2.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "2.5",
+      "44100",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.2649999999994179
+  },
+  {
+    "name": "audio-44100-2.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "2.5",
+      "44100",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.2820000000028813
+  },
+  {
+    "name": "audio-44100-3-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "3",
+      "44100",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.25
+  },
+  {
+    "name": "audio-44100-3-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "3",
+      "44100",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.23400000000037835
+  },
+  {
+    "name": "audio-44100-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "0",
+      "44100",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.0779999999977008
+  },
+  {
+    "name": "audio-44100-0-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "0",
+      "44100",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.09400000000096043
+  },
+  {
+    "name": "audio-44100-switch-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "switch",
+      "44100",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.18800000000192085
+  },
+  {
+    "name": "audio-44100-switch-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "switch",
+      "44100",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.2029999999977008
+  },
+  {
+    "name": "audio-48000-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "1",
+      "48000",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.5780000000013388
+  },
+  {
+    "name": "audio-48000-1-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "1",
+      "48000",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.5780000000013388
+  },
+  {
+    "name": "audio-48000-1.5-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "1.5",
+      "48000",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.4219999999986612
+  },
+  {
+    "name": "audio-48000-1.5-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "1.5",
+      "48000",
+      "123456789"
+    ],
+    "returncode": 0,
+    "seconds": 0.4059999999990396
+  },
+  {
+    "name": "audio-48000-2-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "2",
+      "48000",
+      "0"
+    ],
+    "returncode": 0,
+    "seconds": 0.3280000000013388
+  },
+  {
+    "name": "audio-48000-2-123456789",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "2",
+      "48000",
+      "123456789"
+    ],
+    "returncode": 1,
+    "seconds": 0.3279999999977008
+  }
+]

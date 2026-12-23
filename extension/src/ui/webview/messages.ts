@@ -48,6 +48,7 @@ export interface AnalyzerVectorHistory {
  * pediu. */
 export interface InstrumentHistoryPayload {
   componentId: string;
+  audio?: import("./electrical/AudioCaptureBuffer").AudioHistoryPage;
   /** `true`: só as amostras posteriores ao `sinceNs` do pedido (anexar ao que a janela já tem). */
   append?: boolean;
   oscope?: { channels: Array<{ timestampsNs: number[]; values: number[] }> };

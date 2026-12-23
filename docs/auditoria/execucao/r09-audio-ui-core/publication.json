@@ -1,0 +1,28 @@
+{
+  "commands.json": {
+    "sourceSha256": "50963c751d950fced213f4605f108c1e72a2e68d5a6fcf8d9c5034dde18ea799",
+    "publishedSha256": "cdea7502460b3232565f60bd45ccb9d56fd20998f81a6f4eb44115f2a7128294"
+  },
+  "dependencies.json": {
+    "sourceSha256": "b2b5a5f1c49d4fcfdd846856997397aaf9a065cd9f07b4c02bebadf6598ad0e8",
+    "publishedSha256": "b2b5a5f1c49d4fcfdd846856997397aaf9a065cd9f07b4c02bebadf6598ad0e8"
+  },
+  "inputs.json": {
+    "sourceSha256": "e38723d98c80d4338823f1a190fca2d1f10fde2e6e2de201681a49522c25514a",
+    "publishedSha256": "e356f6f993262c1fe20c406efca0f3aa77fe9fed2a7d2470aa207413f97f134b"
+  },
+  "manifesto.json": {
+    "sourceSha256": "db85d1d8468e3f9d06dff3ce04bfcd19a601560f3fa151e705dc6cba935dfe4d",
+    "publishedSha256": "036ba3c8a5d32cc1bc35659fe8a75e38d1b86be372020eb44aa6278d3ac9fda5"
+  },
+  "reused-common-objects-before.json": {
+    "sourceSha256": "363154e3a977d57713e860826691b9125792d808ca3b5528bdf684b9ec5b37b1",
+    "publishedSha256": "363154e3a977d57713e860826691b9125792d808ca3b5528bdf684b9ec5b37b1"
+  },
+  "logs.jsonl": {
+    "sourceSha256": "f7f59f969950180d7e882312acc5741df90a01058ed09075fbeae1ed1f4571f7",
+    "sourceBinding": "sha256 of sorted source name/hash list as Python json.dumps(sort_keys=True)",
+    "publishedSha256": "d5b4674ea92cbd25227b93783b2f6f8ceece74c7e6332de6d2d5e8b5963bc848",
+    "logCount": 323
+  }
+}

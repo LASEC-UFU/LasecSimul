@@ -66,7 +66,17 @@ int main(int argc,char** argv){try{
             if(session.scheduler().flowControlWaiting()){
                 const auto admitted=session.getInstrumentCapture(fast);
                 if(!admitted.ready || !admitted.snapshot || admitted.snapshot->stats.bufferedSamples+1<components::AudioOut::kHistoryCapacity){std::this_thread::sleep_for(std::chrono::milliseconds(1));continue;}
-                const auto at=session.scheduler().nowNs();std::this_thread::sleep_for(std::chrono::milliseconds(3));CHECK(session.scheduler().nowNs()==at);
+                const auto other=session.getInstrumentCapture(slow);if(!other.ready || !other.snapshot)continue;
+                const auto& stats=other.snapshot->stats;
+                const auto used=stats.toSeq-std::min(admitted.startSeq,other.startSeq);CHECK(used<=components::AudioOut::kHistoryCapacity);
+                const auto fence=stats.latestNs+(components::AudioOut::kHistoryCapacity-used)*stats.sampleIntervalNs;
+                const auto next=base+(uint64_t(stats.bufferedSamples)*1000000000+rate-1)/rate;
+                const auto at=session.scheduler().nowNs();
+                // flowControlWaiting can still describe the preceding loop.
+                // Wait for the computed retention fence and finish any sample
+                // due at that same instant before asserting an immutable hold.
+                if(at!=fence || next<=at || session.scheduler().consumerAdvanceLimitNs()!=fence)continue;
+                std::this_thread::sleep_for(std::chrono::milliseconds(3));CHECK(session.scheduler().nowNs()==at);
                 const auto first=session.getInstrumentCapture(fast),again=session.getInstrumentCapture(fast);CHECK(first.ready && first.snapshot && first.snapshot->state==again.snapshot->state);
                 CHECK(!session.acknowledgeInstrumentHistory(fast,first.snapshot->stats.generation,first.snapshot->stats.toSeq));
                 drain(fast,a);std::this_thread::sleep_for(std::chrono::milliseconds(3));CHECK(session.scheduler().nowNs()==at);

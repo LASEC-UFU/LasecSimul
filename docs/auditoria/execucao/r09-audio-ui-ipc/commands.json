@@ -1,0 +1,485 @@
+[
+  {
+    "id": "1",
+    "type": "hello",
+    "payload": {
+      "clientVersion": "0.1.0"
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "2",
+    "type": "getPropertySchemas",
+    "payload": {},
+    "protocolVersion": 2
+  },
+  {
+    "id": "3",
+    "type": "loadDeviceLibrary",
+    "payload": {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-ipc-eb9d84e46d05470888f6a54c377ba9ad\\library.json"
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "4",
+    "type": "getPropertySchemas",
+    "payload": {},
+    "protocolVersion": 2
+  },
+  {
+    "id": "5",
+    "type": "addComponent",
+    "payload": {
+      "typeId": "sources.dc_voltage",
+      "properties": {
+        "voltage": 2.0
+      },
+      "pins": [
+        {
+          "id": "p1"
+        },
+        {
+          "id": "p2"
+        }
+      ]
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "6",
+    "type": "addComponent",
+    "payload": {
+      "typeId": "passive.resistor",
+      "properties": {
+        "resistance": 8.0
+      }
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "7",
+    "type": "addComponent",
+    "payload": {
+      "typeId": "other.ground",
+      "properties": {}
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "8",
+    "type": "addComponent",
+    "payload": {
+      "typeId": "outputs.audio_out",
+      "properties": {
+        "frequency": 48000.0,
+        "impedance": 8.0
+      }
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "9",
+    "type": "connectWire",
+    "payload": {
+      "from": {
+        "componentId": "0",
+        "pinId": "p1"
+      },
+      "to": {
+        "componentId": "1",
+        "pinId": "p1"
+      }
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "10",
+    "type": "connectWire",
+    "payload": {
+      "from": {
+        "componentId": "1",
+        "pinId": "p2"
+      },
+      "to": {
+        "componentId": "3",
+        "pinId": "in"
+      }
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "11",
+    "type": "connectWire",
+    "payload": {
+      "from": {
+        "componentId": "0",
+        "pinId": "p2"
+      },
+      "to": {
+        "componentId": "2",
+        "pinId": "pin"
+      }
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "12",
+    "type": "connectWire",
+    "payload": {
+      "from": {
+        "componentId": "3",
+        "pinId": "gnd"
+      },
+      "to": {
+        "componentId": "2",
+        "pinId": "pin"
+      }
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "13",
+    "type": "setSimulationConfig",
+    "payload": {
+      "realTimeRate": 0
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "14",
+    "type": "subscribeInstrumentHistory",
+    "payload": {
+      "instanceId": "3",
+      "captureKey": "audio-ipc"
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "15",
+    "type": "start",
+    "payload": {
+      "startPaused": true
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "16",
+    "type": "resume",
+    "payload": {},
+    "protocolVersion": 2
+  },
+  {
+    "id": "17",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 0,
+      "maxRows": 512
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "18",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 0,
+      "maxRows": 512
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "19",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 0,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "20",
+    "type": "acknowledgeInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "generation": 2,
+      "toSeq": 8191
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "21",
+    "type": "setSimulationConfig",
+    "payload": {
+      "realTimeRate": 3
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "22",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 0,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "23",
+    "type": "pause",
+    "payload": {},
+    "protocolVersion": 2
+  },
+  {
+    "id": "24",
+    "type": "setProperty",
+    "payload": {
+      "instanceId": "3",
+      "name": "frequency",
+      "value": 44100.0
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "25",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 0,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "26",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 512,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "27",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 1024,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "28",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 1536,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "29",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 2048,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "30",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 2560,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "31",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 3072,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "32",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 3584,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "33",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 4096,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "34",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 4608,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "35",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 5120,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "36",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 5632,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "37",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 6144,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "38",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 6656,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "39",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 7168,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "40",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 7680,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "41",
+    "type": "stop",
+    "payload": {},
+    "protocolVersion": 2
+  },
+  {
+    "id": "42",
+    "type": "readInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "sinceSeq": 8191,
+      "maxRows": 512,
+      "generation": 2
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "43",
+    "type": "acknowledgeInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "generation": 2,
+      "toSeq": 8191
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "44",
+    "type": "acknowledgeInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "generation": 2,
+      "toSeq": 8191
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "45",
+    "type": "acknowledgeInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1,
+      "generation": 3,
+      "toSeq": 8191
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "46",
+    "type": "unsubscribeInstrumentHistory",
+    "payload": {
+      "subscriptionId": 1
+    },
+    "protocolVersion": 2
+  },
+  {
+    "id": "47",
+    "type": "shutdown",
+    "payload": {},
+    "protocolVersion": 2
+  }
+]

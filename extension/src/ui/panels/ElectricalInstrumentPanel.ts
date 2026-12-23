@@ -26,7 +26,7 @@ const panels = new Map<string, InstrumentRecord>();
 /** Floating auxiliary windows for the electrical oscilloscope and logic analyzer. */
 export class ElectricalInstrumentPanel {
   static has(componentId: string): boolean { return panels.has(componentId); }
-  static open(componentId: string, label: string, kind: "scope" | "logic", request: (sinceNs?: number) => void,
+  static open(componentId: string, label: string, kind: "scope" | "logic" | "audio", request: (sinceNs?: number) => void,
     exportData: (name: string, content: string) => void,
     updateProperty: (name: string, value: string | number | boolean) => void,
     initialSettings = "", saveSettings: (value: string) => void = () => undefined,
@@ -38,7 +38,7 @@ export class ElectricalInstrumentPanel {
     const record: InstrumentRecord = { panel, request, exportData, updateProperty, saveSettings, setPauseCondition };
     panels.set(componentId, record);
     panel.onDidDispose(() => { record.native?.flow.dispose();if (panels.get(componentId) === record) panels.delete(componentId); });
-    panel.webview.onDidReceiveMessage((message: { type?: string; sinceNs?: number; name?: string; content?: string; property?: string; value?: unknown; settings?: string; expression?: string }) => {
+    panel.webview.onDidReceiveMessage((message: { type?: string; sinceNs?: number; name?: string; content?: string; property?: string; value?: unknown; settings?: string; expression?: string; base64?: string }) => {
       if (message?.type === "historyProcessed") {
         record.native?.flow.processed(message);
       } else if (message?.type === "ready" || message?.type === "historyRequest") {
@@ -47,6 +47,10 @@ export class ElectricalInstrumentPanel {
         if (!record.native && record.latest) void panel.webview.postMessage({ type: "history", payload: record.latest });
       } else if (message?.type === "export" && typeof message.name === "string" && typeof message.content === "string") {
         record.exportData(message.name, message.content);
+      } else if (kind === "audio" && message?.type === "exportAudio" && typeof message.base64 === "string") {
+        void saveAudioWav(message.base64, label).catch((error: unknown) => {
+          void panel.webview.postMessage({ type: "historyError", message: String(error) });
+        });
       } else if (message?.type === "property" && typeof message.property === "string" && (typeof message.value === "boolean" || typeof message.value === "number" || typeof message.value === "string")) {
         record.updateProperty(message.property, message.value);
       } else if (message?.type === "settings" && typeof message.settings === "string") {
@@ -110,12 +114,24 @@ export class ElectricalInstrumentPanel {
   }
 }
 
-function instrumentHtml(webview: vscode.Webview, title: string, kind: "scope" | "logic", settingsJson: string): string {
+async function saveAudioWav(base64: string, title: string): Promise<void> {
+  if (base64.length > 90_000_000 || !/^[A-Za-z0-9+/]*={0,2}$/.test(base64)) throw new Error("WAV excedeu o limite ou tem codificação inválida");
+  const bytes = Buffer.from(base64,"base64");
+  if (bytes.length < 56 || bytes.toString("ascii",0,4) !== "RIFF" || bytes.toString("ascii",8,12) !== "WAVE" ||
+      bytes.readUInt32LE(4) !== bytes.length - 8 || bytes.toString("ascii",48,52) !== "data" || bytes.readUInt32LE(52) !== bytes.length - 56)
+    throw new Error("Arquivo WAV inválido");
+  const name = title.replace(/[<>:"/\\|?*\x00-\x1f]/g,"_") || "audio";
+  const target = await vscode.window.showSaveDialog({ defaultUri: vscode.Uri.file(path.join(vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? require("os").homedir(),name+".wav")), filters: { "Áudio WAV": ["wav"] } });
+  if (target) await vscode.workspace.fs.writeFile(target,bytes);
+}
+
+function instrumentHtml(webview: vscode.Webview, title: string, kind: "scope" | "logic" | "audio", settingsJson: string): string {
   const nonce = String(Date.now());
   const safeTitle = title.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-  const raw = fs.readFileSync(path.join(extensionRoot(), "media", "electrical-instrument.html"), "utf8");
+  const raw = fs.readFileSync(path.join(extensionRoot(), "media", kind === "audio" ? "audio-capture.html" : "electrical-instrument.html"), "utf8");
   return raw.replaceAll("{{CSP}}", webview.cspSource).replaceAll("{{NONCE}}", nonce)
     .replaceAll("{{HISTORY_MODULE}}", webview.asWebviewUri(vscode.Uri.file(path.join(extensionRoot(), "out-webview", "electrical", "ElectricalHistoryBuffer.js"))).toString())
+    .replaceAll("{{AUDIO_MODULE}}", webview.asWebviewUri(vscode.Uri.file(path.join(extensionRoot(), "out-webview", "electrical", "AudioCaptureBuffer.js"))).toString())
     .replaceAll("{{TITLE}}", safeTitle).replaceAll("{{TITLE_JSON}}", JSON.stringify(title).replace(/</g, "\\u003c"))
     .replaceAll("{{KIND}}", kind).replaceAll("{{SETTINGS}}", JSON.stringify(settingsJson || "{}").replace(/</g, "\\u003c"));
 }

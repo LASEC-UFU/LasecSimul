@@ -1,4 +1,5 @@
 import { decodeInstrumentHistory as decodeHistory } from "./instrumentHistoryDecoder";
+import { decodeAudioHistory } from "./audioHistoryDecoder";
 export { legacyMasksToVectorHistory } from "./instrumentHistoryDecoder";
 import { workspaceForCore } from "../project/modelWorkspace";
 import * as vscode from "vscode";
@@ -558,14 +559,15 @@ export async function sendInstrumentHistory(componentId: string, sinceNs?: numbe
   instrumentHistoryRequestsInFlight.add(componentId);
   try {
     const client = state.coreClient;
-    if (origin === "panel" && (component.typeId === "meters.oscope" || component.typeId === "meters.logic_analyzer")) {
+    if (origin === "panel" && (component.typeId === "outputs.audio_out" || component.typeId === "meters.oscope" || component.typeId === "meters.logic_analyzer")) {
       await ElectricalInstrumentPanel.readNativeHistory(componentId, client, coreId, (chunk) => {
+        if (component.typeId === "outputs.audio_out") return { componentId, audio: decodeAudioHistory(chunk) };
         const decoded = decodeInstrumentHistory(component.typeId, chunk.state);
         if (!decoded) return undefined;
         return chunk.kind === "channelHistory" ? { componentId, oscope: decoded as InstrumentHistoryPayload["oscope"] } :
           { componentId, logic: decoded as InstrumentHistoryPayload["logic"] };
       }, () => state.coreClient === client && coreInstanceIdByComponentId.get(componentId) === coreId,
-      (batch) => state.schematicPanel?.postMessage({ version: 1, type: "instrumentHistory", ...batch.payload, append: !batch.reset }),
+      (batch) => { if (!batch.payload.audio) state.schematicPanel?.postMessage({ version: 1, type: "instrumentHistory", ...batch.payload, append: !batch.reset }); },
       state.simulationStatus !== "stopped" && !stopOperationPending);
       return;
     }

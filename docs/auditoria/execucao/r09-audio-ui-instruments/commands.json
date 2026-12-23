@@ -1,0 +1,51 @@
+[
+  {
+    "name": "build",
+    "command": [
+      "cmake",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build",
+      "--target",
+      "instrument_history_filter_test",
+      "logic_analyzer_vector_test",
+      "simulide_sources_meters_test",
+      "signal_recorder_test",
+      "--parallel",
+      "2"
+    ],
+    "returncode": 0,
+    "seconds": 61.68699999999808
+  },
+  {
+    "name": "instrument_history_filter_test",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\instrument_history_filter_test.exe"
+    ],
+    "returncode": 0,
+    "seconds": 0.01599999999962165
+  },
+  {
+    "name": "logic_analyzer_vector_test",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\logic_analyzer_vector_test.exe"
+    ],
+    "returncode": 0,
+    "seconds": 0.014999999999417923
+  },
+  {
+    "name": "simulide_sources_meters_test",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\simulide_sources_meters_test.exe"
+    ],
+    "returncode": 0,
+    "seconds": 0.5320000000028813
+  },
+  {
+    "name": "signal_recorder_test",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\signal_recorder_test.exe"
+    ],
+    "returncode": 0,
+    "seconds": 0.10900000000037835
+  }
+]

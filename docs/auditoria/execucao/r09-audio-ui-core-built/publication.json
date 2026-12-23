@@ -1,0 +1,20 @@
+{
+  "commands.json": {
+    "sourceSha256": "72d8d27440130a0dfeb1d239202bb8f4ca4f87b7f94659dd4ed68e810dcc87e2",
+    "publishedSha256": "c485cf58fc2de4cb438c5c276d349109c8564d478464b3c76efce01cbc3dc133"
+  },
+  "dependencies.json": {
+    "sourceSha256": "b2b5a5f1c49d4fcfdd846856997397aaf9a065cd9f07b4c02bebadf6598ad0e8",
+    "publishedSha256": "b2b5a5f1c49d4fcfdd846856997397aaf9a065cd9f07b4c02bebadf6598ad0e8"
+  },
+  "inputs.json": {
+    "sourceSha256": "d28d1395b041f95b818b632d23de8a6e3a91ccd79a40cbea380190ca3e1f7b61",
+    "publishedSha256": "a458e8107fac73199f272d08248771736628b1fac21e1c93581919e12df12325"
+  },
+  "logs.jsonl": {
+    "sourceSha256": "017e1fe56a92bca1c82bda4e2719b5928ab56e40b0c7190901180132ec3df945",
+    "sourceBinding": "sha256 of sorted source name/hash list as Python json.dumps(sort_keys=True)",
+    "publishedSha256": "fbe63a31f4ad52bfca7f048b2c7d8977a1ade6b9c8ff4d0b7c78b4bd28b8da92",
+    "logCount": 285
+  }
+}

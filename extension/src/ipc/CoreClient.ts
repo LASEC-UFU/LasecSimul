@@ -48,6 +48,7 @@ export interface InstrumentHistoryChunk {
   clockRewinds: number;
   explicitResets: number;
   sampleIntervalNs: number;
+  sampleRateHz?: number;
   oldestNs: number;
   latestNs: number;
   bufferedSamples: number;

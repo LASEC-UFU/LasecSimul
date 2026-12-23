@@ -1,0 +1,34 @@
+<!doctype html><!-- SPDX-License-Identifier: GPL-3.0-or-later --><html lang="pt-BR"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src {{CSP}} 'nonce-{{NONCE}}'; style-src 'unsafe-inline'; media-src blob:;">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{{TITLE}}</title>
+<style>body{font:14px system-ui;margin:24px;color:var(--vscode-foreground);background:var(--vscode-editor-background)}h1{font-size:20px}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:18px 0}button,select,input{font:inherit;padding:6px}audio{width:min(650px,100%)}#status{white-space:pre-wrap}small{display:block;max-width:760px;line-height:1.6}input{width:90px}</style></head>
+<body><h1>{{TITLE}} · gravação de áudio</h1><p id="stats">Aguardando amostras aceitas…</p><p id="status" role="status"></p>
+<div class="row"><label>Escala (V para amplitude máxima) <input id="scale" type="number" value="1" min="0.000001" step="0.1"></label><button id="prepare">Preparar áudio da gravação</button><button id="export" disabled>Exportar WAV</button></div>
+<audio id="player" controls preload="metadata"></audio>
+<div class="row"><label>Velocidade de reprodução <select id="rate"><option value="1">1,00x</option><option value="1.5">1,50x</option><option value="2">2,00x</option><option value="2.5">2,50x</option><option value="3">3,00x</option></select></label><label><input id="pitch" type="checkbox" checked> Manter tom</label></div>
+<small>A captura segue o tempo virtual da simulação, inclusive em Livre. O player reproduz uma cópia da gravação preparada; clique novamente em Preparar para incluir novas amostras. A velocidade do player não muda os dados capturados. O WAV usa float32 normalizado pela escala escolhida; excedentes são limitados e contabilizados. Volts e timestamps originais permanecem na memória desta janela.</small>
+<div class="row"><button id="discard">Descartar gravação e continuar</button></div>
+<small>Limite: 16 milhões de amostras (256 MB de dados brutos, cerca de 5 min 33 s a 48 kHz). Ao atingir o limite, a simulação aguarda esta janela: exporte antes de descartar. Fechar ou recarregar a janela perde a gravação em memória e encerra sua assinatura. Esta janela ainda não oferece monitoramento sonoro ao vivo.</small>
+<script nonce="{{NONCE}}" type="module">
+import { AudioCaptureBuffer } from "{{AUDIO_MODULE}}";
+const api=acquireVsCodeApi(),buffer=new AudioCaptureBuffer(),status=document.querySelector('#status'),stats=document.querySelector('#stats'),player=document.querySelector('#player');
+let captureId='',pendingCaptureId='',url='',wav;
+function describe(){stats.textContent=`${buffer.rows.toLocaleString('pt-BR')} amostras · ${buffer.sampleRateHz} Hz · ${buffer.sampleRateHz?(buffer.rows/buffer.sampleRateHz).toFixed(3):'0'} s virtuais`;}
+function releasePlayer(){player.pause();player.removeAttribute('src');player.load();if(url)URL.revokeObjectURL(url);url='';wav=undefined;document.querySelector('#export').disabled=true;}
+function rate(){player.playbackRate=Number(document.querySelector('#rate').value);player.preservesPitch=document.querySelector('#pitch').checked;}
+document.querySelector('#rate').onchange=rate;document.querySelector('#pitch').onchange=rate;player.onloadedmetadata=rate;
+player.onerror=()=>{status.textContent='O navegador não conseguiu reproduzir esta taxa/formato. A gravação e a exportação WAV continuam disponíveis.';};
+document.querySelector('#prepare').onclick=()=>{try{const prepared=buffer.wav(Number(document.querySelector('#scale').value));releasePlayer();wav=prepared.bytes;url=URL.createObjectURL(new Blob([wav],{type:'audio/wav'}));player.src=url;document.querySelector('#export').disabled=false;status.textContent=`Cópia preparada: ${buffer.rows} amostras. ${prepared.clipped} amostra(s) limitada(s) pela escala. Use o player para ouvir.`;}catch(error){status.textContent=String(error);}};
+document.querySelector('#export').onclick=()=>{if(!wav)return;const parts=[];for(let i=0;i<wav.length;i+=16384)parts.push(String.fromCharCode(...wav.subarray(i,i+16384)));api.postMessage({type:'exportAudio',base64:btoa(parts.join(''))});};
+document.querySelector('#discard').onclick=()=>{releasePlayer();if(pendingCaptureId){captureId=pendingCaptureId;pendingCaptureId='';buffer.bind(captureId);}else buffer.discard();describe();status.textContent='Gravação descartada. A captura pode continuar.';};
+window.addEventListener('message',event=>{const message=event.data;
+  if(message?.type==='historyInit'){
+    if(buffer.rows){pendingCaptureId=message.captureId;status.textContent='Nova execução: exporte ou descarte a gravação anterior para continuar. A nova captura aguarda confirmação.';}
+    else{captureId=message.captureId;buffer.bind(captureId);}
+  }else if(message?.type==='historyBatch'){
+    if(message.captureId!==captureId)return;
+    try{const receipt=buffer.ingest(message);api.postMessage(receipt);describe();}catch(error){status.textContent=String(error);}
+  }else if(message?.type==='historyError')status.textContent=message.message;
+});
+setInterval(()=>api.postMessage({type:'historyRequest'}),60);api.postMessage({type:'ready'});
+</script></body></html>

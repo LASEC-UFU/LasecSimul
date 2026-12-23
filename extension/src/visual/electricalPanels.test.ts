@@ -7,10 +7,12 @@ import { ElectricalHistorySubscription } from "./ElectricalHistorySubscription";
 import { decodeInstrumentHistory } from "../core/instrumentHistoryDecoder";
 import { electricalHistoryReceipt, type ElectricalHistoryBatch } from "../ui/webview/electrical/historyProtocol";
 import type { CoreClient, InstrumentHistoryRequest } from "../ipc/CoreClient";
+import { AudioCaptureBuffer } from "../ui/webview/electrical/AudioCaptureBuffer";
 
 const root = path.resolve(__dirname,"../../..");
 const settle = async (): Promise<void> => { for (let i = 0; i < 4; ++i) await new Promise<void>((resolve) => setImmediate(resolve)); };
 const panels: FakePanel[] = [];
+const savedAudio: Buffer[] = [];
 class FakePanel {
   posted: Array<Record<string, unknown>> = [];receive?: (message: unknown) => void;close?: () => void;
   webview = { html: "",cspSource: "test",asWebviewUri: (uri: unknown) => String(uri),
@@ -21,11 +23,14 @@ class FakePanel {
 }
 const exported: Record<string, unknown> = {};
 vm.runInNewContext(fs.readFileSync(path.join(root,"out/ui/panels/ElectricalInstrumentPanel.js"),"utf8"),{
-  exports: exported,module: { exports: exported },console,
+  exports: exported,module: { exports: exported },console,Buffer,
   require: (name: string) => {
-    if (name === "vscode") return { window: { createWebviewPanel: () => new FakePanel() },ViewColumn: { Active: 1 },Uri: { file: (value: string) => value } };
+    if (name === "vscode") return { window: { createWebviewPanel: () => new FakePanel(), showSaveDialog: async () => "audio.wav" },
+      workspace: { workspaceFolders: [], fs: { writeFile: async (_target: unknown, bytes: Buffer) => { savedAudio.push(bytes); } } },
+      ViewColumn: { Active: 1 },Uri: { file: (value: string) => value } };
     if (name === "fs") return fs;if (name === "path") return path;
     if (name === "crypto") return require("crypto");
+    if (name === "os") return { homedir: () => "C:/audio-test" };
     if (name.endsWith("ElectricalHistoryFlow")) return { ElectricalHistoryFlow };
     if (name.endsWith("ElectricalHistorySubscription")) return { ElectricalHistorySubscription };
     if (name.endsWith("extensionRoot")) return { extensionRoot: () => root };
@@ -99,5 +104,15 @@ void (async () => {
   const activated=inactivePanel.posted.filter(message=>message.type==="historyInit").at(-1)!;
   assert.notEqual(activated.captureId,inactive.captureId,"opening while stopped must not bind the next Run to an old closed lease");
   inactivePanel.close!();
+  Panel.open("audio","Audio <test>","audio",()=>{},()=>{},()=>{});
+  const audioPanel=panels.at(-1)!;assert.ok(audioPanel.webview.html.includes("Audio &lt;test&gt;"));
+  assert.ok(audioPanel.webview.html.includes("AudioCaptureBuffer.js"));assert.ok(audioPanel.webview.html.includes("media-src blob:"));
+  const audioBuffer=new AudioCaptureBuffer();audioBuffer.bind('audio');
+  audioBuffer.ingest({type:'historyBatch',captureId:'audio',batchId:1,generation:1,fromSeq:0,toSeq:1,reset:true,payload:{componentId:'audio',audio:{sampleRateHz:48000,timestampsNs:['0'],values:[.25]}}});
+  const wav=Buffer.from(audioBuffer.wav(1).bytes);audioPanel.receive!({type:'exportAudio',base64:wav.toString('base64')});await settle();
+  assert.equal(savedAudio.length,1);assert.deepEqual(savedAudio[0],wav);
+  audioPanel.receive!({type:'exportAudio',base64:Buffer.from('invalid WAV').toString('base64')});await settle();
+  assert.equal(savedAudio.length,1);assert.ok(audioPanel.posted.some(message=>message.type==='historyError'));
+  audioPanel.close!();
   console.log("Electrical panels: PASS (actual adapter, ready, processed mirror, Core replacement, reload, stopped drain, Run rebind and disposal)");
 })().catch((error: unknown) => { console.error(error);process.exitCode = 1; });
