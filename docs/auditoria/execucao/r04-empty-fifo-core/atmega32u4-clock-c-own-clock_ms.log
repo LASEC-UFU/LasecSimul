@@ -1,0 +1,15 @@
+
+C:\Users\Administrator\AppData\Local\Temp\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\core\atmega32u4-clock-c.elf:     file format elf32-avr
+
+
+Disassembly of section .text:
+
+00000148 <clock_ms>:
+ 148:	2f b7       	in	r18, 0x3f	; 63
+ 14a:	f8 94       	cli
+ 14c:	60 91 01 01 	lds	r22, 0x0101	; 0x800101 <milliseconds>
+ 150:	70 91 02 01 	lds	r23, 0x0102	; 0x800102 <milliseconds+0x1>
+ 154:	80 91 03 01 	lds	r24, 0x0103	; 0x800103 <milliseconds+0x2>
+ 158:	90 91 04 01 	lds	r25, 0x0104	; 0x800104 <milliseconds+0x3>
+ 15c:	2f bf       	out	0x3f, r18	; 63
+ 15e:	08 95       	ret

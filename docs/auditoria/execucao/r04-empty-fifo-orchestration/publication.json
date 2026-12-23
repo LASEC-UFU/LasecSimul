@@ -1,0 +1,34 @@
+{
+  "benchmark_checked_irq.log": {
+    "sourceSha256": "f16514870692e4a12a55e8fdf02662660c02d8c9d99ff2b60795199183c39b46",
+    "publishedSha256": "27e503e7730e0b2b06c5b15a2bea0ea99225d1bf7a2cda60429971f20de1ebb9"
+  },
+  "benchmark_empty_pump.log": {
+    "sourceSha256": "c4220a250152cbf5dd96dbe8b7ddb11f288eaa20d6786a9d682c1551fa653897",
+    "publishedSha256": "abafef4acddc1e655646737db3be3a768df8b5dab73217eaeaf5f56a4a8fe213"
+  },
+  "commands.json": {
+    "sourceSha256": "5983bff1cb87ff5f32216b7b31f56ffa83b31554eaed217347cb5a1f62781aed",
+    "publishedSha256": "c9324001ea0bf46cbbf488070ace663bb623a6bb9c0199387336d8e888ac628d"
+  },
+  "manifesto.json": {
+    "sourceSha256": "ebd48a9c08494de7a4b1ceb331e4967ca2d9c299695072df485ee39352e9880c",
+    "publishedSha256": "3499aed1f5a7f969be92680cb7b58751b70759b8e0da10affe4bb30bba16b426"
+  },
+  "test_avr_gpio_core.log": {
+    "sourceSha256": "5a954fe6c0da80048ed06f816f1afdf0475bfb136e459a252bc6ac5485ae3e85",
+    "publishedSha256": "5fa665ce2e277cc0ec03ac0defdc039cdd48eccdd7409b5d82fc1f3c83782d32"
+  },
+  "test_idle_horizon_hal.log": {
+    "sourceSha256": "65f1aa415ed7b8af47ba932b551329d6ec3328e9f47db3a72052cfe3aa74e502",
+    "publishedSha256": "366d8600d5ae0b459279a2ee0c76fce51c394bccc520ad9d56865ddb17e45021"
+  },
+  "test_idle_inputs.log": {
+    "sourceSha256": "7d71318afe4eebc8301157cc50d948406c772e21a7825b48a0a1a569e24b270c",
+    "publishedSha256": "5ab4b51ab2e9e393c0c37125ec64120f4ffa67e91384710150dfb3fb047514b0"
+  },
+  "test_native_idle_planning.log": {
+    "sourceSha256": "5f5248554d3d30e50c71275c0bd1b6d4b9dfac6fbdeea17f2ef226cef23147ab",
+    "publishedSha256": "ebfe5ec4e92125d42b0f80fd868e6c85f5075a421d1c5c5c47015b181c3c3497"
+  }
+}

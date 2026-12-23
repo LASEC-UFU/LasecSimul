@@ -1,0 +1,750 @@
+[
+  {
+    "name": "0-100000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "0-100000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "0-10000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-10000.elf",
+      "500",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "0-10000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-10000.elf",
+      "500",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "0-1000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-1000.elf",
+      "1000",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "0-1000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-1000.elf",
+      "1000",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "1-1000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-1000.elf",
+      "1000",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "1-1000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-1000.elf",
+      "1000",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "1-10000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-10000.elf",
+      "500",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "1-10000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-10000.elf",
+      "500",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "1-100000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "1-100000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "2-100000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "2-100000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "2-10000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-10000.elf",
+      "500",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "2-10000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-10000.elf",
+      "500",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "2-1000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-1000.elf",
+      "1000",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "2-1000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-1000.elf",
+      "1000",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "3-1000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-1000.elf",
+      "1000",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "3-1000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-1000.elf",
+      "1000",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "3-10000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-10000.elf",
+      "500",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "3-10000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-10000.elf",
+      "500",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "3-100000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "3-100000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "4-100000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "4-100000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "4-10000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-10000.elf",
+      "500",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "4-10000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-10000.elf",
+      "500",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "4-1000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-1000.elf",
+      "1000",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "4-1000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-1000.elf",
+      "1000",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "5-1000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-1000.elf",
+      "1000",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "5-1000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-1000.elf",
+      "1000",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "5-10000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-10000.elf",
+      "500",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "5-10000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-10000.elf",
+      "500",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "5-100000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "5-100000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "6-100000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "6-100000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "6-10000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-10000.elf",
+      "500",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "6-10000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-10000.elf",
+      "500",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "6-1000-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-1000.elf",
+      "1000",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "6-1000-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-1000.elf",
+      "1000",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "profile-0",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "1",
+      "4"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "profile-1",
+    "command": [
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\benchmark.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "1",
+      "4"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  }
+]

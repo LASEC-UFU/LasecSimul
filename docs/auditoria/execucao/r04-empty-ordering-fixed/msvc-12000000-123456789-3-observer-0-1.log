@@ -1,0 +1,11 @@
+[LQEMU] clock=rational-ps
+[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped
+[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0
+[LQEMU] TCG owner context detached
+[LQEMU] vcpu fiber exited; RCU reader detached
+[LQEMU] I/O cleanup and CPU owner detach synchronized
+[LQEMU] CPU TCG resources retired bytes=0 cpus=0; RCU drain required
+[LQEMU] RCU callbacks drained and thread joined; pending=0
+[LQEMU] TCG executable cache released bytes=1073741824; JIT unregistered
+[LQEMU] TCG contexts released contexts=1 pools=1 tables=1 knownBytes=70236
+emptyPumpTrace=p:63:1;o:63:1:1:258;o:125:1:1:258;p:125:2;o:188:2:1:256;p:188:3;o:250:3:2:258;p:250:4;o:313:4:2:256;p:313:5;o:375:5:3:258;p:375:6;o:438:6:3:256;p:438:7;o:500:7:4:258;p:500:8;o:563:8:4:256;p:563:9;o:625:9:5:258;p:625:10;o:688:10:5:256;p:688:11;o:750:11:6:258;p:750:12;o:813:12:6:256;p:813:13;o:875:13:7:258;p:875:14;o:938:14:7:256;p:938:15;p:1000:16;stop:1000:16; leases=retired

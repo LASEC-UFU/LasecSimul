@@ -163,6 +163,9 @@ public:
     /** O proximo evento que pode chegar a uma entrada de MCU (sem os LockstepSync::Quiet), como a fila estava no ultimo
      * publishQueueLocked(). */
     uint64_t nextLoudEventSnapshotNs() const { return m_nextLoudEventSnapshotNs.load(std::memory_order_acquire); }
+    /** Includes quiet observers. A caller eliding a same-time callback must
+     * preserve their FIFO position, even when they cannot affect MCU inputs. */
+    uint64_t nextEventSnapshotNs() const { return m_nextEventSnapshotNs.load(std::memory_order_acquire); }
     void setTimer(const std::shared_ptr<Timer>& timer, uint64_t timeNs, LockstepSync sync, uint64_t version) {
         bool armed;
         {

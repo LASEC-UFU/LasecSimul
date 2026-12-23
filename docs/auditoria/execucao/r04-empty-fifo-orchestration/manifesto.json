@@ -1,0 +1,135 @@
+{
+  "passed": true,
+  "commands": [
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "@REPO@\\engine\\integration\\qemu-static\\test_avr_gpio_core.py",
+        "--output",
+        "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core",
+        "--avr-gcc",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-gcc\\engine\\lqemu-cpu-avr.dll",
+        "--avr-msvc",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+        "--avr-manifest",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-word-move-1b63e135c29141c9b403bc0de6db5528\\report.json",
+        "--arm-provider",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+        "--eigen",
+        "@REPO@\\core\\build\\_deps\\eigen-src",
+        "--json",
+        "@REPO@\\core\\build\\_deps\\nlohmann_json-src",
+        "--jobs",
+        "2",
+        "--ipc",
+        "--timer0",
+        "--clock-c",
+        "--legacy-avr-provider",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+        "--protected-manifest",
+        "@TEMP@\\lqemu-empty-pump-core-83731bf29d8f4b819bca7779d5f07278\\report.json"
+      ],
+      "skipEmptyPump": "1",
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "@REPO@\\engine\\integration\\qemu-static\\test_idle_horizon_hal.py",
+        "--core-manifest",
+        "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\report.json",
+        "--hal",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d",
+        "--io-dma",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2",
+        "--output",
+        "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\hal",
+        "--library",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "--jobs",
+        "2",
+        "--skip-empty-pump",
+        "1"
+      ],
+      "skipEmptyPump": "1",
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "@REPO@\\engine\\integration\\qemu-static\\test_idle_inputs.py",
+        "--core-manifest",
+        "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\report.json",
+        "--library",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "--descriptor",
+        "@TEMP@\\lqemu-f411-slice-f3e921966a4c45408f18e9a4ed4a7245\\stm32f411ce.lqchip",
+        "--firmware",
+        "@TEMP@\\lqemu-f411-slice-f3e921966a4c45408f18e9a4ed4a7245\\f411.elf",
+        "--output",
+        "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\inputs"
+      ],
+      "skipEmptyPump": "1",
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "@REPO@\\engine\\integration\\qemu-static\\test_native_idle_planning.py",
+        "--provider",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "--descriptor",
+        "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "--fractional",
+        "@TEMP@\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+        "--output",
+        "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\systick",
+        "--jobs",
+        "2"
+      ],
+      "skipEmptyPump": "1",
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "@REPO@\\engine\\integration\\qemu-static\\benchmark_checked_irq.py",
+        "--core-manifest",
+        "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\report.json",
+        "--library",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "--descriptor",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "--output",
+        "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke",
+        "--smoke",
+        "--duration-ms",
+        "100"
+      ],
+      "skipEmptyPump": "1",
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "@REPO@\\engine\\integration\\qemu-static\\benchmark_empty_pump.py",
+        "--built",
+        "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\smoke",
+        "--output",
+        "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\pairs",
+        "--regression",
+        "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\report.json",
+        "--regression",
+        "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\hal\\report.json",
+        "--regression",
+        "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\inputs\\report.json",
+        "--regression",
+        "@TEMP@\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\systick\\report.json",
+        "--regression",
+        "@TEMP@\\lqemu-empty-ordering-fixed-aadd6e4a2ffd4be6a20f86efdaed1a5a\\report.json"
+      ],
+      "skipEmptyPump": "1",
+      "returncode": 0
+    }
+  ]
+}

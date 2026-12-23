@@ -1,0 +1,31 @@
+
+C:\Users\Administrator\AppData\Local\Temp\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\core\atmega32u4-clock-c.elf:     file format elf32-avr
+
+
+Disassembly of section .text:
+
+00000160 <main>:
+ 160:	80 e2       	ldi	r24, 0x20	; 32
+ 162:	84 b9       	out	0x04, r24	; 4
+ 164:	83 e0       	ldi	r24, 0x03	; 3
+ 166:	84 bd       	out	0x24, r24	; 36
+ 168:	85 bd       	out	0x25, r24	; 37
+ 16a:	81 e0       	ldi	r24, 0x01	; 1
+ 16c:	80 93 6e 00 	sts	0x006E, r24	; 0x80006e <__TEXT_REGION_LENGTH__+0x7f806e>
+ 170:	78 94       	sei
+
+00000172 <.L6>:
+ 172:	0e 94 a4 00 	call	0x148	; 0x148 <clock_ms>
+ 176:	63 30       	cpi	r22, 0x03	; 3
+ 178:	70 40       	sbci	r23, 0x00	; 0
+ 17a:	81 40       	sbci	r24, 0x01	; 1
+ 17c:	90 40       	sbci	r25, 0x00	; 0
+ 17e:	c8 f3       	brcs	.-14     	; 0x172 <.L6>
+ 180:	80 e2       	ldi	r24, 0x20	; 32
+ 182:	85 b9       	out	0x05, r24	; 5
+ 184:	85 ea       	ldi	r24, 0xA5	; 165
+ 186:	80 93 10 01 	sts	0x0110, r24	; 0x800110 <__data_end+0xa>
+
+0000018a <.L7>:
+ 18a:	00 00       	nop
+ 18c:	fe cf       	rjmp	.-4      	; 0x18a <.L7>

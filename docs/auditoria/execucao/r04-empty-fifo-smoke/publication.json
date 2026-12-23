@@ -1,0 +1,66 @@
+{
+  "build-host.log": {
+    "sourceSha256": "628d95cc707d2782ba69d8adfe28065327c75d4249ce5631fc406e914a684524",
+    "publishedSha256": "70c4b63b89233a3d920763a57cfe61c26d170e45d4d2c86fcbefcbaa7cf4d17e"
+  },
+  "commands.json": {
+    "sourceSha256": "3c06d23c8cd781e961304bc843724b8d5f0b8f73f3c196e18a3312e17771deac",
+    "publishedSha256": "f77aafb059bcc86943984e07d4bce3123a2ed22dc409587d00eccf40bb8dc1e1"
+  },
+  "counter-negative.log": {
+    "sourceSha256": "ad4f40e7dd4b49c38805e7e4703f10eea132953e4530798e56a41d74ee64e176",
+    "publishedSha256": "f9c609efd1d43e24ed201a8d7fb5727c93cc85cfabf4d7d9c98d73ce017f53c9"
+  },
+  "diagnostic-profile.log": {
+    "sourceSha256": "dde868e6f18fd451e12a78d8aba44467d9699a0e10d507a655168bce03246c07",
+    "publishedSha256": "9004c3b4540f2acc361b93c5b70601f2293e0eb6ce258705270d113194628a99"
+  },
+  "firmware-1000.log": {
+    "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+  },
+  "firmware-10000.log": {
+    "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+  },
+  "firmware-100000-broken.log": {
+    "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+  },
+  "firmware-100000.log": {
+    "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+  },
+  "host-after.json": {
+    "sourceSha256": "b76c30a9b1835b94e447ad10eecd7aca265b3911e90ab774ebc7794665260a77",
+    "publishedSha256": "b76c30a9b1835b94e447ad10eecd7aca265b3911e90ab774ebc7794665260a77"
+  },
+  "host-before.json": {
+    "sourceSha256": "b76c30a9b1835b94e447ad10eecd7aca265b3911e90ab774ebc7794665260a77",
+    "publishedSha256": "b76c30a9b1835b94e447ad10eecd7aca265b3911e90ab774ebc7794665260a77"
+  },
+  "inputs.json": {
+    "sourceSha256": "4dd54ef5750fdf25e0a8f1462f0010fd1a5a454c79b0c4122b886324359b009f",
+    "publishedSha256": "3932293feb650b8b6041644addac9aa309e5459ff873e01558e4a4958ef0487d"
+  },
+  "measured-0-1000.log": {
+    "sourceSha256": "dcb70ef0248b3d48df528d48ade60e85c8f6f7d24771405e84519d54a7c74af8",
+    "publishedSha256": "3e971eda441137aecd9f92a9d54e6d51dbf4ae888e54fc70ae7ffd6ed6854f1f"
+  },
+  "measured-0-10000.log": {
+    "sourceSha256": "f482460545f063668fb8aa3d928a58e1fbd14a222bcc0d9f738c54f7d68b0eb2",
+    "publishedSha256": "4a77bf1c6155de5af7c83b023e4e131d7d81136c0d68f7c8a605b44ec7298f95"
+  },
+  "measured-0-100000.log": {
+    "sourceSha256": "2ac647382d23f6eec5d55c1ebf213da039359b0bcac3529185e289e235df7b1a",
+    "publishedSha256": "7bd9f20aa8dcb1ac9c153394896bfc51fe6b07265d2d36a2fda899e407d0fdbb"
+  },
+  "manifesto.json": {
+    "sourceSha256": "5c86da89cd0d5cb55fb3d97c94bc5d7d5121b7a012acaad1d4b60f57cafe77bb",
+    "publishedSha256": "5c86da89cd0d5cb55fb3d97c94bc5d7d5121b7a012acaad1d4b60f57cafe77bb"
+  },
+  "runs.json": {
+    "sourceSha256": "8aafb35e0d8f59ede6933fff94a690e769d022607a4a902fdb612ee9a6053028",
+    "publishedSha256": "8aafb35e0d8f59ede6933fff94a690e769d022607a4a902fdb612ee9a6053028"
+  }
+}

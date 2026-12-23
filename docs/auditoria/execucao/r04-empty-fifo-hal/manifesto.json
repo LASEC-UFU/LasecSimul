@@ -1,0 +1,1021 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "name": "f411-hal-1-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\normal.elf",
+        "1",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-1-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\normal.elf",
+        "1",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-1.5-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\normal.elf",
+        "1.5",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-1.5-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\normal.elf",
+        "1.5",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-2-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\normal.elf",
+        "2",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-2-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\normal.elf",
+        "2",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-2.5-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\normal.elf",
+        "2.5",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-2.5-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\normal.elf",
+        "2.5",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-3-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\normal.elf",
+        "3",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-3-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\normal.elf",
+        "3",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-0-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\normal.elf",
+        "0",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-0-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\normal.elf",
+        "0",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-stop",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\normal.elf",
+        "0",
+        "123456789",
+        "stop"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-bad-flash",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\bad-flash.elf",
+        "0",
+        "123456789",
+        "bad-flash"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-bad-vos",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\bad-vos.elf",
+        "0",
+        "123456789",
+        "bad-vos"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-bad-gpio-byte",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\bad-gpio-byte.elf",
+        "0",
+        "123456789",
+        "bad-gpio-byte"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-bad-flash-byte",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\bad-flash-byte.elf",
+        "0",
+        "123456789",
+        "bad-flash-byte"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-hal-unsupported",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f411ce-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\normal.elf",
+        "0",
+        "0",
+        "unsupported"
+      ],
+      "clock": "legacy",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "reference-f401-hal",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_stm32_hal_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\stm32f401re-hal.lqchip",
+        "@TEMP@\\lqemu-f411-hal-3ec58c8d4af04686b79cc5923b2f608d\\f401-normal.elf",
+        "0",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-io-normal-1-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-io.elf",
+        "1",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-normal-1-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-normal.elf",
+        "1",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-fifo-1-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-fifo.elf",
+        "1",
+        "0",
+        "fifo"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-io-normal-1-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-io.elf",
+        "1",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-normal-1-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-normal.elf",
+        "1",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-fifo-1-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-fifo.elf",
+        "1",
+        "123456789",
+        "fifo"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-io-normal-1.5-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-io.elf",
+        "1.5",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-normal-1.5-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-normal.elf",
+        "1.5",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-fifo-1.5-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-fifo.elf",
+        "1.5",
+        "0",
+        "fifo"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-io-normal-1.5-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-io.elf",
+        "1.5",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-normal-1.5-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-normal.elf",
+        "1.5",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-fifo-1.5-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-fifo.elf",
+        "1.5",
+        "123456789",
+        "fifo"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-io-normal-2-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-io.elf",
+        "2",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-normal-2-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-normal.elf",
+        "2",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-fifo-2-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-fifo.elf",
+        "2",
+        "0",
+        "fifo"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-io-normal-2-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-io.elf",
+        "2",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-normal-2-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-normal.elf",
+        "2",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-fifo-2-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-fifo.elf",
+        "2",
+        "123456789",
+        "fifo"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-io-normal-2.5-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-io.elf",
+        "2.5",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-normal-2.5-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-normal.elf",
+        "2.5",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-fifo-2.5-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-fifo.elf",
+        "2.5",
+        "0",
+        "fifo"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-io-normal-2.5-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-io.elf",
+        "2.5",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-normal-2.5-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-normal.elf",
+        "2.5",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-fifo-2.5-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-fifo.elf",
+        "2.5",
+        "123456789",
+        "fifo"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-io-normal-3-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-io.elf",
+        "3",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-normal-3-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-normal.elf",
+        "3",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-fifo-3-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-fifo.elf",
+        "3",
+        "0",
+        "fifo"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-io-normal-3-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-io.elf",
+        "3",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-normal-3-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-normal.elf",
+        "3",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-fifo-3-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-fifo.elf",
+        "3",
+        "123456789",
+        "fifo"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-io-normal-0-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-io.elf",
+        "0",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-normal-0-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-normal.elf",
+        "0",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-fifo-0-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-fifo.elf",
+        "0",
+        "0",
+        "fifo"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-io-normal-0-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-io.elf",
+        "0",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-normal-0-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-normal.elf",
+        "0",
+        "123456789",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-fifo-0-123456789",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-fifo.elf",
+        "0",
+        "123456789",
+        "fifo"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-io-stop",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-io.elf",
+        "0",
+        "123456789",
+        "stop"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-io-disconnected",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-io.elf",
+        "0",
+        "123456789",
+        "disconnected"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-stop",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-normal.elf",
+        "0",
+        "123456789",
+        "stop"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-disconnected",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-normal.elf",
+        "0",
+        "123456789",
+        "disconnected"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-wrong",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-wrong.elf",
+        "0",
+        "123456789",
+        "wrong"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-io-unsupported",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-io.elf",
+        "0",
+        "0",
+        "unsupported"
+      ],
+      "clock": "legacy",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "f411-dma-unsupported",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_f411_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f411ce-dma-normal.elf",
+        "0",
+        "0",
+        "unsupported"
+      ],
+      "clock": "legacy",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "reference-f401-io-normal",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_stm32_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f401re-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f401re-io.elf",
+        "0",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "reference-f401-io-stop",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_stm32_hal_io_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f401re-hal-io.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f401re-io.elf",
+        "0",
+        "0",
+        "stop"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "reference-f401-dma-normal",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_stm32_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f401re-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f401re-dma-normal.elf",
+        "0",
+        "0",
+        "normal"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "reference-f401-dma-fifo",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_stm32_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f401re-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f401re-dma-fifo.elf",
+        "0",
+        "0",
+        "fifo"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    },
+    {
+      "name": "reference-f401-dma-stop",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build\\checked_stm32_hal_dma_test.exe",
+        "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f401re-hal-dma.lqchip",
+        "@TEMP@\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\f401re-dma-normal.elf",
+        "0",
+        "0",
+        "stop"
+      ],
+      "clock": "rational",
+      "returncode": 0,
+      "baselineTraceEqual": true
+    }
+  ],
+  "coreObjectsReused": true,
+  "baselineTracesEqual": true,
+  "executables": {
+    "checked_f411_hal_dma_test": "e0a9d7695d5a1f42d42489eaa7fb3dc1eb79cd33d0f12a7c5704c66db16e0395",
+    "checked_f411_hal_io_test": "de7126087919e57354bbeeae8e5edc1ac2eedb4af2e4673aed55b2486bea4f69",
+    "checked_f411_hal_test": "bd07c70316d4e0f204bb5099bfc79219ef16ab1539688b67e4e9d39daed31f93",
+    "checked_stm32_hal_dma_test": "adc4388409c1c1a7836c7166cc4d068b097c6c8851c02fca23e563ef18ea628f",
+    "checked_stm32_hal_io_test": "52a4f2027d7a85f76071626a96bc64979ac6f4344a4f9708a0364479e256c74b",
+    "checked_stm32_hal_test": "b15bcfbf390553769b5e926cb6ca334ae602a6d265b957bedfd170aeee0a1396"
+  },
+  "skipEmptyPump": "1"
+}

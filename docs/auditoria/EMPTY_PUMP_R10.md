@@ -1,5 +1,10 @@
 # Rearme sem pump vazio — experimento R04/R10
 
+**Revisão posterior:** a [comparação de observadores](ORDEM_OBSERVADORES_R04.md)
+encontrou uma diferença de FIFO com o guarda original deste experimento.
+O código foi corrigido para considerar também eventos quiet. As medições
+abaixo documentam a versão original; não são o aceite da versão corrigida.
+
 O Scheduler checked exclusivo aceita `LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP=1`.
 A opção permanece **desligada por padrão**. Após concluir uma instrução por
 orçamento, pode rearmar diretamente na próxima borda em vez de executar um

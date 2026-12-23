@@ -1,0 +1,78 @@
+{
+  "accepted-0-0.log": {
+    "sourceSha256": "cc61acfccd59d8b454a1d40411182e8b93a642bc6eac71e5e9bcf1e4c7b7f80d",
+    "publishedSha256": "c98aaf68c7e682ef5f6d28e7aa69445fa03b97441072233c38928c8a3efaaf36"
+  },
+  "accepted-0-1.5.log": {
+    "sourceSha256": "cc61acfccd59d8b454a1d40411182e8b93a642bc6eac71e5e9bcf1e4c7b7f80d",
+    "publishedSha256": "c98aaf68c7e682ef5f6d28e7aa69445fa03b97441072233c38928c8a3efaaf36"
+  },
+  "accepted-0-1.log": {
+    "sourceSha256": "cc61acfccd59d8b454a1d40411182e8b93a642bc6eac71e5e9bcf1e4c7b7f80d",
+    "publishedSha256": "c98aaf68c7e682ef5f6d28e7aa69445fa03b97441072233c38928c8a3efaaf36"
+  },
+  "accepted-0-2.5.log": {
+    "sourceSha256": "cc61acfccd59d8b454a1d40411182e8b93a642bc6eac71e5e9bcf1e4c7b7f80d",
+    "publishedSha256": "c98aaf68c7e682ef5f6d28e7aa69445fa03b97441072233c38928c8a3efaaf36"
+  },
+  "accepted-0-2.log": {
+    "sourceSha256": "cc61acfccd59d8b454a1d40411182e8b93a642bc6eac71e5e9bcf1e4c7b7f80d",
+    "publishedSha256": "c98aaf68c7e682ef5f6d28e7aa69445fa03b97441072233c38928c8a3efaaf36"
+  },
+  "accepted-0-3.log": {
+    "sourceSha256": "cc61acfccd59d8b454a1d40411182e8b93a642bc6eac71e5e9bcf1e4c7b7f80d",
+    "publishedSha256": "c98aaf68c7e682ef5f6d28e7aa69445fa03b97441072233c38928c8a3efaaf36"
+  },
+  "accepted-123456789-0.log": {
+    "sourceSha256": "468ac28e5c8eacada5b7540618ae85c55da36c02d42d5967abf716de572b3272",
+    "publishedSha256": "8073be787f61187598fc742f5a1c8a44858eb32147fd331eb451fa9a3140b551"
+  },
+  "accepted-123456789-1.5.log": {
+    "sourceSha256": "468ac28e5c8eacada5b7540618ae85c55da36c02d42d5967abf716de572b3272",
+    "publishedSha256": "8073be787f61187598fc742f5a1c8a44858eb32147fd331eb451fa9a3140b551"
+  },
+  "accepted-123456789-1.log": {
+    "sourceSha256": "468ac28e5c8eacada5b7540618ae85c55da36c02d42d5967abf716de572b3272",
+    "publishedSha256": "8073be787f61187598fc742f5a1c8a44858eb32147fd331eb451fa9a3140b551"
+  },
+  "accepted-123456789-2.5.log": {
+    "sourceSha256": "468ac28e5c8eacada5b7540618ae85c55da36c02d42d5967abf716de572b3272",
+    "publishedSha256": "8073be787f61187598fc742f5a1c8a44858eb32147fd331eb451fa9a3140b551"
+  },
+  "accepted-123456789-2.log": {
+    "sourceSha256": "468ac28e5c8eacada5b7540618ae85c55da36c02d42d5967abf716de572b3272",
+    "publishedSha256": "8073be787f61187598fc742f5a1c8a44858eb32147fd331eb451fa9a3140b551"
+  },
+  "accepted-123456789-3.log": {
+    "sourceSha256": "468ac28e5c8eacada5b7540618ae85c55da36c02d42d5967abf716de572b3272",
+    "publishedSha256": "8073be787f61187598fc742f5a1c8a44858eb32147fd331eb451fa9a3140b551"
+  },
+  "build-negative-object.log": {
+    "sourceSha256": "89d5bc27ed057976746ba7288bceb1293b6074de45c96f8b2ecddf20f8c35630",
+    "publishedSha256": "2bec8e147f41dae11b6e78edf4d51e39f802e87b67793d8a4a6dd2bd3e5afe0b"
+  },
+  "build-negative.log": {
+    "sourceSha256": "5dcdc92f6ae8211eff7f5c955019301af7d40b13b3785099f38cc7b0705e691c",
+    "publishedSha256": "2a247fce8b73b460faf77b800f83473443ae766e5c47ab27e96d5323e252b7ed"
+  },
+  "build-positive.log": {
+    "sourceSha256": "5dcdc92f6ae8211eff7f5c955019301af7d40b13b3785099f38cc7b0705e691c",
+    "publishedSha256": "2a247fce8b73b460faf77b800f83473443ae766e5c47ab27e96d5323e252b7ed"
+  },
+  "commands.json": {
+    "sourceSha256": "6b2d0df536c52da099431eb250957b44cd7d4ecc1432c6600b2db7211f2a7df7",
+    "publishedSha256": "7d5355872e043163a5508f3c65ee229f2f880955f147a12a2a0a5ffa13570398"
+  },
+  "inputs.json": {
+    "sourceSha256": "d2b945843c25c49a97ed487c4d92d11216ebed050a63d94558f24ffe4e96a1c2",
+    "publishedSha256": "4af202d30272e7dc0d291364999f48a1a5c559917838d5b482f71466b331e0fc"
+  },
+  "rejected-trial-control.log": {
+    "sourceSha256": "a7afb831b853f4bd9ee9260a932e7185e579ee41f96c0aab85a0c84ea5e45234",
+    "publishedSha256": "f290fe8f3c681dd00b7f63081d21c0a1137d8684127ae8245e6a4ca2188bc0b5"
+  },
+  "manifesto.json": {
+    "sourceSha256": "be19af0bcb9fb047e969e5f6992ff76856470412acad9eafad84e6fd4aaa40e1",
+    "publishedSha256": "be19af0bcb9fb047e969e5f6992ff76856470412acad9eafad84e6fd4aaa40e1"
+  }
+}

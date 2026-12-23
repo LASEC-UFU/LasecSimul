@@ -380,11 +380,12 @@ void CheckedCpuScheduler::step()
     // The retained same-time pump normally observes no available cycle and
     // rearms at the next edge. Do not elide it when it can drain a commit,
     // apply a clock boundary, retire, catch up time, or coordinate a service.
+    // Quiet observers also retain their FIFO position before the next edge.
     // Planned AVR instructions retain their separate admission/completion path.
     const auto completedEdge=edgeNs(0);
     if(m_skipEmptyPump && m_continuous && !m_epoch && !m_terminal && !m_result.status &&
        !status && run.has_stop && run.result.cycles && run.result.stop==LQ_STOP_BUDGET &&
-       completedEdge==now && m_scheduler.nextLoudEventSnapshotNs()>now &&
+       completedEdge==now && m_scheduler.nextEventSnapshotNs()>now &&
        (!m_board.boundaryPending || !m_board.boundaryPending()))arm(edgeNs(1));
     else arm(completedEdge);
 }

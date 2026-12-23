@@ -1,0 +1,143 @@
+[
+  {
+    "name": "configure-msvc",
+    "command": [
+      "cmake",
+      "-S",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-ordering-before-31971c2fcf204e61b96004c3d4038125\\project",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-ordering-before-31971c2fcf204e61b96004c3d4038125\\build-msvc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=cl",
+      "-DCMAKE_CXX_COMPILER=cl"
+    ],
+    "skipEmptyPump": null,
+    "returncode": 0
+  },
+  {
+    "name": "build-msvc",
+    "command": [
+      "cmake",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-ordering-before-31971c2fcf204e61b96004c3d4038125\\build-msvc",
+      "-j",
+      "2"
+    ],
+    "skipEmptyPump": null,
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-0-0-observer-1-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-ordering-before-31971c2fcf204e61b96004c3d4038125\\build-msvc\\ordering.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "0",
+      "observer",
+      "1"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-0-0-observer-1-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-ordering-before-31971c2fcf204e61b96004c3d4038125\\build-msvc\\ordering.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "0",
+      "observer",
+      "1"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-0-0-observer-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-ordering-before-31971c2fcf204e61b96004c3d4038125\\build-msvc\\ordering.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "0",
+      "observer",
+      "0"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-0-0-observer-0-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-ordering-before-31971c2fcf204e61b96004c3d4038125\\build-msvc\\ordering.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "0",
+      "observer",
+      "0"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-0-0-progress-stop-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-ordering-before-31971c2fcf204e61b96004c3d4038125\\build-msvc\\ordering.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "0",
+      "progress-stop",
+      "0"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-0-0-progress-stop-0-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-ordering-before-31971c2fcf204e61b96004c3d4038125\\build-msvc\\ordering.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "0",
+      "progress-stop",
+      "0"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-0-0-queued-stop-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-ordering-before-31971c2fcf204e61b96004c3d4038125\\build-msvc\\ordering.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "0",
+      "queued-stop",
+      "0"
+    ],
+    "skipEmptyPump": "0",
+    "returncode": 0
+  },
+  {
+    "name": "msvc-16000000-0-0-queued-stop-0-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-ordering-before-31971c2fcf204e61b96004c3d4038125\\build-msvc\\ordering.exe",
+      "@TEMP@\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "@TEMP@\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "0",
+      "queued-stop",
+      "0"
+    ],
+    "skipEmptyPump": "1",
+    "returncode": 0
+  }
+]

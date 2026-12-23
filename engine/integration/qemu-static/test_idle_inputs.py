@@ -12,6 +12,7 @@ def main():
     group.add_argument('--accepted',type=Path)
     group.add_argument('--core-manifest',type=Path)
     for name in ('library','descriptor','firmware','output'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--skip-empty-pump',choices=('0','1'))
     a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False)
     manifest=a.core_manifest if a.core_manifest else a.accepted/'epoch.json'
     if not a.core_manifest:assert json.loads((a.accepted/'report.json').read_text(encoding='utf-8'))['passed']
@@ -29,8 +30,9 @@ def main():
     inputs={str(path.resolve()):sha(path) for path in paths};save(a.output/'inputs.json',inputs)
     shutil.copyfile(source,a.output/'core_idle_inputs.cpp.txt');shutil.copyfile(__file__,a.output/'runner.py')
     env=vc_environment();env['LASECSIMUL_LQEMU_CLOCK']='rational';env['LASECSIMUL_LQEMU_IDLE_HORIZON']='1';commands=[]
+    if a.skip_empty_pump is not None:env['LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP']=a.skip_empty_pump
     def execute(cmd,name,expected=0):
-        row=dict(name=name,command=cmd);commands.append(row);save(a.output/'commands.json',commands)
+        row=dict(name=name,command=cmd,skipEmptyPump=env.get('LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP','0'));commands.append(row);save(a.output/'commands.json',commands)
         with (a.output/(name+'.log')).open('wb') as log:r=subprocess.run(cmd,cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT,timeout=120)
         row['returncode']=r.returncode;save(a.output/'commands.json',commands);assert r.returncode==expected,(name,r.returncode)
         return (a.output/(name+'.log')).read_text(encoding='utf-8',errors='replace')
@@ -55,6 +57,7 @@ def main():
     verify()
     for name,digest in inputs.items():assert sha(name)==digest,name
     save(a.output/'report.json',dict(passed=True,cases=cases,negativeControls=1,coreObjectsReused=True,
-         binaries={path.name:sha(path) for path in (exe,bad)},privateMutation='wake before accepted transient step'))
+         binaries={path.name:sha(path) for path in (exe,bad)},privateMutation='wake before accepted transient step',
+         skipEmptyPump=env.get('LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP','0')))
     print(json.dumps(dict(passed=True,output=str(a.output),cases=len(cases),negativeControls=1)))
 if __name__=='__main__':main()

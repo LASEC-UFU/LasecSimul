@@ -1,0 +1,14 @@
+[
+  "cmake",
+  "--build",
+  "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-fifo-a9ffcd17ae0f42d896f7480d5c920dca\\core\\build",
+  "--target",
+  "checked_f411_hal_dma_test",
+  "checked_f411_hal_io_test",
+  "checked_f411_hal_test",
+  "checked_stm32_hal_dma_test",
+  "checked_stm32_hal_io_test",
+  "checked_stm32_hal_test",
+  "--parallel",
+  "2"
+]
