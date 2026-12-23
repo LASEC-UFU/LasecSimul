@@ -19,6 +19,7 @@ def main():
         raise SystemExit('Verification requires Python without -O')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--avr-checked', action='store_true', help='Also build/run the opt-in checked AVR experiment')
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -30,6 +31,9 @@ def main():
     tracked = subprocess.check_output(['git', 'ls-files', 'engine'], cwd=ROOT, text=True).splitlines()
     names += [name for name in tracked if Path(name).suffix in ('.c', '.cpp', '.h', '.hpp', '.py', '.xml')]
     names += ['engine/chips/'+model+'-16mhz-cpu.xml' for model in ('atmega328p', 'atmega32u4')]
+    if args.avr_checked:
+        names += ['engine/cpu/avr/checked.c', 'engine/cpu/avr/exports.def', 'engine/tests/avr_checked_test.cpp',
+                  'core/test/core/mcu/CheckedAvrExecutionTest.cpp']
     names += ['engine/integration/qemu-static/' + name for name in
               ('test_avr_loader.py', 'checked_firmware_fixtures.py', 'test_service_api.py')]
     inputs = {str(ROOT / name): sha(ROOT / name) for name in names}
@@ -45,15 +49,15 @@ def main():
     commands = []
     artifacts = {}
 
-    def run(name, cmd, environment=env):
+    def run(name, cmd, environment=env, expected=0):
         cmd = list(cmd)
         cmd[0] = shutil.which(cmd[0], path=environment['PATH']) or cmd[0]
         with (out / (name + '.log')).open('wb') as log:
             result = subprocess.run(cmd, cwd=ROOT, env=environment, stdout=log,
                                     stderr=subprocess.STDOUT, timeout=300)
-        commands.append(dict(name=name, command=cmd, returncode=result.returncode))
+        commands.append(dict(name=name, command=cmd, returncode=result.returncode, expected=expected))
         save(out / 'commands.json', commands)
-        assert result.returncode == 0, name
+        assert result.returncode == expected, name
 
     def descriptor(model, source=None):
         target = out / (model + '.lqchip')
@@ -73,6 +77,11 @@ def main():
             str(ROOT / 'engine/tests/fixtures/avr_crt.c'), '-o', str(elf)])
         run(model + '-headers', ['avr-readelf', '-h', '-l', str(elf)])
         run(model + '-binary', ['avr-objcopy', '-O', 'binary', str(elf), str(binary)])
+        if args.avr_checked:
+            gpio = out / (model + '-gpio.elf')
+            run(model+'-gpio-compile', ['avr-gcc', '-mmcu='+model, '-Os',
+                str(ROOT/'engine/tests/fixtures/avr_gpio.c'), '-o', str(gpio)])
+            artifacts[str(gpio)] = sha(gpio)
         data = elf.read_bytes()
         ph = struct.unpack_from('<I', data, 28)[0]
         count = struct.unpack_from('<H', data, 44)[0]
@@ -135,6 +144,12 @@ add_executable(loader "@ROOT@/core/src/mcu/lqemu/CheckedFirmwareLoader.cpp"
   "@ROOT@/core/test/core/mcu/CheckedFirmwareLoaderTest.cpp")
 target_include_directories(loader PRIVATE "@ROOT@/core/src" "@ROOT@/core/build/_deps/nlohmann_json-src/include")
 target_link_libraries(loader PRIVATE lqemu_chip_memory)
+if(LQEMU_WITH_AVR_CHECKED_EXPERIMENT)
+  add_executable(avr_execution "@ROOT@/core/src/mcu/lqemu/CheckedFirmwareLoader.cpp"
+    "@ROOT@/core/test/core/mcu/CheckedAvrExecutionTest.cpp")
+  target_include_directories(avr_execution PRIVATE "@ROOT@/core/src" "@ROOT@/engine/cpu/avr")
+  target_link_libraries(avr_execution PRIVATE lqemu_cpu lqemu_chip_memory ${CMAKE_DL_LIBS})
+endif()
 '''.replace('@ROOT@', ROOT.as_posix())
     (project / 'CMakeLists.txt').write_text(cmake, encoding='utf-8')
     for compiler in ('gcc', 'msvc'):
@@ -144,19 +159,61 @@ target_link_libraries(loader PRIVATE lqemu_chip_memory)
         cxx = cc if compiler == 'msvc' else shutil.which('g++', path=host_env['PATH'])
         build = out / ('build-' + compiler)
         run(compiler+'-configure', ['cmake', '-S', str(project), '-B', str(build), '-G', 'Ninja',
-            '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_C_COMPILER='+cc, '-DCMAKE_CXX_COMPILER='+cxx], host_env)
+            '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_C_COMPILER='+cc, '-DCMAKE_CXX_COMPILER='+cxx,
+            '-DLQEMU_WITH_AVR_CHECKED_EXPERIMENT='+('ON' if args.avr_checked else 'OFF')], host_env)
         run(compiler+'-build', ['cmake', '--build', str(build), '-j', '8'], host_env)
         run(compiler+'-portable', ['ctest', '--test-dir', str(build), '--output-on-failure'], host_env)
         exe = build / 'loader.exe'
         run(compiler+'-avr', [str(exe), str(manifest)], host_env)
         run(compiler+'-arm', [str(exe), str(arm_cases['manifest'])], host_env)
         artifacts[str(exe)] = sha(exe)
+        if args.avr_checked:
+            client=build/'avr_execution.exe';library=build/'engine/lqemu-cpu-avr.dll'
+            for model in ('atmega328p', 'atmega32u4'):
+                for payload in ('crt', 'gpio'):
+                    firmware=out/(model+('-gpio' if payload=='gpio' else '')+'.elf')
+                    cmd=[str(client),str(out/(model+'-16mhz-cpu.lqchip')),str(firmware),model,payload]
+                    for route in ('static','dll'):
+                        run(compiler+'-'+model+'-'+payload+'-'+route,cmd+([str(library)] if route=='dll' else []),host_env)
+            artifacts.update({str(p):sha(p) for p in (client,library,build/'engine/avr_checked_test.exe')})
+            # Link a mutated provider ahead of the original static archive. The
+            # unchanged ABI test must reject semantic defects, not compiler errors.
+            source=(ROOT/'engine/cpu/avr/checked.c').read_text(encoding='utf-8')
+            variants={
+                'pc-words':('answer.result.pc=2u*cpu->core.pc;', 'answer.result.pc=cpu->core.pc;'),
+                'io-no-yield':('if(cpu->core.io_events!=io){answer.result.stop=LQ_STOP_EXIT;take(&cpu->exit_requested);break;}',
+                    'if(cpu->core.io_events!=io){(void)io;}'),
+                'irq-no-level':('cpu->core.irq_pending|=cpu->levels;', 'cpu->core.irq_pending|=0;'),
+                'exit-ignored':('if(take(&cpu->exit_requested)){answer.result.stop=LQ_STOP_EXIT;break;}',
+                    'if(take(&cpu->exit_requested)){answer.result.stop=LQ_STOP_BUDGET;}'),
+                'counter-owner':('int status=guard(cpu);if(status)return status;\n    if(!out)return -EINVAL;\n    if(!cpu->initialized)return -EBUSY;\n    *out=cpu->core.cycles;',
+                    'int status=guard(cpu);if(status && status!=-EPERM)return status;\n    if(!out)return -EINVAL;\n    if(!cpu->initialized)return -EBUSY;\n    *out=cpu->core.cycles;')}
+            for label,(before,after) in variants.items():
+                assert source.count(before)==1,label
+                variant=out/(compiler+'-'+label+'.c');variant.write_text(source.replace(before,after),encoding='utf-8')
+                obj=out/(compiler+'-'+label+'.obj');exe=out/(compiler+'-'+label+'.exe')
+                includes=[str(ROOT/p) for p in ('engine/cpu/include','engine/chips/include','engine/cpu/avr')]
+                if compiler=='gcc':
+                    compile_cmd=[cc,'-std=c11','-Wall','-Wextra','-Werror','-O2',*['-I'+p for p in includes],'-c',str(variant),'-o',str(obj)]
+                    link_cmd=[cxx,str(build/'engine/CMakeFiles/avr_checked_test.dir/tests/avr_checked_test.cpp.obj'),str(obj),
+                        *[str(build/('engine/lib'+p+'.a')) for p in ('lqemu_cpu','lqemu_avr_prototype','lqemu_chip')],'-o',str(exe)]
+                else:
+                    compile_cmd=[cc,'/nologo','/std:c11','/W4','/WX','/MD','/O2',*['/I'+p for p in includes],'/c',str(variant),'/Fo'+str(obj)]
+                    link_cmd=[cxx,'/nologo','/MD',str(build/'engine/CMakeFiles/avr_checked_test.dir/tests/avr_checked_test.cpp.obj'),str(obj),
+                        *[str(build/('engine/'+p+'.lib')) for p in ('lqemu_cpu','lqemu_avr_prototype','lqemu_chip')],'/Fe'+str(exe)]
+                run(compiler+'-negative-'+label+'-compile',compile_cmd,host_env)
+                run(compiler+'-negative-'+label+'-link',link_cmd,host_env)
+                run(compiler+'-negative-'+label,[str(exe),str(out/'atmega328p-16mhz-cpu.lqchip'),'atmega328p'],host_env,expected=1)
+                artifacts.update({str(p):sha(p) for p in (variant,obj,exe)})
     for name, digest in {**inputs, **tool_inputs, **artifacts}.items():
         assert sha(name) == digest, name
     save(out / 'report.json', dict(passed=True, inputs=inputs, tools=tool_inputs, artifacts=artifacts,
          commands=commands, avrValid=sum(c['valid'] for c in cases),
          avrRefused=sum(not c['valid'] for c in cases),
-         armValid=arm_cases['valid'], armRefused=arm_cases['refused'], runtimeSupport=False))
+         armValid=arm_cases['valid'], armRefused=arm_cases['refused'],
+         checkedExperiment=args.avr_checked, negativeControls=10 if args.avr_checked else 0,
+         checkedCrtExecutions=38912 if args.avr_checked else 0,
+         checkedGpioExecutions=152 if args.avr_checked else 0, boardRuntimeSupport=False))
     print(json.dumps(dict(passed=True, output=str(out))))
 
 

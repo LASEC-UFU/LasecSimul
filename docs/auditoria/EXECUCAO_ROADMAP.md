@@ -1,5 +1,7 @@
 # Execução da proposta auditada
 
+CPU/API R07: [provider AVR checked opt-in](AVR_CHECKED_R07.md) liga o carregador ELF do Core ao intérprete pelas rotas estática e DLL. GCC/MSVC: 59/59 testes com a opção ligada, 55/55 no padrão, 38.912 execuções CRT, 152 GPIO e dez controles negativos. Sessões em duas threads, owner/reentrada, saída concorrente e ausência do módulo após FreeLibrary foram verificados. Não atravessa ainda CheckedCpuSession/McuComponent/Scheduler elétrico; comparação de backend e aceite Uno/Leonardo continuam abertos.
+
 Loader R07: [preparação AVR no Core](EXPERIMENTO_AVR_R07.md) carrega ELF/BIN nos dois perfis com Flash/SRAM Harvard distintas, validação finita e armazenamento sem barramento. Por compilador GCC/MSVC: 4 imagens AVR válidas/38 recusas, 8 ARM válidas/33 recusas e 55/55 testes portáteis. Não registra runtime AVR checked nem fecha Uno/Leonardo; ponte CPU/API, causalidade elétrica, periféricos e comparação independente continuam pendentes.
 
 GPIO R07: [I/O e portas AVR](EXPERIMENTO_AVR_R07.md) acrescenta callbacks com ciclo/retorno imediato e modelo digital PIN/DDR/PORT dos dois perfis. Passaram 392 casos válidos de pino e 76 execuções C/CRT com trace de writes/ciclos, além das regressões; builds portáteis 55/55 GCC/MSVC e dezesseis controles negativos. Sem integração elétrica/Core, mux/fuses, PUD/sincronizador ou controle de IRQ de GPIO.
@@ -64,7 +66,7 @@ Comandos, logs e hashes: [execucao/r02-windows/manifesto.json](execucao/r02-wind
 | R04 | parcial: coortes/MMIO, idle racional e por deadline exclusivo, SysTick/IRQ, entradas aceitas e cancelamento exercitados; idle/clock no serviço, demais produtores, precisão e equivalência de filas pendentes |
 | R05 | parcial: recorte DMA1/USART2 direto/FIFO e cenários de desconexão/canal/stop exercitados; demais modos/IPs, Flash, watchdog/baixo consumo e erros por recurso pendentes |
 | R06 | pendente: LX6/LX7 separados, memória/boot/multicore e ESP-IDF |
-| R07 | parcial: experimento AVR com ISA/dados/pilha/IRQ e formas CPU 328P/32U4; comparação TCG, instruções restantes, periféricos, integração e corpus Uno/Leonardo pendentes |
+| R07 | parcial: ISA/dados/pilha/IRQ/GPIO, loader e provider checked AVR opt-in para 328P/32U4; comparação TCG, ISA restante, periféricos, causalidade/Scheduler elétrico e corpus Uno/Leonardo pendentes |
 | R08 | pendente: perfil M3/SAM, IP e Arduino Due |
 | R09 | pendente: aceite completo de fatores/Livre, gráficos/FPGA/CLP/áudio e backpressure |
 | R10 | parcial: 1.000 Stop/Start por clock/fator (12.000 execuções), memória e shutdown no recorte ARM; corpus integral, outros chips, rebuild/distribuição e soak ativo pendentes |

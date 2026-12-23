@@ -1,4 +1,5 @@
-/* Experimental AVRe instruction slice, NOT a registered CPU/chip backend.
+/* Experimental AVRe instruction slice; checked ABI registration is separate
+ * and opt-in. No chip/board acceptance.
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #ifndef LQ_AVR_PROTOTYPE_H
 #define LQ_AVR_PROTOTYPE_H

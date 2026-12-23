@@ -1,5 +1,7 @@
 # Primeiro experimento AVR
 
+Estado posterior: a [ponte checked opt-in](AVR_CHECKED_R07.md) executa os fixtures por link estático e DLL, com o carregador do Core. Os recortes abaixo são cronológicos; não equivalem ao aceite de placas ou à integração com o Scheduler elétrico.
+
 O recorte inicial abaixo é histórico. A ampliação por blocos e branches está registrada ao final; não representa aceite Uno/Leonardo.
 
 R07 começa com um interpretador próprio isolado de sete instruções AVRe: NOP, LDI, ADD, ADC, SUB, SBC e RJMP. Ele não está registrado na API de CPU nem selecionável como backend do produto. A primitiva de uma instrução existe para o ensaio de conformidade; a futura API de execução precisa trabalhar por orçamento, conforme o contrato existente.

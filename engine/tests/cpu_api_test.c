@@ -56,6 +56,11 @@ int main(void)
     CHECK(lq_cpu_engine("nenhum") == NULL);
     CHECK(lq_cpu_engine_checked("tcg-arm",LQ_CPU_CHECKED_API_VERSION) == NULL);
     CHECK(lq_cpu_engine_checked("test",LQ_CPU_API_VERSION) == NULL);
+#ifdef LQEMU_WITH_AVR_CHECKED_EXPERIMENT
+    CHECK(lq_cpu_engine_checked("avr-experimental",LQ_CPU_CHECKED_API_VERSION) != NULL);
+#else
+    CHECK(lq_cpu_engine_checked("avr-experimental",LQ_CPU_CHECKED_API_VERSION) == NULL);
+#endif
     if (!e) {
         return 1;
     }

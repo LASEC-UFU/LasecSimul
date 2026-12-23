@@ -1,0 +1,3 @@
+LIBRARY lqemu-cpu-avr
+EXPORTS
+    lq_cpu_engine_checked

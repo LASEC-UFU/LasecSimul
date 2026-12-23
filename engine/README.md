@@ -1,5 +1,7 @@
 # LasecQEMU (LQEMU)
 
+Direção vigente: [auditoria arquitetural](../docs/auditoria/AUDITORIA_ARQUITETURAL_LQEMU.md) e [execução do roteiro](../docs/auditoria/EXECUCAO_ROADMAP.md). Os documentos 84/85 abaixo preservam o histórico. A [API checked AVR opt-in](../docs/auditoria/AVR_CHECKED_R07.md) é experimental; não promove Uno/Leonardo ao produto.
+
 O motor de emulação de microcontroladores do LasecSimul, em construção na ramificação `lqemu`. A auditoria que define a direção está
 no [documento 84](../docs/84-auditoria-lqemu.md); o andamento de cada etapa, com o que foi medido, no [documento 85](../docs/85-lqemu-etapas.md).
 

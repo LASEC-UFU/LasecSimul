@@ -1,0 +1,1 @@
+Core ELF -> checked AVR: model=atmega32u4 payload=gpio route=dll runs=19 outputs=cycles=instructions=io-frontiers=verified

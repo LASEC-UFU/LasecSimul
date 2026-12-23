@@ -28,9 +28,15 @@ const LqCpuEngine *lq_cpu_engine(const char *name)
 #ifdef LQEMU_WITH_TCG_ARM_CHECKED
 extern const LqCpuEngineChecked lq_cpu_engine_tcg_arm_checked;
 #endif
+#ifdef LQEMU_WITH_AVR_CHECKED_EXPERIMENT
+extern const LqCpuEngineChecked lq_cpu_engine_avr_checked;
+#endif
 const LqCpuEngineChecked *lq_cpu_engine_checked(const char *name,uint32_t version)
 {
     if(!name || version!=LQ_CPU_CHECKED_API_VERSION)return NULL;
+#ifdef LQEMU_WITH_AVR_CHECKED_EXPERIMENT
+    if(!strcmp(name,lq_cpu_engine_avr_checked.name))return &lq_cpu_engine_avr_checked;
+#endif
 #ifdef LQEMU_WITH_TCG_ARM_CHECKED
     if(!strcmp(name,lq_cpu_engine_tcg_arm_checked.name) &&
        lq_cpu_engine_tcg_arm_checked.api_version==version)return &lq_cpu_engine_tcg_arm_checked;
