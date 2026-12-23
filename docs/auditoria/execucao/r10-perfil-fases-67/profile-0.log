@@ -1,0 +1,16 @@
+[LQEMU] clock=rational-ps
+[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped
+[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0
+[LQEMU] TCG owner context detached
+[LQEMU] vcpu fiber exited; RCU reader detached
+[LQEMU] I/O cleanup and CPU owner detach synchronized
+[LQEMU] CPU TCG resources retired bytes=0 cpus=0; RCU drain required
+checkedPhaseProfile={"pump":{"calls":0,"samples":0,"sampleNs":0},"run":{"calls":0,"samples":0,"sampleNs":0},"idle":{"calls":0,"samples":0,"sampleNs":0},"queryIdle":{"calls":0,"samples":0,"sampleNs":0},"cycles":{"calls":0,"samples":0,"sampleNs":0},"account":{"calls":0,"samples":0,"sampleNs":0},"beforeRun":{"calls":0,"samples":0,"sampleNs":0},"afterIo":{"calls":0,"samples":0,"sampleNs":0},"acceptedInputs":{"calls":0,"samples":0,"sampleNs":0}}
+[LQEMU] RCU callbacks drained and thread joined; pending=0
+[LQEMU] TCG executable cache released bytes=1073741824; JIT unregistered
+[LQEMU] TCG contexts released contexts=1 pools=1 tables=1 knownBytes=70236
+checkedPhaseProfile={"pump":{"calls":0,"samples":0,"sampleNs":0},"run":{"calls":0,"samples":0,"sampleNs":0},"idle":{"calls":0,"samples":0,"sampleNs":0},"queryIdle":{"calls":0,"samples":0,"sampleNs":0},"cycles":{"calls":0,"samples":0,"sampleNs":0},"account":{"calls":0,"samples":0,"sampleNs":0},"beforeRun":{"calls":0,"samples":0,"sampleNs":0},"afterIo":{"calls":0,"samples":0,"sampleNs":0},"acceptedInputs":{"calls":0,"samples":0,"sampleNs":0}}
+checkedPhaseProfile={"pump":{"calls":480017,"samples":7165,"sampleNs":12520100},"run":{"calls":240008,"samples":3583,"sampleNs":7975500},"idle":{"calls":40000,"samples":598,"sampleNs":391600},"queryIdle":{"calls":20002,"samples":299,"sampleNs":100000},"cycles":{"calls":280009,"samples":4180,"sampleNs":409000},"account":{"calls":280008,"samples":4180,"sampleNs":888100},"beforeRun":{"calls":240009,"samples":3583,"sampleNs":987000},"afterIo":{"calls":20006,"samples":299,"sampleNs":659300},"acceptedInputs":{"calls":0,"samples":0,"sampleNs":0}}
+checkedIrqBench={"achievedFactor":0.15951909459514213,"affinityRestored":true,"backend":"checked-exclusive","clockHz":16000000,"events":0,"hostCpuNs":625000000,"interrupts":10000,"irqHz":100000,"measuredVirtualNs":100000000,"ownerCpu":4,"pacingSleepNs":0,"passed":true,"profileEnabled":false,"requestedFactor":0.0,"settleIterations":0,"settleNs":0,"steps":0,"wallSeconds":0.6268842,"warmupNs":100000000}
+checkedPhaseProfile={"pump":{"calls":0,"samples":0,"sampleNs":0},"run":{"calls":0,"samples":0,"sampleNs":0},"idle":{"calls":0,"samples":0,"sampleNs":0},"queryIdle":{"calls":0,"samples":0,"sampleNs":0},"cycles":{"calls":0,"samples":0,"sampleNs":0},"account":{"calls":0,"samples":0,"sampleNs":0},"beforeRun":{"calls":0,"samples":0,"sampleNs":0},"afterIo":{"calls":0,"samples":0,"sampleNs":0},"acceptedInputs":{"calls":0,"samples":0,"sampleNs":0}}
+checkedPhaseProfile={"pump":{"calls":0,"samples":0,"sampleNs":0},"run":{"calls":0,"samples":0,"sampleNs":0},"idle":{"calls":0,"samples":0,"sampleNs":0},"queryIdle":{"calls":0,"samples":0,"sampleNs":0},"cycles":{"calls":0,"samples":0,"sampleNs":0},"account":{"calls":0,"samples":0,"sampleNs":0},"beforeRun":{"calls":0,"samples":0,"sampleNs":0},"afterIo":{"calls":0,"samples":0,"sampleNs":0},"acceptedInputs":{"calls":0,"samples":0,"sampleNs":0}}

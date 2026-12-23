@@ -1,0 +1,7 @@
+[1/5] Building CXX object CMakeFiles\profile.dir\C_\Users\Administrator\AppData\Local\Temp\lqemu-irq-phases-67-d816559b4cf14337b608419f91a24458\CheckedCpuScheduler.cpp.obj
+[2/5] Building CXX object CMakeFiles\profile.dir\C_\Users\Administrator\AppData\Local\Temp\lqemu-irq-phases-67-d816559b4cf14337b608419f91a24458\CheckedCpuSession.cpp.obj
+C:\Users\Administrator\AppData\Local\Temp\lqemu-irq-phases-67-d816559b4cf14337b608419f91a24458\CheckedCpuSession.cpp(14): warning C4005: 'NOMINMAX': macro redefinition
+C:\Users\Administrator\AppData\Local\Temp\lqemu-irq-phases-67-d816559b4cf14337b608419f91a24458\CheckedCpuSession.cpp(14): note: 'NOMINMAX' previously declared on the command line
+[3/5] Building CXX object CMakeFiles\profile.dir\C_\Users\Administrator\AppData\Local\Temp\lqemu-irq-phases-67-d816559b4cf14337b608419f91a24458\McuComponentChecked.cpp.obj
+[4/5] Building CXX object CMakeFiles\profile.dir\C_\SourceCode\LasecSimul\engine\tests\core_checked_irq_bench.cpp.obj
+[5/5] Linking CXX executable profile.exe

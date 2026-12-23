@@ -1,0 +1,76 @@
+[
+  {
+    "name": "configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-irq-phases-67-d816559b4cf14337b608419f91a24458\\project",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-irq-phases-67-d816559b4cf14337b608419f91a24458\\build",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+    ],
+    "returncode": 0
+  },
+  {
+    "name": "build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-irq-phases-67-d816559b4cf14337b608419f91a24458\\build",
+      "--parallel",
+      "2"
+    ],
+    "returncode": 0
+  },
+  {
+    "name": "profile-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-irq-phases-67-d816559b4cf14337b608419f91a24458\\build\\profile.exe",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-clock-zero-bench-4a1e2207919842ccae8b25f04ffa8515\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "returncode": 0
+  },
+  {
+    "name": "profile-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-irq-phases-67-d816559b4cf14337b608419f91a24458\\build\\profile.exe",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-clock-zero-bench-4a1e2207919842ccae8b25f04ffa8515\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "returncode": 0
+  },
+  {
+    "name": "profile-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-irq-phases-67-d816559b4cf14337b608419f91a24458\\build\\profile.exe",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-idle-query-full-e2f6405513e04df3a11245aa6f490565\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-f411-io-dma-297923eeb1f84c3d932fc1bb8c6726b2\\stm32f411ce-hal-io.lqchip",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-clock-zero-bench-4a1e2207919842ccae8b25f04ffa8515\\firmware-100000.elf",
+      "100",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "returncode": 0
+  }
+]

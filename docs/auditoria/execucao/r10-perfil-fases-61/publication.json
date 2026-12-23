@@ -1,0 +1,34 @@
+{
+  "build.log": {
+    "sourceSha256": "67a0d43b8ebd2a526d73006cc00a83156d14242238df369f940a87658d4c4411",
+    "publishedSha256": "03b61095a7fe67ac273a657ed0252f09ff639e857b7f92f741fee99a7bf47f5b"
+  },
+  "commands.json": {
+    "sourceSha256": "bd80c7796f1c60a9c8e10155e4fd5494d312fa60a4c6461bbd943017afd45339",
+    "publishedSha256": "bd80c7796f1c60a9c8e10155e4fd5494d312fa60a4c6461bbd943017afd45339"
+  },
+  "configure.log": {
+    "sourceSha256": "8e444c490390f70e4829eded2d1743fd14b6c6dc82e5b15f58b37cd1c5167097",
+    "publishedSha256": "8e444c490390f70e4829eded2d1743fd14b6c6dc82e5b15f58b37cd1c5167097"
+  },
+  "profile-0.log": {
+    "sourceSha256": "487389b1665fc29b455690194c4c1dca39a7afd4963b93602522c7310b8f8b6b",
+    "publishedSha256": "ce8925cea3d18639345284eb6c6c7ed7fb191c515ddbde8fcf61c5cf935bef55"
+  },
+  "profile-1.log": {
+    "sourceSha256": "a1e26ad9b664702cef1d90fa37dcc00c308425f1924c497f0636128c934100a1",
+    "publishedSha256": "dbf6f2e5f8f18e1e9fb131acacbd9438818316208731b4798de397b34b055d46"
+  },
+  "profile-2.log": {
+    "sourceSha256": "60dc5a6787542203ac59332b6b26bf34802d1610e927e8af95f7ed59894224d3",
+    "publishedSha256": "b1ab9dbfa2fe9ee71130f3a0f817fe79d282e9e5812466d1ca6bbe4b30a8d2df"
+  },
+  "manifesto.json": {
+    "sourceSha256": "95eb7c37fa02813fbe010d67bd0662ef31f763cfbe554ec0de58e32b80465c8d",
+    "publishedSha256": "95eb7c37fa02813fbe010d67bd0662ef31f763cfbe554ec0de58e32b80465c8d"
+  },
+  "summary.json": {
+    "sourceSha256": "9c5be4384b9ef3cc1daace6ee19d2bdb17b9c375d99d689f59a93f66f0507c44",
+    "publishedSha256": "9c5be4384b9ef3cc1daace6ee19d2bdb17b9c375d99d689f59a93f66f0507c44"
+  }
+}
