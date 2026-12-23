@@ -1,0 +1,271 @@
+{
+  "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f",
+  "files": {
+    "commands.json": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\commands.json",
+      "sourceSha256": "cb368f0579fb855fc598ac5ed66da18b82255b692ec37642c301bc26be23082a",
+      "publishedSha256": "cb368f0579fb855fc598ac5ed66da18b82255b692ec37642c301bc26be23082a"
+    },
+    "gcc-bad-ack-all-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-ack-all-build.log",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "gcc-bad-ack-all.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-ack-all.log",
+      "sourceSha256": "207aec0c79d8e72afe884f8c0fe5e30872be6349c2672048d91e4809a3c651e4",
+      "publishedSha256": "95803f33ddf612c28bdd331e9a7d9b873c63e078bc1ea3e37fab2f7e64e56fb2"
+    },
+    "gcc-bad-buffer-immediate-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-buffer-immediate-build.log",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "gcc-bad-buffer-immediate.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-buffer-immediate.log",
+      "sourceSha256": "cf52cfdf3c3a29542336357d2723c2e8775ad1ffccfac9e400df04a5cb4f17a3",
+      "publishedSha256": "2912d547e57b408d59a3465af3706a67cd1ffa3bf27bbd7f206b59424335c5f3"
+    },
+    "gcc-bad-compare-late-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-compare-late-build.log",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "gcc-bad-compare-late.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-compare-late.log",
+      "sourceSha256": "efa10d0f4152ce2445f0d35b29ce8e42a5ce7b1e70e569a40a3c98db3c6cfb6a",
+      "publishedSha256": "1f9f8f54ba227764977fc4dc984e0cb5a6ca3d773d84e8f6bcbf2d4a2519a47a"
+    },
+    "gcc-bad-ctc-greater-equal-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-ctc-greater-equal-build.log",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "gcc-bad-ctc-greater-equal.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-ctc-greater-equal.log",
+      "sourceSha256": "efa10d0f4152ce2445f0d35b29ce8e42a5ce7b1e70e569a40a3c98db3c6cfb6a",
+      "publishedSha256": "1f9f8f54ba227764977fc4dc984e0cb5a6ca3d773d84e8f6bcbf2d4a2519a47a"
+    },
+    "gcc-bad-deadline-early-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-deadline-early-build.log",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "gcc-bad-deadline-early.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-deadline-early.log",
+      "sourceSha256": "22d1b752275c4fa62d1f707a832ab530bfc6d4e4569a48df82a6ba80a2b7c7e7",
+      "publishedSha256": "138c70a856c46f82a6fcac23a38e9b53cf6ab9199555c043fc6859fcd166944a"
+    },
+    "gcc-bad-fast-period-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-fast-period-build.log",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "gcc-bad-fast-period.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-fast-period.log",
+      "sourceSha256": "6730508ddfb93ede1f0ccd6d8016f866f9df043fe750f80a77bc311144db34c4",
+      "publishedSha256": "80634bc0bff2989bc48a687100149d5d4c49ab5dc90fa6a41a307a650bcee9c3"
+    },
+    "gcc-bad-select-resets-phase-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-select-resets-phase-build.log",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "gcc-bad-select-resets-phase.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-select-resets-phase.log",
+      "sourceSha256": "57beb8a22f2323c876c5096fbf9334aaa2cafa0caa49ecc59bb96d80a7cbb8b3",
+      "publishedSha256": "21cdb7cd3f24429cd1347c9a36a74ed5d5c43b636b1140fbbb15ea65cd2d9a7a"
+    },
+    "gcc-bad-suppression-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-suppression-build.log",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "gcc-bad-suppression.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-suppression.log",
+      "sourceSha256": "efa10d0f4152ce2445f0d35b29ce8e42a5ce7b1e70e569a40a3c98db3c6cfb6a",
+      "publishedSha256": "1f9f8f54ba227764977fc4dc984e0cb5a6ca3d773d84e8f6bcbf2d4a2519a47a"
+    },
+    "gcc-bad-tsm-alone-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-tsm-alone-build.log",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "gcc-bad-tsm-alone.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-tsm-alone.log",
+      "sourceSha256": "d59092751b62eeabf8b4c419f9e2444ed6eaa2903d789a02c16c7a722d071779",
+      "publishedSha256": "ec05ac52d85224cbfc215df86433b003ef22ffd37e20f33891e687dd66060ba4"
+    },
+    "gcc-bad-w1c-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-w1c-build.log",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "gcc-bad-w1c.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-bad-w1c.log",
+      "sourceSha256": "bd047da88982125eea24b9f1eb8d0276cd8eb514faa53c41aa6182d9b3f17a13",
+      "publishedSha256": "dac3e1631c38e123952467ecf1d8f359e1c1584429fdd00fb2f598f2d133e190"
+    },
+    "gcc-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-build.log",
+      "sourceSha256": "1c609e97c250f66d3819a22c9116d217c41cbf945c2412260a09d3d52e18894a",
+      "publishedSha256": "2e2328d82d227266c1e6c305c5ff33477a87ec17a863c436c8bce9416eec1096"
+    },
+    "gcc-configure.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-configure.log",
+      "sourceSha256": "c2df90b57988cd0ff9f628d7083b1bba8bcbb0be83b8824da60780c52da53a5d",
+      "publishedSha256": "c2df90b57988cd0ff9f628d7083b1bba8bcbb0be83b8824da60780c52da53a5d"
+    },
+    "gcc-ctest.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-ctest.log",
+      "sourceSha256": "e0d6cb2d1e56635d3b02bcead230d150fb90b5a75d9cf4a71480a2be474d1c3a",
+      "publishedSha256": "e0d6cb2d1e56635d3b02bcead230d150fb90b5a75d9cf4a71480a2be474d1c3a"
+    },
+    "gcc-timer0-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-timer0-build.log",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "gcc-timer0.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc-timer0.log",
+      "sourceSha256": "294a77193bbd175aacf3ff14c8e37bfc978b916dc8dbee76a1b5e396e87c7bbe",
+      "publishedSha256": "cf7d65eaec517c53cd14ed081c0e123a1ae6c20eb82aedc511b8a1f0990f938f"
+    },
+    "inputs.json": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\inputs.json",
+      "sourceSha256": "5cdc36916128e313c5c444999b4b73af9528887da8a438a7d0d11b425a2d409c",
+      "publishedSha256": "5cdc36916128e313c5c444999b4b73af9528887da8a438a7d0d11b425a2d409c"
+    },
+    "msvc-bad-ack-all-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-ack-all-build.log",
+      "sourceSha256": "11b64092c496ed653e6e4893e04454bf871a0174a4f992baf8d769706390657e",
+      "publishedSha256": "9b4fbf19a20e967dc95b7561074b0e062c84304603a4899ac57e03a815ea1daa"
+    },
+    "msvc-bad-ack-all.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-ack-all.log",
+      "sourceSha256": "207aec0c79d8e72afe884f8c0fe5e30872be6349c2672048d91e4809a3c651e4",
+      "publishedSha256": "95803f33ddf612c28bdd331e9a7d9b873c63e078bc1ea3e37fab2f7e64e56fb2"
+    },
+    "msvc-bad-buffer-immediate-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-buffer-immediate-build.log",
+      "sourceSha256": "a21218e067831d7dd0c1ece39f76b24b136afa2e78cfb920d99c160927390cc8",
+      "publishedSha256": "b5b17a11c5943dd31b9b846adbfc8786351221d177ad2a6fb20c61f340cab27b"
+    },
+    "msvc-bad-buffer-immediate.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-buffer-immediate.log",
+      "sourceSha256": "cf52cfdf3c3a29542336357d2723c2e8775ad1ffccfac9e400df04a5cb4f17a3",
+      "publishedSha256": "2912d547e57b408d59a3465af3706a67cd1ffa3bf27bbd7f206b59424335c5f3"
+    },
+    "msvc-bad-compare-late-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-compare-late-build.log",
+      "sourceSha256": "3ebe8b82ae864346938c1f541580ab8f2e13c4e304c0fc58b70e0c22d7281de2",
+      "publishedSha256": "314286448bf9dbad7d00584f56718f9b0a707d8712855ab0c3792d6bcfcaafcb"
+    },
+    "msvc-bad-compare-late.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-compare-late.log",
+      "sourceSha256": "efa10d0f4152ce2445f0d35b29ce8e42a5ce7b1e70e569a40a3c98db3c6cfb6a",
+      "publishedSha256": "1f9f8f54ba227764977fc4dc984e0cb5a6ca3d773d84e8f6bcbf2d4a2519a47a"
+    },
+    "msvc-bad-ctc-greater-equal-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-ctc-greater-equal-build.log",
+      "sourceSha256": "1315b3936b0c1a6d582b5e8ab934a9088e1c1f1236d01340a1c36ade8a12b578",
+      "publishedSha256": "66bb3c5c2e67af34fd772bdd5f979ac60bb7c2304a2c1725b35bd0ef04dd97f7"
+    },
+    "msvc-bad-ctc-greater-equal.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-ctc-greater-equal.log",
+      "sourceSha256": "efa10d0f4152ce2445f0d35b29ce8e42a5ce7b1e70e569a40a3c98db3c6cfb6a",
+      "publishedSha256": "1f9f8f54ba227764977fc4dc984e0cb5a6ca3d773d84e8f6bcbf2d4a2519a47a"
+    },
+    "msvc-bad-deadline-early-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-deadline-early-build.log",
+      "sourceSha256": "0432e64e2668fb0b6f4ff9858292934e2533af46618b498adcedec5110b80364",
+      "publishedSha256": "06f605eff9d8c53f1cb3d6307e9f2ce5efe55b169b014834afc632112d01258c"
+    },
+    "msvc-bad-deadline-early.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-deadline-early.log",
+      "sourceSha256": "22d1b752275c4fa62d1f707a832ab530bfc6d4e4569a48df82a6ba80a2b7c7e7",
+      "publishedSha256": "138c70a856c46f82a6fcac23a38e9b53cf6ab9199555c043fc6859fcd166944a"
+    },
+    "msvc-bad-fast-period-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-fast-period-build.log",
+      "sourceSha256": "9760aad11ba6eaf5ecbcaa37fd4083a700186749a9554a08039c1a7c7dc6b9f7",
+      "publishedSha256": "1ae29537ccb51741ee1cc2f7b18d90cd210166c8d4794240bc18393035e3c47d"
+    },
+    "msvc-bad-fast-period.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-fast-period.log",
+      "sourceSha256": "6730508ddfb93ede1f0ccd6d8016f866f9df043fe750f80a77bc311144db34c4",
+      "publishedSha256": "80634bc0bff2989bc48a687100149d5d4c49ab5dc90fa6a41a307a650bcee9c3"
+    },
+    "msvc-bad-select-resets-phase-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-select-resets-phase-build.log",
+      "sourceSha256": "d370bb006bd1acace391be27e2d3dae417226d18d6e8328c4a090d99b73ff5d0",
+      "publishedSha256": "b2cf5fe7d8d6f9b17baca0583c99fe9d90c35a79ce8fe71f4c8707ebf958a37b"
+    },
+    "msvc-bad-select-resets-phase.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-select-resets-phase.log",
+      "sourceSha256": "57beb8a22f2323c876c5096fbf9334aaa2cafa0caa49ecc59bb96d80a7cbb8b3",
+      "publishedSha256": "21cdb7cd3f24429cd1347c9a36a74ed5d5c43b636b1140fbbb15ea65cd2d9a7a"
+    },
+    "msvc-bad-suppression-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-suppression-build.log",
+      "sourceSha256": "99216bdb53ba8e025effffc313039b876420a1b44e30752e6447387791f15af4",
+      "publishedSha256": "44a688d87de4b16306b27ebbc5664155ad4e2ec090490de112dc41d54fcb9acc"
+    },
+    "msvc-bad-suppression.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-suppression.log",
+      "sourceSha256": "efa10d0f4152ce2445f0d35b29ce8e42a5ce7b1e70e569a40a3c98db3c6cfb6a",
+      "publishedSha256": "1f9f8f54ba227764977fc4dc984e0cb5a6ca3d773d84e8f6bcbf2d4a2519a47a"
+    },
+    "msvc-bad-tsm-alone-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-tsm-alone-build.log",
+      "sourceSha256": "6578302b437a657a193915e4b493961eab062f7df91378d3d3e1d74c5eed3d4d",
+      "publishedSha256": "84b1f29d0a1813b40b5f1208d9b3a02d69443fea569619b34da44f3aea7b1c3e"
+    },
+    "msvc-bad-tsm-alone.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-tsm-alone.log",
+      "sourceSha256": "d59092751b62eeabf8b4c419f9e2444ed6eaa2903d789a02c16c7a722d071779",
+      "publishedSha256": "ec05ac52d85224cbfc215df86433b003ef22ffd37e20f33891e687dd66060ba4"
+    },
+    "msvc-bad-w1c-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-w1c-build.log",
+      "sourceSha256": "a27ed7d59815195c4af3e6c124272ee85ed60a6fa270b2efd261778f89ce163d",
+      "publishedSha256": "10e1922be2e086536135bf095bf101f81ce7a4f315ca41f81413e5c5b2e7de20"
+    },
+    "msvc-bad-w1c.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-bad-w1c.log",
+      "sourceSha256": "bd047da88982125eea24b9f1eb8d0276cd8eb514faa53c41aa6182d9b3f17a13",
+      "publishedSha256": "dac3e1631c38e123952467ecf1d8f359e1c1584429fdd00fb2f598f2d133e190"
+    },
+    "msvc-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-build.log",
+      "sourceSha256": "a094f770249cacb6347a09035697afe946d66a9f4ef758149581f0d2243873b2",
+      "publishedSha256": "078511c92ffda13989ae2381443496ed9dcaa803856d5f333d32afaa958de868"
+    },
+    "msvc-configure.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-configure.log",
+      "sourceSha256": "ed5c12e6f99032d005a33615780ad04464c8713f719e0783d53be8c56cab1a95",
+      "publishedSha256": "ed5c12e6f99032d005a33615780ad04464c8713f719e0783d53be8c56cab1a95"
+    },
+    "msvc-ctest.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-ctest.log",
+      "sourceSha256": "5f4f8052819e7f8d114b3fa2920dd29cafef60c00c4bc41dac519003c3a8ec22",
+      "publishedSha256": "5f4f8052819e7f8d114b3fa2920dd29cafef60c00c4bc41dac519003c3a8ec22"
+    },
+    "msvc-timer0-build.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-timer0-build.log",
+      "sourceSha256": "d37d49e823cc75a46c142b7df6b3ab91c8f541fa09602b9672658dbfab3c96f4",
+      "publishedSha256": "8aac117f7c3d211187beefc1a55cfd266ab12e9cf3282844f264cc0c7fda6fee"
+    },
+    "msvc-timer0.log": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc-timer0.log",
+      "sourceSha256": "294a77193bbd175aacf3ff14c8e37bfc978b916dc8dbee76a1b5e396e87c7bbe",
+      "publishedSha256": "cf7d65eaec517c53cd14ed081c0e123a1ae6c20eb82aedc511b8a1f0990f938f"
+    },
+    "manifesto.json": {
+      "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\report.json",
+      "sourceSha256": "378eabab919a150e04c48e145a80cc818645a2b68b354ad7cdff547333f317a7",
+      "publishedSha256": "378eabab919a150e04c48e145a80cc818645a2b68b354ad7cdff547333f317a7"
+    }
+  },
+  "binariesPublished": false
+}

@@ -1,0 +1,1 @@
+line 28: !lq_avr_timer0_read(&t,0x35,4,&value) && value==(0)

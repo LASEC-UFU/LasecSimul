@@ -1,0 +1,654 @@
+[
+  {
+    "name": "gcc-timer0-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\SourceCode\\LasecSimul\\engine\\cpu\\avr\\timer0.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\timer0.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-timer0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\timer0.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-bad-compare-late-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-compare-late.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-compare-late.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-bad-compare-late",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-compare-late.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-bad-suppression-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-suppression.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-suppression.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-bad-suppression",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-suppression.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-bad-select-resets-phase-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-select-resets-phase.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-select-resets-phase.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-bad-select-resets-phase",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-select-resets-phase.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-bad-buffer-immediate-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-buffer-immediate.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-buffer-immediate.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-bad-buffer-immediate",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-buffer-immediate.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-bad-w1c-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-w1c.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-w1c.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-bad-w1c",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-w1c.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-bad-ack-all-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-ack-all.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-ack-all.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-bad-ack-all",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-ack-all.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-bad-deadline-early-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-deadline-early.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-deadline-early.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-bad-deadline-early",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-deadline-early.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-bad-ctc-greater-equal-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-ctc-greater-equal.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-ctc-greater-equal.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-bad-ctc-greater-equal",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-ctc-greater-equal.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-bad-tsm-alone-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-tsm-alone.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-tsm-alone.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-bad-tsm-alone",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-tsm-alone.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-bad-fast-period-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-fast-period.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-fast-period.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-bad-fast-period",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\gcc\\bad-fast-period.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "gcc-configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "C:\\SourceCode\\LasecSimul\\engine",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\build-gcc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-DLQEMU_WITH_AVR_CHECKED_EXPERIMENT=ON"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\build-gcc",
+      "-j",
+      "8"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-ctest",
+    "command": [
+      "C:/Program Files/CMake/bin\\ctest.EXE",
+      "--test-dir",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\build-gcc",
+      "--output-on-failure"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-timer0-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\SourceCode\\LasecSimul\\engine\\cpu\\avr\\timer0.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\timer0.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc/"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-timer0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\timer0.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-bad-compare-late-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-compare-late.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-compare-late.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc/"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-bad-compare-late",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-compare-late.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-bad-suppression-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-suppression.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-suppression.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc/"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-bad-suppression",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-suppression.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-bad-select-resets-phase-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-select-resets-phase.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-select-resets-phase.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc/"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-bad-select-resets-phase",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-select-resets-phase.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-bad-buffer-immediate-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-buffer-immediate.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-buffer-immediate.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc/"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-bad-buffer-immediate",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-buffer-immediate.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-bad-w1c-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-w1c.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-w1c.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc/"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-bad-w1c",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-w1c.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-bad-ack-all-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-ack-all.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-ack-all.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc/"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-bad-ack-all",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-ack-all.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-bad-deadline-early-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-deadline-early.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-deadline-early.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc/"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-bad-deadline-early",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-deadline-early.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-bad-ctc-greater-equal-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-ctc-greater-equal.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-ctc-greater-equal.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc/"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-bad-ctc-greater-equal",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-ctc-greater-equal.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-bad-tsm-alone-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-tsm-alone.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-tsm-alone.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc/"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-bad-tsm-alone",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-tsm-alone.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-bad-fast-period-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/W4",
+      "/WX",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-fast-period.c",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_timer0_test.c",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-fast-period.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc/"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-bad-fast-period",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\msvc\\bad-fast-period.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "msvc-configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "C:\\SourceCode\\LasecSimul\\engine",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\build-msvc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "-DLQEMU_WITH_AVR_CHECKED_EXPERIMENT=ON"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\build-msvc",
+      "-j",
+      "8"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-ctest",
+    "command": [
+      "C:/Program Files/CMake/bin\\ctest.EXE",
+      "--test-dir",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-timer0-campaign-31c97e88410e49f3bde22ac56ef7db8f\\build-msvc",
+      "--output-on-failure"
+    ],
+    "returncode": 0,
+    "expected": 0
+  }
+]

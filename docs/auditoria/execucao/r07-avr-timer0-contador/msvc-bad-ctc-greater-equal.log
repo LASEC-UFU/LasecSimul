@@ -1,0 +1,1 @@
+line 21: !lq_avr_timer0_read(&t,0x35,(uint64_t)count*div,&value) && value==(flags)

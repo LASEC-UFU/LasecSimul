@@ -1,0 +1,1 @@
+AVR Timer0: normal=89600 deadlines=10240 partitions=10240 CTC/missedTOP/suppression/prescaler/fastPWM/W1C/IRQ/overflow passed; internal counter slice only

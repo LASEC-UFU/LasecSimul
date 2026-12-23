@@ -1,0 +1,1 @@
+line 21: !lq_avr_timer0_read(&t,0x46,(uint64_t)count*div,&value) && value==((start+count)%256)
