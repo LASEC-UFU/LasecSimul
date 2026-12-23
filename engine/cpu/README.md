@@ -12,6 +12,8 @@ O experimento AVR possui formas de CPU finitas `atmega328p` e `atmega32u4` para 
 
 `avr/gpio.*` acrescenta uma fatia digital isolada de GPIO para esses nomes, ligada a callbacks I/O com ciclo e retorno por acesso. Ainda não é um adaptador de pinos/circuito do Core.
 
+O Core possui agora um [adaptador elétrico GPIO de laboratório](../../docs/auditoria/AVR_GPIO_CORE_R07.md) que reutiliza os latches e publica feedback de pads aceitos pelo solver. Foi ensaiado em McuComponent/Session no MSVC, sem promover os perfis a placas Uno/Leonardo ou ao fluxo de projeto/UI.
+
 `LQEMU_WITH_AVR_CHECKED_EXPERIMENT=ON` constrói a DLL própria `lqemu-cpu-avr` e registra `avr-experimental` somente na API checked v2. O padrão mantém AVR desligado. A [capacidade de planejamento](include/lqemu/cpu_step.h) permite esperar a conclusão de instruções multiciclo no [host/Scheduler do Core](../../docs/auditoria/AVR_SCHEDULER_R07.md), com RC/rollback e IRQ intermediária ensaiados. McuComponent, pinos e placa permanecem pendentes. Snapshot, watchpoint e idle AVR retornam ENOTSUP; não se anuncia uma capacidade de placa completa.
 
 Regra da interface: nenhuma chamada por instrução. A CPU executa até gastar um orçamento de ciclos, dormir, ou encontrar algo que

@@ -1,0 +1,36 @@
+[
+  {
+    "name": "configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "C:\\SourceCode\\LasecSimul\\core",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-circuit-gcc-6bd1419833cf4182952591a26da562f9\\build",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-DCMAKE_CXX_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+      "-DFETCHCONTENT_SOURCE_DIR_EIGEN=C:\\SourceCode\\LasecSimul\\core\\build\\_deps\\eigen-src",
+      "-DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON=C:\\SourceCode\\LasecSimul\\core\\build\\_deps\\nlohmann_json-src",
+      "-DLASECSIMUL_CHECKED_CAMPAIGN_TARGETS=checked_avr_gpio_test;checked_f411_test"
+    ],
+    "returncode": 0,
+    "seconds": 27.35899999999856
+  },
+  {
+    "name": "build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-circuit-gcc-6bd1419833cf4182952591a26da562f9\\build",
+      "--target",
+      "checked_mcu_campaign",
+      "--parallel",
+      "8"
+    ],
+    "returncode": 1,
+    "seconds": 25.875
+  }
+]

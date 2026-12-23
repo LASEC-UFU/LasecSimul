@@ -1,0 +1,6 @@
+[1/6] Building CXX object CMakeFiles\latch-instead-of-pad.dir\3784c8c6439b1b2fde37620e132a01ea\latch-instead-of-pad.cpp.obj
+[2/6] Building CXX object CMakeFiles\future-candidate.dir\3784c8c6439b1b2fde37620e132a01ea\future-candidate.cpp.obj
+[3/6] Building CXX object CMakeFiles\latch-instead-of-pad.dir\C_\SourceCode\LasecSimul\core\test\core\mcu\CheckedAvrGpioTest.cpp.obj
+[4/6] Linking CXX executable latch-instead-of-pad.exe
+[5/6] Building CXX object CMakeFiles\future-candidate.dir\C_\SourceCode\LasecSimul\core\test\core\mcu\CheckedAvrGpioTest.cpp.obj
+[6/6] Linking CXX executable future-candidate.exe

@@ -41,5 +41,6 @@ public:
     virtual void noteInputVoltages(QemuModule*,std::span<const uint32_t>,std::span<const double>) {}
     virtual void noteModuleChange() {}
     virtual bool reusableService() const {return false;}
+    virtual bool independentSessionRetired() const {return false;}
 };
 }

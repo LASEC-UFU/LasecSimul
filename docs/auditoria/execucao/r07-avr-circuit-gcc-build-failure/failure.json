@@ -1,0 +1,65 @@
+{
+  "passed": false,
+  "stage": "complete Core GCC build",
+  "compiler": "gcc",
+  "baselineCommit": "5089b7fbf99892aa43472015b21ac34dd1215db2",
+  "unchangedSources": {
+    "core/src/plugins/CrashGuard.hpp": {
+      "comparison": "LF-normalized",
+      "unchangedFromHead": true,
+      "textSha256": "6b2d9a0f4074037226a1459c5aa20d5abfd04a0c01d98d68529202afa8b660fd"
+    },
+    "core/src/plugins/CrashGuard.cpp": {
+      "comparison": "LF-normalized",
+      "unchangedFromHead": true,
+      "textSha256": "63a093753e1f88aa3397dc4e61571bb0f9c692e9dac6fff765483c4c72fdd7f5"
+    },
+    "core/src/python/PythonRuntime.cpp": {
+      "comparison": "LF-normalized",
+      "unchangedFromHead": true,
+      "textSha256": "8a625e679f184391671b82843a18e39e4fe80b2f5f24f6b6f4f4fe4a6cc8b5db"
+    }
+  },
+  "errors": [
+    "CrashGuard.hpp/CrashGuard.cpp require MSVC SEH syntax on Windows",
+    "PythonRuntime.cpp passes pthread native_handle_type to CancelSynchronousIo expecting HANDLE"
+  ],
+  "commands": [
+    {
+      "name": "configure",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "-S",
+        "C:\\SourceCode\\LasecSimul\\core",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-circuit-gcc-6bd1419833cf4182952591a26da562f9\\build",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-DCMAKE_CXX_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+        "-DFETCHCONTENT_SOURCE_DIR_EIGEN=C:\\SourceCode\\LasecSimul\\core\\build\\_deps\\eigen-src",
+        "-DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON=C:\\SourceCode\\LasecSimul\\core\\build\\_deps\\nlohmann_json-src",
+        "-DLASECSIMUL_CHECKED_CAMPAIGN_TARGETS=checked_avr_gpio_test;checked_f411_test"
+      ],
+      "returncode": 0,
+      "seconds": 27.35899999999856
+    },
+    {
+      "name": "build",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-circuit-gcc-6bd1419833cf4182952591a26da562f9\\build",
+        "--target",
+        "checked_mcu_campaign",
+        "--parallel",
+        "8"
+      ],
+      "returncode": 1,
+      "seconds": 25.875
+    }
+  ],
+  "containmentChanged": false,
+  "functionalCoreTestsExecuted": false
+}

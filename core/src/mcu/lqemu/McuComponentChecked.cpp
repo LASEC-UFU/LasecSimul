@@ -7,6 +7,7 @@
 #include "CheckedSubwordModule.hpp"
 #include "CheckedAcceptedInputs.hpp"
 #include "CheckedMemorySource.hpp"
+#include "CheckedFirmwareProfile.hpp"
 #include "lqemu/chip_cpu.h"
 #include <cerrno>
 #include <chrono>
@@ -168,6 +169,10 @@ public:
     }
     bool running() const override {return m_running.load(std::memory_order_acquire);}
     bool reusableService() const override {return static_cast<bool>(m_image.serviceBinding);}
+    bool independentSessionRetired() const override {
+        const auto* profile=dynamic_cast<const lqemu::CheckedFirmwareProfile*>(m_owner.m_adapter.get());
+        return !m_image.serviceBinding && profile && profile->independentCheckedSessions() && !running() && m_driver->session().closed();
+    }
     bool usesAcceptedInputs() const override {return m_inputs && m_inputs->usesAcceptedInputs();}
     void acceptInputs(uint64_t at) override {
         if(!running() || m_inputFailure)return;
@@ -226,11 +231,15 @@ bool McuComponent::validateCheckedFirmware(const CheckedFirmware& image,bool sha
     std::lock_guard lock(m_callbackState->mutex);
     const bool service=sharedService || static_cast<bool>(image.serviceBinding);
     if(m_controller.isRunning() || m_controller.arenaBridge().isOpen() ||
-       (m_checkedRuntime && (!service || !m_checkedRuntime->reusableService() || m_checkedRuntime->running())))
+       (m_checkedRuntime && (!(service?m_checkedRuntime->reusableService():m_checkedRuntime->independentSessionRetired()) || m_checkedRuntime->running())))
         throw std::runtime_error("MCU already has an execution backend");
     LqChipCpuConfig config{};
     if(image.library.empty() || image.model.empty() || !lq_chip_cpu_config(image.descriptor.data(),image.descriptor.size(),&config) || image.model!=config.model || image.memory.empty())
         throw std::invalid_argument("invalid checked firmware profile/memory");
+    if(const auto* profile=dynamic_cast<const lqemu::CheckedFirmwareProfile*>(m_adapter.get())){
+        if(!profile->acceptsCheckedDescriptor(image.descriptor))throw std::invalid_argument("checked firmware descriptor does not match its adapter");
+        if(service && profile->independentCheckedSessions())throw std::invalid_argument("checked adapter requires independent CPU sessions");
+    }
     std::vector<std::pair<uint64_t,uint64_t>> ranges;
     for(const auto& map:image.memory){
         const uint64_t size=map.bytes?map.bytes->size():map.size;

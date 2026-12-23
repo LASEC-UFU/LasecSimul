@@ -1,5 +1,7 @@
 # Execução da proposta auditada
 
+Circuito R07: [GPIO AVR em McuComponent/Session](AVR_GPIO_CORE_R07.md) acrescenta perfil lógico de laboratório com fonte 5 V, feedback de pad, entradas aceitas e proteção de descritor. Core MSVC novo: 60 inicializações nos modelos/fatores/origens, Stop/Start e DLLs MSVC/GCC, mais 12 referências F411; dois controles semânticos rejeitados. Build completo GCC/Windows falhou em CrashGuard/PythonRuntime preexistentes, com evidência preservada. UI, placas/mux/fuses, periféricos e aceite Arduino continuam pendentes.
+
 Scheduler R07: [conclusão planejada AVR no Core](AVR_SCHEDULER_R07.md) liga Session/Scheduler reais a instruções multiciclo e preserva IRQ admitida, amostragem no instante aceito e cancelamento sem I/O. GCC/MSVC: 63/63 testes opt-in, 112 cenários Core/RC nos fatores e troca em execução, 42 regressões do host ARM, quatorze controles negativos da ponte e regressão ISA 55/55/dezesseis controles. McuComponent, GPIO elétrico de placa, periféricos e comparação de backend continuam pendentes; não é aceite Uno/Leonardo.
 
 CPU/API R07: [provider AVR checked opt-in](AVR_CHECKED_R07.md) liga o carregador ELF do Core ao intérprete pelas rotas estática e DLL. GCC/MSVC: 59/59 testes com a opção ligada, 55/55 no padrão, 38.912 execuções CRT, 152 GPIO e dez controles negativos. Sessões em duas threads, owner/reentrada, saída concorrente e ausência do módulo após FreeLibrary foram verificados. Não atravessa ainda CheckedCpuSession/McuComponent/Scheduler elétrico; comparação de backend e aceite Uno/Leonardo continuam abertos.
@@ -68,7 +70,7 @@ Comandos, logs e hashes: [execucao/r02-windows/manifesto.json](execucao/r02-wind
 | R04 | parcial: coortes/MMIO, idle racional e por deadline exclusivo, SysTick/IRQ, entradas aceitas e cancelamento exercitados; idle/clock no serviço, demais produtores, precisão e equivalência de filas pendentes |
 | R05 | parcial: recorte DMA1/USART2 direto/FIFO e cenários de desconexão/canal/stop exercitados; demais modos/IPs, Flash, watchdog/baixo consumo e erros por recurso pendentes |
 | R06 | pendente: LX6/LX7 separados, memória/boot/multicore e ESP-IDF |
-| R07 | parcial: ISA/dados/pilha/IRQ/GPIO, loader, provider checked opt-in e Session/Scheduler multiciclo ensaiados em RC para 328P/32U4; comparação TCG, ISA restante, periféricos, McuComponent/pinos/circuitos de placa e corpus Uno/Leonardo pendentes |
+| R07 | parcial: ISA/loader/provider e Session/Scheduler, mais McuComponent/circuito GPIO lógico 5 V no Core MSVC para 328P/32U4; faltam UI/placas/mux/fuses, comparação TCG, ISA/periféricos/corpus Arduino; build completo GCC/Windows falhou em código preexistente |
 | R08 | pendente: perfil M3/SAM, IP e Arduino Due |
 | R09 | pendente: aceite completo de fatores/Livre, gráficos/FPGA/CLP/áudio e backpressure |
 | R10 | parcial: 1.000 Stop/Start por clock/fator (12.000 execuções), memória e shutdown no recorte ARM; corpus integral, outros chips, rebuild/distribuição e soak ativo pendentes |

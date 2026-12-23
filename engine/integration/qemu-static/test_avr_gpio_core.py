@@ -1,0 +1,85 @@
+"""Fresh complete Core object graph: AVR GPIO electrical pins and Stop/Start.
+SPDX-License-Identifier: GPL-3.0-or-later
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+from test_service_api import ROOT, sha, save, vc_environment
+
+
+def main():
+    if not __debug__:
+        raise SystemExit('Verification requires Python without -O')
+    parser=argparse.ArgumentParser(description=__doc__)
+    for name in ('output','avr-gcc','avr-msvc','avr-manifest','arm-provider','eigen','json'):
+        parser.add_argument('--'+name,type=Path,required=True)
+    parser.add_argument('--compiler',choices=('gcc','msvc'),default='msvc')
+    parser.add_argument('--jobs',type=int,default=8)
+    parser.add_argument('--protected-manifest',type=Path)
+    args=parser.parse_args();out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
+    accepted=json.loads(args.avr_manifest.read_text(encoding='utf-8'));assert accepted['passed']
+    for library in (args.avr_gcc,args.avr_msvc):assert sha(library)==accepted['artifacts'][str(library.resolve())],library
+    paths=set()
+    for prefix in ('core/src','core/include','core/cmake','core/test','engine/core','engine/chips','engine/ip',
+                   'engine/periph','engine/signal','engine/cpu/include','engine/cpu/avr','project/schema/block-library','test/core/simulation'):
+        paths.update(p for p in (ROOT/prefix).rglob('*') if p.is_file() and p.suffix in ('.cpp','.hpp','.c','.h','.inc','.cmake','.json','.xml','.txt','.S'))
+    paths.update(ROOT/name for name in ('core/CMakeLists.txt','engine/tools/compile_chip.py','engine/tests/fixtures/avr_gpio_core.S','engine/tests/fixtures/st_f411_core.S'))
+    paths.add(Path(__file__).resolve());inputs={str(p):sha(p) for p in paths};save(out/'inputs.json',inputs)
+    protected={}
+    if args.protected_manifest:protected=json.loads(args.protected_manifest.read_text(encoding='utf-8'))['protected']
+    for name,digest in protected.items():assert sha(name)==digest,name
+    external={str(p.resolve()):sha(p) for p in (args.avr_gcc,args.avr_msvc,args.avr_manifest,args.arm_provider)}
+    assert sha(args.arm_provider)=='38b1f70ed7f02cf2f94425bf1268f4b7c8bd1d06ce3948e24f3cdff41f422f27'
+    dependencies={name:{str(p.relative_to(folder)):sha(p) for p in folder.rglob('*') if p.is_file() and '.git' not in p.parts}
+                  for name,folder in (('eigen',args.eigen),('json',args.json))};save(out/'dependencies.json',dependencies)
+    env=vc_environment() if args.compiler=='msvc' else dict(os.environ)
+    env['PATH']='C:/SourceCode/tools/msys64/ucrt64/bin;C:/Program Files/CMake/bin;'+env['PATH']
+    env['LASECSIMUL_LQEMU_CLOCK']='rational'
+    cc=shutil.which('cl' if args.compiler=='msvc' else 'gcc',path=env['PATH']);cxx=cc if args.compiler=='msvc' else shutil.which('g++',path=env['PATH'])
+    tools={str(Path(p).resolve()):sha(p) for p in (cc,cxx,shutil.which('avr-gcc',path=env['PATH']),shutil.which('avr-objdump',path=env['PATH']))}
+    commands=[];artifacts={}
+    def run(name,cmd,timeout=600):
+        cmd=list(cmd);cmd[0]=shutil.which(cmd[0],path=env['PATH']) or cmd[0];start=time.monotonic()
+        with (out/(name+'.log')).open('wb') as log:result=subprocess.run(cmd,cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT,timeout=timeout)
+        commands.append(dict(name=name,command=cmd,returncode=result.returncode,seconds=time.monotonic()-start));save(out/'commands.json',commands)
+        assert result.returncode==0,name
+    targets=['checked_avr_gpio_test','checked_f411_test']
+    build=out/'build'
+    run('configure',['cmake','-S',str(ROOT/'core'),'-B',str(build),'-G','Ninja','-DCMAKE_BUILD_TYPE=Release',
+        '-DCMAKE_C_COMPILER='+cc,'-DCMAKE_CXX_COMPILER='+cxx,'-DFETCHCONTENT_SOURCE_DIR_EIGEN='+str(args.eigen.resolve()),
+        '-DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON='+str(args.json.resolve()),'-DLASECSIMUL_CHECKED_CAMPAIGN_TARGETS='+';'.join(targets)])
+    run('build',['cmake','--build',str(build),'--target','checked_mcu_campaign','--parallel',str(args.jobs)],1800)
+    for model in ('atmega328p','atmega32u4'):
+        descriptor=out/(model+'.lqchip');elf=out/(model+'.elf')
+        run(model+'-descriptor',[sys.executable,str(ROOT/'engine/tools/compile_chip.py'),str(ROOT/('engine/chips/'+model+'-16mhz-cpu.xml')),'--format','3','--output',str(descriptor)])
+        run(model+'-firmware',['avr-gcc','-mmcu='+model,'-nostdlib','-Wl,-e,entry','-Wl,-Ttext=0',str(ROOT/'engine/tests/fixtures/avr_gpio_core.S'),'-o',str(elf)])
+        run(model+'-own-disassembly',['avr-objdump','-d',str(elf)])
+        artifacts.update({str(p):sha(p) for p in (descriptor,elf)})
+    provider=args.avr_gcc if args.compiler=='gcc' else args.avr_msvc
+    cross=args.avr_msvc if args.compiler=='gcc' else args.avr_gcc
+    cases=[]
+    for model in ('atmega328p','atmega32u4'):
+        for rate in ('1','1.5','2','2.5','3','0','switch'):
+            for origin in ('0','123456789'):
+                name=model+'-'+rate+'-'+origin
+                run(name,[str(build/'checked_avr_gpio_test.exe'),str(provider.resolve()),str(out/(model+'.lqchip')),str(out/(model+'.elf')),rate,origin],90);cases.append(name)
+        name=model+'-cross';run(name,[str(build/'checked_avr_gpio_test.exe'),str(cross.resolve()),str(out/(model+'.lqchip')),str(out/(model+'.elf')),'0','123456789'],90);cases.append(name)
+    descriptor=out/'stm32f411ce.lqchip';firmware=out/'f411.elf'
+    run('arm-descriptor',[sys.executable,str(ROOT/'engine/tools/compile_chip.py'),str(ROOT/'engine/chips/stm32f411ce.xml'),'--format','3','--output',str(descriptor)])
+    run('arm-firmware',['arm-none-eabi-gcc','-mcpu=cortex-m4','-mthumb','-nostdlib','-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_f411_core.S'),'-o',str(firmware)])
+    for rate in ('1','1.5','2','2.5','3','0'):
+        for mode in ('service','exclusive'):
+            run('f411-'+mode+'-'+rate,[str(build/'checked_f411_test.exe'),str(args.arm_provider.resolve()),str(descriptor),str(firmware),rate,mode],90)
+    artifacts.update({str(p):sha(p) for p in (descriptor,firmware,build/'checked_avr_gpio_test.exe',build/'checked_f411_test.exe')})
+    for name,digest in {**inputs,**external,**tools,**artifacts,**protected}.items():assert sha(name)==digest,name
+    save(out/'report.json',dict(passed=True,compiler=args.compiler,coreFreshBuild=True,inputs=inputs,external=external,tools=tools,
+        artifacts=artifacts,protected=protected,commands=commands,avrCases=cases,avrEpochs=2*len(cases),armCases=12,boardAcceptance=False))
+    print(json.dumps(dict(passed=True,output=str(out),compiler=args.compiler,avrEpochs=2*len(cases))))
+
+
+if __name__=='__main__':main()

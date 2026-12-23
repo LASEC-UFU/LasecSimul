@@ -1,0 +1,56 @@
+[
+  {
+    "name": "configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-circuit-controls-8a5e3d03d1d84d9da17d94f42e866c55\\project",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-circuit-controls-8a5e3d03d1d84d9da17d94f42e866c55\\build",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-circuit-controls-8a5e3d03d1d84d9da17d94f42e866c55\\build",
+      "--parallel",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "latch-instead-of-pad",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-circuit-controls-8a5e3d03d1d84d9da17d94f42e866c55\\build\\latch-instead-of-pad.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-circuit-msvc-e0dfc66e550848bc800061dce1289318\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-circuit-msvc-e0dfc66e550848bc800061dce1289318\\atmega328p.elf",
+      "0",
+      "0"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "future-candidate",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-circuit-controls-8a5e3d03d1d84d9da17d94f42e866c55\\build\\future-candidate.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-planned-8564227cfb5a4e12a49536c70cde3703\\build-msvc\\engine\\lqemu-cpu-avr.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-circuit-msvc-e0dfc66e550848bc800061dce1289318\\atmega328p.lqchip",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-avr-circuit-msvc-e0dfc66e550848bc800061dce1289318\\atmega328p.elf",
+      "0",
+      "0"
+    ],
+    "returncode": 1,
+    "expected": 1
+  }
+]

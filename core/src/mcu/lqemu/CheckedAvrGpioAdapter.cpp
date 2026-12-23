@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "CheckedAvrGpioAdapter.hpp"
+#include "CheckedAcceptedInputs.hpp"
+#include "CheckedFirmwareProfile.hpp"
+#include "CheckedSubwordModule.hpp"
+#include "CheckedTimedModule.hpp"
+#include "lqemu/chip_cpu.h"
+extern "C" {
+#include "gpio.h"
+}
+#include <array>
+#include <cmath>
+#include <stdexcept>
+#include <string>
+namespace lasecsimul::mcu::lqemu {
+namespace {
+constexpr uint32_t dataTag=0x800000;
+constexpr double supply=5.0,outputOhms=40.0,pullupOhms=30000.0,threshold=2.5;
+struct Signals {
+    LqAvrGpio gpio{};
+    std::array<uint8_t,5> pads{},pending{};
+    std::array<std::array<double,8>,5> voltage{};
+    std::array<std::array<uint64_t,8>,5> stamped{};
+    uint64_t accepted=0;bool observed=false;
+    explicit Signals(const std::string& model){if(lq_avr_gpio_init(&gpio,model.c_str()))throw std::runtime_error("invalid AVR GPIO model");}
+};
+class Module final:public QemuModule,public CheckedSubwordModule,public CheckedTimedModule {
+    std::shared_ptr<Signals> m_signals;unsigned m_port;
+    bool valid(uint32_t bit) const {return bit<8 && (m_signals->gpio.mask[m_port]&(1u<<bit));}
+    void address(uint64_t at,unsigned size) const {
+        if(size!=1 || !owns(at))throw std::runtime_error("AVR GPIO requires a mapped byte register");
+    }
+public:
+    Module(std::shared_ptr<Signals> signals,unsigned port):QemuModule(ModuleKind::Gpio,port,dataTag+0x23+3*port,dataTag+0x25+3*port),m_signals(std::move(signals)),m_port(port){}
+    void reset() override {
+        auto& s=*m_signals;s.gpio.ddr[m_port]=s.gpio.port[m_port]=s.gpio.external_mask[m_port]=s.gpio.external_level[m_port]=0;
+        s.pads[m_port]=s.pending[m_port]=0;s.voltage[m_port]={};s.stamped[m_port]={};s.observed=false;s.accepted=0;
+        // The shared register model only compares these stamps for ordering;
+        // this instance consistently uses Core nanoseconds, not CPU cycles.
+        s.gpio.observed=false;s.gpio.last_cycle=0;
+    }
+    bool supportsCheckedWidth(uint64_t at,unsigned size,bool) const override {return owns(at) && size==1;}
+    uint32_t readCheckedWidth(uint64_t at,unsigned size,uint64_t ns) override {
+        address(at,size);uint8_t value=0;auto& s=*m_signals;
+        if(lq_avr_gpio_read(&s.gpio,uint16_t(at-dataTag),ns,&value))throw std::runtime_error("invalid AVR GPIO read time/register");
+        // Physical pad feedback, including outputs and loaded pullups, is the
+        // last accepted solve. The isolated digital model's latch readback is
+        // intentionally not used for PIN in this electrical adapter.
+        return at==memStart()?s.pads[m_port]&s.gpio.mask[m_port]:value;
+    }
+    void writeCheckedWidth(uint64_t at,uint32_t value,unsigned size,uint64_t ns) override {
+        address(at,size);
+        if(value>255 || lq_avr_gpio_write(&m_signals->gpio,uint16_t(at-dataTag),uint8_t(value),ns))throw std::runtime_error("invalid AVR GPIO write time/register");
+    }
+    uint64_t readCheckedAt(uint64_t at,uint64_t ns) override {return readCheckedWidth(at,1,ns);}
+    uint64_t readRegister(uint64_t) override {throw std::runtime_error("AVR GPIO read requires an accepted timestamp");}
+    void writeRegister(uint64_t,uint64_t) override {throw std::runtime_error("AVR GPIO write requires an accepted timestamp");}
+    void writeRegisterAt(uint64_t at,uint64_t value,uint64_t ns) override {
+        if(value>255)throw std::runtime_error("AVR GPIO value exceeds byte");writeCheckedWidth(at,uint32_t(value),1,ns);
+    }
+    bool isOutputEnabled(uint32_t bit) const override {return valid(bit) && (m_signals->gpio.ddr[m_port]&(1u<<bit));}
+    bool outputLevel(uint32_t bit) const override {return valid(bit) && (m_signals->gpio.port[m_port]&(1u<<bit));}
+    PullState pullState(uint32_t bit) const override {return valid(bit) && !isOutputEnabled(bit) && outputLevel(bit)?PullState::Up:PullState::None;}
+    bool pinAnalog(uint32_t bit,double& volts,double& ohms) const override {
+        if(!valid(bit))return false;
+        if(isOutputEnabled(bit)){volts=outputLevel(bit)?supply:0;ohms=outputOhms;return true;}
+        if(pullState(bit)==PullState::Up){volts=supply;ohms=pullupOhms;return true;}
+        return false;
+    }
+    void pinStates(std::span<const uint32_t> bits,std::span<uint8_t> out) const override {
+        for(size_t i=0;i<bits.size() && i<out.size();++i){double v=0,r=0;const auto bit=bits[i];uint8_t state=0;
+            if(isOutputEnabled(bit))state=uint8_t(kPinOutputEnabled|(outputLevel(bit)?kPinOutputHigh:0));
+            else if(pullState(bit)==PullState::Up)state=kPinPullUp;
+            if(pinAnalog(bit,v,r))state|=kPinAnalog;out[i]=state;
+        }
+    }
+    void setInputVoltageAt(uint32_t bit,double voltage,uint64_t ns) override {
+        if(!valid(bit) || !std::isfinite(voltage))throw std::runtime_error("invalid AVR pad voltage/bit");
+        auto& s=*m_signals;s.voltage[m_port][bit]=voltage;s.stamped[m_port][bit]=ns;s.pending[m_port]|=uint8_t(1u<<bit);
+    }
+    void setInputLevelAt(uint32_t bit,bool high,uint64_t ns) override {setInputVoltageAt(bit,high?supply:0,ns);}
+    void setInputLevel(uint32_t bit,bool high) override {setInputLevelAt(bit,high,m_signals->accepted);}
+};
+class Adapter final:public IMcuAdapter,public CheckedAcceptedInputs,public CheckedFirmwareProfile {
+    std::vector<uint8_t> m_descriptor;
+    std::string m_model,m_name;LqAvrGpio m_shape{};
+    std::vector<MemoryRegion> m_regions;std::vector<PinMapping> m_pins;
+    mutable std::weak_ptr<Signals> m_signals;
+public:
+    explicit Adapter(std::span<const uint8_t> descriptor):m_descriptor(descriptor.begin(),descriptor.end()){
+        LqChipView view{};LqChipCpuConfig config{};
+        if(!lq_chip_open(&view,descriptor.data(),descriptor.size()) || !lq_chip_cpu_config(descriptor.data(),descriptor.size(),&config) ||
+           config.format!=3 || std::string(config.architecture)!="avre" || config.reset_hz!=16000000 || config.priority_bits ||
+           lq_chip_count(&view,LQ_CHIP_MEMORY)!=2 || lq_chip_count(&view,LQ_CHIP_PERIPHERAL) || lq_chip_count(&view,LQ_CHIP_CLOCK)!=1)
+            throw std::runtime_error("unsupported AVR GPIO CPU descriptor");
+        m_model=config.model;m_name="checked-"+m_model+"-gpio";
+        if(lq_avr_gpio_init(&m_shape,m_model.c_str()) || config.external_irqs!=(m_model=="atmega32u4"?42u:25u))throw std::runtime_error("unsupported AVR GPIO model/topology");
+        unsigned flash=0,ram=0;
+        for(uint32_t i=0;i<2;++i){const auto* r=lq_chip_record(&view,LQ_CHIP_MEMORY,i);
+            const auto base=lq_chip_word(r,1),size=lq_chip_word(r,2),access=lq_chip_word(r,3),kind=lq_chip_word(r,4);
+            if(base==0 && size==32768 && access==5 && kind==3)++flash;
+            else if(base==0x800100 && size==(m_model=="atmega32u4"?2560u:2048u) && access==3 && kind==1)++ram;
+            else throw std::runtime_error("unsupported AVR GPIO storage layout");}
+        const auto* clock=lq_chip_record(&view,LQ_CHIP_CLOCK,0);
+        if(flash!=1 || ram!=1 || lq_chip_word(clock,1)!=UINT32_MAX || lq_chip_word(clock,2)!=16000000 || lq_chip_word(clock,3)!=1 || lq_chip_word(clock,4)!=1)
+            throw std::runtime_error("unsupported AVR GPIO clock/storage");
+        for(unsigned p=0;p<m_shape.ports;++p){m_regions.push_back({dataTag+0x23+3*p,dataTag+0x25+3*p,ModuleKind::Gpio,p});
+            for(unsigned b=0;b<8;++b)if(m_shape.mask[p]&(1u<<b))m_pins.push_back({std::string("P")+char('B'+p)+std::to_string(b),ModuleKind::Gpio,p,b});}
+    }
+    const char* chipId() const override {return m_name.c_str();}
+    QemuLaunchSpec buildLaunchArgs(std::string_view) const override {throw std::runtime_error("AVR GPIO profile requires checked CPU, not external QEMU");}
+    std::span<const MemoryRegion> memoryRegions() const override {return m_regions;}
+    std::span<const PinMapping> pinMap() const override {return m_pins;}
+    std::vector<std::unique_ptr<QemuModule>> createModules() const override {
+        auto state=std::make_shared<Signals>(m_model);std::vector<std::unique_ptr<QemuModule>> modules;
+        for(unsigned p=0;p<m_shape.ports;++p)modules.push_back(std::make_unique<Module>(state,p));m_signals=state;return modules;
+    }
+    bool usesAcceptedInputs() const override {return true;}
+    bool acceptInputs(uint64_t ns) override {
+        auto state=m_signals.lock();if(!state)return false;auto& s=*state;
+        if(s.observed && ns<s.accepted)throw std::runtime_error("AVR accepted input time moved backwards");
+        bool changed=false;
+        for(unsigned p=0;p<s.gpio.ports;++p){uint8_t pads=s.pads[p];
+            for(unsigned b=0;b<8;++b)if((s.pending[p]&(1u<<b)) && s.stamped[p][b]<=ns){
+                if(s.voltage[p][b]>=threshold)pads|=uint8_t(1u<<b);else pads&=uint8_t(~(1u<<b));}
+            changed|=pads!=s.pads[p];s.pads[p]=pads;s.pending[p]=0;
+        }
+        s.accepted=ns;s.observed=true;return changed;
+    }
+    bool acceptsCheckedDescriptor(std::span<const uint8_t> descriptor) const override {
+        return descriptor.size()==m_descriptor.size() && std::equal(descriptor.begin(),descriptor.end(),m_descriptor.begin());
+    }
+    bool independentCheckedSessions() const override {return true;}
+};
+}
+std::unique_ptr<IMcuAdapter> makeCheckedAvrGpioAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor);}
+}

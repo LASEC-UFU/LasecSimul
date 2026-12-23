@@ -1,0 +1,228 @@
+[1/112] Building CXX object CMakeFiles/lqemu_checked_host.dir/src/mcu/lqemu/CheckedMemoryBus.cpp.obj
+[2/112] Building CXX object CMakeFiles/lqemu_checked_host.dir/src/mcu/lqemu/CheckedFirmwareLoader.cpp.obj
+In file included from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/x86_64-w64-mingw32/bits/c++allocator.h:33,
+                 from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/allocator.h:46,
+                 from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/string:46,
+                 from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/stdexcept:41,
+                 from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/system_error:45,
+                 from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/fs_fwd.h:35,
+                 from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/filesystem:54,
+                 from C:/SourceCode/LasecSimul/core/src/mcu/CheckedFirmware.hpp:4,
+                 from C:/SourceCode/LasecSimul/core/src/mcu/CheckedFirmwareLoader.hpp:3,
+                 from C:/SourceCode/LasecSimul/core/src/mcu/lqemu/CheckedFirmwareLoader.cpp:2:
+In member function 'constexpr void std::__new_allocator<_Tp>::deallocate(_Tp*, size_type) [with _Tp = wchar_t]',
+    inlined from 'constexpr void std::allocator< <template-parameter-1-1> >::deallocate(_Tp*, std::size_t) [with _Tp = wchar_t]' at C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/allocator.h:218:35,
+    inlined from 'static constexpr void std::allocator_traits<std::allocator<_CharT> >::deallocate(allocator_type&, pointer, size_type) [with _Tp = wchar_t]' at C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/alloc_traits.h:689:23,
+    inlined from 'constexpr void std::__cxx11::basic_string<_CharT, _Traits, _Alloc>::_M_destroy(size_type) [with _CharT = wchar_t; _Traits = std::char_traits<wchar_t>; _Alloc = std::allocator<wchar_t>]' at C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/basic_string.h:304:34,
+    inlined from 'constexpr void std::__cxx11::basic_string<_CharT, _Traits, _Alloc>::_M_dispose() [with _CharT = wchar_t; _Traits = std::char_traits<wchar_t>; _Alloc = std::allocator<wchar_t>]' at C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/basic_string.h:298:14,
+    inlined from 'constexpr std::__cxx11::basic_string<_CharT, _Traits, _Alloc>::~basic_string() [with _CharT = wchar_t; _Traits = std::char_traits<wchar_t>; _Alloc = std::allocator<wchar_t>]' at C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/basic_string.h:920:19,
+    inlined from 'lasecsimul::mcu::CheckedFirmware lasecsimul::mcu::loadCheckedFirmwareFile(const CheckedFirmwareFile&)' at C:/SourceCode/LasecSimul/core/src/mcu/lqemu/CheckedFirmwareLoader.cpp:70:5:
+C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/new_allocator.h:183:66: warning: 'void operator delete(void*, std::size_t)' called on a pointer to an unallocated object '".\000o\000u\000t\000\000"' [-Wfree-nonheap-object]
+  183 |         _GLIBCXX_OPERATOR_DELETE(_GLIBCXX_SIZED_DEALLOC(__p, __n));
+      |                                                                  ^
+C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/new_allocator.h:183:66: warning: 'void operator delete(void*, std::size_t)' called on a pointer to an unallocated object '".\000a\000x\000f\000\000"' [-Wfree-nonheap-object]
+C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/new_allocator.h:183:66: warning: 'void operator delete(void*, std::size_t)' called on a pointer to an unallocated object '".\000e\000l\000f\000\000"' [-Wfree-nonheap-object]
+[3/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/cpu/avr/gpio.c.obj
+[4/112] Building CXX object CMakeFiles/lqemu_checked_host.dir/src/mcu/lqemu/CheckedCpuService.cpp.obj
+C:/SourceCode/LasecSimul/core/src/mcu/lqemu/CheckedCpuService.cpp:13:9: warning: 'NOMINMAX' redefined
+   13 | #define NOMINMAX
+      |         ^~~~~~~~
+In file included from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/x86_64-w64-mingw32/bits/c++config.h:733,
+                 from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/requires_hosted.h:31,
+                 from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/filesystem:37,
+                 from C:/SourceCode/LasecSimul/core/src/mcu/lqemu/CheckedCpuService.hpp:3,
+                 from C:/SourceCode/LasecSimul/core/src/mcu/lqemu/CheckedCpuService.cpp:2:
+C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/x86_64-w64-mingw32/bits/os_defines.h:45:9: note: this is the location of the previous definition
+   45 | #define NOMINMAX 1
+      |         ^~~~~~~~
+[5/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/ip/src/st_gpio.c.obj
+[6/112] Building CXX object CMakeFiles/lqemu_checked_host.dir/src/mcu/lqemu/CheckedCpuSession.cpp.obj
+C:/SourceCode/LasecSimul/core/src/mcu/lqemu/CheckedCpuSession.cpp:13:9: warning: 'NOMINMAX' redefined
+   13 | #define NOMINMAX
+      |         ^~~~~~~~
+In file included from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/x86_64-w64-mingw32/bits/c++config.h:733,
+                 from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/cstdint:40,
+                 from C:/SourceCode/LasecSimul/core/src/mcu/lqemu/CheckedCpuSession.hpp:3,
+                 from C:/SourceCode/LasecSimul/core/src/mcu/lqemu/CheckedCpuSession.cpp:2:
+C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/x86_64-w64-mingw32/bits/os_defines.h:45:9: note: this is the location of the previous definition
+   45 | #define NOMINMAX 1
+      |         ^~~~~~~~
+[7/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/ip/src/st_rcc.c.obj
+[8/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/ip/src/st_exti.c.obj
+[9/112] Building CXX object CMakeFiles/lqemu_checked_host.dir/src/mcu/lqemu/CheckedCpuScheduler.cpp.obj
+[10/112] Building CXX object CMakeFiles/lqemu_checked_host.dir/src/mcu/lqemu/CheckedAvrGpioAdapter.cpp.obj
+[11/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/periph/src/tick_clock.c.obj
+[12/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/ip/src/st_timer_link.c.obj
+[13/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/ip/src/st_rcc_clock.c.obj
+[14/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/ip/src/st_clock_control.c.obj
+[15/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/signal/src/uart.c.obj
+[16/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/ip/src/st_usart.c.obj
+[17/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/core/src/time.c.obj
+[18/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/ip/src/st_dma.c.obj
+[19/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/core/src/chip_memory.c.obj
+[20/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/ip/src/st_timer.c.obj
+[21/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/chips/src/chip_cpu.c.obj
+[22/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/core/src/memory.c.obj
+[23/112] Building C object CMakeFiles/lqemu_checked_host.dir/C_/SourceCode/LasecSimul/engine/chips/src/chip.c.obj
+[24/112] Building CXX object CMakeFiles/lasecsimul_test_common.dir/src/resources/ResourceGovernor.cpp.obj
+[25/112] Building CXX object CMakeFiles/lqemu_checked_host.dir/src/mcu/lqemu/McuComponentChecked.cpp.obj
+[26/112] Building CXX object CMakeFiles/lasecsimul_test_common.dir/src/ipc/NotificationQueue.cpp.obj
+[27/112] Building CXX object CMakeFiles/lasecsimul_test_common.dir/src/resources/SharedHostCapacity.cpp.obj
+[28/112] Building CXX object CMakeFiles/lasecsimul_test_common.dir/src/python/PythonRuntime.cpp.obj
+FAILED: [code=1] CMakeFiles/lasecsimul_test_common.dir/src/python/PythonRuntime.cpp.obj 
+C:\SourceCode\tools\msys64\ucrt64\bin\g++.EXE -D_CRT_SECURE_NO_WARNINGS -IC:/SourceCode/LasecSimul/core/include -IC:/SourceCode/LasecSimul/core/src -IC:/SourceCode/LasecSimul/core/../engine/cpu/include -IC:/SourceCode/LasecSimul/core/../engine/core/include -IC:/SourceCode/LasecSimul/core/../engine/chips/include -IC:/SourceCode/LasecSimul/core/build/_deps/eigen-src -IC:/SourceCode/LasecSimul/core/build/_deps/nlohmann_json-src/include -O3 -DNDEBUG -std=gnu++20 -MD -MT CMakeFiles/lasecsimul_test_common.dir/src/python/PythonRuntime.cpp.obj -MF CMakeFiles\lasecsimul_test_common.dir\src\python\PythonRuntime.cpp.obj.d -o CMakeFiles/lasecsimul_test_common.dir/src/python/PythonRuntime.cpp.obj -c C:/SourceCode/LasecSimul/core/src/python/PythonRuntime.cpp
+C:/SourceCode/LasecSimul/core/src/python/PythonRuntime.cpp: In member function 'void lasecsimul::python::PythonRuntime::Process::kill()':
+C:/SourceCode/LasecSimul/core/src/python/PythonRuntime.cpp:442:61: error: invalid conversion from 'std::thread::native_handle_type' {aka 'long long unsigned int'} to 'HANDLE' {aka 'void*'} [-fpermissive]
+  442 |             CancelSynchronousIo(m_stderrThread.native_handle());
+      |                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~
+      |                                                             |
+      |                                                             std::thread::native_handle_type {aka long long unsigned int}
+In file included from C:/SourceCode/tools/msys64/ucrt64/include/winbase.h:21,
+                 from C:/SourceCode/tools/msys64/ucrt64/include/windows.h:70,
+                 from C:/SourceCode/LasecSimul/core/src/python/PythonRuntime.cpp:21:
+C:/SourceCode/tools/msys64/ucrt64/include/ioapiset.h:36:57: note: initializing argument 1 of 'WINBOOL CancelSynchronousIo(HANDLE)'
+   36 |   WINBASEAPI WINBOOL WINAPI CancelSynchronousIo (HANDLE hThread);
+      |                                                  ~~~~~~~^~~~~~~
+[29/112] Building CXX object CMakeFiles/lqemu_checked_host.dir/src/mcu/lqemu/CheckedStm32GpioAdapter.cpp.obj
+[30/112] Building CXX object CMakeFiles/lasecsimul_test_common.dir/src/plugins/PluginModule.cpp.obj
+[31/112] Building CXX object CMakeFiles/lqemu_checked_host.dir/src/app/CheckedMcuGroupIpc.cpp.obj
+FAILED: [code=1] CMakeFiles/lqemu_checked_host.dir/src/app/CheckedMcuGroupIpc.cpp.obj 
+C:\SourceCode\tools\msys64\ucrt64\bin\g++.EXE  -IC:/SourceCode/LasecSimul/core/include -IC:/SourceCode/LasecSimul/core/src -IC:/SourceCode/LasecSimul/core/../engine/cpu/include -IC:/SourceCode/LasecSimul/core/../engine/core/include -IC:/SourceCode/LasecSimul/core/../engine/chips/include -IC:/SourceCode/LasecSimul/core/../engine/ip/include -IC:/SourceCode/LasecSimul/core/../engine/periph/include -IC:/SourceCode/LasecSimul/core/../engine/signal/include -IC:/SourceCode/LasecSimul/core/../engine/cpu/avr -IC:/SourceCode/LasecSimul/core/build/_deps/eigen-src -IC:/SourceCode/LasecSimul/core/build/_deps/nlohmann_json-src/include -O3 -DNDEBUG -std=gnu++20 -MD -MT CMakeFiles/lqemu_checked_host.dir/src/app/CheckedMcuGroupIpc.cpp.obj -MF CMakeFiles\lqemu_checked_host.dir\src\app\CheckedMcuGroupIpc.cpp.obj.d -o CMakeFiles/lqemu_checked_host.dir/src/app/CheckedMcuGroupIpc.cpp.obj -c C:/SourceCode/LasecSimul/core/src/app/CheckedMcuGroupIpc.cpp
+In file included from C:/SourceCode/LasecSimul/core/src/plugins/NativeDeviceProxy.hpp:12,
+                 from C:/SourceCode/LasecSimul/core/src/plugins/PluginRuntime.hpp:7,
+                 from C:/SourceCode/LasecSimul/core/src/session/SimulationSession.hpp:25,
+                 from C:/SourceCode/LasecSimul/core/src/app/CheckedMcuGroupIpc.cpp:3:
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp: In static member function 'static bool lasecsimul::plugins::CrashGuard::call(const std::string&, Fn&&)':
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:11: error: expected 'catch' before '__except' [-Wtemplate-body]
+   73 |         } __except (EXCEPTION_EXECUTE_HANDLER) {
+      |           ^~~~~~~~
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:11: error: expected '(' before '__except' [-Wtemplate-body]
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:11: error: expected type-specifier before '__except' [-Wtemplate-body]
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:20: error: expected ')' before '(' token [-Wtemplate-body]
+   73 |         } __except (EXCEPTION_EXECUTE_HANDLER) {
+      |                    ^
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:11: note: to match this '('
+   73 |         } __except (EXCEPTION_EXECUTE_HANDLER) {
+      |           ^~~~~~~~
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:20: error: expected '{' before '(' token [-Wtemplate-body]
+   73 |         } __except (EXCEPTION_EXECUTE_HANDLER) {
+      |                    ^
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:48: error: expected ';' before '{' token [-Wtemplate-body]
+   73 |         } __except (EXCEPTION_EXECUTE_HANDLER) {
+      |                                                ^
+In file included from C:/SourceCode/LasecSimul/core/src/simulation/MnaSolver.hpp:6,
+                 from C:/SourceCode/LasecSimul/core/src/session/SimulationSession.hpp:33:
+C:/SourceCode/LasecSimul/core/src/mcu/ConsumerTrace.hpp: In lambda function:
+C:/SourceCode/LasecSimul/core/src/mcu/ConsumerTrace.hpp:565:90: warning: '++' expression of 'volatile'-qualified type is deprecated [-Wvolatile]
+  565 |         while (std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(5)) { ++sink; }
+      |                                                                                          ^~~~
+C:/SourceCode/LasecSimul/core/src/app/CheckedMcuGroupIpc.cpp: In function 'lasecsimul::ipc::OutgoingResponse lasecsimul::app::loadCheckedMcuGroup(lasecsimul::session::SimulationSession&, const lasecsimul::ipc::IncomingMessage&)':
+C:/SourceCode/LasecSimul/core/src/app/CheckedMcuGroupIpc.cpp:26:49: warning: 'std::filesystem::__cxx11::path std::filesystem::__cxx11::u8path(const _Source&) [with _Source = std::__cxx11::basic_string<char>; _Require = path; _CharT = char]' is deprecated: use 'path((const char8_t*)&*source)' instead [-Wdeprecated-declarations]
+   26 |             file.library=std::filesystem::u8path(entry.at("cpuLibrary").get<std::string>());
+      |                          ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/filesystem:55,
+                 from C:/SourceCode/LasecSimul/core/src/mcu/CheckedFirmware.hpp:4,
+                 from C:/SourceCode/LasecSimul/core/src/session/SimulationSession.hpp:5:
+C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/fs_path.h:847:5: note: declared here
+  847 |     u8path(const _Source& __source)
+      |     ^~~~~~
+C:/SourceCode/LasecSimul/core/src/app/CheckedMcuGroupIpc.cpp:27:52: warning: 'std::filesystem::__cxx11::path std::filesystem::__cxx11::u8path(const _Source&) [with _Source = std::__cxx11::basic_string<char>; _Require = path; _CharT = char]' is deprecated: use 'path((const char8_t*)&*source)' instead [-Wdeprecated-declarations]
+   27 |             file.descriptor=std::filesystem::u8path(entry.at("chipDescriptor").get<std::string>());
+      |                             ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/fs_path.h:847:5: note: declared here
+  847 |     u8path(const _Source& __source)
+      |     ^~~~~~
+C:/SourceCode/LasecSimul/core/src/app/CheckedMcuGroupIpc.cpp:28:50: warning: 'std::filesystem::__cxx11::path std::filesystem::__cxx11::u8path(const _Source&) [with _Source = std::__cxx11::basic_string<char>; _Require = path; _CharT = char]' is deprecated: use 'path((const char8_t*)&*source)' instead [-Wdeprecated-declarations]
+   28 |             file.firmware=std::filesystem::u8path(entry.at("firmwarePath").get<std::string>());
+      |                           ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/fs_path.h:847:5: note: declared here
+  847 |     u8path(const _Source& __source)
+      |     ^~~~~~
+[32/112] Building CXX object CMakeFiles/lqemu_checked_host.dir/src/mcu/lqemu/SessionChecked.cpp.obj
+FAILED: [code=1] CMakeFiles/lqemu_checked_host.dir/src/mcu/lqemu/SessionChecked.cpp.obj 
+C:\SourceCode\tools\msys64\ucrt64\bin\g++.EXE  -IC:/SourceCode/LasecSimul/core/include -IC:/SourceCode/LasecSimul/core/src -IC:/SourceCode/LasecSimul/core/../engine/cpu/include -IC:/SourceCode/LasecSimul/core/../engine/core/include -IC:/SourceCode/LasecSimul/core/../engine/chips/include -IC:/SourceCode/LasecSimul/core/../engine/ip/include -IC:/SourceCode/LasecSimul/core/../engine/periph/include -IC:/SourceCode/LasecSimul/core/../engine/signal/include -IC:/SourceCode/LasecSimul/core/../engine/cpu/avr -IC:/SourceCode/LasecSimul/core/build/_deps/eigen-src -IC:/SourceCode/LasecSimul/core/build/_deps/nlohmann_json-src/include -O3 -DNDEBUG -std=gnu++20 -MD -MT CMakeFiles/lqemu_checked_host.dir/src/mcu/lqemu/SessionChecked.cpp.obj -MF CMakeFiles\lqemu_checked_host.dir\src\mcu\lqemu\SessionChecked.cpp.obj.d -o CMakeFiles/lqemu_checked_host.dir/src/mcu/lqemu/SessionChecked.cpp.obj -c C:/SourceCode/LasecSimul/core/src/mcu/lqemu/SessionChecked.cpp
+In file included from C:/SourceCode/LasecSimul/core/src/plugins/NativeDeviceProxy.hpp:12,
+                 from C:/SourceCode/LasecSimul/core/src/plugins/PluginRuntime.hpp:7,
+                 from C:/SourceCode/LasecSimul/core/src/session/SimulationSession.hpp:25,
+                 from C:/SourceCode/LasecSimul/core/src/mcu/lqemu/SessionChecked.cpp:2:
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp: In static member function 'static bool lasecsimul::plugins::CrashGuard::call(const std::string&, Fn&&)':
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:11: error: expected 'catch' before '__except' [-Wtemplate-body]
+   73 |         } __except (EXCEPTION_EXECUTE_HANDLER) {
+      |           ^~~~~~~~
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:11: error: expected '(' before '__except' [-Wtemplate-body]
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:11: error: expected type-specifier before '__except' [-Wtemplate-body]
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:20: error: expected ')' before '(' token [-Wtemplate-body]
+   73 |         } __except (EXCEPTION_EXECUTE_HANDLER) {
+      |                    ^
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:11: note: to match this '('
+   73 |         } __except (EXCEPTION_EXECUTE_HANDLER) {
+      |           ^~~~~~~~
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:20: error: expected '{' before '(' token [-Wtemplate-body]
+   73 |         } __except (EXCEPTION_EXECUTE_HANDLER) {
+      |                    ^
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:48: error: expected ';' before '{' token [-Wtemplate-body]
+   73 |         } __except (EXCEPTION_EXECUTE_HANDLER) {
+      |                                                ^
+In file included from C:/SourceCode/LasecSimul/core/src/simulation/MnaSolver.hpp:6,
+                 from C:/SourceCode/LasecSimul/core/src/session/SimulationSession.hpp:33:
+C:/SourceCode/LasecSimul/core/src/mcu/ConsumerTrace.hpp: In lambda function:
+C:/SourceCode/LasecSimul/core/src/mcu/ConsumerTrace.hpp:565:90: warning: '++' expression of 'volatile'-qualified type is deprecated [-Wvolatile]
+  565 |         while (std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(5)) { ++sink; }
+      |                                                                                          ^~~~
+[33/112] Building CXX object CMakeFiles/lasecsimul_test_common.dir/src/registry/SubcircuitRegistry.cpp.obj
+[34/112] Building CXX object CMakeFiles/lasecsimul_test_common.dir/src/ipc/IpcServer.cpp.obj
+[35/112] Building CXX object CMakeFiles/lasecsimul_test_common.dir/src/app/CoreApplication.cpp.obj
+FAILED: [code=1] CMakeFiles/lasecsimul_test_common.dir/src/app/CoreApplication.cpp.obj 
+C:\SourceCode\tools\msys64\ucrt64\bin\g++.EXE -D_CRT_SECURE_NO_WARNINGS -DLASECSIMUL_CORE_VERSION=\"0.1.0\" -IC:/SourceCode/LasecSimul/core/include -IC:/SourceCode/LasecSimul/core/src -IC:/SourceCode/LasecSimul/core/../engine/cpu/include -IC:/SourceCode/LasecSimul/core/../engine/core/include -IC:/SourceCode/LasecSimul/core/../engine/chips/include -IC:/SourceCode/LasecSimul/core/build/_deps/eigen-src -IC:/SourceCode/LasecSimul/core/build/_deps/nlohmann_json-src/include -O3 -DNDEBUG -std=gnu++20 -MD -MT CMakeFiles/lasecsimul_test_common.dir/src/app/CoreApplication.cpp.obj -MF CMakeFiles\lasecsimul_test_common.dir\src\app\CoreApplication.cpp.obj.d -o CMakeFiles/lasecsimul_test_common.dir/src/app/CoreApplication.cpp.obj -c C:/SourceCode/LasecSimul/core/src/app/CoreApplication.cpp
+In file included from C:/SourceCode/LasecSimul/core/src/plugins/NativeDeviceProxy.hpp:12,
+                 from C:/SourceCode/LasecSimul/core/src/plugins/PluginRuntime.hpp:7,
+                 from C:/SourceCode/LasecSimul/core/src/session/SimulationSession.hpp:25,
+                 from C:/SourceCode/LasecSimul/core/src/app/CoreApplication.hpp:5,
+                 from C:/SourceCode/LasecSimul/core/src/app/CoreApplication.cpp:1:
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp: In static member function 'static bool lasecsimul::plugins::CrashGuard::call(const std::string&, Fn&&)':
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:11: error: expected 'catch' before '__except' [-Wtemplate-body]
+   73 |         } __except (EXCEPTION_EXECUTE_HANDLER) {
+      |           ^~~~~~~~
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:11: error: expected '(' before '__except' [-Wtemplate-body]
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:11: error: expected type-specifier before '__except' [-Wtemplate-body]
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:20: error: expected ')' before '(' token [-Wtemplate-body]
+   73 |         } __except (EXCEPTION_EXECUTE_HANDLER) {
+      |                    ^
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:11: note: to match this '('
+   73 |         } __except (EXCEPTION_EXECUTE_HANDLER) {
+      |           ^~~~~~~~
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:20: error: expected '{' before '(' token [-Wtemplate-body]
+   73 |         } __except (EXCEPTION_EXECUTE_HANDLER) {
+      |                    ^
+C:/SourceCode/LasecSimul/core/src/plugins/CrashGuard.hpp:73:48: error: expected ';' before '{' token [-Wtemplate-body]
+   73 |         } __except (EXCEPTION_EXECUTE_HANDLER) {
+      |                                                ^
+In file included from C:/SourceCode/LasecSimul/core/src/simulation/MnaSolver.hpp:6,
+                 from C:/SourceCode/LasecSimul/core/src/session/SimulationSession.hpp:33:
+C:/SourceCode/LasecSimul/core/src/mcu/ConsumerTrace.hpp: In lambda function:
+C:/SourceCode/LasecSimul/core/src/mcu/ConsumerTrace.hpp:565:90: warning: '++' expression of 'volatile'-qualified type is deprecated [-Wvolatile]
+  565 |         while (std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(5)) { ++sink; }
+      |                                                                                          ^~~~
+C:/SourceCode/LasecSimul/core/src/app/CoreApplication.cpp: In function 'lasecsimul::ipc::OutgoingResponse lasecsimul::app::{anonymous}::handleMessage(const lasecsimul::ipc::IncomingMessage&, lasecsimul::session::SimulationSession&, lasecsimul::ipc::IpcServer&, lasecsimul::plugins::GlobalPluginCache&)':
+C:/SourceCode/LasecSimul/core/src/app/CoreApplication.cpp:2948:53: warning: 'std::filesystem::__cxx11::path std::filesystem::__cxx11::u8path(const _Source&) [with _Source = std::__cxx11::basic_string<char>; _Require = path; _CharT = char]' is deprecated: use 'path((const char8_t*)&*source)' instead [-Wdeprecated-declarations]
+ 2948 |                 file.library=std::filesystem::u8path(payload.value("cpuLibrary",std::string{}));
+      |                              ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/filesystem:55,
+                 from C:/SourceCode/LasecSimul/core/src/mcu/CheckedFirmware.hpp:4,
+                 from C:/SourceCode/LasecSimul/core/src/session/SimulationSession.hpp:5:
+C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/fs_path.h:847:5: note: declared here
+  847 |     u8path(const _Source& __source)
+      |     ^~~~~~
+C:/SourceCode/LasecSimul/core/src/app/CoreApplication.cpp:2949:56: warning: 'std::filesystem::__cxx11::path std::filesystem::__cxx11::u8path(const _Source&) [with _Source = std::__cxx11::basic_string<char>; _Require = path; _CharT = char]' is deprecated: use 'path((const char8_t*)&*source)' instead [-Wdeprecated-declarations]
+ 2949 |                 file.descriptor=std::filesystem::u8path(payload.value("chipDescriptor",std::string{}));file.firmware=std::filesystem::u8path(firmwarePath);
+      |                                 ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/fs_path.h:847:5: note: declared here
+  847 |     u8path(const _Source& __source)
+      |     ^~~~~~
+C:/SourceCode/LasecSimul/core/src/app/CoreApplication.cpp:2949:141: warning: 'std::filesystem::__cxx11::path std::filesystem::__cxx11::u8path(const _Source&) [with _Source = std::__cxx11::basic_string<char>; _Require = path; _CharT = char]' is deprecated: use 'path((const char8_t*)&*source)' instead [-Wdeprecated-declarations]
+ 2949 |                 file.descriptor=std::filesystem::u8path(payload.value("chipDescriptor",std::string{}));file.firmware=std::filesystem::u8path(firmwarePath);
+      |                                                                                                                      ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~
+C:/SourceCode/tools/msys64/ucrt64/include/c++/16.2.0/bits/fs_path.h:847:5: note: declared here
+  847 |     u8path(const _Source& __source)
+      |     ^~~~~~
+ninja: build stopped: subcommand failed.
