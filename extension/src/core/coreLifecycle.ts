@@ -32,6 +32,8 @@ import { RollingRateSampler } from "./rollingRateSampler";
 import { sampleSimulationSpeed, clearSimulationSpeed } from "./simulationSpeed";
 import { buildFpgaPins, FpgaPortSpec } from "../fpga/fpgaPins";
 import { resolveFpgaToolchainConfig } from "../fpga/fpgaToolchain";
+import { checkedMcuCreationPayload, validateCheckedMcuConfig } from "../project/checkedMcuProject";
+import type { ProjectCheckedMcuConfig } from "../project/ProjectTypes";
 import { readPlcNativeModule } from "../plc/artifact";
 import { loadedPlcArtifactHashByComponentId, publishIecProjectPlc } from "../plc/plcRuntimeBridge";
 import { SIMULIDE_UNRESOLVED_TYPE_ID } from "../import/simulide/SimulideToLasecConverter";
@@ -261,7 +263,8 @@ async function pushComponentToCoreNow(
       ? { ...fpgaConfig, ...resolveFpgaToolchainConfig() }
       : undefined;
     const response = await state.coreClient.addComponent(
-      typeId, runtimeProperties, pins, componentId, model?.label ? [model.label] : [], fpgaPayload
+      typeId, runtimeProperties, pins, componentId, model?.label ? [model.label] : [], fpgaPayload,
+      checkedMcuCreationPayload(typeId, model?.checkedMcu)
     );
     registerCoreIdsForComponent(componentId, typeId, response);
     await applyChildPropertyOverridesToCore(response.instanceId, properties);
@@ -1595,7 +1598,8 @@ async function rebuildCoreFromSchematicStateNow(options: { alreadyStopped?: bool
         pinsForProjectComponent(component),
         component.id,
         component.label ? [component.label] : [],
-        fpgaPayload
+        fpgaPayload,
+        checkedMcuCreationPayload(component.typeId, component.checkedMcu)
       );
       registerCoreIdsForComponent(component.id, component.typeId, response);
       await applyChildPropertyOverridesToCore(response.instanceId, component.properties);
@@ -1669,7 +1673,11 @@ export function pinsForProjectComponent(component: {
   properties?: Record<string, unknown>;
   fpga?: { ports: FpgaPortSpec[] };
   plc?: { exportedIo?: Array<{ ioId: string }> };
+  checkedMcu?: ProjectCheckedMcuConfig;
 }): Array<{ id: string; x: number; y: number }> {
+  if (component.typeId === "mcu.checked") {
+    return validateCheckedMcuConfig(component.typeId, component.checkedMcu)!.pins;
+  }
   // `digital.generic_fpga` tem `pinCount: 0` fixo no catálogo (o pinset real só é conhecido por
   // instância, depois de "Analyze VHDL" -- ver fpga/fpgaPins.ts) -- pinsForTypeId nunca acertaria
   // isso sozinho.

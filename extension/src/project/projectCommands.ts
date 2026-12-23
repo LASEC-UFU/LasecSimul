@@ -12,6 +12,7 @@ import { assertTopologyInvariants } from "../ui/webview/topologyDocument";
 import { autoRoutedWirePoints } from "../ui/webview/wireTopology";
 import { decideSaveTarget } from "./savePolicy";
 import { resolveProjectSourcePaths } from "./projectPathPolicy";
+import { validateCheckedMcuConfig } from "./checkedMcuProject";
 import { isSimulideCircuitPath } from "../import/simulide/SimulideImporter";
 import { openSimulideAsLsproj } from "../import/simulide/SimulideOpenWorkflow";
 import { isSimulinkModelPath } from "../import/simulink/SimulinkImporter";
@@ -36,7 +37,7 @@ export function absoluteSubcircuitRefPath(refPath: string): string {
 
 export const absoluteDeviceRefPath = absoluteSubcircuitRefPath;
 
-function projectWithRelativeExternalRefs(project: ProjectDocument, targetProjectPath: string): ProjectDocument {
+export function projectWithRelativeExternalRefs(project: ProjectDocument, targetProjectPath: string): ProjectDocument {
   const targetDir = path.dirname(targetProjectPath);
   const portable = (refPath: string): string => {
     const absolutePath = absoluteSubcircuitRefPath(refPath);
@@ -63,6 +64,10 @@ function projectWithRelativeExternalRefs(project: ProjectDocument, targetProject
       ...(component.fpga?.sources.length ? { fpga: {
         ...component.fpga,
         sources: component.fpga.sources.map(portable),
+      } } : {}),
+      ...(component.checkedMcu ? { checkedMcu: {
+        ...component.checkedMcu,
+        chipDescriptor: portableSystemRef(component.checkedMcu.chipDescriptor),
       } } : {}),
       ...(component.plc ? { plc: {
         ...component.plc,
@@ -99,6 +104,9 @@ export function webviewComponentToProjectComponent(component: WebviewComponentMo
     deviceRef: component.deviceRef,
     fpga: component.fpga,
     plc: component.plc,
+    checkedMcu: validateCheckedMcuConfig(component.typeId, component.checkedMcu
+      ? { ...component.checkedMcu, pins: component.pins.map(({ id, x, y }) => ({ id, x, y })) }
+      : undefined),
   };
 }
 
@@ -145,10 +153,11 @@ export function projectComponentToWebviewComponent(component: ProjectComponent, 
     deviceRef: component.deviceRef,
     fpga: component.fpga,
     plc: component.plc,
+    checkedMcu: validateCheckedMcuConfig(component.typeId, component.checkedMcu),
   };
 }
 
-function projectToWebviewState(project: ProjectDocument, projectDir?: string): WebviewProjectState {
+export function projectToWebviewState(project: ProjectDocument, projectDir?: string): WebviewProjectState {
   const catalog = state.schematicState.catalog;
   const visualWirePoints = new Map(
     project.visual.wires.map((wire) => [
@@ -162,9 +171,13 @@ function projectToWebviewState(project: ProjectDocument, projectDir?: string): W
     const mapped = projectDir && loaded.subcircuitRef?.path && !path.isAbsolute(loaded.subcircuitRef.path)
       ? { ...loaded, subcircuitRef: { ...loaded.subcircuitRef, path: path.resolve(projectDir, loaded.subcircuitRef.path) } }
       : loaded;
-    if (!projectDir || (!mapped.fpga && !mapped.plc)) return mapped;
+    if (!projectDir || (!mapped.fpga && !mapped.plc && !mapped.checkedMcu)) return mapped;
     return {
       ...mapped,
+      ...(mapped.checkedMcu ? { checkedMcu: {
+        ...mapped.checkedMcu,
+        chipDescriptor: resolveProjectSourcePaths([mapped.checkedMcu.chipDescriptor], projectDir)[0]!,
+      } } : {}),
       ...(mapped.fpga ? { fpga: {
         ...mapped.fpga,
         sources: resolveProjectSourcePaths(mapped.fpga.sources, projectDir),

@@ -1,6 +1,6 @@
 # AVR GPIO no McuComponent e circuito — R07 parcial
 
-`makeCheckedAvrGpioAdapter` liga o provider AVR ao caminho real SimulationSession/McuComponent/módulos/solver. A entrega posterior de [criação pelo SDK/IPC](AVR_IPC_R07.md) registra a fábrica no CoreApplication normal. Seleção visual, persistência do projeto e aceite Uno/Leonardo continuam pendentes; os clientes abaixo descrevem a campanha anterior com criação explícita de teste.
+`makeCheckedAvrGpioAdapter` liga o provider AVR ao caminho real SimulationSession/McuComponent/módulos/solver. As entregas posteriores de [criação pelo SDK/IPC](AVR_IPC_R07.md) e [persistência do perfil no circuito raiz](AVR_PROJETO_R07.md) avançam o caminho do editor. Seleção visual, fluxo visual de firmware e aceite Uno/Leonardo continuam pendentes; os clientes abaixo descrevem a campanha anterior com criação explícita de teste.
 
 ## Perfil e contrato
 

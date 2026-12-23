@@ -1,5 +1,6 @@
 import * as fs from "fs/promises";
 import * as path from "path";
+import { validateCheckedMcuConfig } from "./checkedMcuProject";
 import { validateCalculusLab } from "../ui/webview/lab/activity";
 import { validateControlDesignProject } from "../ui/webview/controlDesigner/types";
 import { validateIdentProject } from "../ident/identification";
@@ -154,6 +155,7 @@ function validateComponent(component: unknown, index: number): ProjectComponent 
     deviceRef: validateDeviceRef(component.deviceRef),
     fpga: validateFpgaConfig(component.fpga),
     plc: validatePlcConfig(component.plc),
+    checkedMcu: validateCheckedMcuConfig(typeId, component.checkedMcu),
   };
 }
 
@@ -547,7 +549,9 @@ export class ProjectSerializer {
   async save(filePath: string, project: ProjectDocument): Promise<void> {
     const normalized = {
       schemaVersion: LS_PROJ_SCHEMA_VERSION,
-      components: project.components,
+      components: project.components.map(component => ({ ...component,
+        checkedMcu: validateCheckedMcuConfig(component.typeId, component.checkedMcu),
+      })),
       topology: project.topology,
       visual: { viewport: project.visual.viewport, wireRoutes: "explicit" as const },
       simulationSettings: project.simulationSettings,

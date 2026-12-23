@@ -1,5 +1,7 @@
 # Criação AVR pelo IPC e cliente da extensão — R07 parcial
 
+Atualização posterior: [perfil no arquivo de projeto](AVR_PROJETO_R07.md) acrescenta persistência e conversores do editor para o circuito raiz. A seleção visual, carga de firmware pelo editor e aceite de placas permanecem abertos.
+
 O Core registra a fábrica explícita `mcu.checked`. O cliente TypeScript oferece `addCheckedMcu({profile: "avr-gpio", chipDescriptor}, pins, instanceName)`, que usa o comando normal `addComponent`. A criação lê e valida o descritor finito e monta o McuComponent/adaptador GPIO; biblioteca e firmware só são carregados pelo comando posterior `loadMcuFirmware`, com backend `lqemu` explícito.
 
 Exemplo de criação IPC:

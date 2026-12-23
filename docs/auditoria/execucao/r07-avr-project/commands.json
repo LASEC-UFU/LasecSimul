@@ -1,0 +1,58 @@
+[
+  {
+    "name": "compile",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "scripts/compile.js"
+    ],
+    "returncode": 0,
+    "seconds": 26.04700000000048
+  },
+  {
+    "name": "compile-tests",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "node_modules/typescript/bin/tsc",
+      "-p",
+      "tsconfig.test.json"
+    ],
+    "returncode": 0,
+    "seconds": 13.984000000000378
+  },
+  {
+    "name": "serializer",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/test/project/ProjectSerializer.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 0.43699999999989814
+  },
+  {
+    "name": "editor",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/project/checkedMcuProject.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 0.375
+  },
+  {
+    "name": "client",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/ipc/CoreClient.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 1.2819999999992433
+  },
+  {
+    "name": "schematic",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.EXE",
+      "out-test/src/core/schematicModel.test.js"
+    ],
+    "returncode": 0,
+    "seconds": 0.06199999999989814
+  }
+]

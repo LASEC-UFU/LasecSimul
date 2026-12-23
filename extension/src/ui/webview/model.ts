@@ -4,6 +4,7 @@ import type { IpdLineClass } from "./ipdLineStyle";
 import type { CalculusLab } from "./lab/activity";
 import type { ControlDesignProject } from "./controlDesigner/types";
 import type { IdentProject } from "./ident/types";
+import type { ProjectCheckedMcuConfig } from "./checkedMcu";
 
 export interface WebviewPinModel {
   id: string;
@@ -127,6 +128,7 @@ export interface WebviewComponentModel {
     exportedIoBindingVersion?: number;
     exportedIo?: Array<{ ioId: string; name: string; direction: "input" | "output"; iecType: string }>;
   };
+  checkedMcu?: ProjectCheckedMcuConfig;
 }
 
 export interface WebviewPoint {

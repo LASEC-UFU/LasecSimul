@@ -1,0 +1,23 @@
+
+schematicModel - modelo canônico de elementos por id, qualquer escopo
+
+  ✓ categoryForTypeId deriva categoria do typeId, nunca de um campo à parte
+  ✓ getElement acha um elemento em QUALQUER escopo sem quem chama saber qual array
+  ✓ findDuplicateElementIds detecta id usado em mais de um escopo ao mesmo tempo
+  ✓ updateElement aplica patch em qualquer escopo, devolve o ref atualizado
+  ✓ updateElement de id inexistente devolve erro explícito, nunca no-op silencioso
+  ✓ removeElement de um pino cascateia: remove também TODO túnel interno ligado ao mesmo pinId
+  ✓ removeElement BLOQUEIA apagar o único túnel de um pino, com mensagem acionável
+  ✓ removeElement permite apagar um túnel quando outro(s) ainda restam pro mesmo pino
+  ✓ removeElement de um túnel comum (sem pinId) nunca é bloqueado
+  ✓ removeElement de um componente schematic também remove sua exposição órfã em exposedComponents[]
+  ✓ removeElement de id inexistente devolve erro explícito
+  ✓ removeElement preserva elementos de OUTROS escopos intocados
+  ✓ moveElement rejeita mover um pino pra fora do escopo symbol
+  ✓ moveElement rejeita colisão de id no escopo de destino
+  ✓ moveElement move um elemento não-pino entre escopos com sucesso
+  ✓ setExposedComponentEntry rejeita expor um componente inexistente ou fora do escopo schematic
+  ✓ setExposedComponentEntry SUBSTITUI (nunca duplica) quando já há exposição pro mesmo componentId
+  ✓ getExposedComponentEntry/removeExposedComponentEntry redondos: adicionar, ler, remover
+
+Resultado: 18 passaram, 0 falharam

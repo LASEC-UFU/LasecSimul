@@ -8,6 +8,8 @@ import type { VisualDocument } from "../ui/webview/visualDocument";
 export type { HmiApplication, HmiPage, HmiPageElement, HmiPageNavigationItem } from "../ui/webview/model";
 
 import type { ModelWorkspaceVariable } from "./modelWorkspace";
+import type { ProjectCheckedMcuConfig } from "../ui/webview/checkedMcu";
+export type { ProjectCheckedMcuConfig } from "../ui/webview/checkedMcu";
 
 export const LS_PROJ_SCHEMA_VERSION = 2 as const;
 
@@ -116,6 +118,7 @@ export interface ProjectComponent {
    * do QEMU, ver `mcuCommands.ts::resolveDefaultQemuBinaryPath`). */
   fpga?: ProjectFpgaConfig;
   plc?: ProjectPlcConfig;
+  checkedMcu?: ProjectCheckedMcuConfig;
 }
 
 export interface ProjectFpgaConfig {

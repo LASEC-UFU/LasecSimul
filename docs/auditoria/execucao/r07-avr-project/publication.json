@@ -1,0 +1,35 @@
+{
+  "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-project-54722c9f875c4f3ba3d6fe032e646c84",
+  "logs": {
+    "client.log": {
+      "originalSha256": "0216620fdb143309cf2e37dfb41e0c012d8dd5a510228e7fc422191f081533c0",
+      "publishedSha256": "db2f56bd34c6dfb3fd7c9700459ce013e9897a958c1cd40ae6fa00ea8e3cd516",
+      "normalization": "LF and trailing empty lines removed"
+    },
+    "compile-tests.log": {
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "publishedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "normalization": "LF and trailing empty lines removed"
+    },
+    "compile.log": {
+      "originalSha256": "c0a0c23f1cbfe6f6d33a33e2e35751269ada6a6a7c912abf7d527b750938f724",
+      "publishedSha256": "c0a0c23f1cbfe6f6d33a33e2e35751269ada6a6a7c912abf7d527b750938f724",
+      "normalization": "LF and trailing empty lines removed"
+    },
+    "editor.log": {
+      "originalSha256": "9079a8001f857c511cf71c383a4c1e836c1549e86a1c2dd82a3a512ea6895732",
+      "publishedSha256": "9079a8001f857c511cf71c383a4c1e836c1549e86a1c2dd82a3a512ea6895732",
+      "normalization": "LF and trailing empty lines removed"
+    },
+    "schematic.log": {
+      "originalSha256": "9857628e3c845acbbf0c9a6cf76c9a99e6792e7a6513970fcce276ab481f206b",
+      "publishedSha256": "5ead177cf868a2a1b652bcc7a11f317bcc5280fd13729fa9599148e30eac6e76",
+      "normalization": "LF and trailing empty lines removed"
+    },
+    "serializer.log": {
+      "originalSha256": "cef2ed26f5085e74cb3995afd5eba7e8d5e2939b32d86fd6cb76a35c15f583f5",
+      "publishedSha256": "cef2ed26f5085e74cb3995afd5eba7e8d5e2939b32d86fd6cb76a35c15f583f5",
+      "normalization": "LF and trailing empty lines removed"
+    }
+  }
+}

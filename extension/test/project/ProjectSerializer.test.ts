@@ -5,6 +5,7 @@ import * as path from "path";
 import { ProjectSerializer, validateHmiApplication } from "../../src/project/ProjectSerializer";
 import { createEmptyProject, LS_PROJ_SCHEMA_VERSION } from "../../src/project/ProjectTypes";
 import { resolveProjectSourcePaths } from "../../src/project/projectPathPolicy";
+import { checkedMcuCreationPayload, validateCheckedMcuConfig } from "../../src/project/checkedMcuProject";
 
 (async () => {
   const serializer = new ProjectSerializer();
@@ -20,6 +21,43 @@ import { resolveProjectSourcePaths } from "../../src/project/projectPathPolicy";
   assert.strictEqual(loaded.schemaVersion, 2);
   assert.strictEqual(loaded.components.length, 0);
   assert.strictEqual(loaded.wires.length, 0);
+
+  const avr = createEmptyProject();
+  const checkedMcu = { profile: "avr-gpio" as const, chipDescriptor: "chips/chip-á.lqchip",
+    pins: [{ id: "PB0", x: 0, y: 0 }, { id: "PB5", x: 64, y: 12 }] };
+  avr.components.push({ id: "avr-1", typeId: "mcu.checked", properties: {}, checkedMcu,
+    visual: { x: 100, y: 200, rotation: 90 } });
+  const avrPath = path.join(tmpDir, "avr.lsproj");
+  await serializer.save(avrPath, avr);
+  const nativeAutoload = { ...checkedMcu, cpuLibrary: "autoload.dll" };
+  await assert.rejects(serializer.save(avrPath, { ...avr,
+    components: [{ ...avr.components[0]!, checkedMcu: nativeAutoload }],
+  }), /Invalid mcu.checked/);
+  const restoredAvr = await serializer.load(avrPath);
+  assert.deepStrictEqual(restoredAvr.components[0]?.checkedMcu, checkedMcu);
+  assert.deepStrictEqual(restoredAvr.components[0]?.visual, avr.components[0]?.visual);
+  // The saved descriptor remains relative and follows the relocated project.
+  const relocatedDir = path.join(tmpDir, "moved"); await fs.mkdir(relocatedDir);
+  const relocatedPath = path.join(relocatedDir, "avr.lsproj"); await fs.copyFile(avrPath, relocatedPath);
+  const relocated = (await serializer.load(relocatedPath)).components[0]!.checkedMcu!;
+  const absolute = resolveProjectSourcePaths([relocated.chipDescriptor], relocatedDir)[0]!;
+  assert.strictEqual(absolute, path.join(relocatedDir, "chips", "chip-á.lqchip"));
+  assert.deepStrictEqual(checkedMcuCreationPayload("mcu.checked", { ...relocated, chipDescriptor: absolute }),
+    { profile: "avr-gpio", chipDescriptor: absolute });
+  // Reject malformed authoring data before sending a creation or loading a DLL.
+  for (const invalid of [undefined, null, [], {}, { ...checkedMcu, profile: "other" },
+    { ...checkedMcu, chipDescriptor: " " }, { ...checkedMcu, cpuLibrary: "autoload.dll" },
+    { ...checkedMcu, pins: [...checkedMcu.pins, checkedMcu.pins[0]] },
+    { ...checkedMcu, pins: [{ id: "D13", x: 0, y: 0 }] },
+    { ...checkedMcu, pins: [{ id: "PB0", x: Infinity, y: 0 }] }]) {
+    assert.throws(() => validateCheckedMcuConfig("mcu.checked", invalid), /Invalid mcu.checked/);
+  }
+  assert.throws(() => validateCheckedMcuConfig("passive.resistor", checkedMcu), /Invalid mcu.checked/);
+  const malformedAvrPath = path.join(tmpDir, "malformed-avr.lsproj");
+  const malformedAvr = JSON.parse(await fs.readFile(avrPath, "utf8"));
+  delete malformedAvr.components[0].checkedMcu;
+  await fs.writeFile(malformedAvrPath, JSON.stringify(malformedAvr));
+  await assert.rejects(serializer.load(malformedAvrPath), /Invalid mcu.checked/);
 
   const controlProject = createEmptyProject();
   controlProject.controlDesignProject = {
