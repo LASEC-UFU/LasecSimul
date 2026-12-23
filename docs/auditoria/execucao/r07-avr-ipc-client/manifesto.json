@@ -1,0 +1,15 @@
+﻿{
+    "compile":  0,
+    "inputs":  {
+                   "C:\\SourceCode\\LasecSimul\\extension\\src\\ipc\\CoreClient.ts":  "40ac2f8b4c756db4f0894633595759b800cf3ae34838ec95355e1aa9c9387fa9",
+                   "C:\\SourceCode\\LasecSimul\\extension\\tsconfig.test.json":  "6a77d11125705e45e94f6cfe61dde752d4ac3536ce243154d74e7c1a3539db85",
+                   "C:\\SourceCode\\LasecSimul\\extension\\tsconfig.json":  "d4b994be0135e94ad14dc8ce844ad554d49ecd8b4a4e454e1e30b87429424a5d",
+                   "C:\\SourceCode\\LasecSimul\\extension\\scripts\\compile.js":  "8f571b48a86b42666c5c49aa3f44d4d170a461838b9384aa9eab8309a832c2ee",
+                   "C:\\SourceCode\\LasecSimul\\extension\\src\\ipc\\CoreClient.test.ts":  "1166787ed40cbcccff8dd0e6c532ef2a0eb69075c7ce2517bbb412299ae6a791",
+                   "C:\\SourceCode\\LasecSimul\\extension\\package-lock.json":  "4890ec948202c61f9de976662864f873f285d2c01feedb2d892e9b1d81745557",
+                   "C:\\SourceCode\\LasecSimul\\extension\\package.json":  "327ac3395c9153f6761de10523bcebe119bad74889322fe533f9a1909fd9cd65"
+               },
+    "cases":  16,
+    "tests":  0,
+    "passed":  true
+}

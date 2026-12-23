@@ -1,0 +1,26 @@
+
+C:\Users\Administrator\AppData\Local\Temp\lqemu-avr-ipc-5b980e2009a0403db42bad58d029de39\atmega32u4.elf:     file format elf32-avr
+
+
+Disassembly of section .text:
+
+00000000 <__ctors_end>:
+   0:	00 e2       	ldi	r16, 0x20	; 32
+   2:	04 b9       	out	0x04, r16	; 4
+   4:	05 b9       	out	0x05, r16	; 5
+   6:	00 00       	nop
+   8:	00 00       	nop
+   a:	13 b1       	in	r17, 0x03	; 3
+   c:	10 93 10 01 	sts	0x0110, r17	; 0x800110 <_edata+0x10>
+  10:	20 e0       	ldi	r18, 0x00	; 0
+  12:	25 b9       	out	0x05, r18	; 5
+  14:	00 00       	nop
+  16:	13 b1       	in	r17, 0x03	; 3
+  18:	10 93 11 01 	sts	0x0111, r17	; 0x800111 <_edata+0x11>
+  1c:	03 b9       	out	0x03, r16	; 3
+  1e:	00 00       	nop
+  20:	13 b1       	in	r17, 0x03	; 3
+  22:	10 93 12 01 	sts	0x0112, r17	; 0x800112 <_edata+0x12>
+
+00000026 <loop>:
+  26:	ff cf       	rjmp	.-2      	; 0x26 <loop>

@@ -33,6 +33,11 @@ const LqChipMemoryRegion* region(LqChipMemory* memory,uint32_t base,uint32_t siz
 void* pointer(const LqChipMemoryRegion* r,uint32_t base){return static_cast<uint8_t*>(r->host)+(base-r->base);}
 struct Segment {uint32_t address,size;const uint8_t* file;uint32_t fileSize;uint32_t vma,memSize,flags;};
 }
+std::vector<uint8_t> readCheckedChipDescriptorFile(const std::filesystem::path& path){
+    auto bytes=read(path,16u*1024*1024);LqChipCpuConfig cpu{};
+    if(!lq_chip_cpu_config(bytes.data(),bytes.size(),&cpu))bad("unsupported or invalid CPU descriptor");
+    return bytes;
+}
 CheckedFirmware loadCheckedFirmwareFile(const CheckedFirmwareFile& options){
     CheckedFirmware image;image.library=options.library;
     if(image.library.empty() || !options.maximumMemoryBytes)bad("missing library or memory budget");

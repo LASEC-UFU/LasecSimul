@@ -292,12 +292,22 @@ export class CoreClient {
       vpiModulePath: string;
       cacheRootDir: string;
       sourceRootDir: string;
-    }
+    },
+    checkedMcu?: { profile: "avr-gpio"; chipDescriptor: string }
   ): Promise<{ instanceId: string; primaryMcuInstanceId?: string; exposedPins?: Record<string, { instanceId: string; pinId: string }>; exposedSignalPins?: Record<string, { instanceId: string; pinId: string }>; topologyRevision?: number }> {
-    const resp = await this.request("addComponent", { typeId, properties, pins, instanceName, signalAliases, fpga });
+    const resp = await this.request("addComponent", { typeId, properties, pins, instanceName, signalAliases, fpga, checkedMcu });
     const result = resp as { instanceId: string; primaryMcuInstanceId?: string; exposedPins?: Record<string, { instanceId: string; pinId: string }>; exposedSignalPins?: Record<string, { instanceId: string; pinId: string }>; topologyRevision?: number };
     if (result.topologyRevision !== undefined) this.wireTopologyRevision = result.topologyRevision;
     return result;
+  }
+
+  /** Explicit experimental GPIO profile. Firmware/library are loaded separately;
+   * this is not an Arduino board selection or a native-library load. */
+  async addCheckedMcu(options: { profile: "avr-gpio"; chipDescriptor: string },
+    pins: Array<{ id: string; x: number; y: number }> = [], instanceName = "") {
+    if (options.profile !== "avr-gpio" || !options.chipDescriptor.trim())
+      throw new Error("Perfil checked inválido ou descritor do chip vazio");
+    return this.addComponent("mcu.checked", {}, pins, instanceName, [], undefined, options);
   }
 
   /** `requiresRestart: true` quando a propriedade alterada tem essa flag no schema (`Core` já
@@ -652,7 +662,7 @@ export class CoreClient {
     return (resp as { logs: string }).logs;
   }
 
-  /** Explicit checked ARM provider. The descriptor and board modules must be
+  /** Explicit checked provider. The descriptor and board modules must be
    * compatible; the caller keeps the simulation worker alive (paused is OK).
    * Native GDB is not exposed by this transport yet. */
   async loadCheckedMcuFirmware(instanceId: string, firmwarePath: string, options: {

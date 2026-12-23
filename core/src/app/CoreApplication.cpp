@@ -1,5 +1,6 @@
 #include "CoreApplication.hpp"
 #include "CheckedMcuGroupIpc.hpp"
+#include "mcu/lqemu/CheckedMcuFactory.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -212,6 +213,7 @@ std::string controlBlockTranslationsJson(std::string_view typeId) {
 void registerBuiltinComponents(ComponentRegistry& reg, registry::ComponentMetadataRegistry& metadata,
                                 simulation::Scheduler& scheduler,
                                 std::shared_ptr<protocols::VirtualIndustrialBus> protocolBus) {
+    mcu::lqemu::registerCheckedMcuFactory(reg,scheduler);
     const auto registerBuiltinMetadata =
         [&metadata](std::string typeId,
                     std::string displayName,
@@ -1950,6 +1952,14 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
             const nlohmann::json payload =
                 msg.payloadJson.empty() ? nlohmann::json::object() : nlohmann::json::parse(msg.payloadJson);
             ComponentParams params;
+            if(payload.contains("checkedMcu")){
+                if(payload.value("typeId",std::string{})!="mcu.checked")throw std::invalid_argument("checkedMcu requires typeId mcu.checked");
+                const auto& checked=payload.at("checkedMcu");
+                if(!checked.is_object())throw std::invalid_argument("checkedMcu must be an object");
+                for(const auto& item:checked.items())if(item.key()!="profile" && item.key()!="chipDescriptor")throw std::invalid_argument("unknown checkedMcu creation field");
+                params.checkedMcuProfile=checked.at("profile").get<std::string>();
+                params.checkedChipDescriptor=checked.at("chipDescriptor").get<std::string>();
+            }
             params.instanceName = payload.value("instanceName", std::string{});
             if (payload.contains("signalAliases") && payload["signalAliases"].is_array())
                 for (const auto& alias : payload["signalAliases"]) if (alias.is_string()) params.signalAliases.push_back(alias.get<std::string>());

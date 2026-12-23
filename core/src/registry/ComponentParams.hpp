@@ -22,6 +22,9 @@ struct ComponentParams {
     std::vector<std::string> signalAliases;
     std::vector<lasecsimul::Pin> pinList;
     std::unordered_map<std::string, PropertyValue> properties;
+    // Explicit SDK creation configuration, immutable for this component.
+    // CPU library/firmware are supplied separately by loadMcuFirmware.
+    std::string checkedMcuProfile,checkedChipDescriptor;
 
     /** Configuração VHDL de `digital.generic_fpga` -- fora do mapa `properties` (que só aceita
      * `PropertyValue` escalar, ver `lasecsimul::PropertyValue`) de propósito, mesmo precedente já

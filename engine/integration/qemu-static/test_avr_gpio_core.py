@@ -20,6 +20,8 @@ def main():
         parser.add_argument('--'+name,type=Path,required=True)
     parser.add_argument('--compiler',choices=('gcc','msvc'),default='msvc')
     parser.add_argument('--jobs',type=int,default=8)
+    parser.add_argument('--ipc',action='store_true')
+    parser.add_argument('--reuse-build',type=Path,help='Reuse an isolated Core build; CMake/Ninja rebuild changed dependencies')
     parser.add_argument('--protected-manifest',type=Path)
     args=parser.parse_args();out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
     accepted=json.loads(args.avr_manifest.read_text(encoding='utf-8'));assert accepted['passed']
@@ -49,7 +51,13 @@ def main():
         commands.append(dict(name=name,command=cmd,returncode=result.returncode,seconds=time.monotonic()-start));save(out/'commands.json',commands)
         assert result.returncode==0,name
     targets=['checked_avr_gpio_test','checked_f411_test']
-    build=out/'build'
+    if args.ipc:targets.append('checked_avr_ipc_test')
+    build=args.reuse_build.resolve() if args.reuse_build else out/'build'
+    reused_objects={}
+    if args.reuse_build:
+        assert (build/'CMakeCache.txt').is_file(),build
+        reused_objects={str(p):sha(p) for p in (build/'CMakeFiles/lasecsimul_test_common.dir').rglob('*.obj')}
+        save(out/'reused-common-objects-before.json',reused_objects)
     run('configure',['cmake','-S',str(ROOT/'core'),'-B',str(build),'-G','Ninja','-DCMAKE_BUILD_TYPE=Release',
         '-DCMAKE_C_COMPILER='+cc,'-DCMAKE_CXX_COMPILER='+cxx,'-DFETCHCONTENT_SOURCE_DIR_EIGEN='+str(args.eigen.resolve()),
         '-DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON='+str(args.json.resolve()),'-DLASECSIMUL_CHECKED_CAMPAIGN_TARGETS='+';'.join(targets)])
@@ -70,6 +78,14 @@ def main():
                 run(name,[str(build/'checked_avr_gpio_test.exe'),str(provider.resolve()),str(out/(model+'.lqchip')),str(out/(model+'.elf')),rate,origin],90);cases.append(name)
         name=model+'-cross';run(name,[str(build/'checked_avr_gpio_test.exe'),str(cross.resolve()),str(out/(model+'.lqchip')),str(out/(model+'.elf')),'0','123456789'],90);cases.append(name)
     descriptor=out/'stm32f411ce.lqchip';firmware=out/'f411.elf'
+    ipc_cases=[]
+    if args.ipc:
+        for model in ('atmega328p','atmega32u4'):
+            for rate in ('1','1.5','2','2.5','3','0','switch'):
+                name='ipc-'+model+'-'+rate
+                run(name,[str(build/'checked_avr_ipc_test.exe'),str(provider.resolve()),str(out/(model+'.lqchip')),str(out/(model+'.elf')),rate],90);ipc_cases.append(name)
+            name='ipc-'+model+'-cross';run(name,[str(build/'checked_avr_ipc_test.exe'),str(cross.resolve()),str(out/(model+'.lqchip')),str(out/(model+'.elf')),'0'],90);ipc_cases.append(name)
+        artifacts[str(build/'checked_avr_ipc_test.exe')]=sha(build/'checked_avr_ipc_test.exe')
     run('arm-descriptor',[sys.executable,str(ROOT/'engine/tools/compile_chip.py'),str(ROOT/'engine/chips/stm32f411ce.xml'),'--format','3','--output',str(descriptor)])
     run('arm-firmware',['arm-none-eabi-gcc','-mcpu=cortex-m4','-mthumb','-nostdlib','-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_f411_core.S'),'-o',str(firmware)])
     for rate in ('1','1.5','2','2.5','3','0'):
@@ -77,8 +93,11 @@ def main():
             run('f411-'+mode+'-'+rate,[str(build/'checked_f411_test.exe'),str(args.arm_provider.resolve()),str(descriptor),str(firmware),rate,mode],90)
     artifacts.update({str(p):sha(p) for p in (descriptor,firmware,build/'checked_avr_gpio_test.exe',build/'checked_f411_test.exe')})
     for name,digest in {**inputs,**external,**tools,**artifacts,**protected}.items():assert sha(name)==digest,name
-    save(out/'report.json',dict(passed=True,compiler=args.compiler,coreFreshBuild=True,inputs=inputs,external=external,tools=tools,
-        artifacts=artifacts,protected=protected,commands=commands,avrCases=cases,avrEpochs=2*len(cases),armCases=12,boardAcceptance=False))
+    save(out/'report.json',dict(passed=True,compiler=args.compiler,coreFreshBuild=not bool(args.reuse_build),build=str(build),
+        reusedCommonObjectsBefore=reused_objects,unchangedReusedCommonObjects=sum(sha(p)==h for p,h in reused_objects.items()),
+        inputs=inputs,external=external,tools=tools,
+        artifacts=artifacts,protected=protected,commands=commands,avrCases=cases,avrEpochs=2*len(cases),
+        ipcCases=ipc_cases,ipcEpochs=2*len(ipc_cases),armCases=12,boardAcceptance=False))
     print(json.dumps(dict(passed=True,output=str(out),compiler=args.compiler,avrEpochs=2*len(cases))))
 
 

@@ -253,6 +253,24 @@ const { test, finish } = createTestRunner("CoreClient — testes de IPC");
     await client.stop(); await server.stop();
   });
 
+  await test("criação checked é explícita e não carrega biblioteca ou firmware", async () => {
+    const received: RequestEnvelope[] = []; const name = `lasecsimul-test-checked-create-${process.pid}`;
+    const server = new MockCoreServer(name, PROTOCOL_VERSION, msg => {
+      received.push(msg); return { id: msg.id, ok: true, payload: msg.type === "addComponent" ? { instanceId: "8", topologyRevision: 4 } : {} };
+    });
+    await server.start(); const client = new CoreClient(name); await client.start();
+    const created = await client.addCheckedMcu({ profile: "avr-gpio", chipDescriptor: "chip-á.lqchip" }, [{ id: "PB5", x: 1, y: 2 }], "AVR de laboratório");
+    const payload = received.find(msg => msg.type === "addComponent")?.payload as Record<string, unknown>;
+    assert(created.instanceId === "8" && payload.typeId === "mcu.checked", "tipo checked deve ser explícito");
+    const config = payload.checkedMcu as Record<string, unknown>;
+    assert(config.profile === "avr-gpio" && config.chipDescriptor === "chip-á.lqchip", "perfil e caminho Unicode devem ser preservados");
+    assert(!received.some(msg => msg.type === "loadMcuFirmware"), "criar componente não pode iniciar CPU");
+    const count = received.length;
+    assert(await client.addCheckedMcu({ profile: "avr-gpio", chipDescriptor: " " }).then(() => false, () => true), "descritor vazio deve ser recusado");
+    assert(received.length === count, "configuração incompleta não pode enviar comando");
+    await client.stop(); await server.stop();
+  });
+
   await test("canal UART usa lotes com timestamp/status, nunca uma requisição por byte", async () => {
     const name = `lasecsimul-test-uart-${process.pid}`;
     const received: RequestEnvelope[] = [];

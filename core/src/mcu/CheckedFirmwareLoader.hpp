@@ -12,6 +12,8 @@ struct CheckedFirmwareFile {
     uint64_t maximumMemoryBytes=256u*1024*1024;
 };
 struct CheckedMcuFileLaunch {uint32_t componentIndex;CheckedFirmwareFile file;};
+// Bounded cold read of validated CPU descriptor metadata; no native library.
+std::vector<uint8_t> readCheckedChipDescriptorFile(const std::filesystem::path&);
 // Cold path: validates the complete load plan, physical placement and M4
 // vectors or the finite AVR reset/storage profile before publishing an image.
 // Never loads/executes the provider DLL or establishes runtime support.
