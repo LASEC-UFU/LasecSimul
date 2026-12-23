@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "control": "SBC incorrectly overwrites old Z",
+  "compileCommand": [
+    "C:/SourceCode/tools/msys64/ucrt64/bin/gcc.exe",
+    "-std=c11",
+    "-O2",
+    "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-prototype-9cb6f4f482754d5f846d44867ddf49eb\\wrong-sbc-zero.c",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_prototype_test.c",
+    "-o",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-prototype-9cb6f4f482754d5f846d44867ddf49eb\\wrong.exe"
+  ],
+  "returncode": 1,
+  "variantSha256": "1012401b04508f0a10b337697cbef565b50c0e8c3e163195c24314280b96aa66",
+  "logSha256": "45150678f2f629540fb5dd9114d1703987cefd69baa2921884c27d89146463c8"
+}

@@ -1,0 +1,80 @@
+[
+  {
+    "compiler": "gcc",
+    "name": "configure",
+    "command": [
+      "cmake",
+      "-S",
+      "C:\\SourceCode\\LasecSimul\\engine",
+      "-B",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-prototype-9cb6f4f482754d5f846d44867ddf49eb\\build-gcc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin/gcc.exe"
+    ],
+    "returncode": 0
+  },
+  {
+    "compiler": "gcc",
+    "name": "build",
+    "command": [
+      "cmake",
+      "--build",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-prototype-9cb6f4f482754d5f846d44867ddf49eb\\build-gcc",
+      "-j",
+      "8"
+    ],
+    "returncode": 0
+  },
+  {
+    "compiler": "gcc",
+    "name": "ctest",
+    "command": [
+      "ctest",
+      "--test-dir",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-prototype-9cb6f4f482754d5f846d44867ddf49eb\\build-gcc",
+      "--output-on-failure"
+    ],
+    "returncode": 0
+  },
+  {
+    "compiler": "msvc",
+    "name": "configure",
+    "command": [
+      "cmake",
+      "-S",
+      "C:\\SourceCode\\LasecSimul\\engine",
+      "-B",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-prototype-9cb6f4f482754d5f846d44867ddf49eb\\build-msvc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+    ],
+    "returncode": 0
+  },
+  {
+    "compiler": "msvc",
+    "name": "build",
+    "command": [
+      "cmake",
+      "--build",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-prototype-9cb6f4f482754d5f846d44867ddf49eb\\build-msvc",
+      "-j",
+      "8"
+    ],
+    "returncode": 0
+  },
+  {
+    "compiler": "msvc",
+    "name": "ctest",
+    "command": [
+      "ctest",
+      "--test-dir",
+      "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-prototype-9cb6f4f482754d5f846d44867ddf49eb\\build-msvc",
+      "--output-on-failure"
+    ],
+    "returncode": 0
+  }
+]

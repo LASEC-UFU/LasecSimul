@@ -1,0 +1,13 @@
+[
+  "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+  "/nologo",
+  "/std:c11",
+  "/W4",
+  "/WX",
+  "/O2",
+  "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\avr",
+  "C:\\SourceCode\\LasecSimul\\engine\\cpu\\avr\\prototype.c",
+  "C:\\SourceCode\\LasecSimul\\engine\\tests\\avr_prototype_test.c",
+  "/FeC:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-prototype-9cb6f4f482754d5f846d44867ddf49eb\\msvc\\avr.exe",
+  "/FoC:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-avr-prototype-9cb6f4f482754d5f846d44867ddf49eb\\msvc/"
+]

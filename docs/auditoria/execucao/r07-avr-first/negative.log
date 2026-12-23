@@ -1,0 +1,1 @@
+line 29: s.r[3]==value && s.r[18]==b && s.sreg==flags && s.pc==1 && s.cycles==18 && used==1

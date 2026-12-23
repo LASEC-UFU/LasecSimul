@@ -10,6 +10,13 @@ else()
 endif()
 enable_testing()
 
+# R07 experiment only: not registered as an AVR CPU or board capability.
+add_library(lqemu_avr_prototype STATIC cpu/avr/prototype.c)
+target_include_directories(lqemu_avr_prototype PUBLIC cpu/avr)
+add_executable(avr_prototype_test tests/avr_prototype_test.c)
+target_link_libraries(avr_prototype_test PRIVATE lqemu_avr_prototype)
+add_test(NAME avr_prototype_test COMMAND avr_prototype_test)
+
 # A interface de CPU e o registro dos mecanismos desta compilação
 add_library(lqemu_cpu STATIC cpu/src/engines.c cpu/test/lqemu_test_cpu.c)
 target_include_directories(lqemu_cpu PUBLIC cpu/include)

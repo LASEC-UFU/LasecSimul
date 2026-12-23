@@ -1,0 +1,151 @@
+[1/136] Building C object CMakeFiles\lqemu_uart.dir\signal\src\uart.c.obj
+[2/136] Building C object CMakeFiles\lqemu_chip.dir\chips\src\chip_cpu.c.obj
+[3/136] Building C object CMakeFiles\lqemu_time.dir\core\src\events.c.obj
+[4/136] Building C object CMakeFiles\lqemu_tick_clock.dir\periph\src\tick_clock.c.obj
+[5/136] Building C object CMakeFiles\lqemu_time.dir\core\src\time.c.obj
+[6/136] Building C object CMakeFiles\lqemu_st_rcc.dir\ip\src\st_rcc.c.obj
+[7/136] Building C object CMakeFiles\lqemu_memory.dir\core\src\memory.c.obj
+[8/136] Linking C static library lqemu_time.lib
+[9/136] Building C object CMakeFiles\lqemu_cpu.dir\cpu\src\engines.c.obj
+[10/136] Building C object CMakeFiles\lqemu_avr_prototype.dir\cpu\avr\prototype.c.obj
+[11/136] Building C object CMakeFiles\lqemu_dbgmcu.dir\ip\src\dbgmcu.c.obj
+[12/136] Building C object CMakeFiles\lqemu_st_gpio.dir\ip\src\st_gpio.c.obj
+[13/136] Linking C static library lqemu_memory.lib
+[14/136] Building C object CMakeFiles\lqemu_cpu.dir\cpu\test\lqemu_test_cpu.c.obj
+[15/136] Building C object CMakeFiles\lqemu_st_exti.dir\ip\src\st_exti.c.obj
+[16/136] Linking C static library lqemu_st_rcc.lib
+[17/136] Building C object CMakeFiles\lqemu_st_clock_control.dir\ip\src\st_clock_control.c.obj
+[18/136] Linking C static library lqemu_tick_clock.lib
+[19/136] Building C object CMakeFiles\lqemu_chip.dir\chips\src\chip.c.obj
+[20/136] Building C object CMakeFiles\lqemu_st_rcc_clock.dir\ip\src\st_rcc_clock.c.obj
+[21/136] Building C object CMakeFiles\lqemu_st_timer.dir\ip\src\st_timer_link.c.obj
+[22/136] Building C object CMakeFiles\lqemu_init.dir\core\src\init_registry.c.obj
+[23/136] Building C object CMakeFiles\lqemu_register_bank.dir\core\src\register_bank.c.obj
+[24/136] Building C object CMakeFiles\lqemu_chip_memory.dir\core\src\chip_memory.c.obj
+[25/136] Linking C static library lqemu_chip.lib
+[26/136] Building C object CMakeFiles\lqemu_st_dma.dir\ip\src\st_dma.c.obj
+[27/136] Building C object CMakeFiles\lqemu_notify.dir\integration\qemu-static\notify.c.obj
+[28/136] Building C object CMakeFiles\lqemu_spi.dir\signal\src\spi.c.obj
+[29/136] Linking C static library lqemu_uart.lib
+[30/136] Building C object CMakeFiles\lqemu_iov.dir\integration\qemu-static\iov.c.obj
+[31/136] Building C object CMakeFiles\lqemu_bitmap.dir\core\src\bitmap.c.obj
+[32/136] Building C object CMakeFiles\lqemu_st_usart.dir\ip\src\st_usart.c.obj
+[33/136] Linking C static library lqemu_avr_prototype.lib
+[34/136] Generating chips/stm32f405-v1.lqchip
+[35/136] Generating chips/stm32f405.lqchip
+[36/136] Linking C static library lqemu_cpu.lib
+[37/136] Building C object CMakeFiles\lqemu_st_timer.dir\ip\src\st_timer.c.obj
+[38/136] Generating chips/stm32f405-v3.lqchip
+[39/136] Building C object CMakeFiles\avr_prototype_test.dir\tests\avr_prototype_test.c.obj
+[40/136] Building C object CMakeFiles\cpu_api_test.dir\tests\cpu_api_test.c.obj
+[41/136] Linking C static library lqemu_dbgmcu.lib
+[42/136] Building C object CMakeFiles\memory_test.dir\tests\memory_test.c.obj
+[43/136] Linking C static library lqemu_st_gpio.lib
+[44/136] Building C object CMakeFiles\dbgmcu_test.dir\tests\dbgmcu_test.c.obj
+[45/136] Linking C static library lqemu_st_exti.lib
+[46/136] Building C object CMakeFiles\memory_tail_test.dir\tests\memory_tail_test.c.obj
+[47/136] Linking C static library lqemu_st_rcc_clock.lib
+[48/136] Building C object CMakeFiles\st_exti_test.dir\tests\st_exti_test.c.obj
+[49/136] Building C object CMakeFiles\st_rcc_test.dir\tests\st_rcc_test.c.obj
+[50/136] Building C object CMakeFiles\st_gpio_test.dir\tests\st_gpio_test.c.obj
+[51/136] Linking C static library lqemu_st_clock_control.lib
+[52/136] Linking C static library lqemu_st_timer.lib
+[53/136] Building C object CMakeFiles\cpu_checked_dll_client.dir\tests\cpu_checked_dll_client.c.obj
+C:\SourceCode\LasecSimul\engine\tests\cpu_checked_dll_client.c(170): warning C4996: 'getenv': This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+[54/136] Building C object CMakeFiles\st_rcc_limits_test.dir\tests\st_rcc_limits_test.c.obj
+[55/136] Building C object CMakeFiles\tick_clock_test.dir\tests\tick_clock_test.c.obj
+C:\SourceCode\LasecSimul\engine\tests\tick_clock_test.c(26): warning C4996: 'scanf': This function or variable may be unsafe. Consider using scanf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+[56/136] Building C object CMakeFiles\st_rcc_clock_test.dir\tests\st_rcc_clock_test.c.obj
+[57/136] Linking C static library lqemu_st_dma.lib
+[58/136] Building C object CMakeFiles\cpu_checked_lifecycle_probe.dir\tests\cpu_checked_lifecycle_probe.c.obj
+C:\SourceCode\LasecSimul\engine\tests\cpu_checked_dll_client.c(170): warning C4996: 'getenv': This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+[59/136] Building C object CMakeFiles\st_clock_control_test.dir\tests\st_clock_control_test.c.obj
+[60/136] Building C object CMakeFiles\st_dma_peripheral_test.dir\tests\st_dma_peripheral_test.c.obj
+[61/136] Building C object CMakeFiles\cpu_service_dll_client.dir\tests\cpu_service_dll_client.c.obj
+C:\SourceCode\LasecSimul\engine\tests\cpu_service_dll_client.c(14): warning C4100: 'out': unreferenced parameter
+C:\SourceCode\LasecSimul\engine\tests\cpu_service_dll_client.c(14): warning C4100: 'cycle': unreferenced parameter
+C:\SourceCode\LasecSimul\engine\tests\cpu_service_dll_client.c(14): warning C4100: 'size': unreferenced parameter
+C:\SourceCode\LasecSimul\engine\tests\cpu_service_dll_client.c(14): warning C4100: 'address': unreferenced parameter
+C:\SourceCode\LasecSimul\engine\tests\cpu_service_dll_client.c(14): warning C4100: 'opaque': unreferenced parameter
+C:\SourceCode\LasecSimul\engine\tests\cpu_service_dll_client.c(15): warning C4100: 'out': unreferenced parameter
+C:\SourceCode\LasecSimul\engine\tests\cpu_service_dll_client.c(15): warning C4100: 'cycle': unreferenced parameter
+C:\SourceCode\LasecSimul\engine\tests\cpu_service_dll_client.c(15): warning C4100: 'size': unreferenced parameter
+C:\SourceCode\LasecSimul\engine\tests\cpu_service_dll_client.c(15): warning C4100: 'value': unreferenced parameter
+C:\SourceCode\LasecSimul\engine\tests\cpu_service_dll_client.c(15): warning C4100: 'address': unreferenced parameter
+C:\SourceCode\LasecSimul\engine\tests\cpu_service_dll_client.c(15): warning C4100: 'opaque': unreferenced parameter
+C:\SourceCode\LasecSimul\engine\tests\cpu_service_dll_client.c(29): warning C4127: conditional expression is constant
+[62/136] Linking C static library lqemu_register_bank.lib
+[63/136] Building C object CMakeFiles\st_dma_test.dir\tests\st_dma_test.c.obj
+[64/136] Linking C static library lqemu_chip_memory.lib
+[65/136] Building C object CMakeFiles\st_dma_burst_test.dir\tests\st_dma_burst_test.c.obj
+[66/136] Linking C static library lqemu_init.lib
+[67/136] Building C object CMakeFiles\st_timer_pwm_test.dir\tests\st_timer_pwm_test.c.obj
+[68/136] Linking C static library lqemu_notify.lib
+[69/136] Building C object CMakeFiles\init_registry_test.dir\tests\init_registry_test.c.obj
+[70/136] Building C object CMakeFiles\st_timer_capture_test.dir\tests\st_timer_capture_test.c.obj
+[71/136] Building C object CMakeFiles\st_timer_test.dir\tests\st_timer_test.c.obj
+[72/136] Linking C static library lqemu_bitmap.lib
+[73/136] Building C object CMakeFiles\time_events_test.dir\tests\time_events_test.c.obj
+[74/136] Building C object CMakeFiles\notify_test.dir\tests\notify_test.c.obj
+[75/136] Linking C static library lqemu_iov.lib
+[76/136] Building C object CMakeFiles\spi_test.dir\tests\spi_test.c.obj
+[77/136] Building C object CMakeFiles\field_test.dir\tests\field_test.c.obj
+[78/136] Building C object CMakeFiles\uart_signal_test.dir\tests\uart_signal_test.c.obj
+[79/136] Building C object CMakeFiles\iov_test.dir\tests\iov_test.c.obj
+[80/136] Building C object CMakeFiles\bitmap_test.dir\tests\bitmap_test.c.obj
+[81/136] Building C object CMakeFiles\st_usart_test.dir\tests\st_usart_test.c.obj
+[82/136] Building C object CMakeFiles\iov_socket_test.dir\integration\qemu-static\iov.c.obj
+[83/136] Linking C static library lqemu_spi.lib
+[84/136] Linking C static library lqemu_st_usart.lib
+[85/136] Building C object CMakeFiles\sync_bench.dir\integration\bench\sync_bench.c.obj
+[86/136] Building C object CMakeFiles\chip_memory_test.dir\tests\chip_memory_test.c.obj
+[87/136] Building C object CMakeFiles\chip_image_test.dir\tests\chip_image_test.c.obj
+[88/136] Building C object CMakeFiles\st_timer_center_test.dir\tests\st_timer_center_test.c.obj
+[89/136] Building C object CMakeFiles\chip_cpu_test.dir\tests\chip_cpu_test.c.obj
+[90/136] Building C object CMakeFiles\iov_socket_test.dir\tests\iov_socket_test.c.obj
+[91/136] Building C object CMakeFiles\st_timer_slave_test.dir\tests\st_timer_slave_test.c.obj
+[92/136] Building C object CMakeFiles\register_bank_test.dir\tests\register_bank_test.c.obj
+[93/136] Building C object CMakeFiles\st_timer_etr_test.dir\tests\st_timer_etr_test.c.obj
+[94/136] Building C object CMakeFiles\st_timer_link_test.dir\tests\st_timer_link_test.c.obj
+[95/136] Linking C executable avr_prototype_test.exe
+[96/136] Linking C executable cpu_api_test.exe
+[97/136] Linking C executable cpu_checked_lifecycle_probe.exe
+[98/136] Linking C executable cpu_checked_dll_client.exe
+[99/136] Linking C executable cpu_service_dll_client.exe
+[100/136] Linking C executable chip_image_test.exe
+[101/136] Linking C executable chip_cpu_test.exe
+[102/136] Linking C executable memory_tail_test.exe
+[103/136] Linking C executable memory_test.exe
+[104/136] Linking C executable dbgmcu_test.exe
+[105/136] Linking C executable st_gpio_test.exe
+[106/136] Linking C executable st_exti_test.exe
+[107/136] Linking C executable st_rcc_test.exe
+[108/136] Building CXX object CMakeFiles\chip_cpu_cpp_test.dir\tests\chip_cpu_cpp_test.cpp.obj
+[109/136] Linking C executable st_rcc_clock_test.exe
+[110/136] Linking C executable st_rcc_limits_test.exe
+[111/136] Linking C executable tick_clock_test.exe
+[112/136] Linking C executable st_clock_control_test.exe
+[113/136] Linking C executable st_dma_test.exe
+[114/136] Linking C executable st_dma_peripheral_test.exe
+[115/136] Linking C executable st_dma_burst_test.exe
+[116/136] Linking C executable st_timer_pwm_test.exe
+[117/136] Linking CXX executable chip_cpu_cpp_test.exe
+[118/136] Linking C executable st_timer_test.exe
+[119/136] Linking C executable register_bank_test.exe
+[120/136] Linking C executable chip_memory_test.exe
+[121/136] Linking C executable st_timer_capture_test.exe
+[122/136] Linking C executable time_events_test.exe
+[123/136] Linking C executable init_registry_test.exe
+[124/136] Linking C executable bitmap_test.exe
+[125/136] Linking C executable notify_test.exe
+[126/136] Linking C executable iov_test.exe
+[127/136] Linking C executable field_test.exe
+[128/136] Linking C executable spi_test.exe
+[129/136] Linking C executable uart_signal_test.exe
+[130/136] Linking C executable st_usart_test.exe
+[131/136] Linking C executable iov_socket_test.exe
+[132/136] Linking C executable sync_bench.exe
+[133/136] Linking C executable st_timer_slave_test.exe
+[134/136] Linking C executable st_timer_center_test.exe
+[135/136] Linking C executable st_timer_link_test.exe
+[136/136] Linking C executable st_timer_etr_test.exe

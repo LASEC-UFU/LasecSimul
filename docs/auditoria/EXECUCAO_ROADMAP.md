@@ -1,5 +1,7 @@
 # Execução da proposta auditada
 
+Início R07: [experimento AVR](EXPERIMENTO_AVR_R07.md) implementa sete instruções isoladas e testa 2.097.152 combinações aritméticas por compilador, mais recusas e controle negativo. Engine portátil: 47/47 GCC e MSVC. Não registra backend ou chip; Harvard/dados/IRQ, comparação com TCG, integração e firmware Uno/Leonardo continuam pendentes.
+
 Campanha mista R09: [MCU/FPGA/CLP e retenção](VELOCIDADE_GLOBAL_R09.md) passou em 14 combinações legado/racional, com 112 amostras idênticas e 28 limites de consumidor respeitados. Usa a rota MCU legada em processo novo; não fecha o mesmo corpus no serviço checked. A inspeção confirmou que o componente Audio Out não fornece ainda o fluxo de amostras necessário; áudio permanece implementação pendente.
 
 Campanha posterior R09: [CLP/FPGA](VELOCIDADE_GLOBAL_R09.md) passou com GHDL real: sete traces CLP, sete FPGA e sete FPGA ligado ao CLP (fatores e troca em execução), com 56/112 amostras verificadas. Objetos comuns do Core e VPI existentes foram identificados e reutilizados explicitamente. Áudio, corpus misto ampliado, bancada e capacidade sustentada continuam pendentes.

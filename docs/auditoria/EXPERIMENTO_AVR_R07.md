@@ -1,0 +1,13 @@
+# Primeiro experimento AVR
+
+R07 começa com um interpretador próprio isolado de sete instruções AVRe: NOP, LDI, ADD, ADC, SUB, SBC e RJMP. Ele não está registrado na API de CPU nem selecionável como backend do produto. A primitiva de uma instrução existe para o ensaio de conformidade; a futura API de execução precisa trabalhar por orçamento, conforme o contrato existente.
+
+A forma experimental tem 32 registradores de oito bits, SREG, PC em palavras com 14 bits, contador de ciclos e Flash somente leitura de 32 KiB. Não representa ainda um descritor ATmega328P/32U4. Não possui SRAM/I/O/EEPROM, IRQ, pilha, reset, timers, USB, fuses ou firmware Arduino. Formas de Flash diferentes são recusadas; opcode ausente não vira NOP. Orçamento insuficiente, entrada inválida e overflow do contador recusam a instrução sem modificar estado nem saída.
+
+A implementação foi escrita a partir da semântica do [manual oficial Microchip DS40002198B](https://ww1.microchip.com/downloads/en/DeviceDoc/AVR-InstructionSet-Manual-DS40002198.pdf), nas entradas das sete instruções. Não foi copiado um interpretador externo. Aritmética usa operações de byte e expressões de sinais; o oráculo usa inteiros ampliados, intervalos assinados e empréstimo/carry de nibble. SBC conserva o Z anterior quando o resultado é zero; ADC calcula Z pelo próprio resultado.
+
+Passaram 2.097.152 combinações aritméticas por compilador: quatro operações, todos os pares de bytes, carry/Z anteriores e preservação dos bits I/T na seleção ensaiada. Também passaram LDI, salto relativo negativo, wrap do PC, opcode ausente, budget e overflow. A campanha verifica o caminho de decodificação com registradores distintos nos dois fragmentos de codificação; não cobre ainda todos os pares/aliases de registradores nem todos os opcodes possíveis. Não se alega conformidade completa AVRe.
+
+GCC e MSVC compilaram o ensaio com warnings como erros. Builds portáteis novos do Engine passaram em 47/47 testes por compilador. Um variante privado que sobrescreve incorretamente o Z de SBC foi rejeitado pelo teste. [Manifesto, comandos, logs e hashes](execucao/r07-avr-first/manifesto.json) preservam a evidência, sem binários.
+
+Próximos gates: ampliar decodificação/aliases e corpus diferencial; implementar espaços Harvard e acesso de dados; IRQ/pilha/reset; comparar custo e manutenção com alternativa TCG antes de escolher o backend; descritores finitos Uno/Leonardo e demais variantes; firmware real e integração temporal/Core. Não há benchmark nem decisão definitiva a favor do interpretador nesta etapa. R07 e a auditoria completa permanecem abertos.
