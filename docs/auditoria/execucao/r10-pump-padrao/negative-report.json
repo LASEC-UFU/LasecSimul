@@ -1,0 +1,70 @@
+{
+  "passed": true,
+  "cases": [
+    "gcc-16000000-0-0-external-stop-0",
+    "msvc-16000000-0-0-external-stop-0"
+  ],
+  "mismatches": [],
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_service_scheduler.py": "e4fb5cba545563a8b5d998b6d66f5d1c2136428e1225c88aebce9673ba6b0af7",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_service_api.py": "e2e1921906db8605f3183c1c102c86a889f000a31aef1f708725d904c8814873",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_context_retirement.py": "753bdf344533abccfca3ae91e4d711fdea2a8fde86b18c5ad353dc3ff2460c0c",
+    "C:\\SourceCode\\LasecSimul\\core\\CMakeLists.txt": "e2d7e09fafb7caeeb3ce10d011632b1b95441796c14cc7182f13da7dd1941f6f",
+    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\mcu\\CheckedCpuSchedulerTest.cpp": "6cdd49230a7aa8f612e8fdb9c3b448357d62c599b690144286e3db50c149987e",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\Scheduler.hpp": "ac57f088a151a34c8fb601e6fdba85e2c33013f3a9fc3e08fd5870913e9ecf5b",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\SparseSet.hpp": "dd334c55971d7f3c0f2eaf0feed40a52a4235e26445b7a621ac891f13157afeb",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\EventQueue.hpp": "f72b76cf0e0709d11b3d7db3ff9bf5461bbec73f5ad57ff92500c7c24a7ace3b",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.hpp": "3b0bbfd904a6be056bd9e471d2237c5ac3b1b1596a7e04489b7b92cf1fb47d5b",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_step_events.h": "b642e4657c97e21f4b0176a5d719bac0e571e59ee72bbda27b8fa0a4f1eb358c",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_step.h": "a409471623cd31691d0366d23e6d448dfaf493c7f6b4f27a0b8c45e93599fb3a",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_checked.h": "eb59a535c3a6e07a0b7f9ccf1f0d03ec2262c05ea736144e67912c50aad44cda",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu.h": "05b276fc579315fa40269e7fb1e22f63a2d55b20abd81035f2d5b097d22cf69c",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_idle.h": "813c74ee3ea44d373e6f0005b0cc4146d7ae37ba8354a6a35ee8ca175c664642",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_clock.h": "3d1867dac23e1cdcd2493f378994888dd35d8d2f2b85c880be757d10ea75de23",
+    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\mcu\\CheckedCpuDriverTest.cpp": "7f56ae4e6d8e1e5c9fdd73419e8985938748e84171810fe0545006355061b5cf",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\include\\lqemu\\chip_cpu.h": "275a49403c7b0009ff22944ecf0d03a912e8e7ed72e588448f1e0f7a145f765b",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\include\\lqemu\\chip.h": "8fbfaa34c207abe1b049cdc6bcbc81236c6581d795e639b41542501b808f30ed",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuScheduler.hpp": "1e8d3894884839a64d041c7c44833f33a482aeb75af339494d3458cc8edec2a4",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\include\\lqemu\\time.h": "51ff8ee5e41a1f89be38fdbbc3131bdcc083ef6ad626c0dd6763a58217ae9987",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.hpp": "d22da4aafd4f358de384f60c883fb8f50c63d6626dcad0d3e9929d2efced032c",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_service_time.h": "006971667c2c6d2f24bb6d3dad98fcc0d528b9d45016695c8b8843633f11ba59",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_service.h": "c0a569725ca0b9a4bb0898cd07437354467a1239a4e266916c1e8125fcfda5e4",
+    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\mcu\\CheckedCpuServiceSchedulerTest.cpp": "e14a99486aa8039ba30769f11095e3d6cd6eb5793e67f3ff1622b2538a913de5",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\Scheduler.cpp": "fffd05068c70ff1b0bc70436357e6050d3b49f5f654126251256c86a4b665421",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\ConsumerTrace.hpp": "ed7062b5b8a2088a6b3257586bb7bde908ff11af2fcd89e0df956773a83b2f73",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\src\\chip_cpu.c": "85fcebc6007152ec4256aa5c7a263a4c5d026fb5dd5ff6852884ce7ac6505d1f",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\src\\chip.c": "c3a790c1ad649386507f7cabf07fc6c70a3affea7ab73349a6aeaf7760d9f897",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\src\\time.c": "8b3e61d5540412f919ed06cae84c8ca48343840bc4e781277cbdb421405bbe60",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuScheduler.cpp": "a746e5eeaf3e8c590d5e986255ad42a3ec1ae20a00c92aa58f509d4a9d47893e",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp": "fa9d4550b0802f3c7a15b1e7e56d6886ff6014461b638a77f9fc7aa143edcffb",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp": "9808fcd8e575051e33b7d3ece9f630a685825604c24f7e2506c422506993431b",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\core_empty_pump.cpp": "f6d96516fbeebf8258691df5875e6b01aff487637583ea5f8c901c3b20718665",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_empty_pump_ordering.py": "73fd706487d2d5b905041825b75a1f90369fef0edabeabed27d242a9741da802",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll": "be3598352ef7d8d2fe109854e96cfcd4257724586a3286cb0f4652e7880197b2",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip": "cb026003a5c8ae36b08b0cfaa5c0058e4520fead9b2605374de2f669e42647f8",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip": "8e85544fac7723f263f2c05003c1415cbeceb6eeccfe620e7952f4d7793862b3",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-default-negative-33862de1b9ca424cbb43d0a214233ca4\\build-gcc\\ordering.exe": "1f7c75c3e4c247ee9ad6eb73ac85c95f9980afcec94d64417ab3b05e03e61f1f",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-empty-default-negative-33862de1b9ca424cbb43d0a214233ca4\\build-msvc\\ordering.exe": "488ae36816681523f26467682e2e6e109f6bbd5e182e97c0395204f5216296f5"
+  },
+  "binaries": {
+    "gcc": "1f7c75c3e4c247ee9ad6eb73ac85c95f9980afcec94d64417ab3b05e03e61f1f",
+    "msvc": "488ae36816681523f26467682e2e6e109f6bbd5e182e97c0395204f5216296f5"
+  },
+  "sameBinary": true,
+  "smoke": true,
+  "control": "drop-stop-wake",
+  "negativeControls": 4,
+  "mutation": {
+    "name": "drop-stop-wake",
+    "sha256": "6579f195c64754317baa3d3f1e878911e6a1466538d1a158db9dcfc68c963e98"
+  },
+  "reusedBinaries": {},
+  "defaultExercised": true,
+  "modes": [
+    "0",
+    "1",
+    "default"
+  ],
+  "elisionCounts": [],
+  "elisionObserved": false
+}

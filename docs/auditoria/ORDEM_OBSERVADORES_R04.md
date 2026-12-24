@@ -1,5 +1,10 @@
 # FIFO de observadores e rearme da CPU — R04/R10
 
+Atualização posterior: [PUMP_PADRAO_R10.md](PUMP_PADRAO_R10.md) registra
+a promoção no perfil exclusivo atual, com três modos no mesmo binário e
+contadores que verificam a seleção padrão. As campanhas e a seleção
+desligada por padrão descritas abaixo são o histórico deste experimento.
+
 O experimento `6f9685575` não era equivalente para todos os consumidores:
 um temporizador quiet settled, criado pelo progresso da primeira instrução,
 rearmava-se periodicamente antes do pump vazio. Ao remover esse pump,

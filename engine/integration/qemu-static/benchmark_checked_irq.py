@@ -4,6 +4,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 import argparse,json,os,re,shutil,statistics,subprocess,time
 from pathlib import Path
 from test_service_api import ROOT,sha,save,vc_environment
+from test_context_retirement import verify as verify_native
 
 def main():
     if not __debug__:raise SystemExit('Benchmark verification requires Python without -O')
@@ -11,37 +12,56 @@ def main():
     accepted=p.add_mutually_exclusive_group(required=True)
     accepted.add_argument('--accepted',type=Path,help='Legacy accepted Core epoch directory')
     accepted.add_argument('--core-manifest',type=Path,help='Verified current complete Core campaign report')
+    p.add_argument('--native-manifest',type=Path,help='Verify native source/object/dependency closure before and after measuring')
+    p.add_argument('--idle-horizon',choices=('0','1'),default='1')
+    p.add_argument('--empty-pump',choices=('0','1'),default='0')
     for name in ('descriptor','library','output'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--smoke',action='store_true');p.add_argument('--duration-ms',type=int,default=500)
-    a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False)
+    a=p.parse_args();a.output=a.output.resolve();a.output.mkdir(parents=True,exist_ok=False)
     manifest=a.core_manifest if a.core_manifest else a.accepted/'epoch.json'
     epoch=json.loads(manifest.read_text(encoding='utf-8'))
-    if a.core_manifest:assert epoch['passed'] and Path(epoch['build']).is_dir()
+    if a.core_manifest:
+        assert epoch['passed'] and Path(epoch['build']).is_dir()
+        assert all(group in epoch for group in ('inputs','protected','artifacts'))
+    native=json.loads(a.native_manifest.read_text()) if a.native_manifest else None
+    if native:
+        assert native['passed'] and a.library.resolve()==Path(native['provider']).resolve()
     def verify():
         if not a.core_manifest:
             for name,digest in epoch['sources'].items():assert sha(ROOT/name)==digest,name
         for group in (('inputs','external','protected','tools','artifacts') if a.core_manifest else ('external','protected')):
-            for name,digest in epoch[group].items():assert sha(name)==digest,name
+            for name,digest in epoch.get(group,{}).items():assert sha(name)==digest,name
+        if native:verify_native(native)
     verify();build=Path(epoch['build']) if a.core_manifest else a.accepted/'build';commands=[]
     source=ROOT/'engine/tests/core_checked_irq_bench.cpp';firmware=ROOT/'engine/benchmarks/firmware/stm32/checked_irq.S'
     objects=sorted((build/'CMakeFiles/lasecsimul_test_common.dir').rglob('*.obj'))
-    ninja=(build/'build.ninja').read_text(encoding='utf-8');section=ninja.split('build checked_mcu_group_test.exe:')[1].split('\nbuild ')[0]
+    ninja=(build/'build.ninja').read_text(encoding='utf-8')
+    target=next(name for name in ('checked_mcu_group_test','checked_xtensa_gpio_test','checked_xtensa_dual_mcu_test') if 'build '+name+'.exe:' in ninja)
+    section=ninja.split('build '+target+'.exe:')[1].split('\nbuild ')[0]
     expected=re.findall(r'CMakeFiles\\lasecsimul_test_common.dir\\[^ ]+\.obj',section.splitlines()[0])
-    assert expected and {str(path.relative_to(build)) for path in objects}==set(expected)
+    assert len(objects)==len(expected)==80 and {str(path.relative_to(build)) for path in objects}==set(expected)
     paths=[*objects,build/'build.ninja',build/'lqemu_checked_host.lib',source,firmware,a.library,a.descriptor,manifest,Path(__file__).resolve()]
-    inputs={str(path.resolve()):sha(path) for path in paths};save(a.output/'inputs.json',inputs)
+    if a.native_manifest:paths.append(a.native_manifest)
+    inputs={str(path.resolve()):sha(path) for path in paths}
     for path in (source,firmware,Path(__file__).resolve()):shutil.copyfile(path,a.output/(path.name+'.txt'))
-    env=vc_environment();env['LASECSIMUL_LQEMU_CLOCK']='rational';exe=a.output/'benchmark.exe'
+    env=vc_environment()
+    for key in list(env):
+        if key.startswith(('LQEMU_TEST_','LASECSIMUL_TEST_','LASECSIMUL_LQEMU_')):env.pop(key)
+    env.update(LASECSIMUL_LQEMU_CLOCK='rational',LASECSIMUL_LQEMU_IDLE_HORIZON=a.idle_horizon,LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP=a.empty_pump)
+    settings={key:value for key,value in env.items() if key.startswith('LASECSIMUL_LQEMU_')}
+    cc=Path(shutil.which('cl',path=env['PATH']));arm=Path('C:/SourceCode/tools/msys64/ucrt64/bin/arm-none-eabi-gcc.exe')
+    for path in (cc,arm):inputs[str(path.resolve())]=sha(path)
+    save(a.output/'inputs.json',inputs);exe=a.output/'benchmark.exe'
     def run(cmd,name,allowed=(0,),timeout=180):
-        start=time.monotonic();row=dict(name=name,command=[str(v) for v in cmd]);commands.append(row);save(a.output/'commands.json',commands)
+        start=time.monotonic();row=dict(name=name,command=[str(v) for v in cmd],environment=settings,expected=list(allowed));commands.append(row);save(a.output/'commands.json',commands)
         with (a.output/(name+'.log')).open('wb') as log:r=subprocess.run(cmd,cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT,timeout=timeout)
-        row.update(returncode=r.returncode,seconds=time.monotonic()-start);save(a.output/'commands.json',commands)
+        row.update(returncode=r.returncode,seconds=time.monotonic()-start,log=name+'.log',logSha256=sha(a.output/(name+'.log')));save(a.output/'commands.json',commands)
         assert r.returncode in allowed,(name,r.returncode);return (a.output/(name+'.log')).read_text(encoding='utf-8',errors='replace')
     inc=[ROOT/path for path in ('core/src','core/include','core/build/_deps/eigen-src','core/build/_deps/nlohmann_json-src/include')]
-    run([shutil.which('cl',path=env['PATH']),'/nologo','/std:c++20','/EHsc','/O2','/MD','/DNOMINMAX',*['/I'+str(path) for path in inc],str(source),
+    run([str(cc),'/nologo','/std:c++20','/EHsc','/O2','/MD','/DNOMINMAX',*['/I'+str(path) for path in inc],str(source),
          '/Fo'+str(a.output)+'/', '/Fe'+str(exe),*map(str,objects),str(build/'lqemu_checked_host.lib'),
          *[lib for lib in section.split('  LINK_LIBRARIES = ')[1].splitlines()[0].split() if lib!='lqemu_checked_host.lib']],'build-host')
-    arm=Path('C:/SourceCode/tools/msys64/ucrt64/bin/arm-none-eabi-gcc.exe');env['PATH']=str(arm.parent)+';'+env['PATH']
+    env['PATH']=str(arm.parent)+';'+env['PATH']
     for rate in (1000,10000,100000):
         for broken in (False,True) if rate==100000 else (False,):
             name=f'firmware-{rate}'+('-broken' if broken else '')
@@ -63,7 +83,7 @@ def main():
         cpu=subprocess.check_output(query,cwd=ROOT).decode('utf-8',errors='replace')
         power=subprocess.check_output(['powercfg','/getactivescheme'],cwd=ROOT).decode(errors='replace')
         return dict(cpu=cpu,powerScheme=power,computer=os.environ.get('COMPUTERNAME'),logicalCpus=os.cpu_count(),
-                    clock=env['LASECSIMUL_LQEMU_CLOCK'],ownerAffinity=4,profilingInMeasuredRuns=False)
+                    clock=env['LASECSIMUL_LQEMU_CLOCK'],environment=settings,ownerAffinity=4,profilingInMeasuredRuns=False)
     before=context();save(a.output/'host-before.json',before)
     rows=[]
     for round in range(1 if a.smoke else 7):
@@ -75,6 +95,7 @@ def main():
     for name,digest in inputs.items():assert sha(name)==digest,name
     rates={str(rate):[row['achievedFactor'] for row in rows if row['irqHz']==rate] for rate in (1000,10000,100000)}
     save(a.output/'report.json',dict(passed=True,smoke=a.smoke,coreObjectsReused=True,coreEpochSha256=sha(manifest),
+         inputs=inputs,commands=commands,environment=settings,linkedCoreTarget=target,nativeClosureVerified=native is not None,
          historicalRegressionResolved=False,historicalComparison='different backend/clock/firmware; no causal comparison',
          rates=rates,medianFactors={rate:statistics.median(values) for rate,values in rates.items()},
          rows=rows,diagnostic=diagnostic,binarySha256=sha(exe),providerSha256=sha(a.library),

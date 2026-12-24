@@ -1,5 +1,10 @@
 # Rearme sem pump vazio — experimento R04/R10
 
+Atualização posterior: a [promoção do perfil exclusivo](PUMP_PADRAO_R10.md)
+habilita o guarda corrigido por padrão após nova matriz de três modos,
+incluindo a variável ausente. Os números e o padrão desligado descritos
+abaixo pertencem ao experimento histórico original.
+
 **Revisão posterior:** a [comparação de observadores](ORDEM_OBSERVADORES_R04.md)
 encontrou uma diferença de FIFO com o guarda original deste experimento.
 O código foi corrigido para considerar também eventos quiet. As medições

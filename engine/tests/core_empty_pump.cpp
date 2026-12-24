@@ -36,6 +36,7 @@ int wmain(int argc,wchar_t** argv)
         const uint64_t stopAt=edge(idleStop?8:expectedCycles);
         Scheduler* self=nullptr;Scheduler scheduler(4,[&]{self->dirtySet().clear();return false;});self=&scheduler;
         scheduler.setRealTimeRate(std::stod(argv[3]));
+        scheduler.setProfilingEnabled(true);
         auto flash=std::make_shared<std::vector<uint8_t>>(4096),ram=std::make_shared<std::vector<uint8_t>>(128*1024);
         const std::weak_ptr<std::vector<uint8_t>> flashLease=flash,ramLease=ram;
         put32(*flash,0,0x2001f000);put32(*flash,4,0x101);
@@ -126,6 +127,8 @@ int wmain(int argc,wchar_t** argv)
         if(future.wait_for(std::chrono::seconds(20))!=std::future_status::ready){std::cerr<<"ordering timeout\n";std::_Exit(2);}
         scheduler.stop();if(requester.joinable()){requester.request_stop();requester.join();}
         CHECK(finished);if(failure)std::rethrow_exception(failure);CHECK(!driver.requestStop());
+        const auto metrics=scheduler.metrics();
+        std::cout<<"emptyPumpMetrics events="<<metrics.eventsProcessed<<" steps="<<metrics.timeSteps<<'\n';
         std::cout<<"emptyPumpTrace="<<trace.str()<<" leases=retired\n";return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

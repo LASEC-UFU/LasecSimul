@@ -42,7 +42,7 @@ CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,
     const char* retained=std::getenv("LASECSIMUL_LQEMU_IDLE_HORIZON");
     m_idlePlanning=idlePlanning && m_continuous && (!retained || std::string_view(retained)!="0");
     const char* emptyPump=std::getenv("LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP");
-    m_skipEmptyPump=emptyPump && std::string_view(emptyPump)=="1";
+    m_skipEmptyPump=!emptyPump || std::string_view(emptyPump)=="1";
     m_hz=config.reset_hz;initializeTimer();
 }
 CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,std::shared_ptr<const ServiceEpoch> epoch,uint32_t core,

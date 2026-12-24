@@ -1,5 +1,14 @@
 # Desempenho, precisão e custo
 
+Atualização posterior: a [promoção do rearme sem trabalho](PUMP_PADRAO_R10.md)
+habilita por padrão o guarda corrigido no perfil checked exclusivo contínuo.
+Na composição atual, 14 pares por frequência observaram 22,75266x→24,63933x
+a 1 kHz, 2,60084x→2,88866x a 10 kHz e 0,256635x→0,289351x a 100 kHz.
+São ganhos observados de 8,29%/11,07%/12,75%, com dois pares mais lentos
+a 100 kHz. A matriz atual de observadores/Stop passou nos três modos,
+incluindo o padrão, em 1.152 processos. IRQ100k em tempo real, a comparação
+causal com 1,11x/1,71x históricos e o aceite global sustentado permanecem abertos.
+
 Atualização de execução: a [baseline checked/Core](BASELINE_IRQ_CHECKED_R10.md) mede outro caminho, com firmware HSI de 16 MHz e contagem exata de IRQ. Expõe idle por ciclo como gargalo (mediana 0,02461x a 100 kHz), sem atribuir comparação causal aos números históricos de 1,11x/1,71x abaixo. A correção de desempenho permanece aberta.
 
 A [comparação posterior de idle](IDLE_PLANEJADO_R04.md) usa o mesmo binário e alterna somente o controle por ciclo/deadline. A mediana a 100 kHz passou de 0,03610x para 0,25908x; a 10 kHz foi 2,57816x e a 1 kHz 22,57133x. Esse ganho do recorte WFI não encerra a regressão histórica de outro backend, nem entrega tempo real a 100 kHz ou aceite global de 3x.
