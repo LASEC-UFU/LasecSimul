@@ -43,6 +43,7 @@ int lq_tcg_xtensa_instance_idle_query(LqTcgXtensaInstance *,LqCpuIdleState *);
 int lq_tcg_xtensa_instance_epoch_close(LqTcgXtensaInstance *);
 int lq_tcg_xtensa_instance_epoch_open(LqTcgXtensaInstance *,const LqCpuHost *);
 int lq_tcg_xtensa_instance_service_time(LqTcgXtensaInstance *,unsigned,LqTcgClockSample *);
+int lq_tcg_xtensa_instance_service_drain(LqTcgXtensaInstance *);
 #endif
 /* Only cross-thread operation; instance/gate storage outlives ALL callers. */
 bool lq_tcg_xtensa_instance_request_exit(LqTcgXtensaInstance *);

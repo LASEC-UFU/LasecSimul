@@ -77,6 +77,13 @@ int lq_tcg_xtensa_instance_epoch_open(LqTcgXtensaInstance *in,const LqCpuHost *h
     EpochOpen open={in,host};return lq_tcg_xtensa_direct_call(in->cpu,epoch_open,&open);
 }
 typedef struct EpochTime {LqTcgXtensaInstance *in;unsigned op;LqTcgClockSample *out;} EpochTime;
+static int epoch_noop(CPUState *cpu,void *opaque){return 0;}
+int lq_tcg_xtensa_instance_service_drain(LqTcgXtensaInstance *in)
+{
+    int status=owner(in);if(status)return status;
+    if(in->phase!=LQ_XTENSA_READY || !in->epoch_closed)return -EBUSY;
+    return lq_tcg_xtensa_direct_call(in->cpu,epoch_noop,NULL);
+}
 static int epoch_time(CPUState *cpu,void *opaque)
 {
     EpochTime *time=opaque;

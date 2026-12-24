@@ -7,6 +7,34 @@
 #include "host_map.h"
 
 #define TYPE_HOST_MAPPING "lqemu-tcg-host-mapping"
+#ifdef LQEMU_TCG_SHARED_MAP_EXPERIMENT
+#define TYPE_HOST_BACKING "lqemu-tcg-host-backing"
+typedef struct LqTcgHostBacking {
+    Object parent;MemoryRegion memory;
+    void *host;uint32_t size;struct LqTcgHostBacking *next;ObjectFree *release;
+} LqTcgHostBacking;
+/* Native QOM/FlatView finalizers and this registry are serialized by BQL.
+ * The list owns no reference: maps/old FlatViews keep each backing alive. */
+static LqTcgHostBacking *backings;
+static void backing_free(void *opaque)
+{
+    g_assert(bql_locked());LqTcgHostBacking *backing=opaque;
+    LqTcgHostBacking **link=&backings;while(*link!=backing){g_assert(*link);link=&(*link)->next;}*link=backing->next;
+    ObjectFree *release=backing->release;release(opaque);
+}
+static LqTcgHostBacking *backing_get(void *host,uint32_t size)
+{
+    g_assert(bql_locked());
+#ifndef LQEMU_TCG_SHARED_SEPARATE_BLOCK_CONTROL
+    for(LqTcgHostBacking *at=backings;at;at=at->next)if(at->host==host && at->size==size){object_ref(OBJECT(at));return at;}
+#endif
+    LqTcgHostBacking *backing=(void *)object_new(TYPE_HOST_BACKING);
+    backing->release=OBJECT(backing)->free;OBJECT(backing)->free=backing_free;
+    backing->host=host;backing->size=size;
+    memory_region_init_ram_ptr(&backing->memory,OBJECT(backing),"shared-backing",size,host);
+    backing->next=backings;backings=backing;return backing;
+}
+#endif
 struct LqTcgHostMapping {
     Object parent;
     MemoryRegion memory;
@@ -17,6 +45,9 @@ struct LqTcgHostMapping {
     LqTcgHostMapReceipt *receipt;
     ObjectFree *release;
     LqTcgHostMapping *next;
+#ifdef LQEMU_TCG_SHARED_MAP_EXPERIMENT
+    LqTcgHostBacking *backing;
+#endif
 };
 static __thread LqTcgHostMap *maps;
 static void complete(LqTcgHostMapReceipt *receipt)
@@ -24,7 +55,14 @@ static void complete(LqTcgHostMapReceipt *receipt)
 static void mapping_free(void *opaque)
 {
     LqTcgHostMapping *region=opaque;LqTcgHostMapReceipt *receipt=region->receipt;
-    ObjectFree *release=region->release;release(opaque);
+    ObjectFree *release=region->release;
+#ifdef LQEMU_TCG_SHARED_MAP_EXPERIMENT
+    LqTcgHostBacking *backing=region->backing;
+#endif
+    release(opaque);
+#ifdef LQEMU_TCG_SHARED_MAP_EXPERIMENT
+    if(backing)object_unref(OBJECT(backing));
+#endif
     /* QOM already finalized the child MR and queued its RAMBlock callback.
      * A separate later grace period covers those and historical FlatViews. */
     if(receipt && qatomic_fetch_dec(&receipt->pending)==1)call_rcu(receipt,complete,rcu);
@@ -33,6 +71,10 @@ static void register_type(void)
 {
     static const TypeInfo type={.name=TYPE_HOST_MAPPING,.parent=TYPE_OBJECT,.instance_size=sizeof(LqTcgHostMapping)};
     type_register_static(&type);
+#ifdef LQEMU_TCG_SHARED_MAP_EXPERIMENT
+    static const TypeInfo backing={.name=TYPE_HOST_BACKING,.parent=TYPE_OBJECT,.instance_size=sizeof(LqTcgHostBacking)};
+    type_register_static(&backing);
+#endif
 }
 type_init(register_type)
 static bool owner(LqTcgHostMap *map)
@@ -58,13 +100,31 @@ int lq_tcg_host_map_add(LqTcgHostMap *map,uint32_t base,uint32_t size,void *host
     if(section.mr){memory_region_unref(section.mr);return -EEXIST;}
     for(LqTcgHostMap *other=maps;other;other=other->next)for(LqTcgHostMapping *at=other->regions;at;at=at->next) {
         if(host && at->host && (uintptr_t)host<(uintptr_t)at->host+at->size &&
-           (uintptr_t)at->host<(uintptr_t)host+size && ((access|at->access)&2))return -ENOTSUP;
+           (uintptr_t)at->host<(uintptr_t)host+size && ((access|at->access)&2)){
+#ifdef LQEMU_TCG_SHARED_MAP_EXPERIMENT
+            if(host==at->host && size==at->size)continue;
+#endif
+            return -ENOTSUP;
+        }
     }
     LqTcgHostMapping *region=(void *)object_new(TYPE_HOST_MAPPING);
     region->release=OBJECT(region)->free;OBJECT(region)->free=mapping_free;
     region->base=base;region->size=size;region->host=host;region->access=access;
     if(host) {
+#ifdef LQEMU_TCG_SHARED_MAP_EXPERIMENT
+        region->backing=backing_get(host,size);
+        /* Terminating RAM view of the SAME native RAMBlock, with its own MR
+         * owner. Unlike an alias (flattened into its target), historical
+         * FlatViews keep THIS mapping alive. Only backing owns/free()s the
+         * RAMBlock; mapping_free drops its ref before queuing the receipt.
+         * This mirrors native init_ram_ptr's RAM fields except allocation
+         * and destructor, which stay with the independent backing object. */
+        memory_region_init(&region->memory,OBJECT(region),"ram-view",size);
+        region->memory.ram=true;region->memory.terminates=true;
+        region->memory.ram_block=region->backing->memory.ram_block;
+#else
         memory_region_init_ram_ptr(&region->memory,OBJECT(region),"backing",size,host);
+#endif
         memory_region_set_readonly(&region->memory,!(access&2));
     } else {
         bool ready=lq_tcg_host_region_init(&region->mmio,map->io,base,size,access);g_assert(ready);

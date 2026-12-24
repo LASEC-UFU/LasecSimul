@@ -9,4 +9,7 @@
  * under the same BQL, never charges guest instructions. Refusal preserves
  * output/counter; native dispatch before refusal may have device effects. */
 int lq_tcg_exclusive_idle(CPUState *,bool,uint64_t *,uint64_t,LqCpuIdleResult *);
+/* Same held rational transaction for an owned retained multi-CPU domain.
+ * Active peers bound advancement; behind-own idle can retain global time. */
+int lq_tcg_retained_idle(CPUState *,bool,uint64_t *,uint64_t,LqCpuIdleResult *);
 #endif

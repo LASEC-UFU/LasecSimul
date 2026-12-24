@@ -19,6 +19,9 @@ typedef struct LqTcgHostMap {
  * architecture permission adapter. Buffers/host/IO are borrowed through the
  * last tracked receipt. No CPU architecture or fault model is inferred here.
  * ARM's older map implementation is not yet migrated to this component. */
+/* The private SHARED_MAP profile admits exact whole-backing identity through
+ * independently owned RAM views of one RAMBlock. Partial writable overlap is
+ * still refused. Other builds retain the original writable-alias refusal. */
 int lq_tcg_host_map_init(LqTcgHostMap *,LqTcgHostIo *);
 int lq_tcg_host_map_add(LqTcgHostMap *,uint32_t,uint32_t,void *,unsigned);
 MemoryRegion *lq_tcg_host_map_region(LqTcgHostMap *,uint32_t);

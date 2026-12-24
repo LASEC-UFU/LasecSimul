@@ -1,5 +1,9 @@
 # Sessões Xtensa reutilizáveis no Core — R01/R06
 
+Etapa posterior: [dois núcleos e RAM coerente](XTENSA_DOIS_CORES_R06.md)
+amplia o serviço para dois slots do mesmo modelo/frequência. Os limites
+de core 0 descritos abaixo pertencem à campanha inicial de um núcleo.
+
 O provedor experimental agora oferece a capacidade opcional de serviço
 `tcg-xtensa`, usando a ABI existente. O runtime nativo e seu core 0 permanecem
 vivos entre firmwares; cada sessão recebe um novo handle, mapas, callbacks e

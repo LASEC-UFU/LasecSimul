@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Exercise real LX6/LX7 slices without rebuilding or modifying reference artifacts.
 
-This reuses the existing native QEMU objects. It is an execution primitive
-campaign, not a clean-source distribution or a checked Xtensa provider.
+This reuses existing native QEMU objects. Primitive campaigns and an optional
+checked/service DLL have separate reports; none is a clean-source distribution.
 SPDX-License-Identifier: GPL-3.0-or-later
 """
 import argparse
@@ -35,7 +35,8 @@ def main():
     parser.add_argument('--retire', action='store_true', help='compose terminal RR/AS/TB retirement for owned graphs')
     parser.add_argument('--direct-owner',action='store_true',help='replace RR CPU hooks with an explicit caller-thread owner; requires owned/retire')
     parser.add_argument('--instance-manifest',type=Path,help='Core cold-loader report for tracked direct instances; requires direct-owner')
-    parser.add_argument('--checked-provider',action='store_true',help='build an exclusive checked DLL with rational clock and explicit bootstrap; requires instance manifest')
+    parser.add_argument('--checked-provider',action='store_true',help='build a checked DLL with rational clock and retained one/two-core service; requires instance manifest')
+    parser.add_argument('--separate-shared-control',action='store_true',help='negative control: allow shared addresses but allocate independent RAMBlocks; requires checked provider')
     parser.add_argument('--firmware-manifest',type=Path,help='verified Core cold-loader report for direct ELF execution')
     args = parser.parse_args()
     if args.retire and not args.owned_core:
@@ -46,6 +47,8 @@ def main():
         parser.error('--instance-manifest requires --direct-owner')
     if args.checked_provider and not args.instance_manifest:
         parser.error('--checked-provider requires --instance-manifest')
+    if args.separate_shared_control and not args.checked_provider:
+        parser.error('--separate-shared-control requires --checked-provider')
     if args.firmware_manifest and (not args.owned_core or args.retire):
         parser.error('direct firmware requires --owned-core without --retire')
     root = Path(__file__).resolve().parents[3]
@@ -171,7 +174,8 @@ def main():
         if args.direct_owner:
             command[1:1]=['-DLQEMU_XTENSA_DIRECT_EXPERIMENT=1','-Werror']
         if args.checked_provider:
-            command[1:1]=['-DLQEMU_XTENSA_CLOCK_EXPERIMENT=1','-DLQEMU_WITH_TCG_XTENSA_CHECKED=1',
+            if args.separate_shared_control:command[1:1]=['-DLQEMU_TCG_SHARED_SEPARATE_BLOCK_CONTROL=1']
+            command[1:1]=['-DLQEMU_XTENSA_CLOCK_EXPERIMENT=1','-DLQEMU_WITH_TCG_XTENSA_CHECKED=1','-DLQEMU_TCG_SHARED_MAP_EXPERIMENT=1',
                 '-iquote',str(overlay/'include'),'-iquote',str(overlay/'accel/tcg'),
                 '-I'+str(overlay/'include'),'-I'+str(overlay/'accel/tcg'),'-I'+str(root/'engine/core/include')]
         for flag, value in (('-c', str(source)), ('-o', str(obj)), ('-MF', str(obj)+'.d'), ('-MQ', str(obj))):
@@ -305,7 +309,7 @@ def main():
             for path,digest in group.items():assert sha(path)==digest,('input/reference changed',path)
         for record in copied.values():assert sha(record['path'])==record['sha256'] and sha(record['source'])==record['sha256']
         report=dict(passed=True,scope='build-only experimental checked Xtensa DLL; functional acceptance requires Core clients',
-            checkedProvider=True,functionalAcceptance=False,singleCore=True,nativeObjectReuse=True,rationalClockRequired=True,
+            checkedProvider=True,functionalAcceptance=False,maxCores=2,sharedRamBlockViews=True,separateSharedControl=args.separate_shared_control,nativeObjectReuse=True,rationalClockRequired=True,
             rcuConstructorDeferred=True,modulePinnedOnActivation=True,nativeRuntimeRestart=False,moduleUnload=False,
             physicalCyclesExact=False,inputs=inputs,protected=protected,dependencyHashes=dependencies,generated=generated,
             commands=commands,provider=str(exe),providerSha256=sha(exe),runtimeDependencies=copied,markConsumers=mark_consumers,

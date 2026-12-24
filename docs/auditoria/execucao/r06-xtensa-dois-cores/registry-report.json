@@ -1,0 +1,113 @@
+{
+  "passed": true,
+  "scope": "portable engine registry without Xtensa opt-in, GCC/MSVC",
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\engine\\CMakeLists.txt": "305a0ada50df910031edb7aed87d8867d3fa2484d771ee666b3b9c043e54ca47",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\src\\engines.c": "8f2e9c9665f250204045e2b771eefddc26e4adb370151f7c8f9c53046fc317d0",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\test\\lqemu_test_cpu.c": "1c7ebc4cbe72fe00fb81e107ea5ddad894d387646fd948e6f9b0c011ecf812a7",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\test\\lqemu_test_cpu.h": "d7af270f82ca985339db82cd0a790f99e45b0681fac37312a0a9499db35edb3f",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\cpu_api_test.c": "c589e30ddd47be00ae334fd04b2119ac7e50ae4914f59f1d9a7db441ba7e7298",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu.h": "05b276fc579315fa40269e7fb1e22f63a2d55b20abd81035f2d5b097d22cf69c",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_checked.h": "eb59a535c3a6e07a0b7f9ccf1f0d03ec2262c05ea736144e67912c50aad44cda",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_clock.h": "3d1867dac23e1cdcd2493f378994888dd35d8d2f2b85c880be757d10ea75de23",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_idle.h": "813c74ee3ea44d373e6f0005b0cc4146d7ae37ba8354a6a35ee8ca175c664642",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_service.h": "c0a569725ca0b9a4bb0898cd07437354467a1239a4e266916c1e8125fcfda5e4",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_service_time.h": "006971667c2c6d2f24bb6d3dad98fcc0d528b9d45016695c8b8843633f11ba59",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_step.h": "a409471623cd31691d0366d23e6d448dfaf493c7f6b4f27a0b8c45e93599fb3a",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_step_events.h": "b642e4657c97e21f4b0176a5d719bac0e571e59ee72bbda27b8fa0a4f1eb358c"
+  },
+  "artifacts": {
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-portable-registry-4888569d4e9448d2878b2838514880fa\\gcc\\cpu_api_test.exe": "84dd2b6efc1e099b90fd754f4eb10afec4fdfac4a63e38ea4bc3e63d12094704",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-portable-registry-4888569d4e9448d2878b2838514880fa\\msvc\\cpu_api_test.exe": "13c74efa42d5a098eb69bd6cf5258ffcfbce5044cbf80588553c6b3cd5491563"
+  },
+  "commands": [
+    {
+      "name": "gcc-configure",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "-S",
+        "C:\\SourceCode\\LasecSimul\\engine",
+        "-B",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-portable-registry-4888569d4e9448d2878b2838514880fa\\gcc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE"
+      ],
+      "returncode": 0,
+      "seconds": 3.2969999999986612,
+      "log": "gcc-configure.log",
+      "logSha256": "1e08fdec58eeeecc818048d1dd98f8f577ec66270010b0f3dc16eaa89bc804b8"
+    },
+    {
+      "name": "gcc-build",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "--build",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-portable-registry-4888569d4e9448d2878b2838514880fa\\gcc",
+        "--target",
+        "cpu_api_test",
+        "--parallel",
+        "1"
+      ],
+      "returncode": 0,
+      "seconds": 0.75,
+      "log": "gcc-build.log",
+      "logSha256": "2d1fdd36ad387327d315cad2ff774e8c6c637915d4b6f30a41fd40bf143cabff"
+    },
+    {
+      "name": "gcc-run",
+      "command": [
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-portable-registry-4888569d4e9448d2878b2838514880fa\\gcc\\cpu_api_test.exe"
+      ],
+      "returncode": 0,
+      "seconds": 0.01600000000325963,
+      "log": "gcc-run.log",
+      "logSha256": "393fb420d5fe8cc1938952ce27c1d20f5dde3f539651ccda24393599b37f96a2"
+    },
+    {
+      "name": "msvc-configure",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "-S",
+        "C:\\SourceCode\\LasecSimul\\engine",
+        "-B",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-portable-registry-4888569d4e9448d2878b2838514880fa\\msvc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+      ],
+      "returncode": 0,
+      "seconds": 3.2030000000013388,
+      "log": "msvc-configure.log",
+      "logSha256": "a8d79931e618dedd86e64c84e668e6e2ee2c3070717a02920d99e11be862b2be"
+    },
+    {
+      "name": "msvc-build",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "--build",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-portable-registry-4888569d4e9448d2878b2838514880fa\\msvc",
+        "--target",
+        "cpu_api_test",
+        "--parallel",
+        "1"
+      ],
+      "returncode": 0,
+      "seconds": 0.4690000000045984,
+      "log": "msvc-build.log",
+      "logSha256": "ed12331fdf7f9ca7075fb579f76ed8f160aa71fc5ae2fbe57c9e88ebdc0ea6ea"
+    },
+    {
+      "name": "msvc-run",
+      "command": [
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-portable-registry-4888569d4e9448d2878b2838514880fa\\msvc\\cpu_api_test.exe"
+      ],
+      "returncode": 0,
+      "seconds": 0.014999999999417923,
+      "log": "msvc-run.log",
+      "logSha256": "393fb420d5fe8cc1938952ce27c1d20f5dde3f539651ccda24393599b37f96a2"
+    }
+  ]
+}

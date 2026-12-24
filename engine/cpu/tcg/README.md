@@ -1184,3 +1184,10 @@ A API de serviço e sample/join/begin são as mesmas usadas pelo Core para ARM;
 o perfil Xtensa ainda é de um core 0, frequência fixa e boot terminal.
 Os ensaios cobrem 2.112 épocas e 72 firmwares no circuito real, sem aceitar
 multicore, reinício/unload global, RSS estável ou placa Espressif completa.
+
+O [perfil de dois núcleos](../../../docs/auditoria/XTENSA_DOIS_CORES_R06.md)
+estende esse serviço a dois grafos compatíveis. Vistas RAM com proprietários
+independentes compartilham um RAMBlock; quatro controles detectam TB obsoleto
+quando se usam blocos separados. O Core passou em 24 coortes/três épocas,
+conservando fronteiras, fases individuais e leases entre fechamentos. Não
+equivale a boot/IPC/IRQ intercore do SoC ou a TCG paralelo em threads host.

@@ -62,3 +62,9 @@ ABI para um core 0 LX6/LX7, com épocas, sample/join/begin e circuito real.
 O Core seleciona o provedor pelo modelo; o serviço mantém o tempo racional
 e retira mapas/callbacks entre firmwares. O bootstrap global continua único
 e terminal; multicore Xtensa, rollback, unload e placa completa não foram aceitos.
+
+O [avanço de dois núcleos Xtensa](XTENSA_DOIS_CORES_R06.md) implementa dois
+slots retidos, RAMBlock compartilhado com vidas de mapas independentes e
+coortes no circuito real. Os grafos executam intercalados na thread dona;
+fases individuais/rejoin permanecem explícitos. Os IPs de boot/IPC/IRQ/cache
+do SoC, rollback e unload/restart nativo mantêm seus gates próprios.

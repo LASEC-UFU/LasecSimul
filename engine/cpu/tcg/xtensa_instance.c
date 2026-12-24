@@ -116,7 +116,6 @@ enum { SERVICE,MAP,RESET,SET_IRQ,GET,SET,DEBUG,INVALIDATE,BREAK,WATCH,HOLD,SYNC,
 #ifdef LQEMU_XTENSA_CLOCK_EXPERIMENT
 static int clock_sample(CPUState *cpu,Call *call)
 {
-    if(first_cpu!=cpu || CPU_NEXT(cpu))return -ENOTSUP;
     LqTcgClockSample sample;int status=lq_tcg_clock_capture(cpu,&sample);if(status)return status;
     if(sample.mode!=LQ_TCG_CLOCK_RATIONAL)return -ENOTSUP;
     LqCpuClockState clock={sample.own.now_ps,sample.own.period_num,sample.own.hz,sample.own.phase,call->in->config.clock_hz};
@@ -151,8 +150,14 @@ static int dispatch(CPUState *cpu,void *opaque)
     case WATCH:return lq_tcg_watchpoint(cpu,c->address,c->size,c->access,c->on);
 #ifdef LQEMU_XTENSA_CLOCK_EXPERIMENT
     case HOLD:return lq_tcg_clock_hold_native_warp(cpu,c->on);
-    case SYNC:{int status=lq_tcg_clock_publish_completed_single(cpu);if(!status)qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL);return status;}
-    case IDLE:return lq_tcg_exclusive_idle(cpu,qatomic_read(&in->runner.exit_requested)!=0,&in->io.cycles,c->value,c->idle);
+    case SYNC:{
+        int status=CPU_NEXT(first_cpu)?lq_tcg_clock_publish_completed(cpu):lq_tcg_clock_publish_completed_single(cpu);
+        if(status==-EAGAIN)status=0; /* active peer bounds the completed frontier */
+        if(!status)qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL);
+        return status;
+    }
+    case IDLE:return CPU_NEXT(first_cpu)?lq_tcg_retained_idle(cpu,qatomic_read(&in->runner.exit_requested)!=0,&in->io.cycles,c->value,c->idle):
+        lq_tcg_exclusive_idle(cpu,qatomic_read(&in->runner.exit_requested)!=0,&in->io.cycles,c->value,c->idle);
     case CLOCK_GET:case IDLE_QUERY:return clock_sample(cpu,c);
 #endif
     }

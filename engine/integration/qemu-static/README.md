@@ -16,6 +16,13 @@ por circuito e repete as regressões; `analyze_xtensa_service.py` valida os
 hashes e arquiva somente evidência textual. Reutilizar firmware não autoriza
 repetir o bootstrap nativo nem descarregar o módulo depois de ativar.
 
+O [perfil de dois núcleos/RAM coerente](../../../docs/auditoria/XTENSA_DOIS_CORES_R06.md)
+usa a mesma receita com vistas de um RAMBlock por backing integral. O opt-in
+`--separate-shared-control` cria somente um controle negativo, não um provider
+funcional aprovado. `test_xtensa_dual.py` verifica host/shared-TB/fechamento;
+`test_xtensa_dual_core.py` verifica coortes no circuito e regressões;
+`analyze_xtensa_dual.py` publica a evidência textual vinculada por hashes.
+
 `--seal-qom-instances` inclui a retirada da sentinela estática anônima de
 physmem e fecha a admissão de instâncias QOM depois de zerar vidas e
 finalizações pendentes. Os hooks centrais cobrem objetos sem pai e embutidos;

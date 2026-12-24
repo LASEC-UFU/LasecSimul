@@ -7,13 +7,13 @@
 #include "lqemu/cpu_idle.h"
 #include "lqemu/cpu_service_time.h"
 #define HANDLE_CLOSED (UINT64_C(1)<<63)
-struct LqCpu {LqTcgXtensaRuntime *runtime;LqCpuService *service;unsigned owner;bool attempted;int accepts_exit;uint64_t requests;};
+struct LqCpu {LqTcgXtensaRuntime *runtime;LqCpuService *service;unsigned owner,index;bool attempted;int accepts_exit;uint64_t requests;};
 static int service_cpu_start(LqCpu *);
 static int service_cpu_close(LqCpu **);
 static int instance(LqCpu *cpu,LqTcgXtensaInstance **out)
 {
     if(!cpu)return -EINVAL;
-    int status=lq_tcg_xtensa_runtime_instance(cpu->runtime,out);if(status)return status;
+    int status=lq_tcg_xtensa_runtime_instance_at(cpu->runtime,cpu->index,out);if(status)return status;
     if(cpu->service && (!cpu->attempted || (qatomic_load_acquire(&cpu->requests)&HANDLE_CLOSED)))return -EBUSY;
     return 0;
 }
@@ -54,7 +54,7 @@ static bool request_exit(LqCpu *cpu)
         if((state&HANDLE_CLOSED) || state==HANDLE_CLOSED-1)return false;
         uint64_t prior=qatomic_cmpxchg(&cpu->requests,state,state+1);if(prior==state)break;state=prior;
     }
-    bool accepted=lq_tcg_xtensa_runtime_request_exit(cpu->runtime);qatomic_fetch_sub(&cpu->requests,1);return accepted;
+    bool accepted=lq_tcg_xtensa_runtime_request_exit_at(cpu->runtime,cpu->index);qatomic_fetch_sub(&cpu->requests,1);return accepted;
 }
 #define INSTANCE() LqTcgXtensaInstance *in;int status=instance(cpu,&in);if(status)return status
 static int reset(LqCpu *cpu,LqReset kind){INSTANCE();return lq_tcg_xtensa_instance_reset(in,kind);}
@@ -65,7 +65,9 @@ static int run(LqCpu *cpu,uint64_t limit,LqCpuCheckedRun *out)
     INSTANCE();LqTcgXtensaRunResult result;status=lq_tcg_xtensa_instance_run(in,limit,&result);
     if(status<0)return status;
     *out=(LqCpuCheckedRun){.result=result.result,.has_stop=result.has_stop,.native_service=result.native.exception,
-        .time_status=lq_tcg_xtensa_instance_native_sync(in)};return status;
+        .time_status=lq_tcg_xtensa_instance_native_sync(in)};
+    if(cpu->service && limit && !result.native.granted && !result.result.cycles && !result.result.instructions){out->has_stop=false;out->native_service=LQ_CPU_SERVICE_FRONTIER;return LQ_CPU_RUN_SERVICE;}
+    return status;
 }
 static int irq(LqCpu *cpu,unsigned line,bool level){INSTANCE();return lq_tcg_xtensa_instance_set_irq(in,line,level);}
 static int cycles(LqCpu *cpu,uint64_t *out){INSTANCE();return lq_tcg_xtensa_instance_cycles(in,out);}

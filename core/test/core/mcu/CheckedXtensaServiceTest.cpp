@@ -23,10 +23,10 @@ static void metadata(const CheckedFirmware& image){
         using Lookup=const LqCpuServiceApi*(*)(const char*,uint32_t);
         auto lookup=reinterpret_cast<Lookup>(GetProcAddress(module,"lq_cpu_service_api"));CHECK(lookup);
         CHECK(!lookup(nullptr,1) && !lookup("tcg-arm",1) && !lookup("tcg-xtensa",2));
-        auto api=lookup("tcg-xtensa",1);CHECK(api && api->max_cores==1 && !(api->flags&LQ_CPU_SERVICE_MULTIPLE_CORES));
+        auto api=lookup("tcg-xtensa",1);CHECK(api && api->max_cores==2 && (api->flags&LQ_CPU_SERVICE_MULTIPLE_CORES));
         LqCpuCreateInfo core{2,image.model.c_str(),image.descriptor.data(),image.descriptor.size()};
         LqCpuServiceInfo info{1,1,&core};LqCpuService* handle=reinterpret_cast<LqCpuService*>(uintptr_t{0x1234});auto saved=handle;
-        auto bad=info;bad.core_count=2;CHECK(api->create(&bad,&handle)==-EINVAL && handle==saved);
+        auto bad=info;bad.core_count=3;CHECK(api->create(&bad,&handle)==-EINVAL && handle==saved);
         CHECK(api->create(&info,&handle)==0 && handle && api->close(&handle)==0 && !handle);
         CHECK(FreeLibrary(module) && !GetModuleHandleW(image.library.c_str()));
     }
