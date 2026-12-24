@@ -1,5 +1,7 @@
 # Portabilidade do Core Windows — R02 parcial
 
+Continuação: o [corpus de firmware e circuitos nas duas toolchains](CORPUS_WINDOWS_GCC_MSVC_R02.md) acrescenta 131 processos por compilador com os providers existentes e traces semânticos iguais. A campanha desta página permanece o marco anterior de compilação, contenção e IPC; nenhum dos dois marcos equivale a placa completa ou distribuição final.
+
 A campanha AVR anterior registrou dois bloqueios reais na compilação completa GCC/Windows: `CrashGuard` usava `__try/__except` do MSVC e `PythonRuntime` tratava `std::thread::native_handle()` como `HANDLE`. Esta etapa corrige essas fronteiras e verifica o executável completo, sem retirar a contenção de plugins ou o encerramento do leitor de stderr.
 
 A compilação ampliada revelou a mesma suposição de handle na espera da thread LQEMU e no cancelamento do leitor GHDL. `WindowsThreadHandle.hpp` conserva handles diretos quando o tipo é compatível e consulta `pthread_gethandle` quando a biblioteca usa winpthreads. É um handle emprestado, válido enquanto a thread continua joinable; o chamador não o fecha. A extensão é uma dependência do toolchain MinGW ensaiado, não uma API C++ universal. Sua [declaração no projeto winpthreads](https://github.com/mingw-w64/mingw-w64/blob/master/mingw-w64-libraries/winpthreads/include/pthread.h) e os hashes dos headers/runtime instalados ficam identificados na evidência.
