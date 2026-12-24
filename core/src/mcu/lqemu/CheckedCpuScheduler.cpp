@@ -61,6 +61,7 @@ CheckedCpuSession::Callbacks CheckedCpuScheduler::callbacks()
 {
     return {
         [this](uint32_t a,unsigned s,uint64_t cycle,LqMmioResult& out){
+            m_mmioThisRun=true;
             if(cycle<m_result.cycles)throw std::runtime_error("MMIO cycle precedes its grant");
             const uint64_t ns=edgeNs(cycle-m_result.cycles+1);
             if(m_continuous && ns>m_scheduler.nowNs())throw std::logic_error("unsettled continuous MMIO read");
@@ -68,6 +69,7 @@ CheckedCpuSession::Callbacks CheckedCpuScheduler::callbacks()
             out.exit=true;return read.value;
         },
         [this](uint32_t a,uint32_t v,unsigned s,uint64_t cycle,LqMmioResult& out){
+            m_mmioThisRun=true;
             if(cycle<m_result.cycles)throw std::runtime_error("MMIO cycle precedes its grant");
             const uint64_t ns=edgeNs(cycle-m_result.cycles+1);
             commit(ns,[this,a,v,s,ns]{m_board.write(a,v,s,ns);});out.exit=true;
@@ -461,9 +463,24 @@ void CheckedCpuScheduler::step()
         budget=std::min<uint64_t>(1,lq_clock_budget(&m_clock,static_cast<LqTime>(now*1000)));
         if(!budget){arm(std::min(horizon,edgeNs(1)));return;}
     }
-    LqCpuCheckedRun run{};const int status=m_cpu.run(budget,run);
-    if(status<0){fail(status);complete();return;}
-    account(run.result.cycles,run.result.instructions,budget);
+    LqCpuCheckedRun run{};int status;
+    for(;;){
+        m_mmioThisRun=false;status=m_cpu.run(budget,run);
+        if(status<0){fail(status);complete();return;}
+        account(run.result.cycles,run.result.instructions,budget);
+        // Native bookkeeping can return EXIT without a guest unit or I/O.
+        // Retain this logical FIFO turn rather than letting a peer execute
+        // first because of an otherwise unobservable host exit. account()
+        // verifies the native clock/counter and bounds consecutive stalls.
+        // Real service frontiers still yield; pending input/owner work must
+        // settle before any further guest execution at this accepted instant.
+        if(status || !run.has_stop || run.time_status || run.result.stop!=LQ_STOP_EXIT ||
+           run.result.cycles || run.result.instructions || m_mmioThisRun ||
+           m_cancel.load(std::memory_order_acquire) || m_inputWakePending.load(std::memory_order_acquire) ||
+           m_scheduler.cpuBoundaryPending() || m_scheduler.nextLoudEventSnapshotNs()<=now)break;
+        if(auto error=m_cpu.takeCallbackFailure()){fail(-ECANCELED,error);break;}
+        ++m_result.nativeRetries;
+    }
     if(run.result.cycles)m_inputReadyNs=UINT64_MAX;
     m_wakeJoin=false;
     m_result.hasStop=run.has_stop;m_result.nativeService=run.native_service;

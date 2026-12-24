@@ -44,6 +44,7 @@ public:
         int nativeService=0;
         uint64_t cycles=0,instructions=0;
         uint64_t rejoins=0; // completed global time adopted after native sleep
+        uint64_t nativeRetries=0; // zero-unit, no-I/O EXITs retained in the same logical turn
         std::exception_ptr exception;
     };
     using Stopped=std::function<void(const Result&)>;
@@ -109,6 +110,7 @@ private:
     uint64_t m_armedNs=0; // owner-only; preserves cohort FIFO at a shared idle boundary
     uint64_t m_inputReadyNs=UINT64_MAX; // first guest unit after a cohort input publication
     bool m_started=false,m_active=false,m_sleeping=false,m_terminal=false;
+    bool m_mmioThisRun=false;
     bool m_wakeJoin=false;
     bool m_idlePlanning=false;
     bool m_idleWaiting=false;

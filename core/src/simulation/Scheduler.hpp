@@ -375,6 +375,13 @@ public:
      * data synchronization; graph commands still use the command queue.
      * Stop cancels pending tasks (their futures become broken promises). */
     std::future<void> submitOwnerTask(std::function<void()> action);
+    // Owner-thread query: a CPU retry must yield before work which can
+    // introduce accepted inputs, commands, pause or shutdown boundaries.
+    bool cpuBoundaryPending() const {
+        return m_ownerTaskPending.load(std::memory_order_acquire) ||
+            m_stopRequested.load(std::memory_order_acquire) || m_paused.load(std::memory_order_acquire) ||
+            (m_commandPending && m_commandPending()) || (m_artifact.news && m_artifact.news());
+    }
     /** Owner task only, outside m_mutex and after borrowed execution contexts
      * have closed. Stop the execution/reset its queues, retaining this worker
      * for owner-affine services. Commands and owner tasks still drain; events

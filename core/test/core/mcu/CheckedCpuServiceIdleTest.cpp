@@ -36,6 +36,8 @@ int wmain(int argc,wchar_t** argv)
         auto service=std::make_shared<CheckedCpuService>(argv[1],std::vector<CheckedCpuService::Core>{{"cortex-m4f",descriptor},{"cortex-m4f",descriptor}});
         std::array<std::unique_ptr<CheckedCpuScheduler>,2> drivers;std::array<std::weak_ptr<std::vector<uint8_t>>,4> leases;
         const bool planned=std::getenv("LASECSIMUL_TEST_PLANNED_IDLE")!=nullptr;
+        const bool expectedStall=std::getenv("LASECSIMUL_TEST_EXPECT_NATIVE_STALL")!=nullptr;
+        CHECK(!expectedStall || (systick && !peer));
         std::array<unsigned,2> writes{};std::array<uint64_t,2> cycles{};unsigned stopped=0,round=0,sessions=0,plannedQueries=0;uint64_t origin=0,rejoins=0,globalSamples=0,plannedSamples=0;LqClock lastGlobal{};LqTime nativeOriginPs=0;bool finished=false;
         std::string trace,all;std::promise<void> done;auto future=done.get_future();std::exception_ptr failure;
         auto finish=[&]{if(finished)return;finished=true;scheduler.pause();done.set_value();};
@@ -62,12 +64,17 @@ int wmain(int argc,wchar_t** argv)
                     }},
                     [&,i,busy](const CheckedCpuScheduler::Result& result){
                         try {
-                            if(result.exception){try{std::rethrow_exception(result.exception);}catch(const std::exception& error){std::cerr<<"IDLE_ERROR: "<<error.what()<<'\n';}}
-                            std::cout<<"IDLE_CORE round="<<round<<" core="<<i<<" status="<<result.status<<" cycles="<<result.cycles<<" instructions="<<result.instructions<<" rejoins="<<result.rejoins<<'\n';
-                            CHECK(!result.status && !result.exception);
+                            if(result.exception && !(expectedStall && i==0)){try{std::rethrow_exception(result.exception);}catch(const std::exception& error){std::cerr<<"IDLE_ERROR: "<<error.what()<<'\n';}}
+                            std::cout<<"IDLE_CORE round="<<round<<" core="<<i<<" status="<<result.status<<" cycles="<<result.cycles<<" instructions="<<result.instructions<<" rejoins="<<result.rejoins<<" retries="<<result.nativeRetries<<'\n';
+                            if(expectedStall && i==0){
+                                CHECK(result.status==-ECANCELED && result.exception && !result.cycles && !result.instructions && !writes[i]);
+                                try{std::rethrow_exception(result.exception);}catch(const std::exception& error){CHECK(std::string(error.what())=="checked CPU made no progress");}
+                                std::cout<<"HOST_EXIT_STALL bounded=1 core=0 noGuestUnits=1\n";
+                            }else CHECK(!result.status && !result.exception);
                             uint64_t r4=0,r5=0,r6=0;unsigned bits=0;
                             CHECK(!drivers[i]->session().getReg(4,r4,bits) && !drivers[i]->session().getReg(5,r5,bits) && !drivers[i]->session().getReg(6,r6,bits));
-                            if(cancel || timerCancel){CHECK(result.cancelled && !writes[i] && !r4 && !r5 && !r6 && result.instructions==(timerCancel?10:4) && result.cycles>result.instructions);}
+                            if(expectedStall && i==0){CHECK(!r4 && !r5 && !r6 && !result.cancelled);}
+                            else if(cancel || timerCancel){CHECK(result.cancelled && !writes[i] && !r4 && !r5 && !r6 && result.instructions==(timerCancel?10:4) && result.cycles>result.instructions);}
                             else if(busy){CHECK(!result.cancelled && result.stop==LQ_STOP_BREAKPOINT && result.instructions==81 && result.cycles==81 && r6==1 && !writes[i]);}
                             else {CHECK(!result.cancelled && result.stop==LQ_STOP_BREAKPOINT && result.instructions==(systick?14:8) && result.cycles>result.instructions && r6==1 && writes[i]==1);CHECK(systick?r4==1 && !r5:r5==1 && !r4);}
                             cycles[i]=result.cycles;rejoins+=result.rejoins;complete([&]{return drivers[i]->close();});CHECK(leases[i*2].expired() && leases[i*2+1].expired());++sessions;

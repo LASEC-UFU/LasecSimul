@@ -72,3 +72,14 @@ As mudanças usam o Core e o provider já existentes, sem dependência externa n
 ## Pendências
 
 Permanecem clocks independentes no serviço, produtores adicionais/observadores, hot-plug, execução prolongada, RSS, áudio misto, interface completa, desempenho sustentado, IRQ100k, hardware físico e os demais alvos/ISA/periféricos/distribuição da auditoria. O estado de coorte incompleta/peer retirado usa o caminho conservador; esta rodada não aprova sua capacidade sustentada. Os fatores são pedidos de pacing, não uma garantia universal de 3x.
+
+## Correção posterior: saída nativa sem progresso
+
+[HOST_EXIT_ORDEM_R04.md](HOST_EXIT_ORDEM_R04.md) registra o defeito de
+reinserção do timer perante `EXIT` sem ciclos/instruções/MMIO. A correção
+preserva a vez lógica e mantém o yield de fronteiras reais, entradas,
+comandos e parada, com o limite existente de 16 retornos sem progresso.
+A nova campanha compara 336 processos com injeções, 144 pares de idle ARM
+e o circuito real com dois F411/FPGA/CLP. A referência antiga deste
+documento permanece histórica; não se impõe o vencedor de SysTick antigo
+como contrato nem se altera seu pacote de evidências.

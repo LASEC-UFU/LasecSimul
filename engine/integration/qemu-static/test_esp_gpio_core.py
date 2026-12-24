@@ -98,7 +98,7 @@ def main():
     run('configure',[cmake,'-S',ROOT/'core','-B',build,'-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_C_COMPILER='+cc,'-DCMAKE_CXX_COMPILER='+cc,
         '-DFETCHCONTENT_SOURCE_DIR_EIGEN='+str(ROOT/'core/build/_deps/eigen-src'),'-DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON='+str(ROOT/'core/build/_deps/nlohmann_json-src'),
         '-DLASECSIMUL_CHECKED_CAMPAIGN_TARGETS='+';'.join(targets)])
-    run('build',[cmake,'--build',build,'--target','checked_mcu_campaign','--parallel','2'],timeout=300)
+    run('build',[cmake,'--build',build,'--target','checked_mcu_campaign','--parallel','2'],timeout=600)
     for case in cases:
         for factor in ('1','1.5','2','2.5','3','0'):
             for origin in (0,123456789):

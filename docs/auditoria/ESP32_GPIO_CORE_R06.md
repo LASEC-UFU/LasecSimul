@@ -138,8 +138,11 @@ dos fontes Scheduler do commit anterior `0d8826d05` também coincidiu nos
 dois clocks. Há duas diferenças em relação à campanha R04 mais antiga:
 os cenários SysTick sem peer ocupado têm inversão do núcleo que publica a
 IRQ primeiro. Elas já estão presentes no commit anterior; o teste desta
-entrega não as trata como preservação desse histórico. A reconciliação
-dessa referência antiga continua pendente no gate temporal R04.
+entrega não as trata como preservação desse histórico. A investigação
+posterior está em [ordem lógica perante EXIT sem progresso](HOST_EXIT_ORDEM_R04.md):
+uma sonda causal reproduz a inversão nos clientes anteriores e verifica
+que saídas administrativas não mudam o trace atual. A sequência exata de
+saídas do histórico antigo não foi reconstruída.
 
 O perfil não aprova uma placa ESP32 completa na interface, boot ESP-IDF,
 ROM/Flash/cache, RTC/USB, sleep/hold, matriz de sinais periféricos completa,
