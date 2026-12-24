@@ -1,5 +1,7 @@
 # IRQ100k: compiladores do Core e preparação nativa — R10 parcial
 
+Continuação: o [experimento de finalização/publicação sob BQL](FINALIZACAO_SLICE_R10.md) testou uma consequência deste diagnóstico. Não mostrou ganho e não foi promovido; os números abaixo permanecem os da medição anterior.
+
 A comparação intercalada não mostrou vantagem de throughput para o Core GCC nesta carga. O passo seguinte separou a preparação e a contabilização do slice nativo em DLLs diagnósticas privadas. A regressão histórica 1,11x/1,71x e IRQ100k em tempo real continuam abertos; não houve alteração de grants, fronteiras, firmware ou provider de produção.
 
 ## Comparação controlada das composições
