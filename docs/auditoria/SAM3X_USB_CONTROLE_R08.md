@@ -99,3 +99,9 @@ restart/unload/rollback nativos completos, distribuição/licenças, soak/RSS
 e taxas sustentadas globais/IRQ100k. Selecionar um fator não demonstra que
 o PC o sustenta; não houve benchmark novo de throughput nesta etapa.
 A meta integral da auditoria permanece ativa.
+
+Avanço posterior: [ADC e sketch Arduino no Core](SAM3X_ADC_ARDUINO_R08.md)
+acrescenta um descritor explícito de dez módulos. A fronteira ADC desta
+campanha é histórica; os perfis anteriores e seus ELFs permanecem como
+regressões. O novo aceite conserva suas limitações próprias de corpus,
+periféricos, placa e fidelidade física.

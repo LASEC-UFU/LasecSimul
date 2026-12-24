@@ -9,7 +9,9 @@
 #include "lqemu/sam_pio.h"
 #include "lqemu/sam_pmc.h"
 #include "lqemu/sam_uotghs.h"
+#include "lqemu/sam_adc.h"
 #include <array>
+#include <algorithm>
 #include <cmath>
 #include <sstream>
 #include <stdexcept>
@@ -19,8 +21,10 @@ namespace lasecsimul::mcu::lqemu {
 namespace {
 constexpr std::array<uint32_t,4> masks{0x3fffffff,0xffffffff,0x7ffffffe,0x7ff};
 constexpr double supply=3.3,driveOhms=46,pullOhms=100000;
+constexpr std::array<unsigned,15> adcPort{0,0,0,0,0,0,0,0,1,1,1,1,1,1,1};
+constexpr std::array<unsigned,15> adcBit{2,3,4,6,22,23,24,16,12,13,17,18,19,20,21};
 struct Shape {const char* name;const char* ip;const char* version;uint32_t base,size;ModuleKind kind;unsigned index;};
-constexpr std::array<Shape,9> shapes{{
+constexpr std::array<Shape,10> shapes{{
     {"PMC","sam-pmc","bootstrap",0x400e0600,0x110,ModuleKind::Reset,0},
     {"EEFC0","sam-eefc","wait-state",0x400e0a00,0x10,ModuleKind::Flash,0},
     {"EEFC1","sam-eefc","wait-state",0x400e0c00,0x10,ModuleKind::Flash,1},
@@ -29,28 +33,35 @@ constexpr std::array<Shape,9> shapes{{
     {"PIOC","sam-pio","digital",0x400e1200,0x100,ModuleKind::Gpio,2},
     {"PIOD","sam-pio","digital",0x400e1400,0x100,ModuleKind::Gpio,3},
     {"WDT","sam-wdt","disable-only",0x400e1a50,0xc,ModuleKind::Timer,0},
-    {"UOTGHS","sam-uotghs","device-control",0x400ac000,0x1000,ModuleKind::Power,0}
+    {"UOTGHS","sam-uotghs","device-control",0x400ac000,0x1000,ModuleKind::Power,0},
+    {"ADC","sam-adc","software-single-ended",0x400c0000,0x128,ModuleKind::Adc,0}
 }};
 struct Signals {
     LqSamPmc clock{},candidate{};std::array<LqSamPio,4> pio{};
-    LqSamUotghs usb{};bool usbProfile=false;
+    LqSamUotghs usb{};LqSamAdc adc{},adcCandidate{};bool usbProfile=false,adcProfile=false;
     std::array<uint32_t,4> pads{},pending{};
     std::array<std::array<double,32>,4> voltage{};
+    std::array<std::array<double,32>,4> acceptedVoltage{};
     std::array<std::array<uint64_t,32>,4> stamps{};
     std::array<uint32_t,2> fmr{};
     bool active=false,planned=false,prepared=false,observed=false,wdWritten=false;
     uint64_t accepted=0,token=0,preparedAt=0;uint32_t wdmr=0x3fff2fff;
     std::function<void(const CheckedSam3xAccess&)> observer;
-    explicit Signals(std::function<void(const CheckedSam3xAccess&)> f,bool enableUsb):usbProfile(enableUsb),observer(std::move(f)){
+    explicit Signals(std::function<void(const CheckedSam3xAccess&)> f,bool enableUsb,bool enableAdc):usbProfile(enableUsb),adcProfile(enableAdc),observer(std::move(f)){
         for(unsigned p=0;p<4;++p)if(!lq_sam_pio_init(&pio[p],{masks[p],0,p==1?0x0fffffff:masks[p],0}))throw std::runtime_error("invalid SAM PIO configuration");
-        if(usbProfile)lq_sam_pmc_init_usb(&clock,0);else lq_sam_pmc_init(&clock,0);
+        if(adcProfile)lq_sam_pmc_init_adc(&clock,0);else if(usbProfile)lq_sam_pmc_init_usb(&clock,0);else lq_sam_pmc_init(&clock,0);
         lq_sam_uotghs_init(&usb);
+        if(!lq_sam_adc_init(&adc,0,3300000) || !lq_sam_adc_clock(&adc,false,clock.hz,0))throw std::runtime_error("invalid SAM ADC configuration");
     }
     void note(uint64_t at,uint32_t addr,uint32_t value,bool write)const{if(observer)observer({at,clock.hz,addr,value,write});}
     void stage(uint64_t at){
         if(!active || at<accepted)throw std::runtime_error("SAM PMC requires an active monotonic epoch");
         candidate=planned?candidate:clock;
         if(!lq_sam_pmc_advance(&candidate,at))throw std::runtime_error("SAM PMC transition/time refused");
+    }
+    bool adcOwns(unsigned port,unsigned bit)const{
+        if(adcProfile)for(unsigned ch=0;ch<15;++ch)if(adcPort[ch]==port && adcBit[ch]==bit && (adc.channels&(1u<<ch)))return true;
+        return false;
     }
     static void flashRate(uint64_t hz,const std::array<uint32_t,2>& modes){
         constexpr std::array<uint64_t,5> limits{22500000,34000000,53000000,78000000,84000000};
@@ -80,6 +91,7 @@ public:
         else if(slot==1 || slot==2){if(o==0){value=s->fmr[slot-1];ok=true;}}
         else if(slot==7 && o==4){value=s->wdmr;ok=true;}
         else if(slot==8)ok=lq_sam_uotghs_read(&s->usb,o,4,&value);
+        else if(slot==9)ok=lq_sam_adc_read(&s->adc,o,4,&value,at);
         if(!ok)throw unsupported("read",address,at);
         s->note(at,uint32_t(address),value,false);return value;
     }
@@ -102,11 +114,12 @@ public:
             if(s->wdWritten)ok=true;
             else if(v==0x8000){s->wdmr=v;s->wdWritten=true;ok=true;}
         }else if(slot==8)ok=lq_sam_uotghs_write(&s->usb,o,4,v);
+        else if(slot==9)ok=lq_sam_adc_write(&s->adc,o,4,v,at);
         if(!ok)throw unsupported("write",address,at,v);s->note(at,uint32_t(address),v,true);
     }
-    bool isOutputEnabled(uint32_t pin)const override{return valid(pin) && lq_sam_pio_pad(&s->pio[slot-3],pin).enabled;}
+    bool isOutputEnabled(uint32_t pin)const override{return valid(pin) && !s->adcOwns(slot-3,pin) && lq_sam_pio_pad(&s->pio[slot-3],pin).enabled;}
     bool outputLevel(uint32_t pin)const override{return valid(pin) && lq_sam_pio_pad(&s->pio[slot-3],pin).high;}
-    PullState pullState(uint32_t pin)const override{return valid(pin) && lq_sam_pio_pad(&s->pio[slot-3],pin).pullup?PullState::Up:PullState::None;}
+    PullState pullState(uint32_t pin)const override{return valid(pin) && !s->adcOwns(slot-3,pin) && lq_sam_pio_pad(&s->pio[slot-3],pin).pullup?PullState::Up:PullState::None;}
     bool pinAnalog(uint32_t pin,double& volts,double& ohms)const override{
         if(!valid(pin))return false;
         if(isOutputEnabled(pin)){volts=outputLevel(pin)?supply:0;ohms=driveOhms;return true;}
@@ -123,16 +136,20 @@ public:
     void setInputLevelAt(uint32_t pin,bool high,uint64_t at)override{setInputVoltageAt(pin,high?supply:0,at);}
     void setInputLevel(uint32_t pin,bool high)override{setInputLevelAt(pin,high,s->accepted);}
     uint64_t nextWakeupDelayNs(uint64_t now)const override{
+        if(slot==9 && s->active){const auto due=lq_sam_adc_deadline(&s->adc);return due==UINT64_MAX?kNoWakeup:due>now?due-now:0;}
         if(slot || !s->active || s->planned)return kNoWakeup;
         const auto due=lq_sam_pmc_deadline(&s->clock);return due==UINT64_MAX?kNoWakeup:due>now?due-now:0;
     }
-    void onWakeup(uint64_t at)override{if(!slot && s->active){s->stage(at);s->planned=true;}}
+    void onWakeup(uint64_t at)override{
+        if(!slot && s->active){s->stage(at);s->planned=true;}
+        if(slot==9 && s->active && !lq_sam_adc_advance(&s->adc,at))throw std::runtime_error("SAM ADC wakeup time refused");
+    }
 };
 class Adapter final:public IMcuAdapter,public CheckedClockSource,public CheckedAcceptedInputs,
                     public CheckedFirmwareProfile,public CheckedIrqSource {
     std::vector<uint8_t> descriptor;std::vector<MemoryRegion> regions;std::vector<PinMapping> pins;
     std::function<void(const CheckedSam3xAccess&)> observer;mutable std::weak_ptr<Signals> state;
-    bool usbProfile=false;
+    bool usbProfile=false,adcProfile=false;
 public:
     Adapter(std::span<const uint8_t> image,std::function<void(const CheckedSam3xAccess&)> f):descriptor(image.begin(),image.end()),observer(std::move(f)){
         LqChipView view{};LqChipCpuConfig cpu{};
@@ -140,8 +157,8 @@ public:
            cpu.format!=3 || std::string(cpu.model)!="cortex-m3" || std::string(cpu.architecture)!="armv7m" ||
            cpu.reset_hz!=4000000 || cpu.external_irqs!=45 || cpu.priority_bits!=4)
             throw std::runtime_error("unsupported SAM PMC/PIO CPU descriptor");
-        const std::string name=lq_chip_name(&view);usbProfile=name=="sam3x8e-pio-clock-usb";
-        const unsigned count=usbProfile?9:8,irqCount=usbProfile?6:5;
+        const std::string name=lq_chip_name(&view);adcProfile=name=="sam3x8e-pio-clock-usb-adc";usbProfile=adcProfile || name=="sam3x8e-pio-clock-usb";
+        const unsigned count=adcProfile?10:usbProfile?9:8,irqCount=adcProfile?7:usbProfile?6:5;
         if((name!="sam3x8e-pio-clock" && !usbProfile) || lq_chip_count(&view,LQ_CHIP_PERIPHERAL)!=count ||
            lq_chip_count(&view,LQ_CHIP_MEMORY)!=4 || lq_chip_count(&view,LQ_CHIP_CLOCK)!=1 || lq_chip_count(&view,LQ_CHIP_IRQ)!=irqCount)
             throw std::runtime_error("unsupported SAM peripheral profile");
@@ -159,9 +176,9 @@ public:
             if(!bit || (found&bit))throw std::runtime_error("unsupported SAM memory profile");found|=bit;
         }
         if(found!=15)throw std::runtime_error("incomplete SAM memory profile");
-        std::array<unsigned,9> peripheralIndices{};
+        std::array<unsigned,10> peripheralIndices{};
         for(unsigned n=0;n<count;++n){const auto& shape=shapes[n];bool matched=false;
-            const char* version=usbProfile && n==0?"bootstrap-usb":usbProfile && n>=3 && n<=6?"digital-mux":shape.version;
+            const char* version=adcProfile && n==0?"bootstrap-usb-adc":usbProfile && n==0?"bootstrap-usb":usbProfile && n>=3 && n<=6?"digital-mux":shape.version;
             for(unsigned i=0;i<count;++i){const auto* r=lq_chip_record(&view,LQ_CHIP_PERIPHERAL,i);
                 if(std::string(lq_chip_string(&view,lq_chip_word(r,0)))!=shape.name)continue;
                 if(matched || std::string(lq_chip_string(&view,lq_chip_word(r,1)))!=shape.ip || std::string(lq_chip_string(&view,lq_chip_word(r,2)))!=version ||
@@ -175,6 +192,7 @@ public:
             if(owner==peripheralIndices[0] && line==5)bit=1;
             for(unsigned p=0;p<4;++p)if(owner==peripheralIndices[3+p] && line==11+p)bit=2u<<p;
             if(usbProfile && owner==peripheralIndices[8] && line==40)bit=32;
+            if(adcProfile && owner==peripheralIndices[9] && line==37)bit=64;
             if(!bit || (irqMask&bit))throw std::runtime_error("unsupported SAM IRQ routing");irqMask|=bit;
         }
         for(unsigned p=0;p<4;++p)for(unsigned b=0;b<32;++b)if(masks[p]&(1u<<b))pins.push_back({std::string("P")+char('A'+p)+std::to_string(b),ModuleKind::Gpio,p,b});
@@ -185,14 +203,15 @@ public:
     std::span<const PinMapping> pinMap()const override{return pins;}
     std::vector<std::unique_ptr<QemuModule>> createModules()const override{
         if(!state.expired())throw std::runtime_error("SAM adapter already owns modules");
-        auto s=std::make_shared<Signals>(observer,usbProfile);std::vector<std::unique_ptr<QemuModule>> modules;
-        for(unsigned n=0;n<(usbProfile?9u:8u);++n)modules.push_back(std::make_unique<Module>(s,n));state=s;return modules;
+        auto s=std::make_shared<Signals>(observer,usbProfile,adcProfile);std::vector<std::unique_ptr<QemuModule>> modules;
+        for(unsigned n=0;n<(adcProfile?10u:usbProfile?9u:8u);++n)modules.push_back(std::make_unique<Module>(s,n));state=s;return modules;
     }
     bool acceptsCheckedDescriptor(std::span<const uint8_t> image)const override{return std::equal(image.begin(),image.end(),descriptor.begin(),descriptor.end());}
     bool requiresCheckedClock()const override{return true;}
     void startClock(uint64_t origin)override{
         auto s=state.lock();if(!s || s->active)throw std::runtime_error("SAM clock epoch is absent or already active");
-        if(s->usbProfile)lq_sam_pmc_init_usb(&s->clock,origin);else lq_sam_pmc_init(&s->clock,origin);
+        if(s->adcProfile)lq_sam_pmc_init_adc(&s->clock,origin);else if(s->usbProfile)lq_sam_pmc_init_usb(&s->clock,origin);else lq_sam_pmc_init(&s->clock,origin);
+        if(!lq_sam_adc_init(&s->adc,origin,3300000) || !lq_sam_adc_clock(&s->adc,false,s->clock.hz,origin))throw std::runtime_error("SAM ADC reset refused");
         lq_sam_uotghs_init(&s->usb);for(auto& p:s->pio)lq_sam_pio_reset(&p);
         s->fmr={};s->wdWritten=false;s->wdmr=0x3fff2fff;s->planned=s->prepared=false;s->accepted=origin;s->observed=false;s->active=true;
     }
@@ -200,12 +219,15 @@ public:
     std::optional<Request> prepareClock(uint64_t at)override{
         auto s=state.lock();if(!s || !s->active || !s->planned)return {};
         if(s->prepared)throw std::runtime_error("SAM clock transaction already prepared");
-        s->stage(at);Signals::flashRate(s->candidate.hz,s->fmr);s->prepared=true;s->preparedAt=at;
+        s->stage(at);Signals::flashRate(s->candidate.hz,s->fmr);
+        if(s->adcProfile){s->adcCandidate=s->adc;if(!lq_sam_adc_clock(&s->adcCandidate,(s->candidate.pcsr1&0x20)!=0,s->candidate.hz,at))throw std::runtime_error("SAM ADC active clock change is not implemented");}
+        s->prepared=true;s->preparedAt=at;
         return Request{++s->token,s->candidate.hz,s->candidate.hz!=s->clock.hz};
     }
     void finishClock(uint64_t token,bool success)override{
         auto s=state.lock();if(!s || !s->prepared || token!=s->token)throw std::runtime_error("SAM clock transaction token mismatch");
         if(success){const bool changed=s->clock.hz!=s->candidate.hz;s->clock=s->candidate;
+            if(s->adcProfile)s->adc=s->adcCandidate;
             for(unsigned p=0;p<4;++p){lq_sam_pio_clock(&s->pio[p],(s->clock.pcsr&(1u<<(11+p)))!=0);lq_sam_pio_sample(&s->pio[p],s->pads[p]);}
             if(s->usbProfile)lq_sam_uotghs_clock(&s->usb,(s->clock.pcsr1&0x100)!=0,lq_sam_pmc_utmi_ready(&s->clock),lq_sam_pmc_usb_hz(&s->clock)==48000000);
             if(changed)s->note(s->preparedAt,UINT32_MAX,uint32_t(s->clock.hz),true);
@@ -219,16 +241,25 @@ public:
         bool changed=false;
         for(unsigned p=0;p<4;++p){const auto before=s->pio[p].isr;const auto pads=s->pads[p];
             for(unsigned b=0;b<32;++b)if((s->pending[p]&(1u<<b)) && s->stamps[p][b]<=at){
+                s->acceptedVoltage[p][b]=s->voltage[p][b];
                 if(s->voltage[p][b]>=supply/2)s->pads[p]|=1u<<b;else s->pads[p]&=~(1u<<b);s->pending[p]&=~(1u<<b);
             }
             lq_sam_pio_sample(&s->pio[p],s->pads[p]);changed|=pads!=s->pads[p] || before!=s->pio[p].isr;
+        }
+        if(s->adcProfile){
+            std::array<uint32_t,15> uv{};
+            for(unsigned ch=0;ch<15;++ch)uv[ch]=uint32_t(std::llround(std::clamp(s->acceptedVoltage[adcPort[ch]][adcBit[ch]],0.0,supply)*1000000));
+            const auto status=s->adc.status;
+            if(!lq_sam_adc_inputs_at(&s->adc,uv.data(),at))throw std::runtime_error("SAM ADC accepted input time refused");
+            changed|=status!=s->adc.status;
         }
         s->accepted=at;s->observed=true;return changed;
     }
     std::vector<CheckedIrq> sampleCheckedIrqs(uint64_t)override{
         auto s=state.lock();if(!s || !s->active)return {};std::vector<CheckedIrq> changes{{5,lq_sam_pmc_irq(&s->clock)}};
         for(unsigned p=0;p<4;++p)changes.push_back({11+p,lq_sam_pio_irq(&s->pio[p])});
-        if(s->usbProfile)changes.push_back({40,lq_sam_uotghs_irq(&s->usb)});return changes;
+        if(s->usbProfile)changes.push_back({40,lq_sam_uotghs_irq(&s->usb)});
+        if(s->adcProfile)changes.push_back({37,lq_sam_adc_irq(&s->adc)});return changes;
     }
 };
 }

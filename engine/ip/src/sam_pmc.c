@@ -40,6 +40,9 @@ void lq_sam_pmc_init(LqSamPmc *s,uint64_t origin){
 void lq_sam_pmc_init_usb(LqSamPmc *s,uint64_t origin){
     lq_sam_pmc_init(s,origin);s->usb_profile=true;s->uckr=0x10200800;
 }
+void lq_sam_pmc_init_adc(LqSamPmc *s,uint64_t origin){
+    lq_sam_pmc_init_usb(s,origin);s->adc_profile=true;
+}
 bool lq_sam_pmc_utmi_ready(const LqSamPmc *s){return s && s->usb_profile && (s->uckr&UPLLEN) && (s->sr&LOCKU);}
 uint64_t lq_sam_pmc_usb_hz(const LqSamPmc *s){
     if(!s || !s->usb_profile || !(s->scsr&USB_GATE))return 0;
@@ -158,7 +161,7 @@ static bool write(LqSamPmc *n,uint32_t o,uint32_t v){
         if(!n->usb_profile || (v&~UINT32_C(0xf01)))return false;n->usb=v;return true;
     case 0x100:case 0x104:
         if(!n->usb_profile)return v==0;
-        if(v&~UOTGHS_GATE)return false;
+        if(v&~(UOTGHS_GATE|(n->adc_profile?UINT32_C(0x20):0)))return false;
         if(o==0x100)n->pcsr1|=v;else n->pcsr1&=~v;return true;
     default:return false;
     }

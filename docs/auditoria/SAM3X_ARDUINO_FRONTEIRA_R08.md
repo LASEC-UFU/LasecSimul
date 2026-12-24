@@ -114,3 +114,9 @@ Continuam abertos o boot Arduino completo e corpus de sketches, USB real,
 ADC e demais IPs, placa/mapa físico, GDB, clocks independentes, lifecycle
 nativo completo, distribuição/licenças, soak/RSS e desempenho/IRQ100k.
 Não houve medição nova de throughput. A meta integral permanece ativa.
+
+Avanço posterior: [ADC e sketch Arduino no Core](SAM3X_ADC_ARDUINO_R08.md)
+executa setup/loop de um sketch próprio usando os 56 fontes originais do SDK.
+O ELF desta fronteira continua preservado, inclusive nas recusas ID40/ID37;
+o sketch posterior filtra um callback inicial com entrada baixa. Isso não
+aceita todas as bibliotecas Arduino nem um produto Due completo.

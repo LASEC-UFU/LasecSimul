@@ -21,6 +21,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sdk', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--sketch', type=Path, default=ROOT/'engine/tests/fixtures/sam3x_arduino_sketch.cpp')
     args = parser.parse_args()
     assert subprocess.check_output(['git', '-C', str(args.sdk), 'rev-parse', 'HEAD'], text=True).strip() == SDK_COMMIT
     out = args.output.resolve();out.mkdir(parents=True, exist_ok=False)
@@ -46,7 +47,8 @@ def main():
         path = Path(found) if Path(found).is_absolute() else Path(shutil.which(found, path=env['PATH']))
         assert path.is_file();inputs[str(path.resolve())] = sha(path)
     inputs[str(Path(__file__).resolve())] = sha(__file__)
-    sketch = ROOT/'engine/tests/fixtures/sam3x_arduino_sketch.cpp';inputs[str(sketch)] = sha(sketch)
+    sketch = args.sketch.resolve();assert sketch.is_file() and sketch.is_relative_to(ROOT)
+    inputs[str(sketch)] = sha(sketch)
     commands, artifacts, generated = [], {}, {}
 
     def run(name, command):

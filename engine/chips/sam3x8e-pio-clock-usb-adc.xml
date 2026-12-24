@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Software ADC profile. Active PDC, temperature, gain/differential,
+     hardware triggering and full USB transfers remain separate gates. -->
+<chip version="1" name="sam3x8e-pio-clock-usb-adc" extends="sam3x8e-pio-clock-usb.xml">
+  <peripherals>
+    <peripheral name="PMC" ip="sam-pmc" version="bootstrap-usb-adc" base="0x400e0600" size="0x110" clock="CPU"><irq name="ready" line="5"/></peripheral>
+    <peripheral name="ADC" ip="sam-adc" version="software-single-ended" base="0x400c0000" size="0x128" clock="CPU"><irq name="conversion" line="37"/></peripheral>
+  </peripherals>
+</chip>
