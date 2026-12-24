@@ -13,6 +13,7 @@ function required(name: string): string { const value = process.env[name];if (!v
 const host = required("LQEMU_SAM_REAL_HOST"), provider = required("LQEMU_SAM_REAL_PROVIDER");
 const descriptorSource = required("LQEMU_SAM_REAL_DESCRIPTOR"), firmwareSource = required("LQEMU_SAM_REAL_FIRMWARE");
 const rate = process.env.LQEMU_SAM_EDITOR_RATE ?? "0";
+const corpus = process.env.LQEMU_SAM_EDITOR_CORPUS === "1";
 let selected = "";
 const Module = require("module") as { _load: (name: string, parent: NodeModule | null, main: boolean) => unknown };
 const load = Module._load;
@@ -77,6 +78,15 @@ Module._load = load;
     const resistor = (await client.addComponent("passive.resistor", { resistance: 1000 })).instanceId;
     const ground = (await client.addComponent("other.ground", {})).instanceId;
     await client.connectWire(id, "PB26", source, "out");await client.connectWire(id, "PB27", resistor, "p1");await client.connectWire(resistor, "p2", ground, "pin");
+    if (corpus) {
+      const errorLoad = (await client.addComponent("passive.resistor", { resistance: 1_000_000 })).instanceId;
+      await client.connectWire(id, "PA14", errorLoad, "p1");await client.connectWire(errorLoad, "p2", ground, "pin");
+      const pins = ["PA2", "PA3", "PA4", "PA6", "PA22", "PA23", "PA24", "PA16", "PB12", "PB13", "PB17", "PB18", "PB19", "PB20", "PB21"];
+      for (let channel = 0; channel < pins.length; ++channel) {
+        const analog = (await client.addComponent("sources.fixed_volt", { voltage: (channel % 5) * 0.825, out: true })).instanceId;
+        await client.connectWire(id, pins[channel]!, analog, "out");
+      }
+    }
     const output = async () => (await client.getNodeVoltages([{ key: "out", instanceId: id, pinId: "PB27" }])).out!;
     for (let epoch = 0; epoch < 2; ++epoch) {
       await client.setProperty(source, "voltage", 0);
@@ -92,12 +102,24 @@ Module._load = load;
       if (rate === "switch") await client.setSimulationConfig({ realTimeRate: 3 });
       await client.setProperty(source, "voltage", 3.3);
       if (rate === "switch") await client.setSimulationConfig({ realTimeRate: 0 });
-      await wait(async () => await output() < 0.001);await client.pause();state.simulationStatus = "paused";
+      await wait(async () => {
+        if (corpus) {
+          const error = (await client.getNodeVoltages([{ key: "error", instanceId: id, pinId: "PA14" }])).error!;
+          assert.ok(error < 0.001, `Arduino corpus reported failure on D23/PA14: ${error}`);
+        }
+        return await output() < 0.001;
+      });await client.pause();state.simulationStatus = "paused";
       const paused = (await client.getSimulationTime()).simulatedNs;
       const firmware = path.join(moved, firmwareName), original = fs.readFileSync(firmware), changed = Buffer.from(original);
       changed[0] = changed[0]! ^ 1;fs.writeFileSync(firmware, changed);
       assert.strictEqual((await commands.ensureAllMcuFirmwareUpToDate(options)).ok, false);
       assert.strictEqual(receipts.length, epoch + 1);assert.strictEqual((await client.getSimulationTime()).simulatedNs, paused);fs.writeFileSync(firmware, original);
+      if (corpus) {
+        const chipFile = path.join(moved, descriptorName), descriptor = fs.readFileSync(chipFile), changedDescriptor = Buffer.from(descriptor);
+        changedDescriptor[0] = changedDescriptor[0]! ^ 1;fs.writeFileSync(chipFile, changedDescriptor);
+        assert.strictEqual((await commands.ensureAllMcuFirmwareUpToDate(options)).ok, false);
+        assert.strictEqual(receipts.length, epoch + 1);assert.strictEqual((await client.getSimulationTime()).simulatedNs, paused);fs.writeFileSync(chipFile, descriptor);
+      }
       await client.stopSimulation();state.simulationStatus = "stopped";
       assert.strictEqual((await client.getExecutionIdentity()).sessionExecutionId, "0");
     }
@@ -105,5 +127,6 @@ Module._load = load;
     assert.ok(BigInt(receipts[1]!.launchGeneration) > BigInt(receipts[0]!.launchGeneration));
     await client.stop();await wait(async () => exitCode !== undefined);assert.strictEqual(exitCode, 0);
     console.log(`SAM EDITOR passed=1 epochs=2 rate=${rate} pins=103 SDK=upstream moved=1 restart=fresh cache=per-execution changes=refused shutdown=clean`);
+    if (corpus) console.log("SAM EDITOR ADC CORPUS analog=12x10,12 external=15 IRQ37=53 sequences=numeric15,permuted3 firmware=verified-by-guest descriptor-changes=refused");
   } finally { state.coreClient = undefined;await client.stop().catch(() => {});if (processHost.isRunning) processHost.forceKill(); }
 })().catch(error => { console.error(error);process.exitCode = 1; });

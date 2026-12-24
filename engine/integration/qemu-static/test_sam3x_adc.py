@@ -135,7 +135,7 @@ def main():
         for origin in ((0,) if args.smoke else (0,123456789)):
             for mode in (('service',) if args.smoke else ('exclusive','service')):
                 for idle in (('1',) if args.smoke else ('0','1')):
-                    name=f'arduino-{factor}-{origin}-{mode}-idle{idle}';current=dict(env);current['LASECSIMUL_LQEMU_IDLE_FAST_FORWARD']=idle
+                    name=f'arduino-{factor}-{origin}-{mode}-idle{idle}';current=dict(env);current['LASECSIMUL_LQEMU_IDLE_HORIZON']=idle
                     text=run(name,[build/'checked_sam3x_arduino_test.exe',provider,descriptor,arduino['elf'],factor,origin,mode,
                         hex(arduino['symbols']['sam_arduino_state']),hex(arduino['symbols']['sam_arduino_initialized'])],current)
                     epochs=3 if mode=='service' else 1

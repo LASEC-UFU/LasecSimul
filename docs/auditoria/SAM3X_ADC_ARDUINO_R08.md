@@ -1,5 +1,13 @@
 # R08: ADC por software e sketch Arduino original no Core
 
+**Correção posterior da evidência de idle:** o coletor desta versão usou
+`LASECSIMUL_LQEMU_IDLE_FAST_FORWARD`, variável que o driver não consulta.
+Os rótulos 0/1 do grupo Arduino não provam, portanto, a alternância real de
+idle. Boot, dados, fatores, origens e bindings conservam seus resultados.
+A [campanha de corpus/editor](SAM3X_ADC_CORPUS_EDITOR_R08.md) usa a variável
+correta, repete os casos afetados e documenta a correção sem reescrever o
+pacote histórico abaixo.
+
 O descritor `sam3x8e-pio-clock-usb-adc.xml` acrescenta ADC ao perfil USB
 anterior. Passaram 48 processos e 96 épocas do firmware Arduino:
 `setup()`, interrupção elétrica em D22/PB26, leitura de
@@ -97,8 +105,9 @@ entrada futura retida, propriedade analógica do pino, restauração GPIO,
 candidato de clock recusado e limpeza no próximo binding.
 
 A matriz Arduino cobre fatores 1/1,5/2/2,5/3/livre, origens 0 e 123456789 ns,
-modo exclusivo e serviço, e idle 0/1. Os traces MMIO/estado são iguais por
-origem/modo/época nos fatores e idle. O publisher calcula o prazo de DRDY
+modo exclusivo e serviço. Os traces MMIO/estado são iguais por
+origem/modo/época nos fatores e nos dois rótulos de idle, sujeitos à correção
+acima: ambos usaram o padrão do driver nesta execução. O publisher calcula o prazo de DRDY
 a partir do MR/START efetivamente escritos pelo SDK e exige polling não
 pronto antes desse prazo e conclusão posterior, dentro da tolerância de
 leitura do firmware. Não é um retorno ADC imediato ou um valor constante
@@ -164,3 +173,5 @@ Lifecycle nativo global/restart/unload/rollback, fontes/distribuição/licenças
 sustentado/IRQ100k, integração global FPGA/CLP/áudio/gráficos, clocks
 independentes, hardware físico e as demais plataformas da auditoria seguem
 abertos. A meta integral permanece ativa.
+
+Avan?o posterior: [corpus ADC e editor](SAM3X_ADC_CORPUS_EDITOR_R08.md) valida IRQ37 no Cortex-M3, a sequ?ncia el?trica 7/14/0 e o descritor ADC no fluxo ordin?rio de f?brica/editor, com os limites finitos publicados. Tamb?m repete os casos de idle afetados pelo nome incorreto da vari?vel desta etapa.
