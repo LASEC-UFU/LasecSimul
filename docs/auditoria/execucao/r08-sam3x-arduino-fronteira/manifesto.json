@@ -1,0 +1,34 @@
+{
+  "passed": true,
+  "scope": "Pinned USB-enabled Arduino SAM compilation and expected PMC/ID40 refusal; richer error diagnostics and failure-epoch cleanup, not Arduino boot",
+  "report": {
+    "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam-arduino-full-209133fd08e64462a5eb6fc68aa30963\\report.json",
+    "sha256": "48c14cf8bbc74305595b5c7ef0ef3f180587f5de30756c32d61650ec849f43d7"
+  },
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "1cfd72850eabe591aaea93e193c24769d1c79149e5cdd56720ed8c0da370df7e",
+  "textEntries": 811,
+  "sdkCommit": "790ff2c852bf159787a9966bddee4d9f55352d15",
+  "compiledSources": 57,
+  "usbEnabled": true,
+  "expectedRefusalProcesses": 24,
+  "expectedRefusalEpochs": 72,
+  "regressionProcesses": 26,
+  "regressionEpochs": 54,
+  "regressionCounts": {
+    "pio": 12,
+    "sdk": 8,
+    "ipc": 2,
+    "avr": 4
+  },
+  "nativeProviderSha256": "e1c2c17c2ea091f483b3ca191d131f3971bdbb3f06f743360c8913e637ec3848",
+  "nativeProviderReused": true,
+  "commonObjects": 80,
+  "unchangedCommonObjects": 79,
+  "sdkSourcesBundled": false,
+  "binaryPayloads": false,
+  "vendorDisassemblyBundled": false,
+  "runtimeAccepted": false,
+  "fullArduinoAcceptance": false,
+  "fullAuditComplete": false
+}

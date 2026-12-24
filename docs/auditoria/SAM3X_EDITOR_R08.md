@@ -1,5 +1,9 @@
 # R08: SAM3X experimental no editor e em projetos portáveis
 
+Marco posterior: a [compilação Arduino original com USB](SAM3X_ARDUINO_FRONTEIRA_R08.md)
+identifica a primeira dependência de boot ainda recusada pelo perfil.
+O fluxo experimental abaixo continua usando o ELF de startup SDK já aceito.
+
 O perfil SAM3X já ligado à [fábrica/IPC do Core](SAM3X_IPC_R08.md) passa a
 ter comando de inserção e item na paleta, sob Microcontroladores → Experimental.
 O projeto pode conservar o descritor, os 103 pinos e o firmware, ser movido

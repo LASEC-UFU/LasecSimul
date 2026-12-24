@@ -38,6 +38,12 @@ static void contract(std::span<const uint8_t> descriptor){
     write(4,0x40,1u<<26,100);CHECK(irq->sampleCheckedIrqs(100)[2].level);
     CHECK(read(4,0x4c,100)&(1u<<26));CHECK(!irq->sampleCheckedIrqs(100)[2].level);
     refused([&]{write(4,0x20,1u<<26,100);});refused([&]{write(4,4,1u<<26,100);});
+    try{write(4,0x84,1,100);CHECK(false);}catch(const std::runtime_error& error){
+        CHECK(std::string(error.what())=="unsupported SAM register write peripheral=PIOB address=0x400e1084 offset=0x84 value=0x1 at_ns=100");
+    }
+    try{read(4,0xfc,100);CHECK(false);}catch(const std::runtime_error& error){
+        CHECK(std::string(error.what())=="unsupported SAM register read peripheral=PIOB address=0x400e10fc offset=0xfc at_ns=100");
+    }
     refused([&]{write(1,0,1,100);});refused([&]{write(7,4,0,100);});write(7,4,0x8000,100);write(7,4,0,100);CHECK(read(7,4,100)==0x8000);
     refused([&]{input->acceptInputs(99);});refused([&]{write(0,0x11,0,100);});
     clock->stopClock();refused([&]{read(0,0x68,100);});

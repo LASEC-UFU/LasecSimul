@@ -10,8 +10,10 @@
 #include "lqemu/sam_pmc.h"
 #include <array>
 #include <cmath>
+#include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 namespace lasecsimul::mcu::lqemu {
 namespace {
 constexpr std::array<uint32_t,4> masks{0x3fffffff,0xffffffff,0x7ffffffe,0x7ff};
@@ -53,6 +55,12 @@ struct Signals {
 };
 class Module final:public QemuModule,public CheckedTimedModule {
     std::shared_ptr<Signals> s;unsigned slot;
+    std::runtime_error unsupported(const char* operation,uint64_t address,uint64_t at,uint32_t value=0)const{
+        std::ostringstream message;message<<"unsupported SAM register "<<operation<<" peripheral="<<shapes[slot].name
+            <<" address=0x"<<std::hex<<address<<" offset=0x"<<(address-memStart());
+        if(std::string_view(operation)=="write")message<<" value=0x"<<value;
+        message<<" at_ns="<<std::dec<<at;return std::runtime_error(message.str());
+    }
     uint32_t offset(uint64_t address)const{
         if(!owns(address) || (address&3))throw std::runtime_error("SAM register requires an aligned word");
         return uint32_t(address-memStart());
@@ -67,7 +75,7 @@ public:
         else if(slot>=3 && slot<=6)ok=lq_sam_pio_read(&s->pio[slot-3],o,4,&value);
         else if(slot==1 || slot==2){if(o==0){value=s->fmr[slot-1];ok=true;}}
         else if(slot==7 && o==4){value=s->wdmr;ok=true;}
-        if(!ok)throw std::runtime_error("unsupported SAM register read");
+        if(!ok)throw unsupported("read",address,at);
         s->note(at,uint32_t(address),value,false);return value;
     }
     uint64_t readRegister(uint64_t)override{throw std::runtime_error("SAM read requires accepted Core time");}
@@ -86,7 +94,7 @@ public:
             if(s->wdWritten)ok=true;
             else if(v==0x8000){s->wdmr=v;s->wdWritten=true;ok=true;}
         }
-        if(!ok)throw std::runtime_error("unsupported SAM register write");s->note(at,uint32_t(address),v,true);
+        if(!ok)throw unsupported("write",address,at,v);s->note(at,uint32_t(address),v,true);
     }
     bool isOutputEnabled(uint32_t pin)const override{return valid(pin) && lq_sam_pio_pad(&s->pio[slot-3],pin).enabled;}
     bool outputLevel(uint32_t pin)const override{return valid(pin) && lq_sam_pio_pad(&s->pio[slot-3],pin).high;}
