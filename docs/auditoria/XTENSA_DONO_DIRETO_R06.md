@@ -79,6 +79,10 @@ Evidência: [manifesto e logs de texto](execucao/r06-xtensa-dono-direto/manifest
 
 ## Reprodução e pendências
 
+Etapa posterior: [instâncias e mapas](XTENSA_INSTANCIA_MAPAS_R06.md) já compõem
+descritor, dono, memória, controle e retirada de buffers em dois núcleos
+executados em sequência. A tabela checked e seu bootstrap no Core ainda faltam.
+
 ```powershell
 python engine/integration/qemu-static/test_tcg_xtensa_run.py --build build/qemu/windows/out --toolchain <xtensa-bin> --owned-core --retire --direct-owner --output <pasta-nova>
 ```

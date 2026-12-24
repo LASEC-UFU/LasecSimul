@@ -1,0 +1,88 @@
+{
+  "passed": true,
+  "scope": "R06: direct Xtensa instances with borrowed protected maps and tracked retirement; checked bootstrap pending",
+  "roots": {
+    "instance": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-instance-7d045a3b718f47149213315b5894af9f",
+    "direct": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-instance-direct-regression-2e523106bfab41a6bc7691bfc0d76ee1",
+    "rr": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-instance-rr-regression-96f7fc9c5b9145a2aed1067b9e2232b1",
+    "elf": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-instance-elf-regression-83adff0ae2104765abb8be695d195773",
+    "legacy": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-instance-legacy-regression-5dce3d085df14c3094c081c79cee5ed6"
+  },
+  "normalProcesses": 72,
+  "negativeControls": 26,
+  "instanceProcesses": 24,
+  "instanceElfProcesses": 16,
+  "instanceEmptyProcesses": 8,
+  "instanceFirmwareExecutions": 32,
+  "instanceIrqWakeProcesses": 16,
+  "instanceRetiredCpuObjects": 48,
+  "instanceRetiredGraphs": 48,
+  "instanceDriverThreads": [
+    "main",
+    "worker"
+  ],
+  "instanceFirstCoreIds": [
+    0,
+    1
+  ],
+  "instanceEntryKinds": [
+    "even",
+    "odd"
+  ],
+  "instanceCompiledUnits": 19,
+  "instanceOwnCompiledUnits": 13,
+  "instanceNativeCompiledUnits": 6,
+  "instanceProtectedReferenceFiles": 698,
+  "instanceDiscoveredDependencies": 613,
+  "instanceNegativeControls": [
+    "skip-policy",
+    "skip-partial-refill",
+    "skip-debug-flush",
+    "early-map-receipt"
+  ],
+  "directRegressionProcesses": 24,
+  "rrRegressionProcesses": 12,
+  "elfRegressionProcesses": 8,
+  "legacyRegressionProcesses": 4,
+  "checkedProvider": false,
+  "nativeRuntimeRestart": false,
+  "moduleUnload": false,
+  "physicalCyclesExact": false,
+  "simultaneousGuestExecution": false,
+  "performanceAcceptance": false,
+  "diagnosticRejectedCampaigns": [
+    {
+      "root": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-instance-0bf35090fd1142d586a94dfdca896f3a",
+      "accepted": false,
+      "archivedLogs": []
+    },
+    {
+      "root": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-instance-84e7ed0f9b8d45bd8b033456a001432d",
+      "accepted": false,
+      "archivedLogs": [
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-instance-84e7ed0f9b8d45bd8b033456a001432d\\esp32-even-negative-skip-policy.log"
+      ]
+    },
+    {
+      "root": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-instance-a8bf15e3f1c5426caf00bd1553fa222c",
+      "accepted": false,
+      "archivedLogs": []
+    },
+    {
+      "root": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-instance-f8eaab5d28ec4db197355deae6d5424d",
+      "accepted": false,
+      "archivedLogs": [
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-instance-f8eaab5d28ec4db197355deae6d5424d\\compile-0.log"
+      ]
+    }
+  ],
+  "files": {
+    "docs\\auditoria\\execucao\\r06-xtensa-instancia-mapas\\instance-report.json": "2d12aa52c63a228a489833faae8082ae90fdf6b4bf47915cf4853b4a45135cce",
+    "docs\\auditoria\\execucao\\r06-xtensa-instancia-mapas\\direct-report.json": "e0a1454987e29d0aff783c024959807926b024520e2465a6176311220ba51fce",
+    "docs\\auditoria\\execucao\\r06-xtensa-instancia-mapas\\rr-report.json": "a81973497ee96815244ba5e5e560cb8081fb1493015e1aa27845cb5ddad4a3ba",
+    "docs\\auditoria\\execucao\\r06-xtensa-instancia-mapas\\elf-report.json": "1e5c2cbd76341ebb6db551226b852a5798a1b96393e364e15eaadf653e361bf8",
+    "docs\\auditoria\\execucao\\r06-xtensa-instancia-mapas\\legacy-report.json": "13069832bbc2c1dd80fa762bde45d11d10edcdd7362e8f05737bfa2a7e8bf13d",
+    "docs\\auditoria\\execucao\\r06-xtensa-instancia-mapas\\evidencia-texto.zip": "f7769f4bf48947a418c7ba88fa48644673f5918d7f032836d023e3bea36d1963",
+    "docs\\auditoria\\execucao\\r06-xtensa-instancia-mapas\\archive-index.json": "03d9c5a6981d61951226e22d79d240b594e471316848876590aa9456ac12d864"
+  }
+}

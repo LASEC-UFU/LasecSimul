@@ -1164,3 +1164,10 @@ Passaram 24 processos nas threads principal/secundária, incluindo MMIO,
 debug/WAITI/IRQ e retirada protegida por RCU. A barreira comum exige join
 no RR ou retorno do callback/TLS no modo direto; este não cria thread RR
 ou fibra. Não registra tabela checked nem resolve o runtime global.
+
+`xtensa_instance.c` liga o descritor v3 ao dono direto e ao novo `host_map.c`,
+com [instâncias e mapas protegidos](../../../docs/auditoria/XTENSA_INSTANCIA_MAPAS_R06.md).
+A política R/W/X entra após a tradução nativa Xtensa, incluindo refill em
+subpáginas; buffers só saem após recibos de CPU/mapas. Passaram 24 processos,
+oito negativos e as regressões anteriores. O mapa ARM anterior permanece
+separado; bootstrap/tabela checked no Core e o runtime global continuam abertos.

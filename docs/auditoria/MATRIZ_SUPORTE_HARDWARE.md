@@ -12,6 +12,11 @@ MMIO na thread chamadora, com retirada após retorno do callback/TLS. São
 pré-requisitos nativos ensaiados; bootstrap e sessões checked no Core
 continuam pendentes, assim como os demais critérios abaixo.
 
+Há também [instâncias e mapas LX6/LX7](XTENSA_INSTANCIA_MAPAS_R06.md), com
+R/W/X após tradução nativa, debug de memória e fechamento separado dos dois
+núcleos. O ensaio executa ELF direto em sequência, com buffers retidos por
+RCU/referências; não publica provedor checked nem certifica a placa completa.
+
 | Alvo solicitado | Evidência atual | Backend/modelo novo | Lacunas e critério de aceite |
 |---|---|---|---|
 | Black Pill STM32F411 | [fatia CE](FATIA_F411_R03.md), [HAL/clock](HAL_F411_R03.md), [TIM2/USART2/DMA1](IO_DMA_F411_R03.md) e [serviço de um core](CLOCK_SERVICO_R01.md) com firmware/circuito próprios | parcial: boot/GPIO/EXTI, HAL 100 MHz, FLASH/VOS/SysTick e recorte IO/DMA direto/FIFO; clock variável/Stop-Start no serviço de um core | fixar revisão da placa; HSE físico, demais AF/IPs/modos/canais, programação de Flash, USB, clock multicore e bancada física |

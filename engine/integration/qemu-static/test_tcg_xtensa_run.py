@@ -34,12 +34,15 @@ def main():
     parser.add_argument('--owned-core', action='store_true', help='construct private Xtensa graphs without the legacy board')
     parser.add_argument('--retire', action='store_true', help='compose terminal RR/AS/TB retirement for owned graphs')
     parser.add_argument('--direct-owner',action='store_true',help='replace RR CPU hooks with an explicit caller-thread owner; requires owned/retire')
+    parser.add_argument('--instance-manifest',type=Path,help='Core cold-loader report for tracked direct instances; requires direct-owner')
     parser.add_argument('--firmware-manifest',type=Path,help='verified Core cold-loader report for direct ELF execution')
     args = parser.parse_args()
     if args.retire and not args.owned_core:
         parser.error('--retire requires --owned-core')
     if args.direct_owner and not (args.retire and args.owned_core):
         parser.error('--direct-owner requires --owned-core --retire')
+    if args.instance_manifest and not args.direct_owner:
+        parser.error('--instance-manifest requires --direct-owner')
     if args.firmware_manifest and (not args.owned_core or args.retire):
         parser.error('direct firmware requires --owned-core without --retire')
     root = Path(__file__).resolve().parents[3]
@@ -77,6 +80,16 @@ def main():
     if args.direct_owner:
         for path in [here/'tcg-xtensa-direct-test.c',*[own/n for n in ('xtensa_direct.c','xtensa_direct.h','xtensa_direct_rr.c')]]:
             inputs[str(path)]=sha(path)
+    instance_firmware=None
+    if args.instance_manifest:
+        instance_firmware=json.loads(args.instance_manifest.read_text())
+        assert instance_firmware['passed'] and instance_firmware['compilers']==['gcc','msvc'] and len(instance_firmware['nativeCases'])==4
+        for group in ('inputs','artifacts'):
+            for path,digest in instance_firmware[group].items():assert sha(path)==digest,path
+        for path in [args.instance_manifest.resolve(),here/'tcg-xtensa-instance-test.c',here/'xtensa-map.S',
+                     *[own/n for n in ('host_map.c','host_map.h','xtensa_map.c','xtensa_map.h','xtensa_instance.c','xtensa_instance.h','xtensa_core_chip.c','xtensa_core_chip.h','registers.h','registers.inc')],
+                     root/'engine/chips/src/chip.c',root/'engine/chips/src/chip_cpu.c']:
+            inputs[str(path)]=sha(path)
     firmware=None
     if args.firmware_manifest:
         firmware=json.loads(args.firmware_manifest.read_text())
@@ -110,7 +123,8 @@ def main():
                              elapsedSeconds=time.monotonic()-started, log=log.name, logSha256=sha(log)))
         text = data.decode(errors='replace')
         if failure:
-            assert result.returncode != 0 and 'XTENSA check ' in text and failure in text, (name, result.returncode, text[-2500:])
+            prefix='XTENSA INSTANCE check ' if args.instance_manifest else 'XTENSA check '
+            assert result.returncode != 0 and prefix in text and failure in text, (name, result.returncode, text[-2500:])
         else:
             assert result.returncode == 0, (name, result.returncode, text[-2500:])
         return text
@@ -119,8 +133,10 @@ def main():
         command = list(template.get('arguments') or shlex.split(template['command']))
         command[0] = str(compiler)
         command[1:1] = ['-I'+str(own), '-I'+str(root/'engine/cpu/include')]
+        if args.firmware_manifest or args.instance_manifest:
+            command[1:1]=['-I'+str(root/'engine/chips/include')]
         if args.firmware_manifest:
-            command[1:1]=['-DLQEMU_XTENSA_IMAGE_EXPERIMENT=1','-I'+str(root/'engine/chips/include')]
+            command.insert(1,'-DLQEMU_XTENSA_IMAGE_EXPERIMENT=1')
         if name.startswith('compile-native-'):
             native_path = (Path(template['directory'])/template['file']).resolve()
             command.insert(1, '-I'+str(native_path.parent))
@@ -146,6 +162,10 @@ def main():
     units = [here/'tcg-xtensa-run-test.c', own/'xtensa_run.c', own/'prepared_run.c', own/'host_io.c', own/'exit_gate.c']
     if args.direct_owner:
         units[0]=here/'tcg-xtensa-direct-test.c';units.append(own/'xtensa_direct.c')
+    if args.instance_manifest:
+        units[0]=here/'tcg-xtensa-instance-test.c'
+        units += [own/n for n in ('host_map.c','xtensa_map.c','xtensa_instance.c','xtensa_core_chip.c')]
+        units += [root/'engine/chips/src/chip.c',root/'engine/chips/src/chip_cpu.c']
     if args.owned_core:
         units.append(own/'xtensa_core.c')
     if args.firmware_manifest:
@@ -158,15 +178,26 @@ def main():
     objects += extras[1:]
     generated = {}
     if args.retire:
-        for suffix,addition in [('system/physmem.c','xtensa_address_space.inc'),
+        compositions=[('system/physmem.c','xtensa_address_space.inc'),
                                 ('accel/tcg/tb-maint.c','xtensa_retire_tb.inc'),
                                 ('accel/tcg/loop-trace.c','xtensa_retire_trace.inc'),
-                                ('accel/tcg/tcg-accel-ops-rr.c','xtensa_owner_rr.inc')]:
-            template = next(r for r in rows if r['file'].replace('\\','/').endswith('/'+suffix))
+                                ('accel/tcg/tcg-accel-ops-rr.c','xtensa_owner_rr.inc')]
+        if args.instance_manifest:compositions += [('target/xtensa/helper.c',None),('gdbstub/gdbstub.c','registers.inc')]
+        for suffix,addition in compositions:
+            candidates=[r for r in rows if r['file'].replace('\\','/').endswith('/'+suffix)]
+            if suffix=='gdbstub/gdbstub.c':
+                candidates=[r for r in candidates if 'libgdb_system.a.p' in r.get('command','') or 'libgdb_system.a.p' in ' '.join(r.get('arguments',[]))]
+            assert len(candidates)==1,(suffix,len(candidates))
+            template=candidates[0]
             original = (Path(template['directory'])/template['file']).resolve()
             inputs[str(original)] = sha(original)
             source = output/('native-'+Path(suffix).name)
-            if args.direct_owner and suffix.endswith('tcg-accel-ops-rr.c'):
+            if args.instance_manifest and suffix=='target/xtensa/helper.c':
+                text=original.read_text();before='    if (ret == 0) {\n        hwaddr page = paddr & TARGET_PAGE_MASK;'
+                assert text.count(before)==1
+                text=text.replace(before,'    if (ret == 0) ret = lq_tcg_xtensa_map_policy(cs, address, paddr, size, access_type, &access, &page_size);\n'+before)
+                text='#include "qemu/osdep.h"\n#include "xtensa_map.h"\n'+text+'\nbool lq_tcg_xtensa_map_policy_linked(void){return true;}\n'
+            elif args.direct_owner and suffix.endswith('tcg-accel-ops-rr.c'):
                 text='#include "'+(own/'xtensa_direct_rr.c').as_posix()+'"\n'
             elif suffix=='system/physmem.c':
                 text = original.read_text()
@@ -187,13 +218,18 @@ def main():
                 text = '#include "qemu/osdep.h"\n#include "qemu/notify.h"\n#include "xtensa_retire.h"\nstatic void xtensa_rr_finish(Notifier *);\n'+text
             else:
                 text = '#include "'+original.as_posix()+'"\n'
-            if not (args.direct_owner and suffix.endswith('tcg-accel-ops-rr.c')):
+            if addition and not (args.direct_owner and suffix.endswith('tcg-accel-ops-rr.c')):
                 text += '\n#include "'+(own/addition).as_posix()+'"\n'
             source.write_text(text,encoding='utf-8',newline='\n');generated[str(source)]=sha(source)
             obj = source.with_suffix('.obj')
             compile_unit(source,obj,template,'compile-native-'+Path(suffix).stem)
             command = list(template.get('arguments') or shlex.split(template['command']))
             old = command[command.index('-o')+1]
+            if suffix=='gdbstub/gdbstub.c' and objects.count(old)==0:
+                # This unit normally lives inside libgdb_system.a. Define all
+                # its original symbols first, so its old member is not pulled.
+                protected[str(build/old)]=sha(build/old)
+                objects.insert(0,str(obj));continue
             assert objects.count(old)==1, old
             objects[objects.index(old)]=str(obj)
     rsp = output/'probe.rsp'
@@ -201,7 +237,54 @@ def main():
     exe = output/'xtensa-run-test.exe'
     wrappers = ['-Wl,--wrap=qemu_vfree'] if args.retire else []
     runner_wrappers=[] if args.direct_owner else ['-Wl,--wrap=tcg_cpu_exec','-Wl,--wrap=lq_tcg_xtensa_run_prepared']
+    if args.instance_manifest:
+        wrappers=[]
+        runner_wrappers=['-Wl,--wrap='+name for name in ('lq_tcg_xtensa_map_policy','lq_tcg_host_map_debug','tb_flush','lq_tcg_host_map_reclaimed')]
     run([compiler, '-m64', '@'+str(rsp), *flags, *runner_wrappers, *wrappers, '-o', exe], 'link')
+    if instance_firmware:
+        runs=[];controls=[];programs={}
+        for model in ('esp32','esp32s3'):
+            prefix=args.toolchain.resolve()/('xtensa-'+model+'-elf-');assembler=Path(str(prefix)+'as.exe');objcopy=Path(str(prefix)+'objcopy.exe')
+            for tool in (assembler,objcopy):inputs[str(tool)]=sha(tool)
+            for value in (77,78):
+                obj=output/(model+'-map-'+str(value)+'.obj');binary=obj.with_suffix('.bin')
+                run([assembler,'--no-transform','--defsym','VALUE='+str(value),'-o',obj,here/'xtensa-map.S'],obj.stem+'-assemble')
+                run([objcopy,'-O','binary','-j','.text',obj,binary],obj.stem+'-objcopy');programs[model,value]=str(binary)
+        for case in instance_firmware['nativeCases']:
+            for path,digest in [(case['plan'],case['planSha256']),(case['descriptor'],case['descriptorSha256'])]:assert sha(path)==digest;inputs[path]=digest
+            command=[exe,'-M','lqemu-xtensa-instance-probe','-S','-nodefaults','-display','none','-monitor','none','-serial','null','-nic','none','-icount','shift=0,align=off,sleep=off']
+            def execute(name,core=0,driver='main',control='normal',failure=None):
+                return run(command,name,extra=dict(LQEMU_XTENSA_DESCRIPTOR=case['descriptor'],LQEMU_XTENSA_PLAN=case['plan'],
+                    LQEMU_XTENSA_CORE=str(core),LQEMU_XTENSA_ENTRY=str(case['entry']),LQEMU_XTENSA_SIGNATURE=str(case['signature']),
+                    LQEMU_XTENSA_ZERO=str(case['zeroWord']),LQEMU_XTENSA_AFTER_WAITI=str(case['afterWaiti']),
+                    LQEMU_XTENSA_DRIVER_THREAD=driver,LQEMU_XTENSA_S3=str(int(case['model']=='esp32s3')),
+                    LQEMU_XTENSA_MAP_PROGRAM=programs[case['model'],77],LQEMU_XTENSA_MAP_PATCH=programs[case['model'],78],
+                    LQEMU_XTENSA_MAP_CONTROL=control),timeout=30,failure=failure)
+            for core,driver in itertools.product((0,1),('main','worker')):
+                name=case['name']+'-first-'+str(core)+'-'+driver;data=execute(name,core,driver)
+                assert 'XTENSA INSTANCE PASS driver='+driver+' cpusFreed=2 graphsFreed=2 bufferLeases=retired' in data
+                assert 'policy=RWX partialPage=checked nativeBusFault=preserved debugMMIO=refused aliasSMC=78' in data
+                elf=re.findall(r'XTENSA INSTANCE ELF core=(\d+) entry=(\d+) pc=(\d+) cycles=(\d+)',data)
+                assert [int(row[0]) for row in elf]==[core,1-core]
+                assert all([int(row[1]),int(row[2]),int(row[3])]==[case['entry'],case['afterWaiti'],16 if case['model']=='esp32s3' else 15] for row in elf)
+                runs.append(dict(name=name,kind='elf',model=case['model'],firstCore=core,driver=driver,entry=case['entry'],passed=True,log=name+'.log',logSha256=sha(output/(name+'.log'))))
+            if '-even' in case['name']:
+                for core,driver in itertools.product((0,1),('main','worker')):
+                    name=case['name']+'-empty-first-'+str(core)+'-'+driver;data=execute(name,core,driver,control='empty')
+                    assert 'XTENSA INSTANCE EMPTY driver='+driver+' first='+str(core)+' cpusFreed=2 graphsFreed=2 zeroMaps=1' in data
+                    runs.append(dict(name=name,kind='empty',model=case['model'],firstCore=core,driver=driver,passed=True,log=name+'.log',logSha256=sha(output/(name+'.log'))))
+                for control,failure in [('skip-policy','XTENSA_CPU(native(core))->env.sregs[EXCCAUSE]==cause'),('skip-partial-refill','XTENSA_CPU(native(core))->env.sregs[EXCCAUSE]==cause'),('skip-debug-flush','XTENSA_CPU(native(core))->env.regs[2]==78'),('early-map-receipt','status==-EAGAIN || status==-EBUSY')]:
+                    name=case['name']+'-negative-'+control;execute(name,control=control,failure=failure)
+                    controls.append(dict(name=name,detected=True,log=name+'.log',logSha256=sha(output/(name+'.log'))))
+        for group in (inputs,protected,dependencies,generated):
+            for path,digest in group.items():assert sha(path)==digest,('input/reference changed',path)
+        report=dict(passed=True,scope='tracked direct Xtensa instances and R/W/X map policy; public checked bootstrap pending',
+            directOwner=True,checkedProvider=False,nativeObjectReuse=True,nativeRuntimeRestart=False,moduleUnload=False,
+            physicalCyclesExact=False,simultaneousCores=False,inputs=inputs,protected=protected,dependencyHashes=dependencies,
+            generated=generated,commands=commands,runs=runs,controls=controls,exe=str(exe),exeSha256=sha(exe),
+            coldManifest=str(args.instance_manifest.resolve()),coldManifestSha256=sha(args.instance_manifest))
+        (output/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+        print(json.dumps(dict(passed=True,runs=len(runs),controls=len(controls),output=str(output))));return
     if args.direct_owner:
         runs=[];controls=[]
         for model in ('esp32','esp32s3'):

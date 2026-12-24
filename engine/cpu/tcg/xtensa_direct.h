@@ -15,7 +15,8 @@ typedef int (*LqTcgXtensaDirectCall)(CPUState *,void *);
  * TLS, between slices. Native queued work/stop state is serviced before and
  * after the callback; guest code is never run by that service. Reentrancy
  * and foreign threads are refused. Callback
- * must not run guest code, release BQL or retain borrowed native pointers. */
+ * must not run guest code or release BQL. Persistent IO/map bindings require
+ * the caller's explicit graph lifetime; temporary pointers must not escape. */
 int lq_tcg_xtensa_direct_call(CPUState *,LqTcgXtensaDirectCall,void *);
 /* Same thread/outside BQL. Own prepare/process pair; exact runner accounting
  * and public stop classification. Native preparation can dispatch due timer
