@@ -1,0 +1,123 @@
+"""Real GHDL/PLC/F411 checked circuit, values and consumer fences across factors.
+SPDX-License-Identifier: GPL-3.0-or-later
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+
+from test_service_api import ROOT, save, sha, vc_environment
+from test_context_retirement import verify as verify_native
+
+
+def main():
+    if not __debug__: raise SystemExit('Run without Python -O')
+    p = argparse.ArgumentParser(description=__doc__)
+    for name in ['core-manifest', 'native-manifest', 'worker', 'output']:
+        p.add_argument('--' + name, type=Path, required=True)
+    a = p.parse_args(); out = a.output.resolve(); out.mkdir(parents=True, exist_ok=False)
+    core = json.loads(a.core_manifest.read_text()); native = json.loads(a.native_manifest.read_text())
+    assert core['passed'] and native['passed']; verify_native(native)
+    library = Path(native['provider']); assert sha(library) == native['providerSha256']
+    source = ROOT / 'core/test/core/fpga/FpgaComponentRealGhdlTest.cpp'
+    delta = {str(source): {'acceptedSha256': core['inputs'][str(source)], 'currentSha256': sha(source)}}
+
+    def verify_core():
+        for group in ['inputs', 'external', 'protected', 'tools', 'artifacts']:
+            for f, h in core[group].items():
+                if group == 'inputs' and Path(f) == source: continue
+                assert sha(f) == h, f
+
+    verify_core(); build = Path(core['build'])
+    objects = sorted((build / 'CMakeFiles/lasecsimul_test_common.dir').rglob('*.obj'))
+    ninja = (build / 'build.ninja').read_text(); section = ninja.split('build checked_mcu_group_test.exe:')[1].split('\nbuild ')[0]
+    expected = re.findall(r'CMakeFiles\\lasecsimul_test_common.dir\\[^ ]+\.obj', section.splitlines()[0])
+    assert len(objects) == 80 and {str(f.relative_to(build)) for f in objects} == set(expected)
+    archive = build / 'lqemu_checked_host.lib'
+    env = vc_environment(); env['PATH'] = 'C:/SourceCode/tools/msys64/ucrt64/bin;C:/Program Files/CMake/bin;' + env['PATH']
+    for key in list(env):
+        if key.startswith('LASECSIMUL_TEST_'): env.pop(key)
+    env.update(LASECSIMUL_LQEMU_CLOCK='rational', LASECSIMUL_LQEMU_IDLE_HORIZON='1', LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP='0')
+    ghdl = Path(shutil.which('ghdl', path=env['PATH'])); cc = Path(shutil.which('cl', path=env['PATH']))
+    arm = Path(shutil.which('arm-none-eabi-gcc', path=env['PATH'])); vpi = ROOT / 'fpga/ghdl-vpi/build/win-x64/lasecsimul_vpi.dll'
+    reference = ROOT / 'docs/auditoria/execucao/r09-plc-fpga/manifesto.json'; accepted_fpga = json.loads(reference.read_text())
+    assert sha(ghdl) in accepted_fpga['inputs'].values() and sha(vpi) in accepted_fpga['inputs'].values()
+    fixture = ROOT / 'engine/tests/fixtures/st_f411_core.S'
+    inputs = {str(f.resolve()): sha(f) for f in [a.core_manifest, a.native_manifest, a.worker, reference, source, fixture,
+              ghdl, cc, arm, vpi, archive, build / 'build.ninja', *objects, Path(__file__)]}
+    commands = []; artifacts = {}; rows = []
+
+    def run(name, cmd, *, expected_code=0, local_env=env, timeout=180):
+        cmd = list(map(str, cmd))
+        with (out / (name + '.log')).open('wb') as log:
+            r = subprocess.run(cmd, env=local_env, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, timeout=timeout)
+        commands.append(dict(name=name, command=cmd, returncode=r.returncode, expected=expected_code))
+        save(out / 'commands.json', commands); assert r.returncode == expected_code, name
+        return (out / (name + '.log')).read_text(encoding='utf-8', errors='replace')
+
+    project = out / 'project'; project.mkdir(); q = lambda f: '"' + Path(f).resolve().as_posix() + '"'
+    includes = [ROOT / f for f in ['core/src', 'core/include', 'engine/cpu/include', 'engine/core/include',
+                                  'engine/chips/include', 'core/build/_deps/eigen-src', 'core/build/_deps/nlohmann_json-src/include']]
+    cmake = '\n'.join(['cmake_minimum_required(VERSION 3.20)', 'project(CheckedMixed CXX)', 'set(CMAKE_CXX_STANDARD 20)',
+             'add_executable(mixed ' + ' '.join(q(f) for f in [source, *objects]) + ')',
+             'target_compile_options(mixed PRIVATE /EHsc)',
+             'target_compile_definitions(mixed PRIVATE NOMINMAX LASECSIMUL_TEST_PLC_WORKER_HELLO_BINARY=' + q(a.worker) + ')',
+             'target_include_directories(mixed PRIVATE ' + ' '.join(map(q, includes)) + ')',
+             'target_link_libraries(mixed PRIVATE ' + q(archive) + ')']) + '\n'
+    (project / 'CMakeLists.txt').write_bytes(cmake.encode())
+    run('configure', ['cmake', '-S', project, '-B', out / 'build', '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_CXX_COMPILER=' + str(cc)])
+    run('build', ['cmake', '--build', out / 'build', '--parallel', '2'])
+    exe = out / 'build/mixed.exe'; artifacts[str(exe)] = sha(exe)
+    descriptor = out / 'stm32f411ce.lqchip'
+    run('descriptor', [sys.executable, ROOT / 'engine/tools/compile_chip.py', ROOT / 'engine/chips/stm32f411ce.xml', '--format', '3', '--output', descriptor])
+    broken = out / 'broken-echo.S'; text = fixture.read_text(); anchor = '    str r1, [r2, #24]'; assert text.count(anchor) == 1
+    broken.write_bytes(text.replace(anchor, '    nop /* deliberate missing PC13 output */').encode())
+    for name, src in [('normal', fixture), ('broken', broken)]:
+        firmware = out / (name + '.elf')
+        run('firmware-' + name, [arm, '-mcpu=cortex-m4', '-mthumb', '-nostdlib', '-Wl,--build-id=none,-Ttext=0x08000000,-e,reset', src, '-o', firmware])
+        artifacts[str(firmware)] = sha(firmware)
+    artifacts[str(descriptor)] = sha(descriptor)
+
+    def case(mode, factor, dynamic=False, negative=False):
+        current = dict(env, LASECSIMUL_TEST_MIXED_CHECKED=mode, LASECSIMUL_TEST_MIXED_MCU_RATE=str(factor),
+                  LASECSIMUL_TEST_MIXED_MCU_DYNAMIC=str(int(dynamic)), LASECSIMUL_TEST_CONSUMER_FENCE='1',
+                  LASECSIMUL_TEST_CHECKED_LIBRARY=str(library), LASECSIMUL_TEST_CHECKED_DESCRIPTOR=str(descriptor),
+                  LASECSIMUL_TEST_MIXED_MCU_FIRMWARE=str(out / ('broken.elf' if negative else 'normal.elf')))
+        name = mode + '-' + str(factor) + ('-switch' if dynamic else '') + ('-negative' if negative else '')
+        text = run(name, [exe], expected_code=1 if negative else 0, local_env=current, timeout=120)
+        assert 'PULADO' not in text and 'quarantined' not in text and 'shutdown failed' not in text
+        if negative:
+            assert 'samples[i].plcAcknowledged == samples[i].plcOutput' in text, text[-2000:]
+            return dict(name=name, detected=True)
+        assert 'MCU_MIXED_DONE' in text and 'MCU_MIXED_CHECKED mode=' + mode in text
+        samples = [dict(zip(['t', 'count', 'comb', 'scan', 'plc', 'ack', 'mcu'], map(int, values))) for values in re.findall(
+                   r'MCU_MIXED_SAMPLE .*? t=(\d+) count=(\d+) comb=(\d) scan=(\d+) plc=(\d) ack=(\d) mcu=(\d)', text)]
+        fences = [dict(zip(['limit', 'core', 'position'], map(int, v))) for v in re.findall(
+                  r'CHECKED_CONSUMER_FENCE limit=(\d+) core=(\d+) position=(\d+) commands=1 paused=1', text)]
+        assert len(samples) == 8 and len(fences) == 2
+        assert [f['limit'] for f in fences] == [50000000, 250000000]
+        assert all(f['limit'] == f['core'] and f['position'] <= f['limit'] for f in fences)
+        assert 'MCU_CONSUMER_STOP t=805000001 now=805000001 stopped=1' in text
+        return dict(name=name, mode=mode, factor=factor, dynamic=dynamic, samples=samples, fences=fences, passed=True)
+
+    negatives = [case(mode, 0, negative=True) for mode in ['exclusive', 'service']]
+    for mode in ['exclusive', 'service']:
+        for factor, dynamic in [(r, False) for r in [1, 1.5, 2, 2.5, 3, 0]] + [(1, True)]:
+            rows.append(case(mode, factor, dynamic)); save(out / 'runs.json', rows)
+    assert all(r['samples'] == rows[0]['samples'] for r in rows)
+    # Exercise the unchanged no-MCU FPGA/PLC cases on the same newly linked client.
+    text = run('fpga-plc-regression', [exe], timeout=240)
+    assert 'PULADO' not in text and 'FPGA_PLC_PACING' in text and 'FPGA_PACING' in text
+    verify_core(); verify_native(native)
+    for f, h in {**inputs, **artifacts}.items(): assert sha(f) == h, f
+    save(out / 'report.json', dict(passed=True, inputs=inputs, artifacts=artifacts, commands=commands, rows=rows,
+         negatives=negatives, coreTestOnlySourceDelta=delta, coreObjectsReused=80, samples=8*len(rows), fences=2*len(rows),
+         workerReused=True, vpiReused=True, scope='Real GHDL/PLC and checked F411 one-core service/exclusive; no audio, sustained throughput, hardware or mixed restart acceptance'))
+    print(json.dumps(dict(passed=True, output=str(out), cases=len(rows), samples=8*len(rows), fences=2*len(rows))))
+
+
+if __name__ == '__main__': main()

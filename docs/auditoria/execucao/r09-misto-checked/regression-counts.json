@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "counts": {
+    "FPGA_SAMPLE": 112,
+    "FPGA_PACING": 7,
+    "FPGA_PLC_PACING": 7
+  },
+  "logSha256": "d65d8bc1fcc30ac5241830eb6b85ac807ff433a0236e40083fed9111d6e0b49b",
+  "scope": "Additional no-MCU FPGA/PLC suite, real GHDL, same freshly linked client"
+}

@@ -1,0 +1,210 @@
+[
+  {
+    "name": "configure",
+    "command": [
+      "cmake",
+      "-S",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\project",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "build",
+    "command": [
+      "cmake",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build",
+      "--parallel",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "descriptor",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "@REPO@\\engine\\tools\\compile_chip.py",
+      "@REPO@\\engine\\chips\\stm32f411ce.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\stm32f411ce.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "firmware-normal",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.EXE",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,--build-id=none,-Ttext=0x08000000,-e,reset",
+      "@REPO@\\engine\\tests\\fixtures\\st_f411_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\normal.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "firmware-broken",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.EXE",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,--build-id=none,-Ttext=0x08000000,-e,reset",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\broken-echo.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\broken.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "exclusive-0-negative",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "service-0-negative",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  },
+  {
+    "name": "exclusive-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "exclusive-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "exclusive-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "exclusive-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "exclusive-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "exclusive-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "exclusive-1-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "service-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "service-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "service-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "service-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "service-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "service-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "service-1-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "fpga-plc-regression",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-checked-mixed-final-c1eb37a77eff4e128262ffcb8667a6d9\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  }
+]

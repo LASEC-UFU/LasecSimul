@@ -11,6 +11,7 @@
 #include "session/SimulationSession.hpp"
 #include "lasecsimul/Sha256.hpp"
 #include "mcu/McuComponent.hpp"
+#include "mcu/lqemu/CheckedStm32RccAdapter.hpp"
 #include "NativeInstrumentCapture.hpp"
 #include "NativeAdmissionTest.hpp"
 
@@ -18,6 +19,7 @@
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -110,6 +112,25 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
     const std::string& vpiModulePath, double hostRate = -1, bool changeRate = false,
     bool mixedPlc = false, bool mixedMcu = false) {
     std::vector<FpgaPacedSample> samples;
+    const char* checkedMode = std::getenv("LASECSIMUL_TEST_MIXED_CHECKED");
+    const bool checked = mixedMcu && checkedMode;
+    TEST_CHECK(!checked || std::string(checkedMode)=="exclusive" || std::string(checkedMode)=="service");
+    const char* mcuInput = checked ? "PA0" : "PB0";
+    const char* mcuOutput = checked ? "PC13" : "PB1";
+    std::optional<mcu::CheckedFirmware> checkedImage;
+    std::vector<uint8_t> checkedDescriptor;
+    uint8_t* checkedRam = nullptr;
+    uint64_t checkedGeneration = 0;
+    if (checked) {
+        const char* library=std::getenv("LASECSIMUL_TEST_CHECKED_LIBRARY");
+        const char* descriptor=std::getenv("LASECSIMUL_TEST_CHECKED_DESCRIPTOR");
+        const char* firmware=std::getenv("LASECSIMUL_TEST_MIXED_MCU_FIRMWARE");
+        TEST_CHECK(library && descriptor && firmware);
+        mcu::CheckedFirmwareFile file;file.library=library;file.descriptor=descriptor;file.firmware=firmware;
+        checkedImage=mcu::loadCheckedFirmwareFile(file);checkedDescriptor=checkedImage->descriptor;
+        for (const auto& map:checkedImage->memory) if(map.base==0x20000000) checkedRam=static_cast<uint8_t*>(map.host);
+        TEST_CHECK(checkedRam && checkedImage->model=="cortex-m4f");
+    }
     const fs::path workDir = fs::temp_directory_path() / ("lasecsimul-fpga-component-" + uniqueSuffix());
     const fs::path cacheDir = workDir / "cache";
     const fs::path vhdlFile = workDir / "component_test.vhd";
@@ -149,7 +170,7 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
     }
 
     plugins::GlobalPluginCache cache;
-    if (mixedMcu) {
+    if (mixedMcu && !checked) {
         const char* adapter = std::getenv("LASECSIMUL_TEST_MIXED_MCU_ADAPTER");
         TEST_CHECK(adapter && fs::exists(adapter));
         cache.setActiveMcuModule("st.stm32f405", cache.loader().loadMcuPlugin(adapter));
@@ -219,16 +240,17 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
         session.setPlcTaskIntervalNs(*plcIndex, 100'000'000);
         session.connectWire(fpga, "led_and", *plcIndex, "di0");
         if (mixedMcu) {
-            session.registerKnownMcuTypes();
+            if (!checked) session.registerKnownMcuTypes();
             session.components().registerFactory("mcu.mixed-stm32", [&](const registry::ComponentParams&) {
                 auto component = std::make_unique<mcu::McuComponent>(
-                    session.mcus().create("st.stm32f405"), session.scheduler());
+                    checked ? mcu::lqemu::makeCheckedStm32RccAdapter(checkedDescriptor) :
+                              session.mcus().create("st.stm32f405"), session.scheduler());
                 mcuPtr = component.get();
                 return component;
             });
             mcuIndex = session.addComponent("mcu.mixed-stm32", {});
-            session.connectWire(*plcIndex, "do0", *mcuIndex, "PB0");
-            session.connectWire(*mcuIndex, "PB1", fpga, "plc_ack");
+            session.connectWire(*plcIndex, "do0", *mcuIndex, mcuInput);
+            session.connectWire(*mcuIndex, mcuOutput, fpga, "plc_ack");
         } else session.connectWire(*plcIndex, "do0", fpga, "plc_ack");
     } else {
         const uint32_t low = session.addComponent("sources.rail", {});
@@ -237,7 +259,7 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
     std::unique_ptr<test::NativeInstrumentCapture> nativeCapture;
     const char* nativeMode=std::getenv("LASECSIMUL_TEST_NATIVE_CAPTURE");
     if(nativeMode && std::string(nativeMode)!="none") {
-        TEST_CHECK(mixedMcu && mixedPlc && (std::string(nativeMode)=="baseline" || std::string(nativeMode)=="retained"));
+        TEST_CHECK(mixedMcu && mixedPlc && !checked && (std::string(nativeMode)=="baseline" || std::string(nativeMode)=="retained"));
         const char* output=std::getenv("LASECSIMUL_TEST_NATIVE_CAPTURE_DIR");TEST_CHECK(output);
         nativeCapture=std::make_unique<test::NativeInstrumentCapture>(session,*mcuIndex,*plcIndex,fpga,clock,
             std::string(nativeMode)=="retained",output);
@@ -262,6 +284,12 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
         // roda tempo suficiente pra varias bordas de subida, confere que o contador saiu de zero.
         if (hostRate >= 0) {
             auto& scheduler = session.scheduler();
+            const auto mcuPosition = [&]() -> std::optional<uint64_t> {
+                if (!mcuPtr) return std::nullopt;
+                // This fixture starts at zero. Checked progress is relative to
+                // its acquisition origin, while legacy pacing is absolute.
+                return checked ? std::optional<uint64_t>(mcuPtr->latestVirtualTimeNs()) : mcuPtr->pacingPositionNs();
+            };
             scheduler.configureAdaptiveTimeStep(nativeCapture?100'000:1'000'000, 1, false);
             scheduler.setMaximumTimeStepNs(nativeCapture?100'000:1'000'000);
             scheduler.setRealTimeRate(hostRate);
@@ -278,11 +306,13 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
             struct StopWorker {
                 session::SimulationSession& session;
                 std::optional<uint32_t> mcuIndex;
+                bool checked;
                 ~StopWorker() {
                     try { if (mcuIndex) session.stopMcuFirmware(*mcuIndex); } catch (...) {}
-                    session.scheduler().stop();
+                    if (checked) session.scheduler().pause();
+                    else session.scheduler().stop();
                 }
-            } stopWorker{session, mcuIndex};
+            } stopWorker{session, mcuIndex, checked};
             static constexpr double rates[] = {1, 1.5, 2, 2.5, 3, 0, 1.5, 1};
             for (unsigned i = 0; i < 8; ++i) {
                 const uint64_t offset = mixedMcu ? 5'000'001 : 1'000'001;
@@ -300,7 +330,7 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                         samples.back().plcScanTimestamp = session.plcLastAcceptedScanTimeNs(*plcIndex);
                         samples.back().plcOutput = session.nodeVoltageOfPin(*plcIndex, "do0") > 2.5;
                         samples.back().plcAcknowledged = session.nodeVoltageOfPin(fpga, "ack_echo") > 1.65;
-                        if (mcuIndex) samples.back().mcuOutput = session.nodeVoltageOfPin(*mcuIndex, "PB1") > 1.65;
+                        if (mcuIndex) samples.back().mcuOutput = session.nodeVoltageOfPin(*mcuIndex, mcuOutput) > 1.65;
                     }
                     if (changeRate && i < 7) scheduler.setRealTimeRate(rates[i + 1]);
                     if (i == 3 || i == 7) scheduler.pause();
@@ -310,11 +340,17 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
             if (mixedMcu) {
                 const char* qemu = std::getenv("LASECSIMUL_TEST_MIXED_MCU_QEMU");
                 const char* firmware = std::getenv("LASECSIMUL_TEST_MIXED_MCU_FIRMWARE");
-                TEST_CHECK(qemu && firmware && fs::exists(qemu) && fs::exists(firmware));
+                TEST_CHECK(firmware && fs::exists(firmware) && (checked || (qemu && fs::exists(qemu))));
                 session.beginExecutionIfNeeded();
                 scheduler.pause();scheduler.start();
                 McuDebugOptions debug;debug.startPaused = false;
-                session.loadMcuFirmware(*mcuIndex, firmware,
+                if (checked) {
+                    if (std::string(checkedMode)=="service") {
+                        auto ids=session.loadCheckedMcuFirmwareGroup({{*mcuIndex,std::move(*checkedImage)}});
+                        TEST_CHECK(ids.size()==1);checkedGeneration=ids[0].launchGeneration;
+                    } else checkedGeneration=session.loadCheckedMcuFirmware(*mcuIndex,std::move(*checkedImage)).launchGeneration;
+                    TEST_CHECK(checkedGeneration && !mcuPtr->arenaBridge().isOpen());
+                } else session.loadMcuFirmware(*mcuIndex, firmware,
                     "lasecsimul-mixed-mcu-" + uniqueSuffix(), qemu, debug);
                 TEST_CHECK(scheduler.nowNs() == 0);
                 scheduler.resume();
@@ -336,10 +372,12 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                           std::chrono::steady_clock::now()<deadline)
                         std::this_thread::sleep_for(std::chrono::milliseconds(1));
                     TEST_CHECK(scheduler.flowControlWaiting() && scheduler.nowNs()==limit);
-                    TEST_CHECK(mcuPtr && mcuPtr->pacingPositionNs().has_value() && mcuPtr->lockstepGrantedUntilNs().has_value());
-                    const uint64_t guest=mcuPtr->pacingPositionNs().value();
-                    const uint64_t grant=mcuPtr->lockstepGrantedUntilNs().value();
-                    TEST_CHECK(guest<=limit && grant<=limit);
+                    TEST_CHECK(mcuPtr && mcuPosition().has_value());
+                    const uint64_t guest=mcuPosition().value();
+                    const auto grant=mcuPtr->lockstepGrantedUntilNs();
+                    TEST_CHECK(guest<=limit);
+                    if (!checked) TEST_CHECK(grant && *grant<=limit);
+                    else TEST_CHECK(!grant && !mcuPtr->arenaBridge().isOpen() && mcuPtr->firmwareRunning());
                     const auto commandStart=std::chrono::steady_clock::now();
                     session.setProperty(sw0,"voltage",PropertyValue{3.3});
                     TEST_CHECK(std::chrono::steady_clock::now()-commandStart<std::chrono::seconds(2));
@@ -347,30 +385,40 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                     consumerLimit->store(limit==50'000'000 ? 250'000'000 : UINT64_MAX,std::memory_order_release);
                     scheduler.notifyAdvanceLimitChanged();
                     std::this_thread::sleep_for(std::chrono::milliseconds(10));
-                    TEST_CHECK(scheduler.nowNs()==limit && scheduler.isPaused() && mcuPtr->pacingPositionNs().value()<=limit);
-                    std::printf("MCU_CONSUMER_FENCE limit=%llu core=%llu guest=%llu grant=%llu commands=1 paused=1\n",
+                    TEST_CHECK(scheduler.nowNs()==limit && scheduler.isPaused() && mcuPosition().value()<=limit);
+                    if (checked) std::printf("CHECKED_CONSUMER_FENCE limit=%llu core=%llu position=%llu commands=1 paused=1\n",
                         static_cast<unsigned long long>(limit),static_cast<unsigned long long>(scheduler.nowNs()),
-                        static_cast<unsigned long long>(guest),static_cast<unsigned long long>(grant));
+                        static_cast<unsigned long long>(guest));
+                    else std::printf("MCU_CONSUMER_FENCE limit=%llu core=%llu guest=%llu grant=%llu commands=1 paused=1\n",
+                        static_cast<unsigned long long>(limit),static_cast<unsigned long long>(scheduler.nowNs()),
+                        static_cast<unsigned long long>(guest),static_cast<unsigned long long>(*grant));
                     scheduler.resume();
                 }
             }
             TEST_CHECK(waitFor(4));
             const auto paused = scheduler.nowNs();
-            const auto pausedMcu = mcuPtr ? mcuPtr->pacingPositionNs() : std::nullopt;
+            const auto pausedMcu = mcuPosition();
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
             TEST_CHECK(scheduler.isPaused() && scheduler.nowNs() == paused &&
                        completed.load(std::memory_order_acquire) == 4);
-            if (mixedMcu) TEST_CHECK(mcuPtr->pacingPositionNs() == pausedMcu);
+            if (mixedMcu) TEST_CHECK(mcuPosition() == pausedMcu);
             scheduler.resume();
             TEST_CHECK(waitFor(8));
             if (mixedMcu) {
-                TEST_CHECK(mcuPtr && mcuPtr->pacingPositionNs().value_or(0) >= 800'000'000);
+                TEST_CHECK(mcuPtr && mcuPosition().value_or(0) >= 800'000'000);
                 const auto logs = mcuPtr->qemuLogs();
+                if (checked) {
+                    auto word=[&](unsigned offset){uint32_t v;std::memcpy(&v,checkedRam+offset,4);return v;};
+                    TEST_CHECK(mcuPtr->firmwareRunning() && word(0)==1 && word(4)==22 && word(8)==1 && word(12)==0x411ce);
+                    std::printf("MCU_MIXED_CHECKED mode=%s generation=%llu exti0=1 input=1 signature=411ce arena=absent\n",
+                        checkedMode,static_cast<unsigned long long>(checkedGeneration));
+                } else {
                 TEST_CHECK(logs.find("timing=exact no-instruction-dilation") != std::string::npos);
                 const bool rational = logs.find("clock=rational-ps") != std::string::npos;
                 const char* clock = std::getenv("LASECSIMUL_LQEMU_CLOCK");
                 TEST_CHECK(clock && rational == (std::string(clock) == "rational"));
                 std::printf("MCU_MIXED_CLOCK requested=%s rational=%d\n", clock, rational);
+                }
                 if(nativeCapture) nativeCapture->finish();
                 else if(consumerFence) {
                     const uint64_t held=scheduler.nowNs();
@@ -389,7 +437,7 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                 } else
                 session.stopMcuFirmware(*mcuIndex);
             }
-            scheduler.stop();
+            if (checked) scheduler.pause();else scheduler.stop();
             TEST_CHECK(samples.size() == 8);
             for (size_t i = 0; i < samples.size(); ++i) {
                 TEST_CHECK(samples[i].timestamp == (mixedPlc ? (i + 1) * 100'000'000ULL + (mixedMcu ? 5'000'001 : 1'000'001)
@@ -413,7 +461,7 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                         mixedMcu ? "MCU_MIXED_PACING" : mixedPlc ? "FPGA_PLC_PACING" : "FPGA_PACING",
                         hostRate, changeRate, samples.size());
         } else session.scheduler().runUntil(5500); // 5.5 periods of the original 1MHz fixture.
-        if(!nativeCapture) for (int i = 0; i < 20 && session.settleStep(); ++i) {
+        if(!nativeCapture && !checked) for (int i = 0; i < 20 && session.settleStep(); ++i) {
         }
 
         double countValue = 0.0;
@@ -424,10 +472,11 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
         }
         TEST_CHECK(countValue > 0.0);
         std::printf("OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=%.0f)\n", countValue);
+        if (checked) session.shutdown();
     } catch (const std::exception& e) {
-        session.scheduler().stop();
         const std::string logs = fpgaComponent.controller().logs();
-        fpgaComponent.stop();
+        if (checked) session.shutdown();
+        else {session.scheduler().stop();fpgaComponent.stop();}
         throw std::runtime_error(std::string(e.what()) + "\n--- logs do processo GHDL ---\n" + logs);
     }
 
