@@ -1,5 +1,8 @@
 # R08: PMC e PIO do SAM3X8E no circuito do Core
 
+Continuação aceita: [startup SAM/CMSIS publicado](SAM3X_SDK_STARTUP_R08.md).
+Este registro conserva os resultados do firmware próprio da primeira etapa.
+
 Continuação do [perfil Cortex-M3 e armazenamento](SAM3X_CORE_R08.md).
 O novo `sam3x8e-pio-clock.xml` acrescenta PMC, quatro portas PIO,
 configuração de wait states nas duas Flash e desativação do watchdog.

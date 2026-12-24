@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "scope": "Upstream SAM/CMSIS Reset_Handler, SystemInit, clock calculation and linker in the real Core; not full Arduino initialization",
+  "sdkCommit": "790ff2c852bf159787a9966bddee4d9f55352d15",
+  "nativeProviderSha256": "e1c2c17c2ea091f483b3ca191d131f3971bdbb3f06f743360c8913e637ec3848",
+  "nativeProviderReused": true,
+  "report": {
+    "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-sdk-3f0a7bba28614913a9fffa720e277344\\report.json",
+    "sha256": "4c814507fba7033feef7d128e8ac86c51652fa40dda89b4e50d213e65bb574a6"
+  },
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "c1206185fa9b7a90f2ac7d7bf62ed79850c242e21aedcd89fa7be4b34126f782",
+  "textEntries": 757,
+  "processes": 52,
+  "firmwareEpochs": 104,
+  "normalProcesses": 48,
+  "normalEpochs": 96,
+  "bypassResetProcesses": 4,
+  "bypassResetEpochs": 8,
+  "upstreamSourcesUnmodified": true,
+  "sdkSourcesBundled": false,
+  "binaryPayloads": false,
+  "fullArduinoAcceptance": false,
+  "fullAuditComplete": false,
+  "diagnostics": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-sdk-probe-12a043e7e5274178a4278bb3711baadd",
+      "acceptance": false,
+      "commandsSha256": "48c443bd77a8264673c7294c27a501d302e83cf8bfe97161c7b2693c5089a963"
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-sdk-probe-ea8c7608119a451297151124f5bcfa2c",
+      "acceptance": false,
+      "commandsSha256": "c3376542495c6c602490a585b132bf52b9734542b69fb1f69c269a99eb28929b"
+    }
+  ]
+}
