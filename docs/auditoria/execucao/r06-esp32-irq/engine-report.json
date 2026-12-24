@@ -1,0 +1,140 @@
+{
+  "passed": true,
+  "scope": "fresh GCC/MSVC CMake builds; IRQ model and default CPU registry",
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\.gitattributes": "84ab1d4decc0cc6417efc8d1b5cfd3d436ccd1542ee136523807229616d2ff87",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu.h": "05b276fc579315fa40269e7fb1e22f63a2d55b20abd81035f2d5b097d22cf69c",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_checked.h": "eb59a535c3a6e07a0b7f9ccf1f0d03ec2262c05ea736144e67912c50aad44cda",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_clock.h": "3d1867dac23e1cdcd2493f378994888dd35d8d2f2b85c880be757d10ea75de23",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_idle.h": "813c74ee3ea44d373e6f0005b0cc4146d7ae37ba8354a6a35ee8ca175c664642",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_service.h": "c0a569725ca0b9a4bb0898cd07437354467a1239a4e266916c1e8125fcfda5e4",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_service_time.h": "006971667c2c6d2f24bb6d3dad98fcc0d528b9d45016695c8b8843633f11ba59",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_step.h": "a409471623cd31691d0366d23e6d448dfaf493c7f6b4f27a0b8c45e93599fb3a",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_step_events.h": "b642e4657c97e21f4b0176a5d719bac0e571e59ee72bbda27b8fa0a4f1eb358c",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\src\\engines.c": "8f2e9c9665f250204045e2b771eefddc26e4adb370151f7c8f9c53046fc317d0",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\test\\lqemu_test_cpu.c": "1c7ebc4cbe72fe00fb81e107ea5ddad894d387646fd948e6f9b0c011ecf812a7",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\test\\lqemu_test_cpu.h": "d7af270f82ca985339db82cd0a790f99e45b0681fac37312a0a9499db35edb3f",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\cpu_api_test.c": "c589e30ddd47be00ae334fd04b2119ac7e50ae4914f59f1d9a7db441ba7e7298",
+    "C:\\SourceCode\\LasecSimul\\engine\\CMakeLists.txt": "4c004fbc322d44e16ff5930c2bfd89abc5198fc72529b10fed7afdb36306fa4c",
+    "C:\\SourceCode\\LasecSimul\\engine\\ip\\src\\esp_irq.c": "a00eb618619aeb5d0f42b849f3c6b47021d445cbea34ba9ce089ef90cb8d8f7c",
+    "C:\\SourceCode\\LasecSimul\\engine\\ip\\include\\lqemu\\esp_irq.h": "fb5c332d928be86458fdbfd4291dae93a10955353d952e926f719625efebdacb",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\esp_irq_test.c": "07a4e2fd1738539a719a550e026d2bc94ce6edf383730c0c1e306e299d4466b1",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_esp_irq_engine.py": "7eab4b0afe2a39b5fc6421d338855fb390a9884fab1958da81e080f40f54a156",
+    "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE": "75e87953e9d04e8a5d81225397292e9f8ae599a0ed85f70ed175767577aaa9f6",
+    "C:/Program Files/CMake/bin\\cmake.EXE": "ab8247ca4554871e5d75c0ee118ee8663727bd6fdf37ad76b17e9cc8d5f286a8",
+    "C:/Program Files/CMake/bin\\ctest.EXE": "083f482c8656c86932c28906445cb3c10c0c5ee649a90ff3e0080ee4447d3dfc",
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE": "88c8344236a27a6e727e0a8edc49aaa2690bdc7a9464b9d18cc7abe70a9f1c0d"
+  },
+  "artifacts": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-engine-bb31f37d10c44fc982a997d4bd3e4a3e\\gcc\\esp_irq_test.exe": "5881f7b4f5600eb911b7f5666227c356e0fea178a74ce87fd0589089f249f3a4",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-engine-bb31f37d10c44fc982a997d4bd3e4a3e\\gcc\\cpu_api_test.exe": "535a0c675518aa68ab6e5c4e43d855d4c9ecbda63e647a803538cccdf7dd100f",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-engine-bb31f37d10c44fc982a997d4bd3e4a3e\\msvc\\esp_irq_test.exe": "ad62df224c4786878d694ae0f1357d6e9a07c469b4cd8464b0ce120e89a7a5db",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-engine-bb31f37d10c44fc982a997d4bd3e4a3e\\msvc\\cpu_api_test.exe": "a8ebecf86fcc6a0283a0157255e3113cb670e376f3f7f2f53089f3e1db52bc38"
+  },
+  "commands": [
+    {
+      "name": "gcc-configure",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "-S",
+        "C:\\SourceCode\\LasecSimul\\engine",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-engine-bb31f37d10c44fc982a997d4bd3e4a3e\\gcc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE"
+      ],
+      "returncode": 0,
+      "seconds": 3.375,
+      "log": "gcc-configure.log",
+      "logSha256": "cff6256bcd32453ef529368e4c7b7ceedc7e433da899540011a91bf2e4c30eae"
+    },
+    {
+      "name": "gcc-build",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-engine-bb31f37d10c44fc982a997d4bd3e4a3e\\gcc",
+        "--target",
+        "esp_irq_test",
+        "cpu_api_test",
+        "--parallel",
+        "2"
+      ],
+      "returncode": 0,
+      "seconds": 0.6880000000019209,
+      "log": "gcc-build.log",
+      "logSha256": "1e57acf72cf10226538b7953eedb2f0f1b73b843c6e612051866a107637d126a"
+    },
+    {
+      "name": "gcc-ctest",
+      "command": [
+        "C:/Program Files/CMake/bin\\ctest.EXE",
+        "--test-dir",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-engine-bb31f37d10c44fc982a997d4bd3e4a3e\\gcc",
+        "-R",
+        "^(esp_irq_test|cpu_api_test)$",
+        "--output-on-failure",
+        "-V"
+      ],
+      "returncode": 0,
+      "seconds": 0.046999999998661224,
+      "log": "gcc-ctest.log",
+      "logSha256": "d242119abb69104bff274b5c9ae252181c2807a76ea47ba08b8d859dab2f37e9"
+    },
+    {
+      "name": "msvc-configure",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "-S",
+        "C:\\SourceCode\\LasecSimul\\engine",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-engine-bb31f37d10c44fc982a997d4bd3e4a3e\\msvc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+      ],
+      "returncode": 0,
+      "seconds": 2.985000000000582,
+      "log": "msvc-configure.log",
+      "logSha256": "8673b31975b4f92b43c3e775fad99e7317918946eb4747fefaca4233e494c9c0"
+    },
+    {
+      "name": "msvc-build",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-engine-bb31f37d10c44fc982a997d4bd3e4a3e\\msvc",
+        "--target",
+        "esp_irq_test",
+        "cpu_api_test",
+        "--parallel",
+        "2"
+      ],
+      "returncode": 0,
+      "seconds": 0.48399999999674037,
+      "log": "msvc-build.log",
+      "logSha256": "457b0ecf3b50e99dcffef8efe6618b4ea641c531e675f110f8dc3db92d768ae4"
+    },
+    {
+      "name": "msvc-ctest",
+      "command": [
+        "C:/Program Files/CMake/bin\\ctest.EXE",
+        "--test-dir",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-engine-bb31f37d10c44fc982a997d4bd3e4a3e\\msvc",
+        "-R",
+        "^(esp_irq_test|cpu_api_test)$",
+        "--output-on-failure",
+        "-V"
+      ],
+      "returncode": 0,
+      "seconds": 0.04700000000593718,
+      "log": "msvc-ctest.log",
+      "logSha256": "8d19d0f68ebe3a59cfc314ee69899b78a28fe7fb114c035ed145116dbce42c09"
+    }
+  ],
+  "testsPerCompiler": 2,
+  "casesPerCompiler": 10752
+}

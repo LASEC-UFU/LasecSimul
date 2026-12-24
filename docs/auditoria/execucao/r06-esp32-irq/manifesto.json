@@ -1,0 +1,52 @@
+{
+  "passed": true,
+  "scope": "ESP32/LX6 and ESP32-S3/LX7 software interrupts and matrix; retained native two-core Core circuit",
+  "campaigns": {
+    "native": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-dual-build-7dec05e93374446ba9adc695937dbc97\\report.json",
+    "portable": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-portable-3ab5e19b3e2e4078aedad6ec5107a68c\\report.json",
+    "engine": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-engine-bb31f37d10c44fc982a997d4bd3e4a3e\\report.json",
+    "core": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-core-43aa11298aa54c2eb0620ec62cd79b8e\\report.json"
+  },
+  "analyzer": "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\analyze_esp_irq.py",
+  "analyzerSha256": "25f7b63b3c7dbc878c239c493a6985327754a0e1784c74a510f014f6d6c78763",
+  "portableCasesPerCompiler": 10752,
+  "portableCompilers": [
+    "gcc",
+    "msvc"
+  ],
+  "cmakeTestsPerCompiler": 2,
+  "intercoreProcesses": 48,
+  "intercoreEpochPairs": 144,
+  "intercoreFirmwareExecutions": 288,
+  "previousXtensaCoreProcesses": 72,
+  "coreRegressionProcesses": 280,
+  "traceSha256": {
+    "esp32": "d092db6f7ecc4aa454de0d20c566859dd2aa560abfc425d3d5e358f5f148b528",
+    "esp32s3": "901f62588b9e61184c48567347664bb964d23c4ce81f45ccb129c20f95e9363b"
+  },
+  "sameVirtualTraceAcrossFactorsAndIdle": true,
+  "fixedFrequency": true,
+  "nativeProviderReusedByHash": true,
+  "nativeProviderSha256": "4404a463412f150168adc9dc31190188dc4ae9361065e804191c1f9e743d22da",
+  "idfSpecificationCommit": "735507283d5b2f9fb363a1901172dbd9e847945d",
+  "unchangedCoreCommonObjects": 79,
+  "oneNativeBootPerProcess": true,
+  "modulePinnedAfterActivation": true,
+  "nativeRuntimeRestart": false,
+  "moduleUnloadAfterActivation": false,
+  "physicalCyclesExact": false,
+  "espIdfAcceptance": false,
+  "fullSocAcceptance": false,
+  "performanceAcceptance": false,
+  "nestedInterruptAcceptance": false,
+  "nativeMatrixDifferentialAcceptance": false,
+  "outputCircuitUsesLaboratoryGpio": true,
+  "files": {
+    "archive-index.json": "8310ac5c37ccd24f572103471d9d92f0a824738bcb17c86ec9dd2e200e1860e7",
+    "core-report.json": "d240c2fa0dc87feda020cbd4beac67a356f6238ea8a3e1d33255524b88528fed",
+    "engine-report.json": "312462e2f44264893f8d601b0c0bf9dafa5ab67869feb03fc149196a37aa4cad",
+    "evidencia-texto.zip": "8f90e973eb6c2e88817b12f34c0972bcf79f78cc02a44fb56af0f121d80d5cb3",
+    "native-report.json": "3e3ce7485bcc0775786d38d3cc440b465afeea6454a17dda510e8dad935ff6f9",
+    "portable-report.json": "57a0090cb2616f737b80444a1a59869ec31e34bf9712cef9eb261bd10649e9ac"
+  }
+}

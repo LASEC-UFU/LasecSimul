@@ -1,0 +1,86 @@
+{
+  "passed": true,
+  "scope": "portable IRQ matrix/register semantics; native CPU/Core acceptance separate",
+  "casesPerCompiler": 10752,
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\engine\\ip\\src\\esp_irq.c": "a00eb618619aeb5d0f42b849f3c6b47021d445cbea34ba9ce089ef90cb8d8f7c",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\esp_irq_test.c": "07a4e2fd1738539a719a550e026d2bc94ce6edf383730c0c1e306e299d4466b1",
+    "C:\\SourceCode\\LasecSimul\\engine\\ip\\include\\lqemu\\esp_irq.h": "fb5c332d928be86458fdbfd4291dae93a10955353d952e926f719625efebdacb",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_esp_irq_portable.py": "87278af08eea41f0d2c18a7554786ba7552e9a3729407a9fb2d2a34114d4ebe5",
+    "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\gcc.EXE": "75e87953e9d04e8a5d81225397292e9f8ae599a0ed85f70ed175767577aaa9f6",
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE": "88c8344236a27a6e727e0a8edc49aaa2690bdc7a9464b9d18cc7abe70a9f1c0d"
+  },
+  "specification": {
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32\\register\\soc\\dport_reg.h": "8047b48bf563371df9245c3e97bac250649292698a0052f31d394ad6978a1548",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32s3\\register\\soc\\system_reg.h": "ebf6b58343ac71e51f1205efa448a2d8c92afdb736cc0f0e03c7ac501370ef6c",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32s3\\register\\soc\\interrupt_core0_reg.h": "3c4b0b81587f82c8b48030b9d559c1110fb1b447270119628e819d7847281255",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32s3\\register\\soc\\interrupt_core1_reg.h": "a0faca8cd135d527c7bb3b34b7d3c6cec0af9552490a360dc7f34c60808134cd",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32s3\\register\\soc\\reg_base.h": "53d8fb1aa3642515c8d2294545dc36247ce4731e8ed8f2fb25518937612c2a4c",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32s3\\include\\soc\\interrupts.h": "ca755bd24de8bc8a94f51912892c639e75717b1d2211e8b6c27e246ad2c9cf9a"
+  },
+  "idfCommit": "735507283d5b2f9fb363a1901172dbd9e847945d",
+  "commands": [
+    {
+      "name": "gcc-build",
+      "command": [
+        "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\gcc.EXE",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-IC:\\SourceCode\\LasecSimul\\engine\\ip\\include",
+        "C:\\SourceCode\\LasecSimul\\engine\\ip\\src\\esp_irq.c",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\esp_irq_test.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-portable-3ab5e19b3e2e4078aedad6ec5107a68c\\gcc\\esp_irq_test.exe"
+      ],
+      "returncode": 0,
+      "seconds": 0.2970000000059372,
+      "log": "gcc-build.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "gcc-run",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-portable-3ab5e19b3e2e4078aedad6ec5107a68c\\gcc\\esp_irq_test.exe"
+      ],
+      "returncode": 0,
+      "seconds": 0.01599999999598367,
+      "log": "gcc-run.log",
+      "logSha256": "eb4cbd8715a0441c77e25c2b034e5d8b5dd643c80a2083bbf8e428447e3169f1"
+    },
+    {
+      "name": "msvc-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/W4",
+        "/WX",
+        "/IC:\\SourceCode\\LasecSimul\\engine\\ip\\include",
+        "/Fe:C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-portable-3ab5e19b3e2e4078aedad6ec5107a68c\\msvc\\esp_irq_test.exe",
+        "/Fo:C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-portable-3ab5e19b3e2e4078aedad6ec5107a68c\\msvc\\",
+        "C:\\SourceCode\\LasecSimul\\engine\\ip\\src\\esp_irq.c",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\esp_irq_test.c"
+      ],
+      "returncode": 0,
+      "seconds": 0.18800000000192085,
+      "log": "msvc-build.log",
+      "logSha256": "9795d7cd638a88a7698f757c72d64ac7e7efeb136f082b3204cfed92316d97da"
+    },
+    {
+      "name": "msvc-run",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-portable-3ab5e19b3e2e4078aedad6ec5107a68c\\msvc\\esp_irq_test.exe"
+      ],
+      "returncode": 0,
+      "seconds": 0.030999999995401595,
+      "log": "msvc-run.log",
+      "logSha256": "eb4cbd8715a0441c77e25c2b034e5d8b5dd643c80a2083bbf8e428447e3169f1"
+    }
+  ],
+  "artifacts": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-portable-3ab5e19b3e2e4078aedad6ec5107a68c\\gcc\\esp_irq_test.exe": "bea489ef1d1badf10c838b0601b1f6e9ad2d96ffc719b9e58d8bc26368400b0c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-irq-portable-3ab5e19b3e2e4078aedad6ec5107a68c\\msvc\\esp_irq_test.exe": "9b9862caafb61795f4770d80c6badca5f3a7399eb483f0633b1785b07c8021a7"
+  }
+}
