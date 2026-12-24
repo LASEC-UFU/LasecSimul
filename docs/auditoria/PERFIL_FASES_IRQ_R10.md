@@ -61,6 +61,8 @@ podem ser reconstruidos pelo script; apenas logs/manifests sao arquivados.
 
 ## Proximo gate
 
+A [comparação posterior de compiladores e preparação nativa](IRQ_COMPILADORES_PREPARACAO_R10.md) acrescenta os escopos de preparação/finalização do slice e uma comparação intercalada GCC/MSVC. Os números e limites desta campanha permanecem históricos; a nova medição não encerra IRQ100k em tempo real.
+
 A proxima investigacao deve separar custo de entrada/saida da API nativa e
 trabalho efetivo dentro dela, inicialmente variando o tamanho de grant em um
 cliente nativo isolado sem MMIO. Isso sera diagnostico, nao autorizacao para
