@@ -172,7 +172,7 @@ add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp src/mc
     src/mcu/lqemu/CheckedMemoryBus.cpp
     src/mcu/lqemu/CheckedEsp32InterruptAdapter.cpp ../engine/ip/src/esp_irq.c ../engine/ip/src/esp_gpio.c
     src/mcu/lqemu/CheckedAvrGpioAdapter.cpp ../engine/cpu/avr/gpio.c ../engine/cpu/avr/timer0.c
-    src/mcu/lqemu/CheckedSam3xAdapter.cpp ../engine/ip/src/sam_pio.c ../engine/ip/src/sam_pmc.c ../engine/ip/src/sam_uotghs.c ../engine/ip/src/sam_adc.c
+    src/mcu/lqemu/CheckedSam3xAdapter.cpp ../engine/ip/src/sam_pio.c ../engine/ip/src/sam_pmc.c ../engine/ip/src/sam_uotghs.c ../engine/ip/src/sam_adc.c ../engine/ip/src/sam_uart.c
     src/mcu/lqemu/CheckedMcuFactory.cpp
     src/mcu/lqemu/CheckedStm32GpioAdapter.cpp ../engine/ip/src/st_gpio.c ../engine/ip/src/st_exti.c ../engine/ip/src/st_rcc.c ../engine/ip/src/st_rcc_clock.c
     ../engine/ip/src/st_timer.c ../engine/ip/src/st_timer_link.c ../engine/periph/src/tick_clock.c
@@ -403,6 +403,10 @@ if(WIN32)
     target_link_libraries(checked_sam3x_adc_profile_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     add_executable(checked_sam3x_arduino_adc_corpus_test test/core/mcu/CheckedSam3xArduinoAdcCorpusTest.cpp ${TEST_COMMON_SOURCES})
     target_link_libraries(checked_sam3x_arduino_adc_corpus_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
+    add_executable(checked_sam3x_uart_profile_test test/core/mcu/CheckedSam3xUartProfileTest.cpp ${TEST_COMMON_SOURCES})
+    target_link_libraries(checked_sam3x_uart_profile_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
+    add_executable(checked_sam3x_arduino_uart_test test/core/mcu/CheckedSam3xArduinoUartTest.cpp ${TEST_COMMON_SOURCES})
+    target_link_libraries(checked_sam3x_arduino_uart_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     target_link_libraries(checked_sam3x_usb_profile_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     target_link_libraries(checked_sam3x_arduino_boundary_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     target_link_libraries(checked_sam3x_ipc_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)

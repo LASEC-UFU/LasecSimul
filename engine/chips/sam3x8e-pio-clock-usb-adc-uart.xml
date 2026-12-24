@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Normal UART only; active PDC and echo/test modes remain separate gates. -->
+<chip version="1" name="sam3x8e-pio-clock-usb-adc-uart" extends="sam3x8e-pio-clock-usb-adc.xml">
+  <peripherals>
+    <peripheral name="PMC" ip="sam-pmc" version="bootstrap-usb-adc-uart" base="0x400e0600" size="0x110" clock="CPU"><irq name="ready" line="5"/></peripheral>
+    <peripheral name="UART" ip="sam-uart" version="asynchronous" base="0x400e0800" size="0x128" clock="CPU"><irq name="serial" line="8"/></peripheral>
+  </peripherals>
+</chip>

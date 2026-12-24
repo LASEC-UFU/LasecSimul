@@ -13,7 +13,7 @@ typedef struct LqSamPmc {
     bool wp;
     uint32_t uckr, usb, scsr, pcsr1;
     uint64_t upll_due;
-    bool usb_profile, adc_profile;
+    bool usb_profile, adc_profile, uart_profile;
 } LqSamPmc;
 /* Explicit nominal laboratory oscillator: internal RC 4 MHz, external crystal
  * 12 MHz, slow RC 32 kHz. No calibrated silicon/PLL jitter claim. Startup uses
@@ -27,6 +27,8 @@ void lq_sam_pmc_init(LqSamPmc *,uint64_t origin);
 void lq_sam_pmc_init_usb(LqSamPmc *,uint64_t origin);
 /* USB profile plus the explicitly implemented ADC peripheral gate ID37. */
 void lq_sam_pmc_init_adc(LqSamPmc *,uint64_t origin);
+/* ADC/USB profile plus UART peripheral gate ID8. Prior profiles stay strict. */
+void lq_sam_pmc_init_uart(LqSamPmc *,uint64_t origin);
 bool lq_sam_pmc_utmi_ready(const LqSamPmc *);
 uint64_t lq_sam_pmc_usb_hz(const LqSamPmc *);
 bool lq_sam_pmc_advance(LqSamPmc *,uint64_t now);
