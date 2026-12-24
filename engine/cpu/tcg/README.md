@@ -1132,3 +1132,13 @@ adaptador. IRQ de leitura espera o retorno nativo; parada/retirada usam a
 fila de comandos, tokens fracos e buffers retidos. A campanha passou 76 casos,
 incluindo 18 na sessão elétrica completa. Frontend/ELF, tradução automática
 de IRQ dos adaptadores, placas completas e aceite sustentado seguem abertos.
+
+## Primitiva Xtensa LX6/LX7
+
+`xtensa_run.c` reutiliza prepared_run/host_io/exit_gate e comp?e PC e motivos
+de parada para esp32/esp32s3. O [ensaio R06](../../../docs/auditoria/XTENSA_EXECUCAO_R06.md)
+executa instru??es Xtensa reais, or?amentos at? 70.001, callbacks MMIO,
+sa?da por outra thread, breakpoint/passo e WAITI. Os dois n?cleos de cada
+chip foram exercitados em processos separados. N?o registra provider checked
+Xtensa, n?o valida boot ESP-IDF ou simultaneidade dos n?cleos e n?o mede
+ciclos f?sicos ou desempenho sustentado.

@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Exercise real LX6/LX7 slices without rebuilding or modifying reference artifacts.
+
+This reuses the existing native QEMU objects. It is an execution primitive
+campaign, not a clean-source distribution or a checked Xtensa provider.
+SPDX-License-Identifier: GPL-3.0-or-later
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import time
+
+
+def sha(path):
+    with Path(path).open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def main():
+    if not __debug__:
+        raise SystemExit('Verification requires Python without -O')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--build', type=Path, required=True)
+    parser.add_argument('--toolchain', type=Path, required=True,
+                        help='directory containing xtensa-esp32[-s3]-elf tools')
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[3]
+    own = root / 'engine/cpu/tcg'
+    here = Path(__file__).resolve().parent
+    build = args.build.resolve()
+    output = args.output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    sdk = Path('C:/SourceCode/tools/msys64/ucrt64/bin')
+    env = dict(os.environ, PATH=str(sdk) + os.pathsep + os.environ['PATH'])
+    compiler = Path(shutil.which('cc', path=env['PATH'])).resolve()
+    rows = json.loads((build / 'compile_commands.json').read_text())
+    row = next(r for r in rows if r['file'].replace('\\', '/').endswith('/target/xtensa/cpu.c'))
+    ninja = (build / 'build.ninja').read_text()
+    target = re.search(r'^build qemu-system-xtensa\.exe: [^\n]+\n((?: [^\n]*\n)*)', ninja, re.M)
+    assert target, 'Xtensa link recipe not found'
+    objects = shlex.split(target[0].splitlines()[0].split(': c_LINKER_RSP ', 1)[1].split(' |', 1)[0])
+    mains = [o for o in objects if o.endswith('system_main.c.obj')]
+    assert len(mains) == 1
+    flags = shlex.split(re.search(r'^ LINK_ARGS = (.+)$', target[1], re.M)[1])
+    protected_paths = [build / p for p in objects]
+    protected_paths += [build / n for n in ('qemu-system-xtensa.exe', 'build.ninja', 'compile_commands.json')]
+    protected_paths += [build / f for f in flags if f.endswith('.a') and not Path(f).is_absolute()]
+    protected_paths += [build / f[1:] for f in flags if f.startswith('@')]
+    protected = {str(p): sha(p) for p in protected_paths}
+    inputs = {str(p): sha(p) for p in [Path(__file__).resolve(), here/'tcg-xtensa-run-test.c',
+              here/'xtensa-slice.S', own/'xtensa_run.c', own/'xtensa_run.h', own/'prepared_run.c',
+              own/'prepared_run.h', own/'host_io.c', own/'host_io.h', own/'exit_gate.c', own/'exit_gate.h', compiler]}
+    dependencies = {}
+    commands = []
+
+    def run(command, name, cwd=build, extra=None, timeout=90, failure=None):
+        started = time.monotonic()
+        try:
+            result = subprocess.run([str(x) for x in command], cwd=cwd, env=dict(env, **(extra or {})),
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+            data = result.stdout
+        except subprocess.TimeoutExpired as error:
+            (output/(name+'.log')).write_bytes(error.stdout or b'')
+            raise
+        log = output/(name+'.log')
+        log.write_bytes(data)
+        commands.append(dict(command=[str(x) for x in command], cwd=str(cwd), returncode=result.returncode,
+                             elapsedSeconds=time.monotonic()-started, log=log.name, logSha256=sha(log)))
+        text = data.decode(errors='replace')
+        if failure:
+            assert result.returncode != 0 and 'XTENSA check ' in text and failure in text, (name, result.returncode, text[-2500:])
+        else:
+            assert result.returncode == 0, (name, result.returncode, text[-2500:])
+        return text
+
+    extras = []
+    for i, source in enumerate([here/'tcg-xtensa-run-test.c', own/'xtensa_run.c',
+                               own/'prepared_run.c', own/'host_io.c', own/'exit_gate.c']):
+        obj = output/('own-%d.obj' % i)
+        command = list(row.get('arguments') or shlex.split(row['command']))
+        command[0] = str(compiler)
+        command[1:1] = ['-I'+str(own), '-I'+str(root/'engine/cpu/include')]
+        for flag, value in (('-c', str(source)), ('-o', str(obj)), ('-MF', str(obj)+'.d'), ('-MQ', str(obj))):
+            if flag in command:
+                command[command.index(flag)+1] = value
+        run(command, 'compile-%d' % i)
+        dep = Path(str(obj)+'.d').read_text().replace('\\\n', ' ')
+        dep = re.split(r':\s', dep, maxsplit=1)[1]
+        for token in re.findall(r'(?:\\[ \t#]|[^\s])+', dep):
+            path = Path(re.sub(r'\\([ \t#])', r'\1', token).replace('$$', '$'))
+            if not path.is_absolute():
+                path = build/path
+            path = path.resolve()
+            dependencies[str(path)] = sha(path)
+        extras.append(str(obj))
+    objects[objects.index(mains[0])] = extras[0]
+    objects += extras[1:]
+    rsp = output/'probe.rsp'
+    rsp.write_text(' '.join(shlex.quote(p) for p in objects), encoding='utf-8')
+    exe = output/'xtensa-run-test.exe'
+    run([compiler, '-m64', '@'+str(rsp), *flags, '-Wl,--wrap=tcg_cpu_exec',
+         '-Wl,--wrap=lq_tcg_xtensa_run_prepared', '-o', exe], 'link')
+    runs, controls = [], []
+    for model in ('esp32', 'esp32s3'):
+        prefix = args.toolchain.resolve()/('xtensa-'+model+'-elf-')
+        assembler = Path(str(prefix)+'as.exe')
+        objcopy = Path(str(prefix)+'objcopy.exe')
+        objdump = Path(str(prefix)+'objdump.exe')
+        for tool in (assembler, objcopy, objdump):
+            inputs[str(tool)] = sha(tool)
+        guest = output/(model+'.obj')
+        code = output/(model+'.bin')
+        run([assembler, '--no-transform', '-o', guest, here/'xtensa-slice.S'], model+'-assemble')
+        run([objcopy, '-O', 'binary', '-j', '.text', guest, code], model+'-objcopy')
+        disassembly = run([objdump, '-d', guest], model+'-disassembly')
+        assert re.search(r'\b0:\s+\S+\s+movi\s+a2,', disassembly)
+        rom = root/'devices/qemu-esp32/bin'/model/'rom/bin'
+        for path in rom.glob('*.bin'):
+            inputs[str(path)] = sha(path)
+        command = [exe, '-M', model, '-S', '-nodefaults', '-display', 'none',
+                   '-monitor', 'none', '-serial', 'null', '-nic', 'none', '-L', rom,
+                   '-icount', 'shift=0,align=off,sleep=off']
+        for core in (0, 1):
+            name = model+'-core-'+str(core)
+            data = run(command, name,
+                       extra=dict(LQEMU_XTENSA_MODEL=model, LQEMU_XTENSA_CORE=str(core),
+                                  LQEMU_XTENSA_CODE=str(code), LQEMU_XTENSA_CONTROL='normal'), timeout=30)
+            assert 'XTENSA PASS model='+model in data
+            observed = [int(x) for x in re.findall(r'XTENSA row budget=(\d+)', data)]
+            assert observed == [0,1,2,3,7,31,255,65535,65536,70001], observed
+            base = 0x40080000 if model == 'esp32' else 0x40378000
+            pc, a2 = base, 0xdeadbeef
+            for budget, actual_pc, actual_a2 in re.findall(r'XTENSA row budget=(\d+) pc=(\d+) a2=(\d+)', data):
+                for _ in range(int(budget)):
+                    if pc == base:
+                        pc, a2 = base+3, 0
+                    elif pc == base+3:
+                        pc, a2 = base+6, a2+1
+                    else:
+                        assert pc == base+6
+                        pc = base+3
+                assert (int(actual_pc), int(actual_a2)) == (pc, a2)
+            total = sum(observed)+3+2+8+3+1
+            assert re.search(r'XTENSA PASS model='+model+r' stages=10 cycles='+str(total)+r' reads=2 writes=2 checks=\d+', data)
+            mmio = re.search(r'XTENSA MMIO read0=(\d+) write0=(\d+) read1=(\d+) write1=(\d+)', data)
+            start = sum(observed)+3+2
+            assert mmio and [int(x) for x in mmio.groups()] == [start,start+2,start+8,start+10]
+            refill = re.search(r'XTENSA refill granted=(\d+) slots=(\d+)', data)
+            assert refill and all(int(x) >= 65536 for x in refill.groups())
+            runs.append(dict(model=model, core=core, passed=True, budgets=observed,
+                             cycles=total, mmioCycles=[int(x) for x in mmio.groups()],
+                             log=name+'.log', logSha256=sha(output/(name+'.log'))))
+        for control, failure in [('overshoot', '!result.result.cycles'),
+                                 ('sleep-as-budget', 'result.result.stop==LQ_STOP_SLEEP'),
+                                 ('step-as-breakpoint', 'result.result.stop==LQ_STOP_STEP')]:
+            name = model+'-negative-'+control
+            run(command, name, extra=dict(LQEMU_XTENSA_MODEL=model, LQEMU_XTENSA_CORE='0',
+                LQEMU_XTENSA_CODE=str(code), LQEMU_XTENSA_CONTROL=control), timeout=30, failure=failure)
+            controls.append(dict(model=model, control=control, detected=True,
+                                 log=name+'.log', logSha256=sha(output/(name+'.log'))))
+    for group in (inputs, protected, dependencies):
+        for path, digest in group.items():
+            assert sha(path) == digest, ('input/reference changed', path)
+    report = dict(passed=True, scope='prepared Xtensa execution primitive; native object reuse',
+                  checkedProvider=False, physicalCyclesExact=False, simultaneousCores=False,
+                  inputs=inputs, protected=protected, dependencyHashes=dependencies,
+                  commands=commands, runs=runs, controls=controls,
+                  exe=str(exe), exeSha256=sha(exe))
+    (output/'report.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
+    print(json.dumps(dict(passed=True, runs=len(runs), controls=len(controls), output=str(output))))
+
+
+if __name__ == '__main__':
+    main()

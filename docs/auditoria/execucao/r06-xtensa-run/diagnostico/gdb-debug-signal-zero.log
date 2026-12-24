@@ -1,0 +1,54 @@
+warning: File "C:\SourceCode\LasecSimul\build\qemu\windows\out\.gdbinit" auto-loading has been declined by your `auto-load safe-path' set to "$debugdir:$datadir/auto-load".
+To enable execution of this file add
+	add-auto-load-safe-path C:\SourceCode\LasecSimul\build\qemu\windows\out\.gdbinit
+line to your configuration file "C:\Users\Administrator/.config/gdb/gdbinit".
+To completely disable this security protection add
+	set auto-load safe-path /
+line to your configuration file "C:\Users\Administrator/.config/gdb/gdbinit".
+For more information about this security protection see the
+"Auto-loading safe path" section in the GDB manual.  E.g., run from the shell:
+	info "(gdb)Auto-loading safe path"
+[New Thread 10400.0x3734]
+[New Thread 10400.0x15cc]
+[New Thread 10400.0x22e0]
+gdb: unknown target exception 0xc0000008 at 0x7ffaa5b463ba
+
+Thread 1 received signal ?, Unknown signal.
+0x00007ffaa5b463ba in ntdll!KiRaiseUserExceptionDispatcher () from C:\WINDOWS\SYSTEM32\ntdll.dll
+Not initializing SPI Flash
+[New Thread 10400.0x3408]
+[LasecSimul] interrupt-wdt scale=1 (chip timing)
+Qemu: loading ROM binary 'C:\SourceCode\LasecSimul\devices\qemu-esp32\bin\esp32\rom\bin/esp32-v3-rom.bin'
+Qemu: loading APP binary 'C:\SourceCode\LasecSimul\devices\qemu-esp32\bin\esp32\rom\bin/esp32-v3-rom-app.bin'
+[LasecSimul][ESP32 reset] count=1 mask=0x0f cause0=1 cause1=1 pc0=0x50000000 pc1=0x00000000 wdt0_enabled=0 wdt1_enabled=0 network=disabled expected=no source=OTHER boot_epoch=1 pid=10400
+[New Thread 10400.0x36dc]
+[Thread 10400.0x36dc exited with code 0]
+XTENSA row budget=0 pc=1074266112 a2=3735928559
+XTENSA row budget=1 pc=1074266115 a2=0
+XTENSA row budget=2 pc=1074266115 a2=1
+XTENSA row budget=3 pc=1074266118 a2=3
+XTENSA row budget=7 pc=1074266115 a2=6
+XTENSA row budget=31 pc=1074266118 a2=22
+XTENSA row budget=255 pc=1074266115 a2=149
+XTENSA row budget=65535 pc=1074266118 a2=32917
+XTENSA row budget=65536 pc=1074266118 a2=65685
+XTENSA row budget=70001 pc=1074266115 a2=100685
+XTENSA debug insert pc=40080006 allowance=3798626
+XTENSA debug run
+XTENSA debug returned stop=3 pc=40080003
+
+Thread 5 received signal SIGSEGV, Segmentation fault.
+[Switching to Thread 10400.0x3408]
+0x00007ff660b0f390 in gdb_get_cpu_pid (cpu=0x2a00730) at ../src/gdbstub/gdbstub.c:210
+210	        return gdbserver_state.processes[index].pid;
+#0  0x00007ff660b0f390 in gdb_get_cpu_pid (cpu=0x2a00730) at ../src/gdbstub/gdbstub.c:210
+#1  gdb_get_cpu_pid (cpu=0x2a00730) at ../src/gdbstub/gdbstub.c:202
+#2  gdb_get_cpu_process (cpu=0x2a00730) at ../src/gdbstub/gdbstub.c:236
+#3  0x00007ff660b12882 in gdb_set_stop_cpu (cpu=cpu@entry=0x2a00730) at ../src/gdbstub/gdbstub.c:2288
+#4  0x00007ff660938950 in cpu_handle_guest_debug (cpu=cpu@entry=0x2a00730) at ../src/system/cpus.c:351
+#5  0x00007ff660aff07a in rr_cpu_thread_fn (arg=<optimized out>) at ../src/accel/tcg/tcg-accel-ops-rr.c:421
+#6  0x00007ff660c9a8a7 in win32_start_routine (arg=<optimized out>) at ../src/util/qemu-thread-win32.c:411
+#7  0x00007ffaa2fe37b0 in wcsrchr () from C:\WINDOWS\System32\ucrtbase.dll
+#8  0x00007ffaa3ecdd37 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#9  0x00007ffaa5a1f2bc in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#10 0x0000000000000000 in ?? ()

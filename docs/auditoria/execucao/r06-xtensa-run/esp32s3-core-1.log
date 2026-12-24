@@ -1,0 +1,15 @@
+Not initializing SPI Flash
+XTENSA row budget=0 pc=1077379072 a2=3735928559
+XTENSA row budget=1 pc=1077379075 a2=0
+XTENSA row budget=2 pc=1077379075 a2=1
+XTENSA row budget=3 pc=1077379078 a2=3
+XTENSA row budget=7 pc=1077379075 a2=6
+XTENSA row budget=31 pc=1077379078 a2=22
+XTENSA row budget=255 pc=1077379075 a2=149
+XTENSA row budget=65535 pc=1077379078 a2=32917
+XTENSA row budget=65536 pc=1077379078 a2=65685
+XTENSA row budget=70001 pc=1077379075 a2=100685
+C:\Users\Administrator\AppData\Local\Temp\lqemu-xtensa-run-5eb04f71b9e04b4b85e300e24a951779\xtensa-run-test.exe: warning: icount sleep disabled and no active timers
+XTENSA PASS model=esp32s3 stages=10 cycles=201388 reads=2 writes=2 checks=100864
+XTENSA MMIO read0=201376 write0=201378 read1=201384 write1=201386
+XTENSA refill granted=70001 slots=70001
