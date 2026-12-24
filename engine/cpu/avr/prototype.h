@@ -51,6 +51,9 @@ int lq_avr_prototype_reset_cpu(LqAvrPrototype*,uint16_t);
  * Undefined auto-update operand/pointer overlaps are refused with ENOTSUP.
  * CPSE/SBRC/SBRS skip one/two-word instructions in 1/2/3 total cycles;
  * skipped instructions have no side effects and are not retired.
+ * IJMP/ICALL use Z as a word address (2/3 cycles). ICALL pushes PC+1,
+ * two return bytes. Targets outside the 16-Kword profile are refused;
+ * this is the checked-profile policy, not a silicon exception claim.
  * MOV/MOVW preserve SREG; ADIW/SBIW are two-cycle 16-bit operations.
  * AND/OR/EOR/ANDI/ORI/COM/SWAP are one-cycle byte operations.
  * PUSH/POP/RCALL/RET and IN/OUT of CPU registers are experimental.

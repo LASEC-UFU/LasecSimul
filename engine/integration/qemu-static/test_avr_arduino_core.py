@@ -18,6 +18,7 @@ def main():
     if not __debug__:raise SystemExit('Verification requires Python without -O')
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('engine','circuit','library','framework','output'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--constructor',action='store_true');p.add_argument('--reuse-reviewed-core',action='store_true')
     a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     inputs={};protected={};artifacts={};commands=[];builds={};runs=[];deltas={}
     def load(path):
@@ -77,19 +78,24 @@ def main():
                     else:snapshot.write_bytes(raw)
                     protected[str(snapshot)]=digest
                 else:protected[file]=digest
-        directory=out/compiler;directory.mkdir();old=Path(r['build']);build=directory/'build';shutil.copytree(old,build,copy_function=shutil.copy2)
-        cache=build/'CMakeCache.txt';cache.rename(cache.with_name('CMakeCache.before-copy-'+uuid.uuid4().hex+'.txt'));cache.write_text('')
-        before={str(f):sha(f) for f in (build/'CMakeFiles/lasecsimul_test_common.dir').rglob('*.obj')};assert len(before)==80
+        directory=out/compiler;directory.mkdir();old=Path(r['build']);build=directory/'build'
         current_env=vc_environment() if compiler=='msvc' else dict(env);current_env['PATH']='C:/SourceCode/tools/msys64/ucrt64/bin;C:/Program Files/CMake/bin;'+current_env['PATH']
         cc=shutil.which('cl' if compiler=='msvc' else 'gcc',path=current_env['PATH']);cxx=cc if compiler=='msvc' else shutil.which('g++',path=current_env['PATH'])
         for tool in (cc,cxx):inputs[tool]=sha(tool)
         targets=['checked_avr_arduino_digital_test','checked_avr_clock_c_test']
-        run(compiler+'-configure',['cmake','-S',ROOT/'core','-B',build,'-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_C_COMPILER='+cc,
-            '-DCMAKE_CXX_COMPILER='+cxx,'-DFETCHCONTENT_SOURCE_DIR_EIGEN='+str(ROOT/'core/build/_deps/eigen-src'),
-            '-DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON='+str(ROOT/'core/build/_deps/nlohmann_json-src'),
-            '-DLASECSIMUL_CHECKED_CAMPAIGN_TARGETS='+';'.join(targets)],current_env)
-        try:run(compiler+'-build',['cmake','--build',build,'--target','checked_mcu_campaign','--parallel','2'],current_env,timeout=1800)
-        finally:save(directory/'build-state.json',dict(before=before,after={str(f):sha(f) for f in (build/'CMakeFiles/lasecsimul_test_common.dir').rglob('*.obj')}))
+        if a.reuse_reviewed_core:
+            from link_avr_reviewed_core import link_reviewed
+            build,before=link_reviewed(compiler,directory,ROOT/'core/test/core/mcu/CheckedAvrArduinoDigitalTest.cpp',cxx,current_env,run,inputs,protected,artifacts)
+        else:
+            shutil.copytree(old,build,copy_function=shutil.copy2)
+            cache=build/'CMakeCache.txt';cache.rename(cache.with_name('CMakeCache.before-copy-'+uuid.uuid4().hex+'.txt'));cache.write_text('')
+            before={str(f):sha(f) for f in (build/'CMakeFiles/lasecsimul_test_common.dir').rglob('*.obj')};assert len(before)==80
+            run(compiler+'-configure',['cmake','-S',ROOT/'core','-B',build,'-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_C_COMPILER='+cc,
+                '-DCMAKE_CXX_COMPILER='+cxx,'-DFETCHCONTENT_SOURCE_DIR_EIGEN='+str(ROOT/'core/build/_deps/eigen-src'),
+                '-DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON='+str(ROOT/'core/build/_deps/nlohmann_json-src'),
+                '-DLASECSIMUL_CHECKED_CAMPAIGN_TARGETS='+';'.join(targets)],current_env)
+            try:run(compiler+'-build',['cmake','--build',build,'--target','checked_mcu_campaign','--parallel','2'],current_env,timeout=1800)
+            finally:save(directory/'build-state.json',dict(before=before,after={str(f):sha(f) for f in (build/'CMakeFiles/lasecsimul_test_common.dir').rglob('*.obj')}))
         for target in targets:artifacts[str(build/(target+'.exe'))]=sha(build/(target+'.exe'))
         builds[compiler]=dict(path=str(build),beforeObjects=before,unchangedObjects=sum(sha(f)==h for f,h in before.items()))
         probe=directory/'probe.exe';sources=[ROOT/'engine/tests/avr_arduino_probe.c',*[ROOT/('engine/cpu/avr/'+f+'.c') for f in ('prototype','gpio','timer0')]]
@@ -110,10 +116,14 @@ def main():
                     for origin in (0,1000000000003):
                         name=compiler+'-'+model+'-'+provider_name+'-'+rate+'-'+str(origin)
                         cmd=[build/'checked_avr_arduino_digital_test.exe',provider,descriptor,f['elf'],rate,origin,*[s['avr_digital_'+p] for p in ('input_pin','output_pin','results')]]
+                        if a.constructor:cmd += [s['avr_ctor_cookie'],s['avr_ctor_calls']]
                         body=run(name,cmd);assert 'epochs=2 SDK=digitalAPI entry=own' in body;runs.append(dict(name=name,kind='circuit',epochs=2,passed=True))
+                        if a.constructor:assert 'constructor=109 indirectCalls=2' in body
             for control in ('disconnected','wrong-output'):
                 name=compiler+'-'+model+'-'+control
-                cmd=[build/'checked_avr_arduino_digital_test.exe',providers[compiler],descriptor,f['elf'],'0',0,*[s['avr_digital_'+p] for p in ('input_pin','output_pin','results')],control]
+                cmd=[build/'checked_avr_arduino_digital_test.exe',providers[compiler],descriptor,f['elf'],'0',0,*[s['avr_digital_'+p] for p in ('input_pin','output_pin','results')]]
+                if a.constructor:cmd += [s['avr_ctor_cookie'],s['avr_ctor_calls']]
+                cmd += [control]
                 body=run(name,cmd,expected=1);assert 'line ' in body;runs.append(dict(name=name,kind='control',passed=True))
         for case in references[compiler]['commands']:
             if not case['name'].startswith('avr-'):continue
@@ -125,7 +135,8 @@ def main():
     for group in (inputs,protected,artifacts):
         for file,digest in group.items():assert sha(file)==digest,file
     save(out/'report.json',dict(passed=True,inputs=inputs,protected=protected,artifacts=artifacts,commands=commands,runs=runs,counts=counts,
-        builds=builds,sourceDelta=deltas,compilerJobs=2,testsSequential=True,sdkPatched=False,libraryEntry=True,frameworkStartupAccepted=False,fullAuditComplete=False))
+        builds=builds,sourceDelta=deltas,compilerJobs=2,testsSequential=True,sdkPatched=False,libraryEntry=True,constructor=a.constructor,
+        coreRecompiled=not a.reuse_reviewed_core,clockClientRebuilt=not a.reuse_reviewed_core,frameworkStartupAccepted=False,fullAuditComplete=False))
     print('Arduino digital/Core passed: '+str(out))
 
 

@@ -18,6 +18,7 @@ def main():
     if not __debug__:raise SystemExit('Verification requires Python without -O')
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--sdk',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--sketch',type=Path,default=ROOT/'engine/tests/fixtures/avr_arduino_digital.cpp')
     p.add_argument('--library-entry',action='store_true');p.add_argument('--circuit',action='store_true');a=p.parse_args()
     assert not a.circuit or a.library_entry
     assert subprocess.check_output(['git','-C',str(a.sdk),'rev-parse','HEAD'],text=True).strip()==SDK_COMMIT
@@ -31,8 +32,8 @@ def main():
             else:
                 target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(archive.extractfile(member).read());upstream[str(target)]=sha(target)
     env=dict(os.environ);env['PATH']='C:/SourceCode/tools/msys64/ucrt64/bin;'+env['PATH']
-    tools={name:Path(shutil.which('avr-'+name,path=env['PATH'])) for name in ('gcc','g++','gcc-ar','nm','readelf','objcopy')}
-    sketch=ROOT/'engine/tests/fixtures/avr_arduino_digital.cpp'
+    tools={name:Path(shutil.which('avr-'+name,path=env['PATH'])) for name in ('gcc','g++','gcc-ar','nm','readelf','objcopy','objdump')}
+    sketch=a.sketch.resolve();assert sketch.is_file() and sketch.is_relative_to(ROOT)
     inputs={str(f):sha(f) for f in [Path(__file__).resolve(),sketch,ROOT/'engine/integration/qemu-static/test_service_api.py',*tools.values()]}
     commands=[];artifacts={};firmwares={}
     def run(name,cmd):
@@ -58,9 +59,13 @@ def main():
         run(model+'-link',[tools['g++'],*flags,'-Wl,--gc-sections','-Wl,-Map,'+str(directory/'firmware.map'),client,library,'-lm','-o',elf])
         symbol_text=run(model+'-symbols',[tools['nm'],'-n',elf]);symbols={}
         for line in symbol_text.splitlines():
-            match=re.fullmatch(r'([0-9a-fA-F]+)\s+\w\s+(avr_digital_\w+)',line)
+            match=re.fullmatch(r'([0-9a-fA-F]+)\s+\w\s+(avr_digital_\w+|avr_ctor_\w+)',line)
             if match:symbols[match[2]]=int(match[1],16)
-        assert set(symbols)=={'avr_digital_input_pin','avr_digital_output_pin','avr_digital_results'}
+        assert {'avr_digital_input_pin','avr_digital_output_pin','avr_digital_results'}<=set(symbols)
+        if sketch.name=='avr_arduino_ctor.cpp':
+            assert {'avr_ctor_cookie','avr_ctor_calls'}<=set(symbols)
+            own=run(model+'-own-loop',[tools['objdump'],'-d','--disassemble=loop',elf])
+            assert len(re.findall(r'\ticall\s*$',own,flags=re.M))==2
         run(model+'-headers',[tools['readelf'],'-h','-l',elf]);run(model+'-binary',[tools['objcopy'],'-O','binary',elf,binary])
         for file in [*objects,library,client,elf,binary,directory/'firmware.map']:artifacts[str(file)]=sha(file)
         firmwares[model]=dict(elf=str(elf),binary=str(binary),symbols=symbols,coreSources=len(sources),originalSdkMain=not a.library_entry)

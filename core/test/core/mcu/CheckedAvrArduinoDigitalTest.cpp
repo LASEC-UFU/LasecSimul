@@ -20,9 +20,11 @@ using namespace lasecsimul;
 using namespace lasecsimul::registry;
 #define CHECK(x) do{if(!(x))throw std::runtime_error("line "+std::to_string(__LINE__)+": " #x);}while(0)
 int main(int argc,char** argv){try{
-    CHECK(argc==9 || argc==10);mcu::CheckedFirmwareFile file;file.library=argv[1];file.descriptor=argv[2];file.firmware=argv[3];
-    const std::string rate=argv[4],control=argc==10?argv[9]:"";const uint64_t origin=std::stoull(argv[5]);
+    CHECK(argc==9 || argc==10 || argc==11 || argc==12);const bool constructor=argc>=11;
+    mcu::CheckedFirmwareFile file;file.library=argv[1];file.descriptor=argv[2];file.firmware=argv[3];
+    const std::string rate=argv[4],control=argc==(constructor?12:10)?argv[constructor?11:9]:"";const uint64_t origin=std::stoull(argv[5]);
     const auto inputAt=std::stoul(argv[6]),outputAt=std::stoul(argv[7]),resultsAt=std::stoul(argv[8]);
+    const auto cookieAt=constructor?std::stoul(argv[9]):0,callsAt=constructor?std::stoul(argv[10]):0;
     auto first=mcu::loadCheckedFirmwareFile(file);const bool u4=first.model=="atmega32u4";
     CHECK(u4 || first.model=="atmega328p");auto adapter=mcu::lqemu::makeCheckedAvrGpioAdapter(first.descriptor);
     plugins::GlobalPluginCache cache;session::SimulationSession session(cache);
@@ -39,11 +41,16 @@ int main(int argc,char** argv){try{
         for(const auto& map:image.memory)if(map.base==0x800100){ram=static_cast<uint8_t*>(map.host);size=map.size;lease=map.owner;}CHECK(ram);
         for(auto address:{inputAt,outputAt,resultsAt,resultsAt+1})CHECK(address>=0x800100 && address<0x800100+size);
         ram[inputAt-0x800100]=7;ram[outputAt-0x800100]=8;ram[resultsAt-0x800100]=ram[resultsAt+1-0x800100]=0xa5;
+        if(constructor){
+            CHECK(cookieAt>=0x800100 && cookieAt<0x800100+size && callsAt>=0x800100 && callsAt<0x800100+size);
+            ram[cookieAt-0x800100]=ram[callsAt-0x800100]=0xa5;
+        }
         const auto base=origin+epoch*12345;session.scheduler().runUntil(base);unsigned observations=0;std::exception_ptr failure;
         for(unsigned i=0;i<2;++i)session.scheduler().scheduleAt(base+30000+20000*i,[&]{try{
             auto* component=session.mcuComponentForTesting(chip);CHECK(component->firmwareRunning() && component->health()==PluginHealthStatus::Ok);
             CHECK(ram[resultsAt-0x800100]==(epoch?0:1) && ram[resultsAt+1-0x800100]==(epoch?0:1));
             CHECK(ram[inputAt-0x800100]==7 && ram[outputAt-0x800100]==8);
+            if(constructor)CHECK(ram[cookieAt-0x800100]==0x6d && ram[callsAt-0x800100]==2);
             const double voltage=epoch?0:5.0*1000/1040;
             CHECK(std::abs(session.nodeVoltageOfPin(r,"p")-voltage)<1e-5);++observations;
         }catch(...){failure=std::current_exception();session.scheduler().pause();}});
@@ -62,5 +69,6 @@ int main(int argc,char** argv){try{
 #endif
     }
     std::cout<<"AVR Arduino digital/Core: model="<<(u4?"atmega32u4":"atmega328p")<<" rate="<<rate<<" origin="<<origin
-             <<" epochs=2 SDK=digitalAPI entry=own inputPin=7 outputPin=8 samples=1,1;0,0 GPIO=4.807692,0 leases=retired dll=unloaded\n";return 0;
+             <<" epochs=2 SDK=digitalAPI entry=own inputPin=7 outputPin=8 samples=1,1;0,0 GPIO=4.807692,0 leases=retired dll=unloaded"
+             <<(constructor?" constructor=109 indirectCalls=2":"")<<'\n';return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

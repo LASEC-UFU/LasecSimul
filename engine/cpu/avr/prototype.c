@@ -82,7 +82,8 @@ int lq_avr_prototype_next_cycles(const LqAvrPrototype *s,const uint8_t *flash,si
     const bool taken=branch && (((s->sreg>>(op&7))&1)==(family==0xf000));
     if(register_skip(op))cost=1+skipped_words(s,flash,op);
     else if((op&0xfe0e)==0x940e || op==0x9508 || op==0x9518)cost=4;
-    else if((op&0xf000)==0xd000 || (op&0xfe0e)==0x940c)cost=3;
+    else if((op&0xf000)==0xd000 || (op&0xfe0e)==0x940c || op==0x9509)cost=3;
+    else if(op==0x9409)cost=2;
     else if(shape==0x920f || shape==0x900f || shape==0x9000 || shape==0x9200 || data_indirect(op))cost=2;
     else if((op&0xf800)==0xb000 || (op&0xf800)==0xb800)cost=1;
     else if(op==0x95c8 || shape==0x9004 || shape==0x9005)cost=3;
@@ -125,7 +126,8 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
     const bool direct=shape==0x9000 || shape==0x9200,store=shape==0x9200;
     const bool lpm=op==0x95c8 || shape==0x9004 || shape==0x9005;
     const bool reti=op==0x9518,longcall=(op&0xfe0e)==0x940e,longjump=(op&0xfe0e)==0x940c;
-    const bool push=shape==0x920f,pop=shape==0x900f,call=(op&0xf000)==0xd000 || longcall,ret=op==0x9508 || reti;
+    const bool indirect_call=op==0x9509,indirect_jump=op==0x9409;
+    const bool push=shape==0x920f,pop=shape==0x900f,call=(op&0xf000)==0xd000 || longcall || indirect_call,ret=op==0x9508 || reti;
     const bool indirect=data_indirect(op);
     const bool stack=push || pop || call || ret;
     const bool io=(op&0xf800)==0xb000 || (op&0xf800)==0xb800;
@@ -137,6 +139,10 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
     LqAvrPrototype next=*s;next.pc=(uint16_t)((s->pc+1)&0x3fff);
     if(next.irq_delay)--next.irq_delay;
     unsigned longtarget=0;
+    if(indirect_call || indirect_jump){
+        longtarget=s->r[30]|((unsigned)s->r[31]<<8); /* Z is a WORD address. */
+        if(longtarget>=16384)return -ERANGE; /* outside the finite checked profile */
+    }
     if(longcall || longjump){
         if(s->pc==16383)return -ERANGE;
         longtarget=((op&0x1f0)<<13)|((op&1)<<16)|flash[2u*s->pc+2]|((unsigned)flash[2u*s->pc+3]<<8);
@@ -155,7 +161,7 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
                 s->sram[first-256]=(uint8_t)value;
                 if(call)s->sram[last-256]=(uint8_t)(value>>8);
                 next.sp=(uint16_t)(s->sp-count);
-                if(longcall)next.pc=(uint16_t)longtarget;
+                if(longcall || indirect_call)next.pc=(uint16_t)longtarget;
                 else if(call){const int offset=(op&0x800)?(int)(op&0xfff)-4096:(int)(op&0xfff);next.pc=(uint16_t)(((int)s->pc+1+offset)&0x3fff);}
             }else {
                 if(pop)next.r[d]=s->sram[first-256];
@@ -216,7 +222,7 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
             if(direct)next.pc=(uint16_t)((s->pc+2)&0x3fff);
         }
     }else if(register_skip(op))next.pc=(uint16_t)((s->pc+1+skipped_words(s,flash,op))&0x3fff);
-    else if(longjump)next.pc=(uint16_t)longtarget;
+    else if(longjump || indirect_jump)next.pc=(uint16_t)longtarget;
     else if(family==0x2c00)next.r[d]=s->r[r];
     else if((op&0xff00)==0x0100){
         const unsigned dest=((op>>4)&15)*2,source=(op&15)*2;
