@@ -1,0 +1,2 @@
+Not initializing SPI Flash
+XTENSA check 151: result.has_stop && result.result.stop==LQ_STOP_EXIT && !result.result.cycles && !result.result.instructions

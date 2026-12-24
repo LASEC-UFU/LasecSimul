@@ -35,4 +35,23 @@ int lq_tcg_xtensa_core_discard_unrealized(LqTcgXtensaCore *);
 MemoryRegion *lq_tcg_xtensa_core_memory(LqTcgXtensaCore *);
 CPUState *lq_tcg_xtensa_core_cpu(LqTcgXtensaCore *);
 Clock *lq_tcg_xtensa_core_clock(LqTcgXtensaCore *);
+#ifdef LQEMU_XTENSA_RETIRE_EXPERIMENT
+typedef struct LqTcgXtensaRunner LqTcgXtensaRunner;
+/* Opt-in native retirement composition. Owner/BQL, between slices, all
+ * external producers/users excluded; closed/drained matching exit gate.
+ * Quiesce invalidates runner IO and destroys native CPU timers/callbacks.
+ * Retire AS on that owner, then request/join the terminal shared RR owner.
+ * Poll receipts outside BQL. Host retirement/free methods require BQL and
+ * a joined owner. None admits native-runtime restart or module unload. */
+int lq_tcg_xtensa_core_quiesce(LqTcgXtensaCore *,LqTcgXtensaRunner *);
+int lq_tcg_xtensa_core_retire_as(LqTcgXtensaCore *);
+bool lq_tcg_xtensa_core_as_reclaimed(const LqTcgXtensaCore *);
+int lq_tcg_xtensa_core_retire_cpu(LqTcgXtensaCore *);
+bool lq_tcg_xtensa_core_cpu_reclaimed(const LqTcgXtensaCore *);
+int lq_tcg_xtensa_core_release_cpu(LqTcgXtensaCore *);
+/* Caller first removes its mappings, keeps backing alive until no readers
+ * remain. Refusals preserve *slot; success consumes caller/parent refs and
+ * clears it. The slot must not reside inside the object being freed. */
+int lq_tcg_xtensa_core_dispose(LqTcgXtensaCore **);
+#endif
 #endif

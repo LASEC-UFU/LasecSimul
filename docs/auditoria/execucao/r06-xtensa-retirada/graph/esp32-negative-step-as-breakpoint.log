@@ -1,0 +1,12 @@
+XTENSA GRAPH cores=2 private=2 shared=1 globalMappings=0 hz=160000000 extension=0
+XTENSA row budget=0 pc=1074266112 a2=3735928559
+XTENSA row budget=1 pc=1074266115 a2=0
+XTENSA row budget=2 pc=1074266115 a2=1
+XTENSA row budget=3 pc=1074266118 a2=3
+XTENSA row budget=7 pc=1074266115 a2=6
+XTENSA row budget=31 pc=1074266118 a2=22
+XTENSA row budget=255 pc=1074266115 a2=149
+XTENSA row budget=65535 pc=1074266118 a2=32917
+XTENSA row budget=65536 pc=1074266118 a2=65685
+XTENSA row budget=70001 pc=1074266115 a2=100685
+XTENSA check 182: result.has_stop && result.result.stop==LQ_STOP_STEP && result.result.cycles==1

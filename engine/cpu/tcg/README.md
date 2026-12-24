@@ -1149,3 +1149,10 @@ após WAITI. Há dois núcleos residentes, com execução do selecionado em cada
 processo, memória privada/compartilhada e três frequências ensaiadas. O grafo
 realizado permanece fixado: retirada, runtime checked/Core, boot e execução
 simultânea determinística continuam pendentes.
+
+O perfil opt-in `LQEMU_XTENSA_RETIRE_EXPERIMENT` acrescenta
+[retirada terminal dos grafos](../../../docs/auditoria/RETIRADA_XTENSA_R06.md),
+com fechamento de IRQ/timers, espaços principal/ER, join real da thread RR,
+invalidação de TBs e liberação de CPU/grafo após recibos RCU. O runtime global
+continua sem restart/unload; provider checked/Core e sessões reutilizáveis
+permanecem pendentes. O modo padrão não liga essa composição de retirada.

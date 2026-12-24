@@ -31,6 +31,9 @@ int __wrap_tcg_cpu_exec(CPUState *);
 #ifdef LQEMU_XTENSA_CORE_PROBE
 #include "xtensa-core-fixture.inc"
 #endif
+#ifdef LQEMU_XTENSA_RETIRE_EXPERIMENT
+#include "xtensa-retire-fixture.inc"
+#endif
 int __real_lq_tcg_xtensa_run_prepared(LqTcgXtensaRunner *,uint64_t,int (*)(CPUState *),LqTcgXtensaRunResult *);
 int __wrap_lq_tcg_xtensa_run_prepared(LqTcgXtensaRunner *,uint64_t,int (*)(CPUState *),LqTcgXtensaRunResult *);
 int __wrap_lq_tcg_xtensa_run_prepared(LqTcgXtensaRunner *context,uint64_t limit,
@@ -93,7 +96,9 @@ static void retire(void)
     bql_lock();
     CHECK(lq_tcg_exit_gate_close(&runner.exit_gate));
     CHECK(!lq_tcg_xtensa_runner_request_exit(&runner));
+#ifndef LQEMU_XTENSA_RETIRE_EXPERIMENT
     CHECK(lq_tcg_exit_gate_detach(&runner.exit_gate));
+#endif
     bql_unlock();
 }
 int __wrap_tcg_cpu_exec(CPUState *cpu)
@@ -235,6 +240,9 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
         CHECK(!(env->sregs[INTSET]&1));bql_unlock();
         ++total;CHECK(io.cycles==total);retire();done=true;
         puts("XTENSA IRQ wake=1 handler=1 epc=preserved level=cleared");
+#ifdef LQEMU_XTENSA_RETIRE_EXPERIMENT
+        retire_fixture_owner();
+#endif
         qemu_system_shutdown_request(SHUTDOWN_CAUSE_HOST_QMP_QUIT);
 #else
         CHECK(false);
@@ -247,7 +255,11 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
 }
 int qemu_default_main(void)
 {
-    int status=qemu_main_loop();qemu_cleanup(status);
+    int status=qemu_main_loop();
+#ifdef LQEMU_XTENSA_RETIRE_EXPERIMENT
+    retire_fixture_host();
+#endif
+    qemu_cleanup(status);
     CHECK(done && contexts && pending && clamped && debugged && mapped && tied && slept &&
           io_exit_phase==2 && stage==ARRAY_SIZE(budgets));
     CHECK(maximum_granted>=65536 && maximum_slots>=65536);
@@ -286,5 +298,8 @@ int main(int argc,char **argv)
         }
     }
     tied=strcmp(getenv("LQEMU_XTENSA_MODEL"),"esp32s3")!=0;
+#ifdef LQEMU_XTENSA_RETIRE_EXPERIMENT
+    retire_fixture_begin();
+#endif
     vm_start();return qemu_default_main();
 }

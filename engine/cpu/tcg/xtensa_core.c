@@ -13,6 +13,13 @@
 #include "target/xtensa/cpu.h"
 #include "target/xtensa/cpu_esp32s3.h"
 #include "xtensa_core.h"
+#ifdef LQEMU_XTENSA_RETIRE_EXPERIMENT
+#include "xtensa_retire.h"
+typedef struct LqTcgXtensaCpuReceipt {
+    struct rcu_head rcu;
+    unsigned complete;
+} LqTcgXtensaCpuReceipt;
+#endif
 
 #define TYPE_LQ_TCG_XTENSA_CORE "lqemu-tcg-xtensa-core"
 OBJECT_DECLARE_SIMPLE_TYPE(LqTcgXtensaCore,LQ_TCG_XTENSA_CORE)
@@ -22,6 +29,11 @@ struct LqTcgXtensaCore {
     Clock *clock;
     XtensaCPU *cpu;
     unsigned state; /* fresh, native attempt, realized */
+#ifdef LQEMU_XTENSA_RETIRE_EXPERIMENT
+    LqTcgXtensaAsReceipt as_receipt;
+    LqTcgXtensaCpuReceipt cpu_receipt;
+    LqTcgXtensaRunner *retired_runner;
+#endif
 };
 static struct {
     LqTcgXtensaCore *slots[2];
@@ -60,6 +72,9 @@ int lq_tcg_xtensa_core_realize(LqTcgXtensaCore *core,const LqTcgXtensaCoreConfig
 {
     if(!bql_locked() || !core || !cfg || !cfg->model)return -EINVAL;
     if(core->state)return -EBUSY;
+#ifdef LQEMU_XTENSA_RETIRE_EXPERIMENT
+    if(lq_tcg_xtensa_owner_stopping())return -EBUSY;
+#endif
     const char *native=!strcmp(cfg->model,"esp32-lx6")?"esp32":
                        !strcmp(cfg->model,"esp32s3-lx7")?"esp32s3":NULL;
     if(!native){error_setg(errp,"unsupported Xtensa core model: %s",cfg->model);return -ENOTSUP;}
@@ -121,3 +136,6 @@ CPUState *lq_tcg_xtensa_core_cpu(LqTcgXtensaCore *core)
 {return core && core->state==2?CPU(core->cpu):NULL;}
 Clock *lq_tcg_xtensa_core_clock(LqTcgXtensaCore *core)
 {return core?core->clock:NULL;}
+#ifdef LQEMU_XTENSA_RETIRE_EXPERIMENT
+#include "xtensa_core_retire.inc"
+#endif

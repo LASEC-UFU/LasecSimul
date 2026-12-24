@@ -1,0 +1,31 @@
+XTENSA GRAPH cores=2 private=2 shared=1 globalMappings=0 hz=12000000 extension=0
+XTENSA row budget=0 pc=1074266112 a2=3735928559
+XTENSA row budget=1 pc=1074266115 a2=0
+XTENSA row budget=2 pc=1074266115 a2=1
+XTENSA row budget=3 pc=1074266118 a2=3
+XTENSA row budget=7 pc=1074266115 a2=6
+XTENSA row budget=31 pc=1074266118 a2=22
+XTENSA row budget=255 pc=1074266115 a2=149
+XTENSA row budget=65535 pc=1074266118 a2=32917
+XTENSA row budget=65536 pc=1074266118 a2=65685
+XTENSA row budget=70001 pc=1074266115 a2=100685
+XTENSA IRQ wake=1 handler=1 epc=preserved level=cleared
+C:\Users\Administrator\AppData\Local\Temp\lqemu-xtensa-retire-f87f1cf7782d4f5c9f65243dfd76eedc\xtensa-run-test.exe: warning: icount sleep disabled and no active timers
+XTENSA RETIRE old-reader=held early-release=refused owner=joined
+XTENSA TB before=11 after=0
+XTENSA TRACE freed=1 heads=0
+XTENSA TB before=0 after=0
+XTENSA TRACE freed=0 heads=0
+XTENSA RELEASE busy refs=2 created=0 running=0 stopped=1 erRefs=1 erChildren=0 work=0
+XTENSA RELEASE busy refs=2 created=0 running=0 stopped=1 erRefs=1 erChildren=0 work=0
+XTENSA DISPOSE busy memoryRefs=1 clockRefs=1 children=1
+XTENSA DISPOSE busy memoryRefs=1 clockRefs=1 children=1
+XTENSA DISPOSE busy memoryRefs=1 clockRefs=1 children=1
+XTENSA DISPOSE busy memoryRefs=1 clockRefs=1 children=1
+XTENSA DISPOSE busy memoryRefs=1 clockRefs=1 children=1
+[... repeated diagnostic lines omitted ...]
+XTENSA DISPOSE busy memoryRefs=1 clockRefs=1 children=1
+XTENSA DISPOSE busy memoryRefs=1 clockRefs=1 children=1
+XTENSA DISPOSE busy memoryRefs=1 clockRefs=1 children=1
+XTENSA DISPOSE busy memoryRefs=1 clockRefs=1 children=1
+XTENSA check 174: !owned[0] && !owned[1] && core_freed==2

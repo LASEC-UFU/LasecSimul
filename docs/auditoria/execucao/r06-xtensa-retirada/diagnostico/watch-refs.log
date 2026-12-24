@@ -1,0 +1,407 @@
+warning: File "C:\SourceCode\LasecSimul\build\qemu\windows\out\.gdbinit" auto-loading has been declined by your `auto-load safe-path' set to "$debugdir:$datadir/auto-load".
+To enable execution of this file add
+	add-auto-load-safe-path C:\SourceCode\LasecSimul\build\qemu\windows\out\.gdbinit
+line to your configuration file "C:\Users\Administrator/.config/gdb/gdbinit".
+To completely disable this security protection add
+	set auto-load safe-path /
+line to your configuration file "C:\Users\Administrator/.config/gdb/gdbinit".
+For more information about this security protection see the
+"Auto-loading safe path" section in the GDB manual.  E.g., run from the shell:
+	info "(gdb)Auto-loading safe path"
+Breakpoint 1 at 0x14046016c: file C:\SourceCode\LasecSimul\engine\cpu\tcg\xtensa_core.c, line 105.
+[New Thread 18516.0x2b4c]
+[New Thread 18516.0x3fb4]
+[New Thread 18516.0x290]
+[New Thread 18516.0x2be8]
+gdb: unknown target exception 0xc0000008 at 0x7ffaa5b463ba
+
+Thread 1 received signal ?, Unknown signal.
+0x00007ffaa5b463ba in ntdll!KiRaiseUserExceptionDispatcher () from C:\WINDOWS\SYSTEM32\ntdll.dll
+
+Thread 1 hit Breakpoint 1, lq_tcg_xtensa_core_realize (core=0x870c40, cfg=cfg@entry=0x5ff560, errp=errp@entry=0x5ff558) at C:\SourceCode\LasecSimul\engine\cpu\tcg\xtensa_core.c:105
+105	    object_property_add_child(OBJECT(core),"cpu",OBJECT(core->cpu));
+INITIAL CPU=0x2eb3f60 REF=5
+Hardware watchpoint 2: ((Object*)$target)->ref
+REF=6
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  object_property_try_add_child (obj=obj@entry=0x870c40, name=name@entry=0x7ff7aba9037c <lq_tcg_host_region_ops+636> "cpu", child=0x2eb3f60, errp=<optimized out>) at ../src/qom/object.c:1812
+#2  0x00007ff7ab34d12c in object_property_add_child (obj=obj@entry=0x870c40, name=name@entry=0x7ff7aba9037c <lq_tcg_host_region_ops+636> "cpu", child=<optimized out>) at ../src/qom/object.c:1821
+#3  0x00007ff7ab440174 in lq_tcg_xtensa_core_realize (core=0x870c40, cfg=cfg@entry=0x5ff560, errp=errp@entry=0x5ff558) at C:\SourceCode\LasecSimul\engine\cpu\tcg\xtensa_core.c:105
+#4  0x00007ff7ab43b14d in graph_init (machine=0x2dd1730) at C:/SourceCode/LasecSimul/engine/integration/qemu-static/xtensa-core-fixture.inc:60
+#5  0x00007ff7ab013e48 in machine_run_board_init (machine=0x2dd1730, mem_path=<optimized out>, errp=<optimized out>, errp@entry=0x7ff7abc160b8 <error_fatal>) at ../src/hw/core/machine.c:1630
+#6  0x00007ff7ab186c61 in qemu_init_board () at ../src/system/vl.c:2632
+REF=5
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab440180 in lq_tcg_xtensa_core_realize (core=0x870c40, cfg=cfg@entry=0x5ff560, errp=errp@entry=0x5ff558) at C:\SourceCode\LasecSimul\engine\cpu\tcg\xtensa_core.c:106
+#2  0x00007ff7ab43b14d in graph_init (machine=0x2dd1730) at C:/SourceCode/LasecSimul/engine/integration/qemu-static/xtensa-core-fixture.inc:60
+#3  0x00007ff7ab013e48 in machine_run_board_init (machine=0x2dd1730, mem_path=<optimized out>, errp=<optimized out>, errp@entry=0x7ff7abc160b8 <error_fatal>) at ../src/hw/core/machine.c:1630
+#4  0x00007ff7ab186c61 in qemu_init_board () at ../src/system/vl.c:2632
+#5  qmp_x_exit_preconfig (errp=0x7ff7abc160b8 <error_fatal>) at ../src/system/vl.c:2718
+#6  0x00007ff7ab18a281 in qemu_init (argc=argc@entry=15, argv=argv@entry=0x7eef60) at ../src/system/vl.c:3753
+[New Thread 18516.0x32cc]
+REF=6
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2db57c in memory_region_ref (mr=0x2eb94a0) at ../src/system/memory.c:1890
+#2  flatview_new (mr_root=<optimized out>) at ../src/system/memory.c:266
+#3  generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:771
+#4  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+#5  memory_region_transaction_commit () at ../src/system/memory.c:1172
+#6  0x00007ff7ab43af87 in graph_init (machine=0x2dd1730) at C:/SourceCode/LasecSimul/engine/integration/qemu-static/xtensa-core-fixture.inc:43
+REF=7
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2d73fa in memory_region_ref (mr=<optimized out>) at ../src/system/memory.c:1890
+#2  flatview_insert (view=view@entry=0x436f4d40, pos=<optimized out>, pos@entry=0, range=range@entry=0x5ff2c0) at ../src/system/memory.c:285
+#3  0x00007ff7ab2db431 in render_memory_region (view=view@entry=0x436f4d40, mr=mr@entry=0x2eb94a0, base=<optimized out>, clip=..., readonly=<optimized out>, readonly@entry=false, nonvolatile=<optimized out>, nonvolatile@entry=false, unmergeable=<optimized out>, unmergeable@entry=false) at ../src/system/memory.c:702
+#4  0x00007ff7ab2db5ee in generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:774
+#5  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+#6  memory_region_transaction_commit () at ../src/system/memory.c:1172
+REF=8
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2d9003 in memory_region_ref (mr=<optimized out>) at ../src/system/memory.c:1890
+#2  0x00007ff7ab2dfb46 in phys_section_add (map=map@entry=0x436f5070, section=<optimized out>, section@entry=0x5ff2c0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1042
+#3  0x00007ff7ab2e38dc in register_multipage (fv=0x436f4d40, section=0x5ff2c0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1105
+#4  flatview_add_to_dispatch (fv=fv@entry=0x436f4d40, section=section@entry=0x5ff420) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1145
+#5  0x00007ff7ab2db7ef in generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:784
+#6  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+REF=9
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2db57c in memory_region_ref (mr=0x2eb94a0) at ../src/system/memory.c:1890
+#2  flatview_new (mr_root=<optimized out>) at ../src/system/memory.c:266
+#3  generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:771
+#4  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+#5  memory_region_transaction_commit () at ../src/system/memory.c:1172
+#6  0x00007ff7ab43afdf in graph_init (machine=0x2dd1730) at C:/SourceCode/LasecSimul/engine/integration/qemu-static/xtensa-core-fixture.inc:46
+REF=10
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2d73fa in memory_region_ref (mr=<optimized out>) at ../src/system/memory.c:1890
+#2  flatview_insert (view=view@entry=0x4370e3e0, pos=<optimized out>, pos@entry=0, range=range@entry=0x5ff2c0) at ../src/system/memory.c:285
+#3  0x00007ff7ab2db431 in render_memory_region (view=view@entry=0x4370e3e0, mr=mr@entry=0x2eb94a0, base=<optimized out>, clip=..., readonly=<optimized out>, readonly@entry=false, nonvolatile=<optimized out>, nonvolatile@entry=false, unmergeable=<optimized out>, unmergeable@entry=false) at ../src/system/memory.c:702
+#4  0x00007ff7ab2db5ee in generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:774
+#5  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+#6  memory_region_transaction_commit () at ../src/system/memory.c:1172
+REF=11
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2d9003 in memory_region_ref (mr=<optimized out>) at ../src/system/memory.c:1890
+#2  0x00007ff7ab2dfb46 in phys_section_add (map=map@entry=0x4370e460, section=<optimized out>, section@entry=0x5ff2c0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1042
+#3  0x00007ff7ab2e38dc in register_multipage (fv=0x4370e3e0, section=0x5ff2c0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1105
+#4  flatview_add_to_dispatch (fv=fv@entry=0x4370e3e0, section=section@entry=0x5ff420) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1145
+#5  0x00007ff7ab2db7ef in generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:784
+#6  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+XTENSA GRAPH cores=2 private=2 shared=1 globalMappings=0 hz=12000000 extension=0
+[New Thread 18516.0x1610]
+[Switching to Thread 18516.0x32cc]
+REF=12
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2db57c in memory_region_ref (mr=0x2eb94a0) at ../src/system/memory.c:1890
+#2  flatview_new (mr_root=<optimized out>) at ../src/system/memory.c:266
+#3  generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:771
+#4  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+#5  memory_region_transaction_commit () at ../src/system/memory.c:1172
+#6  0x00007ff7ab43c92c in __wrap_tcg_cpu_exec (cpu=0x2eb3f60) at C:\SourceCode\LasecSimul\engine\integration\qemu-static\tcg-xtensa-run-test.c:122
+REF=13
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2d73fa in memory_region_ref (mr=<optimized out>) at ../src/system/memory.c:1890
+#2  flatview_insert (view=view@entry=0x43ab4c30, pos=<optimized out>, pos@entry=0, range=range@entry=0x43cbfa90) at ../src/system/memory.c:285
+#3  0x00007ff7ab2db431 in render_memory_region (view=view@entry=0x43ab4c30, mr=mr@entry=0x2eb94a0, base=<optimized out>, clip=..., readonly=<optimized out>, readonly@entry=false, nonvolatile=<optimized out>, nonvolatile@entry=false, unmergeable=<optimized out>, unmergeable@entry=false) at ../src/system/memory.c:702
+#4  0x00007ff7ab2db5ee in generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:774
+#5  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+#6  memory_region_transaction_commit () at ../src/system/memory.c:1172
+REF=14
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2d9003 in memory_region_ref (mr=<optimized out>) at ../src/system/memory.c:1890
+#2  0x00007ff7ab2dfb46 in phys_section_add (map=map@entry=0x43ab4cb0, section=<optimized out>, section@entry=0x43cbfa90) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1042
+#3  0x00007ff7ab2e38dc in register_multipage (fv=0x43ab4c30, section=0x43cbfa90) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1105
+#4  flatview_add_to_dispatch (fv=fv@entry=0x43ab4c30, section=section@entry=0x43cbfbf0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1145
+#5  0x00007ff7ab2db7ef in generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:784
+#6  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+[New Thread 18516.0xcac]
+[Thread 18516.0xcac exited with code 0]
+XTENSA row budget=0 pc=1074266112 a2=3735928559
+XTENSA row budget=1 pc=1074266115 a2=0
+XTENSA row budget=2 pc=1074266115 a2=1
+XTENSA row budget=3 pc=1074266118 a2=3
+XTENSA row budget=7 pc=1074266115 a2=6
+XTENSA row budget=31 pc=1074266118 a2=22
+XTENSA row budget=255 pc=1074266115 a2=149
+XTENSA row budget=65535 pc=1074266118 a2=32917
+XTENSA row budget=65536 pc=1074266118 a2=65685
+XTENSA row budget=70001 pc=1074266115 a2=100685
+XTENSA IRQ wake=1 handler=1 epc=preserved level=cleared
+REF=15
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2db57c in memory_region_ref (mr=0x2eb94a0) at ../src/system/memory.c:1890
+#2  flatview_new (mr_root=<optimized out>) at ../src/system/memory.c:266
+#3  generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:771
+#4  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+#5  memory_region_transaction_commit () at ../src/system/memory.c:1172
+#6  0x00007ff7ab2de081 in memory_region_set_enabled (mr=0x43733c40, mr@entry=0x432bb210, enabled=enabled@entry=false) at ../src/system/memory.c:2761
+REF=16
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2d73fa in memory_region_ref (mr=<optimized out>) at ../src/system/memory.c:1890
+#2  flatview_insert (view=view@entry=0x44144670, pos=<optimized out>, pos@entry=0, range=range@entry=0x43cbfa00) at ../src/system/memory.c:285
+#3  0x00007ff7ab2db431 in render_memory_region (view=view@entry=0x44144670, mr=mr@entry=0x2eb94a0, base=<optimized out>, clip=..., readonly=<optimized out>, readonly@entry=false, nonvolatile=<optimized out>, nonvolatile@entry=false, unmergeable=<optimized out>, unmergeable@entry=false) at ../src/system/memory.c:702
+#4  0x00007ff7ab2db5ee in generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:774
+#5  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+#6  memory_region_transaction_commit () at ../src/system/memory.c:1172
+REF=17
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2d9003 in memory_region_ref (mr=<optimized out>) at ../src/system/memory.c:1890
+#2  0x00007ff7ab2dfb46 in phys_section_add (map=map@entry=0x441449a0, section=<optimized out>, section@entry=0x43cbfa00) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1042
+#3  0x00007ff7ab2e38dc in register_multipage (fv=0x44144670, section=0x43cbfa00) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1105
+#4  flatview_add_to_dispatch (fv=fv@entry=0x44144670, section=section@entry=0x43cbfb60) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1145
+#5  0x00007ff7ab2db7ef in generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:784
+#6  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+REF=18
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2db57c in memory_region_ref (mr=0x2eb94a0) at ../src/system/memory.c:1890
+#2  flatview_new (mr_root=<optimized out>) at ../src/system/memory.c:266
+#3  generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:771
+#4  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+#5  memory_region_transaction_commit () at ../src/system/memory.c:1172
+#6  0x00007ff7ab2de081 in memory_region_set_enabled (mr=0x43733c40, enabled=enabled@entry=false) at ../src/system/memory.c:2761
+REF=19
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2d73fa in memory_region_ref (mr=<optimized out>) at ../src/system/memory.c:1890
+#2  flatview_insert (view=view@entry=0x4417a680, pos=<optimized out>, pos@entry=0, range=range@entry=0x43cbfa00) at ../src/system/memory.c:285
+#3  0x00007ff7ab2db431 in render_memory_region (view=view@entry=0x4417a680, mr=mr@entry=0x2eb94a0, base=<optimized out>, clip=..., readonly=<optimized out>, readonly@entry=false, nonvolatile=<optimized out>, nonvolatile@entry=false, unmergeable=<optimized out>, unmergeable@entry=false) at ../src/system/memory.c:702
+#4  0x00007ff7ab2db5ee in generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:774
+#5  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+#6  memory_region_transaction_commit () at ../src/system/memory.c:1172
+REF=20
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2d9003 in memory_region_ref (mr=<optimized out>) at ../src/system/memory.c:1890
+#2  0x00007ff7ab2dfb46 in phys_section_add (map=map@entry=0x4417a9b0, section=<optimized out>, section@entry=0x43cbfa00) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1042
+#3  0x00007ff7ab2e38dc in register_multipage (fv=0x4417a680, section=0x43cbfa00) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1105
+#4  flatview_add_to_dispatch (fv=fv@entry=0x4417a680, section=section@entry=0x43cbfb60) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1145
+#5  0x00007ff7ab2db7ef in generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:784
+#6  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+REF=21
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2db57c in memory_region_ref (mr=0x2eb94a0) at ../src/system/memory.c:1890
+#2  flatview_new (mr_root=<optimized out>) at ../src/system/memory.c:266
+#3  generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:771
+#4  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+#5  memory_region_transaction_commit () at ../src/system/memory.c:1172
+#6  0x00007ff7ab2de081 in memory_region_set_enabled (mr=0x2eb3f60, mr@entry=0x870c70, enabled=enabled@entry=false) at ../src/system/memory.c:2761
+REF=22
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2d73fa in memory_region_ref (mr=<optimized out>) at ../src/system/memory.c:1890
+#2  flatview_insert (view=view@entry=0x42f4cb80, pos=<optimized out>, pos@entry=0, range=range@entry=0x43cbfa00) at ../src/system/memory.c:285
+#3  0x00007ff7ab2db431 in render_memory_region (view=view@entry=0x42f4cb80, mr=mr@entry=0x2eb94a0, base=<optimized out>, clip=..., readonly=<optimized out>, readonly@entry=false, nonvolatile=<optimized out>, nonvolatile@entry=false, unmergeable=<optimized out>, unmergeable@entry=false) at ../src/system/memory.c:702
+#4  0x00007ff7ab2db5ee in generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:774
+#5  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+#6  memory_region_transaction_commit () at ../src/system/memory.c:1172
+REF=23
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab2d9003 in memory_region_ref (mr=<optimized out>) at ../src/system/memory.c:1890
+#2  0x00007ff7ab2dfb46 in phys_section_add (map=map@entry=0x42f4cc00, section=<optimized out>, section@entry=0x43cbfa00) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1042
+#3  0x00007ff7ab2e38dc in register_multipage (fv=0x42f4cb80, section=0x43cbfa00) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1105
+#4  flatview_add_to_dispatch (fv=fv@entry=0x42f4cb80, section=section@entry=0x43cbfb60) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1145
+#5  0x00007ff7ab2db7ef in generate_memory_topology (mr=mr@entry=0x2eb94a0) at ../src/system/memory.c:784
+#6  0x00007ff7ab2dbbee in flatviews_reset () at ../src/system/memory.c:1096
+C:\Users\ADMINI~1\AppD[Thread 18516.0x32cc exited with code 0]
+ata\Local\Temp\lqemu-xtensa-retire-0b12d7d6ac4942c7af391b2871191965\xtensa-run-test.exe: warning: icount sleep disabled and no active timers
+XTENSA RETIRE old-reader=held early-release=refused owner=joined
+[Switching to Thread 18516.0x2be8]
+REF=22
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d9023 in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  0x00007ff7ab2e4cd5 in phys_section_destroy (mr=0x2eb94a0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1050
+#3  phys_sections_free (map=0x2eb9c40) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1063
+#4  address_space_dispatch_free (d=0x2eb9c30) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:2598
+#5  0x00007ff7ab2d7577 in flatview_destroy (view=0x2eb9bc0) at ../src/system/memory.c:295
+#6  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+REF=21
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d75ae in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  flatview_destroy (view=0x2eb9bc0) at ../src/system/memory.c:298
+#3  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+#4  0x00007ff7ab4df1e7 in win32_start_routine (arg=<optimized out>) at ../src/util/qemu-thread-win32.c:411
+#5  0x00007ffaa2fe37b0 in wcsrchr () from C:\WINDOWS\System32\ucrtbase.dll
+#6  0x00007ffaa3ecdd37 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+REF=20
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d75dd in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  flatview_destroy (view=0x2eb9bc0) at ../src/system/memory.c:301
+#3  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+#4  0x00007ff7ab4df1e7 in win32_start_routine (arg=<optimized out>) at ../src/util/qemu-thread-win32.c:411
+#5  0x00007ffaa2fe37b0 in wcsrchr () from C:\WINDOWS\System32\ucrtbase.dll
+#6  0x00007ffaa3ecdd37 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+REF=19
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d9023 in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  0x00007ff7ab2e4cd5 in phys_section_destroy (mr=0x2eb94a0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1050
+#3  phys_sections_free (map=0x436f5070) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1063
+#4  address_space_dispatch_free (d=0x436f5060) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:2598
+#5  0x00007ff7ab2d7577 in flatview_destroy (view=0x436f4d40) at ../src/system/memory.c:295
+#6  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+REF=18
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d75ae in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  flatview_destroy (view=0x436f4d40) at ../src/system/memory.c:298
+#3  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+#4  0x00007ff7ab4df1e7 in win32_start_routine (arg=<optimized out>) at ../src/util/qemu-thread-win32.c:411
+#5  0x00007ffaa2fe37b0 in wcsrchr () from C:\WINDOWS\System32\ucrtbase.dll
+#6  0x00007ffaa3ecdd37 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+REF=17
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d75dd in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  flatview_destroy (view=0x436f4d40) at ../src/system/memory.c:301
+#3  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+#4  0x00007ff7ab4df1e7 in win32_start_routine (arg=<optimized out>) at ../src/util/qemu-thread-win32.c:411
+#5  0x00007ffaa2fe37b0 in wcsrchr () from C:\WINDOWS\System32\ucrtbase.dll
+#6  0x00007ffaa3ecdd37 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+REF=16
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d9023 in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  0x00007ff7ab2e4cd5 in phys_section_destroy (mr=0x2eb94a0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1050
+#3  phys_sections_free (map=0x4370e460) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1063
+#4  address_space_dispatch_free (d=0x4370e450) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:2598
+#5  0x00007ff7ab2d7577 in flatview_destroy (view=0x4370e3e0) at ../src/system/memory.c:295
+#6  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+REF=15
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d75ae in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  flatview_destroy (view=0x4370e3e0) at ../src/system/memory.c:298
+#3  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+#4  0x00007ff7ab4df1e7 in win32_start_routine (arg=<optimized out>) at ../src/util/qemu-thread-win32.c:411
+#5  0x00007ffaa2fe37b0 in wcsrchr () from C:\WINDOWS\System32\ucrtbase.dll
+#6  0x00007ffaa3ecdd37 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+[Thread 18516.0x1610 exited with code 0]
+REF=14
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d75dd in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  flatview_destroy (view=0x4370e3e0) at ../src/system/memory.c:301
+#3  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+#4  0x00007ff7ab4df1e7 in win32_start_routine (arg=<optimized out>) at ../src/util/qemu-thread-win32.c:411
+#5  0x00007ffaa2fe37b0 in wcsrchr () from C:\WINDOWS\System32\ucrtbase.dll
+#6  0x00007ffaa3ecdd37 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+REF=13
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d9023 in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  0x00007ff7ab2e4cd5 in phys_section_destroy (mr=0x2eb94a0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1050
+#3  phys_sections_free (map=0x43ab4cb0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1063
+#4  address_space_dispatch_free (d=0x43ab4ca0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:2598
+#5  0x00007ff7ab2d7577 in flatview_destroy (view=0x43ab4c30) at ../src/system/memory.c:295
+#6  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+REF=12
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d75ae in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  flatview_destroy (view=0x43ab4c30) at ../src/system/memory.c:298
+#3  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+#4  0x00007ff7ab4df1e7 in win32_start_routine (arg=<optimized out>) at ../src/util/qemu-thread-win32.c:411
+#5  0x00007ffaa2fe37b0 in wcsrchr () from C:\WINDOWS\System32\ucrtbase.dll
+#6  0x00007ffaa3ecdd37 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+REF=11
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d75dd in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  flatview_destroy (view=0x43ab4c30) at ../src/system/memory.c:301
+#3  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+#4  0x00007ff7ab4df1e7 in win32_start_routine (arg=<optimized out>) at ../src/util/qemu-thread-win32.c:411
+#5  0x00007ffaa2fe37b0 in wcsrchr () from C:\WINDOWS\System32\ucrtbase.dll
+#6  0x00007ffaa3ecdd37 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+REF=10
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d9023 in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  0x00007ff7ab2e4cd5 in phys_section_destroy (mr=0x2eb94a0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1050
+#3  phys_sections_free (map=0x441449a0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1063
+#4  address_space_dispatch_free (d=0x44144990) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:2598
+#5  0x00007ff7ab2d7577 in flatview_destroy (view=0x44144670) at ../src/system/memory.c:295
+#6  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+REF=9
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d75ae in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  flatview_destroy (view=0x44144670) at ../src/system/memory.c:298
+#3  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+#4  0x00007ff7ab4df1e7 in win32_start_routine (arg=<optimized out>) at ../src/util/qemu-thread-win32.c:411
+#5  0x00007ffaa2fe37b0 in wcsrchr () from C:\WINDOWS\System32\ucrtbase.dll
+#6  0x00007ffaa3ecdd37 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+REF=8
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d75dd in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  flatview_destroy (view=0x44144670) at ../src/system/memory.c:301
+#3  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+#4  0x00007ff7ab4df1e7 in win32_start_routine (arg=<optimized out>) at ../src/util/qemu-thread-win32.c:411
+#5  0x00007ffaa2fe37b0 in wcsrchr () from C:\WINDOWS\System32\ucrtbase.dll
+#6  0x00007ffaa3ecdd37 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+REF=7
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d9023 in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  0x00007ff7ab2e4cd5 in phys_section_destroy (mr=0x2eb94a0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1050
+#3  phys_sections_free (map=0x4417a9b0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1063
+#4  address_space_dispatch_free (d=0x4417a9a0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:2598
+#5  0x00007ff7ab2d7577 in flatview_destroy (view=0x4417a680) at ../src/system/memory.c:295
+#6  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+REF=6
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d75ae in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  flatview_destroy (view=0x4417a680) at ../src/system/memory.c:298
+#3  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+#4  0x00007ff7ab4df1e7 in win32_start_routine (arg=<optimized out>) at ../src/util/qemu-thread-win32.c:411
+#5  0x00007ffaa2fe37b0 in wcsrchr () from C:\WINDOWS\System32\ucrtbase.dll
+#6  0x00007ffaa3ecdd37 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+REF=5
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d75dd in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  flatview_destroy (view=0x4417a680) at ../src/system/memory.c:301
+#3  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+#4  0x00007ff7ab4df1e7 in win32_start_routine (arg=<optimized out>) at ../src/util/qemu-thread-win32.c:411
+#5  0x00007ffaa2fe37b0 in wcsrchr () from C:\WINDOWS\System32\ucrtbase.dll
+#6  0x00007ffaa3ecdd37 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+REF=4
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d9023 in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  0x00007ff7ab2e4cd5 in phys_section_destroy (mr=0x2eb94a0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1050
+#3  phys_sections_free (map=0x42f4cc00) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:1063
+#4  address_space_dispatch_free (d=0x42f4cbf0) at C:/SourceCode/LasecSimul/build/qemu/windows/src/system/physmem.c:2598
+#5  0x00007ff7ab2d7577 in flatview_destroy (view=0x42f4cb80) at ../src/system/memory.c:295
+#6  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+REF=3
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d75ae in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  flatview_destroy (view=0x42f4cb80) at ../src/system/memory.c:298
+#3  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+#4  0x00007ff7ab4df1e7 in win32_start_routine (arg=<optimized out>) at ../src/util/qemu-thread-win32.c:411
+#5  0x00007ffaa2fe37b0 in wcsrchr () from C:\WINDOWS\System32\ucrtbase.dll
+#6  0x00007ffaa3ecdd37 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+REF=2
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab2d75dd in memory_region_unref (mr=<optimized out>) at ../src/system/memory.c:1897
+#2  flatview_destroy (view=0x42f4cb80) at ../src/system/memory.c:301
+#3  0x00007ff7ab4e79b7 in call_rcu_thread (opaque=<optimized out>) at ../src/util/rcu.c:301
+#4  0x00007ff7ab4df1e7 in win32_start_routine (arg=<optimized out>) at ../src/util/qemu-thread-win32.c:411
+#5  0x00007ffaa2fe37b0 in wcsrchr () from C:\WINDOWS\System32\ucrtbase.dll
+#6  0x00007ffaa3ecdd37 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+XTENSA TB before=11 after=0
+XTENSA TRACE freed=1 heads=0
+XTENSA TB before=0 after=0
+XTENSA TRACE freed=0 heads=0
+[Switching to Thread 18516.0x395c]
+REF=3
+#0  object_ref (objptr=0x2eb3f60) at ../src/qom/object.c:1223
+#1  0x00007ff7ab43b918 in retire_fixture_host () at C:/SourceCode/LasecSimul/engine/integration/qemu-static/xtensa-retire-fixture.inc:140
+#2  qemu_default_main () at C:\SourceCode\LasecSimul\engine\integration\qemu-static\tcg-xtensa-run-test.c:260
+#3  0x00007ff7ab51fa4b in main (argc=<optimized out>, argv=<optimized out>) at C:\SourceCode\LasecSimul\engine\integration\qemu-static\tcg-xtensa-run-test.c:304
+XTENSA RELEASE busy refs=3 created=0 running=0 stopped=1 erRefs=1 erChildren=0 work=0
+REF=2
+#0  0x00007ff7ab34aadf in object_unref (objptr=0x2eb3f60) at ../src/qom/object.c:1236
+#1  0x00007ff7ab43b93b in retire_fixture_host () at C:/SourceCode/LasecSimul/engine/integration/qemu-static/xtensa-retire-fixture.inc:142
+#2  qemu_default_main () at C:\SourceCode\LasecSimul\engine\integration\qemu-static\tcg-xtensa-run-test.c:260
+#3  0x00007ff7ab51fa4b in main (argc=<optimized out>, argv=<optimized out>) at C:\SourceCode\LasecSimul\engine\integration\qemu-static\tcg-xtensa-run-test.c:304
+XTENSA RELEASE busy refs=2 created=0 running=0 stopped=1 erRefs=1 erChildren=0 work=0
+XTENSA RELEASE busy refs=2 created=0 running=0 stopped=1 erRefs=1 erChildren=0 work=0
+XTENSA RELEASE busy refs=2 created=0 running=0 stopped=1 erRefs=1 erChildren=0 work=0
+XTENSA RELEASE busy refs=2 created=0 running=0 stopped=1 erRefs=1 erChildren=0 work=0
+XTENSA RELEASE busy refs=2 created=0 running=0 stopped=1 erRefs=1 erChildren=0 work=0
+XTENSA RELEASE busy refs=2 created=0 running=0 stopped=1 erRefs=1 erChildren=0 work=0
+XTENSA RELEASE busy refs=2 created=0 running=0 stopped=1 erRefs=1 erChildren=0 work=0
+XTENSA RELEASE busy refs=2 created=0 running=0 stopped=1 erRefs=1 erChildren=0 work=0
+XTENSA check 147: release==0
+gdb: unknown target exception 0xc0000409 at 0x7ffaa3084aee
+
+Thread 1 received signal ?, Unknown signal.
+0x00007ffaa3084aee in ucrtbase!abort () from C:\WINDOWS\System32\ucrtbase.dll
+#0  0x00007ffaa3084aee in ucrtbase!abort () from C:\WINDOWS\System32\ucrtbase.dll
+#1  0x00007ff7ab43bfc8 in retire_fixture_host () at C:/SourceCode/LasecSimul/engine/integration/qemu-static/xtensa-retire-fixture.inc:147
+#2  qemu_default_main () at C:\SourceCode\LasecSimul\engine\integration\qemu-static\tcg-xtensa-run-test.c:260
+#3  0x00007ff7ab51fa4b in main (argc=<optimized out>, argv=<optimized out>) at C:\SourceCode\LasecSimul\engine\integration\qemu-static\tcg-xtensa-run-test.c:304

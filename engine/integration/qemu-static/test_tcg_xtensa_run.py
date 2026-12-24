@@ -32,7 +32,10 @@ def main():
                         help='directory containing xtensa-esp32[-s3]-elf tools')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--owned-core', action='store_true', help='construct private Xtensa graphs without the legacy board')
+    parser.add_argument('--retire', action='store_true', help='compose terminal RR/AS/TB retirement for owned graphs')
     args = parser.parse_args()
+    if args.retire and not args.owned_core:
+        parser.error('--retire requires --owned-core')
     root = Path(__file__).resolve().parents[3]
     own = root / 'engine/cpu/tcg'
     here = Path(__file__).resolve().parent
@@ -41,6 +44,8 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     sdk = Path('C:/SourceCode/tools/msys64/ucrt64/bin')
     env = dict(os.environ, PATH=str(sdk) + os.pathsep + os.environ['PATH'])
+    if args.retire:
+        env['LASECSIMUL_LOOP_SKIP'] = '1'
     compiler = Path(shutil.which('cc', path=env['PATH'])).resolve()
     rows = json.loads((build / 'compile_commands.json').read_text())
     row = next(r for r in rows if r['file'].replace('\\', '/').endswith('/target/xtensa/cpu.c'))
@@ -62,6 +67,11 @@ def main():
     dependencies = {}
     if args.owned_core:
         for path in (own/'xtensa_core.c', own/'xtensa_core.h', here/'xtensa-core-fixture.inc'):
+            inputs[str(path)] = sha(path)
+    if args.retire:
+        for path in [here/'cpu-address-space-retire.inc',here/'xtensa-retire-fixture.inc', *[own/name for name in (
+                'xtensa_retire.h','xtensa_core_retire.inc','xtensa_address_space.inc',
+                'xtensa_owner_rr.inc','xtensa_retire_tb.inc','xtensa_retire_trace.inc')]]:
             inputs[str(path)] = sha(path)
     commands = []
 
@@ -85,21 +95,21 @@ def main():
             assert result.returncode == 0, (name, result.returncode, text[-2500:])
         return text
 
-    extras = []
-    units = [here/'tcg-xtensa-run-test.c', own/'xtensa_run.c', own/'prepared_run.c', own/'host_io.c', own/'exit_gate.c']
-    if args.owned_core:
-        units.append(own/'xtensa_core.c')
-    for i, source in enumerate(units):
-        obj = output/('own-%d.obj' % i)
-        command = list(row.get('arguments') or shlex.split(row['command']))
+    def compile_unit(source,obj,template,name):
+        command = list(template.get('arguments') or shlex.split(template['command']))
         command[0] = str(compiler)
         command[1:1] = ['-I'+str(own), '-I'+str(root/'engine/cpu/include')]
+        if name.startswith('compile-native-'):
+            native_path = (Path(template['directory'])/template['file']).resolve()
+            command.insert(1, '-I'+str(native_path.parent))
         if args.owned_core:
             command.insert(1, '-DLQEMU_XTENSA_CORE_PROBE=1')
+        if args.retire:
+            command.insert(1, '-DLQEMU_XTENSA_RETIRE_EXPERIMENT=1')
         for flag, value in (('-c', str(source)), ('-o', str(obj)), ('-MF', str(obj)+'.d'), ('-MQ', str(obj))):
             if flag in command:
                 command[command.index(flag)+1] = value
-        run(command, 'compile-%d' % i)
+        run(command, name)
         dep = Path(str(obj)+'.d').read_text().replace('\\\n', ' ')
         dep = re.split(r':\s', dep, maxsplit=1)[1]
         for token in re.findall(r'(?:\\[ \t#]|[^\s])+', dep):
@@ -108,14 +118,59 @@ def main():
                 path = build/path
             path = path.resolve()
             dependencies[str(path)] = sha(path)
+    extras = []
+    units = [here/'tcg-xtensa-run-test.c', own/'xtensa_run.c', own/'prepared_run.c', own/'host_io.c', own/'exit_gate.c']
+    if args.owned_core:
+        units.append(own/'xtensa_core.c')
+    for i, source in enumerate(units):
+        obj = output/('own-%d.obj' % i)
+        compile_unit(source,obj,row,'compile-%d' % i)
         extras.append(str(obj))
     objects[objects.index(mains[0])] = extras[0]
     objects += extras[1:]
+    generated = {}
+    if args.retire:
+        for suffix,addition in [('system/physmem.c','xtensa_address_space.inc'),
+                                ('accel/tcg/tb-maint.c','xtensa_retire_tb.inc'),
+                                ('accel/tcg/loop-trace.c','xtensa_retire_trace.inc'),
+                                ('accel/tcg/tcg-accel-ops-rr.c','xtensa_owner_rr.inc')]:
+            template = next(r for r in rows if r['file'].replace('\\','/').endswith('/'+suffix))
+            original = (Path(template['directory'])/template['file']).resolve()
+            inputs[str(original)] = sha(original)
+            source = output/('native-'+Path(suffix).name)
+            if suffix=='system/physmem.c':
+                text = original.read_text()
+                before = 'void cpu_address_space_destroy(CPUState *cpu, int asidx)'
+                assert text.count(before)==1
+                text = text.replace(before,'#include "'+(here/'cpu-address-space-retire.inc').as_posix()+'"\n'+before)
+                before = '    g_free_rcu(cpuas->as, rcu);'
+                assert text.count(before)==1
+                text = text.replace(before,'    lq_cpu_address_space_free_after_retire(cpuas->as);')
+            elif suffix.endswith('tcg-accel-ops-rr.c'):
+                text = original.read_text()
+                changes = [('    while (1) {','    while (!lq_tcg_xtensa_owner_stopping()) {'),
+                    ('        rr_wait_io_event();','        if (lq_tcg_xtensa_owner_stopping()) break;\n        rr_wait_io_event();'),
+                    ('    g_assert_not_reached();','    xtensa_rr_finish(&force_rcu);\n    return NULL;')]
+                for before,after in changes:
+                    assert text.count(before)==1, (suffix,before)
+                    text = text.replace(before,after)
+                text = '#include "qemu/osdep.h"\n#include "qemu/notify.h"\n#include "xtensa_retire.h"\nstatic void xtensa_rr_finish(Notifier *);\n'+text
+            else:
+                text = '#include "'+original.as_posix()+'"\n'
+            text += '\n#include "'+(own/addition).as_posix()+'"\n'
+            source.write_text(text,encoding='utf-8',newline='\n');generated[str(source)]=sha(source)
+            obj = source.with_suffix('.obj')
+            compile_unit(source,obj,template,'compile-native-'+Path(suffix).stem)
+            command = list(template.get('arguments') or shlex.split(template['command']))
+            old = command[command.index('-o')+1]
+            assert objects.count(old)==1, old
+            objects[objects.index(old)]=str(obj)
     rsp = output/'probe.rsp'
     rsp.write_text(' '.join(shlex.quote(p) for p in objects), encoding='utf-8')
     exe = output/'xtensa-run-test.exe'
+    wrappers = ['-Wl,--wrap=qemu_vfree'] if args.retire else []
     run([compiler, '-m64', '@'+str(rsp), *flags, '-Wl,--wrap=tcg_cpu_exec',
-         '-Wl,--wrap=lq_tcg_xtensa_run_prepared', '-o', exe], 'link')
+         '-Wl,--wrap=lq_tcg_xtensa_run_prepared', *wrappers, '-o', exe], 'link')
     runs, controls = [], []
     for model in ('esp32', 'esp32s3'):
         prefix = args.toolchain.resolve()/('xtensa-'+model+'-elf-')
@@ -148,6 +203,15 @@ def main():
             if args.owned_core:
                 assert 'XTENSA GRAPH cores=2 private=2 shared=1 globalMappings=0 hz='+str(hz)+' extension='+('2' if model=='esp32s3' else '0') in data
                 assert 'XTENSA IRQ wake=1 handler=1 epc=preserved level=cleared' in data
+            if args.retire:
+                assert 'XTENSA RETIRE old-reader=held early-release=refused owner=joined' in data
+                assert 'XTENSA RETIRE cpus=0 cpuFreed=2 graphsFreed=2 timers=0 er=0 nativeRestart=refused' in data
+                assert 'XTENSA STORAGE jumpCachesFreed=2 extensionsFreed='+('2' if model=='esp32s3' else '0') in data
+                assert 'XTENSA AS storageFreed=4' in data
+                tb = re.findall(r'XTENSA TB before=(\d+) after=(\d+)',data)
+                assert len(tb)==2 and int(tb[0][0])>0 and all(int(after)==0 for _,after in tb)
+                traces = re.findall(r'XTENSA TRACE freed=(\d+) heads=0',data)
+                assert len(traces)==2 and sum(int(x) for x in traces)>=1
             assert 'XTENSA PASS model='+model in data
             observed = [int(x) for x in re.findall(r'XTENSA row budget=(\d+)', data)]
             assert observed == [0,1,2,3,7,31,255,65535,65536,70001], observed
@@ -183,14 +247,15 @@ def main():
                 LQEMU_XTENSA_CODE=str(code), LQEMU_XTENSA_CONTROL=control, LQEMU_XTENSA_HZ='160000000'), timeout=30, failure=failure)
             controls.append(dict(model=model, control=control, detected=True,
                                  log=name+'.log', logSha256=sha(output/(name+'.log'))))
-    for group in (inputs, protected, dependencies):
+    for group in (inputs, protected, dependencies, generated):
         for path, digest in group.items():
             assert sha(path) == digest, ('input/reference changed', path)
     report = dict(passed=True, scope='owned Xtensa graph' if args.owned_core else 'prepared Xtensa execution primitive; native object reuse',
                   ownedCore=args.owned_core,
+                  nativeObjectReuse=True, cpuGraphRetirement=args.retire, nativeRuntimeRestart=False,
                   checkedProvider=False, physicalCyclesExact=False, simultaneousCores=False,
                   inputs=inputs, protected=protected, dependencyHashes=dependencies,
-                  commands=commands, runs=runs, controls=controls,
+                  commands=commands, runs=runs, controls=controls, generated=generated,
                   exe=str(exe), exeSha256=sha(exe))
     (output/'report.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(dict(passed=True, runs=len(runs), controls=len(controls), output=str(output))))

@@ -1,0 +1,24 @@
+XTENSA GRAPH cores=2 private=2 shared=1 globalMappings=0 hz=240000000 extension=0
+XTENSA row budget=0 pc=1074266112 a2=3735928559
+XTENSA row budget=1 pc=1074266115 a2=0
+XTENSA row budget=2 pc=1074266115 a2=1
+XTENSA row budget=3 pc=1074266118 a2=3
+XTENSA row budget=7 pc=1074266115 a2=6
+XTENSA row budget=31 pc=1074266118 a2=22
+XTENSA row budget=255 pc=1074266115 a2=149
+XTENSA row budget=65535 pc=1074266118 a2=32917
+XTENSA row budget=65536 pc=1074266118 a2=65685
+XTENSA row budget=70001 pc=1074266115 a2=100685
+XTENSA IRQ wake=1 handler=1 epc=preserved level=cleared
+C:\Users\Administrator\AppData\Local\Temp\lqemu-xtensa-retire-977e6186c932477fa84e34b2e7029a13\xtensa-run-test.exe: warning: icount sleep disabled and no active timers
+XTENSA RETIRE old-reader=held early-release=refused owner=joined
+XTENSA TB before=11 after=0
+XTENSA TRACE freed=1 heads=0
+XTENSA TB before=0 after=0
+XTENSA TRACE freed=0 heads=0
+XTENSA RETIRE cpus=0 cpuFreed=2 graphsFreed=2 timers=0 er=0 nativeRestart=refused
+XTENSA STORAGE jumpCachesFreed=2 extensionsFreed=0
+XTENSA AS storageFreed=4
+XTENSA PASS model=esp32 stages=10 cycles=201389 reads=2 writes=2 checks=101072
+XTENSA MMIO read0=201376 write0=201378 read1=201384 write1=201386
+XTENSA refill granted=70001 slots=70001

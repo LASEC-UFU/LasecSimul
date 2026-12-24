@@ -75,11 +75,16 @@ referência externa e descarte fresco são ensaiados. No segundo núcleo,
 ID duplicado, modelo misto e clock diferente são recusados antes de realize.
 Descarte após tentativa de realize é recusado e mantém o grafo vivo.
 
-**O grafo realizado continua fixado até terminar o processo.** CPU, address
+**Na campanha inicial desta página, o grafo realizado fica fixado até terminar o processo.** CPU, address
 spaces principal/ER, IRQs, timers CCOMPARE, links de relógio e estado TIE
 precisam de protocolo de quiescência/retirada antes de permitir close/restart,
 unload ou liberar backing. Uma falha nativa também retém sua reserva/grafo.
 Não se anuncia teardown ou recuperação que ainda não foram implementados.
+
+A continuação [retirada dos grafos](RETIRADA_XTENSA_R06.md) acrescenta um
+perfil opt-in com quiescência, join e liberação dos recursos de CPU/grafo.
+Seus resultados são de outra campanha e não comprovam restart/unload do
+runtime global ou provider checked/Core.
 
 ## Reprodução
 
