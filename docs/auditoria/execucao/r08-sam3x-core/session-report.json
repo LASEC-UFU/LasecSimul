@@ -1,0 +1,1522 @@
+{
+  "passed": true,
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\mcu\\CheckedSam3xSessionTest.cpp": "861efefff40e87367156f5208c2266a25466e8e7e8cc01055b9399a099f3dcd5",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp": "9808fcd8e575051e33b7d3ece9f630a685825604c24f7e2506c422506993431b",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp": "fa9d4550b0802f3c7a15b1e7e56d6886ff6014461b638a77f9fc7aa143edcffb",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedFirmwareLoader.cpp": "b3f1d739d7d26381756ee060f467e1be08851d86058fe70fe47c1af6f8e9dbf0",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\src\\chip.c": "c3a790c1ad649386507f7cabf07fc6c70a3affea7ab73349a6aeaf7760d9f897",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\src\\chip_cpu.c": "85fcebc6007152ec4256aa5c7a263a4c5d026fb5dd5ff6852884ce7ac6505d1f",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\src\\memory.c": "3252aa5179a1381db4c36925c395447724b39e78ecfad5f9d998b7ee37cbef66",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\src\\chip_memory.c": "daa17a0eee91bc54e547df8c4db754d0d944a1305c30b01d3cf7f0609106e177",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\sam3x8e-core.xml": "6ec8b06b37d7ab248241a4d78385c7f339ed1d1e884d32ad942a13b697ee1fb1",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\sam3x_core.S": "d41217f055e5d198a7a6007c89a7e92c6031489aff15afc25d7c1acafaaf15cb",
+    "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py": "1a5cec30a2ff535835e721b6801799f37b2987e8baf8fed9c05aa1d7a715c54a",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_sam3x_session.py": "6b4ee9ff4ff4cbbad99be3551ea9b1eda18c3651b3b16f72a1d4a7922a9c3e00",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.hpp": "3b0bbfd904a6be056bd9e471d2237c5ac3b1b1596a7e04489b7b92cf1fb47d5b",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.hpp": "d22da4aafd4f358de384f60c883fb8f50c63d6626dcad0d3e9929d2efced032c",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\CheckedFirmware.hpp": "7dbbd018cee334611d000740ca768222dfc05456e0c51cc9db14db66c1961221",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\CheckedFirmwareLoader.hpp": "7302b2141fdd7c0393e93c9e5d5e56286599f532d14242b49cb0c52b14efa801",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu.h": "05b276fc579315fa40269e7fb1e22f63a2d55b20abd81035f2d5b097d22cf69c",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_checked.h": "eb59a535c3a6e07a0b7f9ccf1f0d03ec2262c05ea736144e67912c50aad44cda",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_clock.h": "3d1867dac23e1cdcd2493f378994888dd35d8d2f2b85c880be757d10ea75de23",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_idle.h": "813c74ee3ea44d373e6f0005b0cc4146d7ae37ba8354a6a35ee8ca175c664642",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_service.h": "c0a569725ca0b9a4bb0898cd07437354467a1239a4e266916c1e8125fcfda5e4",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_service_time.h": "006971667c2c6d2f24bb6d3dad98fcc0d528b9d45016695c8b8843633f11ba59",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_step.h": "a409471623cd31691d0366d23e6d448dfaf493c7f6b4f27a0b8c45e93599fb3a",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_step_events.h": "b642e4657c97e21f4b0176a5d719bac0e571e59ee72bbda27b8fa0a4f1eb358c",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\include\\lqemu\\chip.h": "8fbfaa34c207abe1b049cdc6bcbc81236c6581d795e639b41542501b808f30ed",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\include\\lqemu\\chip_cpu.h": "275a49403c7b0009ff22944ecf0d03a912e8e7ed72e588448f1e0f7a145f765b",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\include\\lqemu\\bitmap.h": "bae32086daf1056a1836291882098c539d0ff2843ac1e31f006da372ba6fcb0c",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\include\\lqemu\\chip_memory.h": "2a4574fd275312c3e72d5f56474413e16241b3d2100412462a9ee6ee57cd6bd0",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\include\\lqemu\\events.h": "dc3f18e1045acaebdebadf79cdc729e61c946efeeba16d308f7fe860db90e15c",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\include\\lqemu\\field.h": "925d28ab25d6372420b6a9208c4f43a6e9ea2e8a8159e5c150133bfa18570609",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\include\\lqemu\\init_registry.h": "7f2c6dc662d08192f7f699c7688cb793ffe55bd2ca0cb023ba944b07cd5babcf",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\include\\lqemu\\memory.h": "1dbe6f7cb11dd4ddf549934c1b8b280c73a8594a84f4cb6712d4a776c6388b78",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\include\\lqemu\\register_bank.h": "a6b6d3c31f3aeab3034145ec255f7529b2601836a30d9924e2182869f16318f0",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\include\\lqemu\\time.h": "51ff8ee5e41a1f89be38fdbbc3131bdcc083ef6ad626c0dd6763a58217ae9987",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\report.json": "e8a3be1bf9f167349eb37d58e0b9275ff8cf2eee8542156431e4427091a29c14",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll": "5a6e2fd4ed18715dd56492ce3d45b6e3db691059098f516130ec1b130dad29ed",
+    "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.EXE": "52e3743a843e060cc4078fd8e5ebefb11ed565bcb054f55d49efcde500c37a7e",
+    "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-objcopy.EXE": "533b2c67dae2ce58fa96c592dd080b4f030edff778d58aab70e4371fe02a86ed",
+    "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE": "75e87953e9d04e8a5d81225397292e9f8ae599a0ed85f70ed175767577aaa9f6",
+    "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE": "86b38efdcf0dc4e6eea36d677a23b662af7b3800afa97bfff0205b5d28180b68",
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE": "88c8344236a27a6e727e0a8edc49aaa2690bdc7a9464b9d18cc7abe70a9f1c0d"
+  },
+  "artifacts": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf": "6ca47430d3425b5a8ccfb0a15cd4f3fa39f68ece1b71b5e3be41f50b072c2259",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin": "58792dee664f7bbbb94354223f2d788e2c81ef42007ab344868e67410260dc4f",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip": "4f8686bf2638ce4088a1466583ddebaafb154bb5baf522813b07da6da5db62a5",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip": "51aa1a2a92801ba33155c542f7c1093e38fc33b8d8239a252e21717f99344d91",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip": "fd7b3361e4c22f55160e2d366cf0ef773e2f632acc0e18aa866e5346460321ae",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe": "d26f4b34a219ee122772a83b26b485b9a972319e65b4dbb52f03dfacfe77b227",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe": "2fa8b35b5aa733acfc72cd74868b7a7b82da57c24eef0909d11865afbe637f95"
+  },
+  "generated": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.ld": "e84ab7e131b42ae550ab863e4be84c3238bb42ac194c313684d3c32c35950565",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.xml": "197d366b7bf3259266672a3024d041582ba4156af8a41b585ede6ed604f3cafe",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.xml": "82779e92a719e61524e7f6ad99f14726f41fb3d449a04be6a5ce6ce27029ff80",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.xml": "b49b053ab5d5800b23336b8dcf466a68b6e28520b0ed37af8af03223a6f26bba",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\project\\CMakeLists.txt": "d0de0ee57e1577e91d62a11af1bdca41ae698653b6232f804d4e0c2a56c2e87c"
+  },
+  "commands": [
+    {
+      "name": "firmware",
+      "command": [
+        "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.EXE",
+        "-mcpu=cortex-m3",
+        "-mthumb",
+        "-nostdlib",
+        "-Wl,--build-id=none",
+        "-Wl,-T,C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.ld",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\sam3x_core.S",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf"
+      ],
+      "returncode": 0,
+      "seconds": 0.09399999999732245,
+      "log": "firmware.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "raw",
+      "command": [
+        "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-objcopy.EXE",
+        "-O",
+        "binary",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin"
+      ],
+      "returncode": 0,
+      "seconds": 0.0,
+      "log": "raw.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "descriptor-4000000",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.xml",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "--format",
+        "3"
+      ],
+      "returncode": 0,
+      "seconds": 0.07799999999406282,
+      "log": "descriptor-4000000.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "descriptor-12000000",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.xml",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "--format",
+        "3"
+      ],
+      "returncode": 0,
+      "seconds": 0.07800000000861473,
+      "log": "descriptor-12000000.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "descriptor-84000000",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.xml",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "--format",
+        "3"
+      ],
+      "returncode": 0,
+      "seconds": 0.07899999999790452,
+      "log": "descriptor-84000000.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "configure-gcc",
+      "command": [
+        "cmake",
+        "-S",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\project",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-DCMAKE_CXX_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE"
+      ],
+      "returncode": 0,
+      "seconds": 1.5310000000026776,
+      "log": "configure-gcc.log",
+      "logSha256": "3f392070d92f10527da7175d4168b5153abcf79c48d4ecc1224e91b035ab0c14"
+    },
+    {
+      "name": "build-gcc",
+      "command": [
+        "cmake",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc",
+        "--parallel",
+        "2"
+      ],
+      "returncode": 0,
+      "seconds": 7.546999999991385,
+      "log": "build-gcc.log",
+      "logSha256": "4420c9f5ce14bc05538ea64f644136c98e5598ff674deb3cb6232dbdfe9cf7a7"
+    },
+    {
+      "name": "gcc-4000000-elf-exclusive-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "exclusive",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.11000000000058208,
+      "log": "gcc-4000000-elf-exclusive-main.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "gcc-4000000-elf-exclusive-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "exclusive",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.07800000000861473,
+      "log": "gcc-4000000-elf-exclusive-worker.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "gcc-4000000-elf-service-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "service",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.5469999999913853,
+      "log": "gcc-4000000-elf-service-main.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "gcc-4000000-elf-service-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "service",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.5630000000091968,
+      "log": "gcc-4000000-elf-service-worker.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "gcc-4000000-bin-exclusive-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "exclusive",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.09399999999732245,
+      "log": "gcc-4000000-bin-exclusive-main.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "gcc-4000000-bin-exclusive-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "exclusive",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.09299999999348074,
+      "log": "gcc-4000000-bin-exclusive-worker.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "gcc-4000000-bin-service-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "service",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.5940000000118744,
+      "log": "gcc-4000000-bin-service-main.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "gcc-4000000-bin-service-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "service",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.5629999999946449,
+      "log": "gcc-4000000-bin-service-worker.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "gcc-12000000-elf-exclusive-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "exclusive",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.10899999999674037,
+      "log": "gcc-12000000-elf-exclusive-main.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "gcc-12000000-elf-exclusive-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "exclusive",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.09399999999732245,
+      "log": "gcc-12000000-elf-exclusive-worker.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "gcc-12000000-elf-service-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "service",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.5620000000053551,
+      "log": "gcc-12000000-elf-service-main.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "gcc-12000000-elf-service-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "service",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.5939999999973224,
+      "log": "gcc-12000000-elf-service-worker.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "gcc-12000000-bin-exclusive-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "exclusive",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.14100000000325963,
+      "log": "gcc-12000000-bin-exclusive-main.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "gcc-12000000-bin-exclusive-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "exclusive",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.10899999999674037,
+      "log": "gcc-12000000-bin-exclusive-worker.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "gcc-12000000-bin-service-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "service",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.5620000000053551,
+      "log": "gcc-12000000-bin-service-main.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "gcc-12000000-bin-service-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "service",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.5629999999946449,
+      "log": "gcc-12000000-bin-service-worker.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "gcc-84000000-elf-exclusive-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "exclusive",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.09399999999732245,
+      "log": "gcc-84000000-elf-exclusive-main.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "gcc-84000000-elf-exclusive-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "exclusive",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.09300000000803266,
+      "log": "gcc-84000000-elf-exclusive-worker.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "gcc-84000000-elf-service-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "service",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.5629999999946449,
+      "log": "gcc-84000000-elf-service-main.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    },
+    {
+      "name": "gcc-84000000-elf-service-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "service",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.5620000000053551,
+      "log": "gcc-84000000-elf-service-worker.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    },
+    {
+      "name": "gcc-84000000-bin-exclusive-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "exclusive",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.09399999999732245,
+      "log": "gcc-84000000-bin-exclusive-main.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "gcc-84000000-bin-exclusive-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "exclusive",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.09399999999732245,
+      "log": "gcc-84000000-bin-exclusive-worker.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "gcc-84000000-bin-service-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "service",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.5470000000059372,
+      "log": "gcc-84000000-bin-service-main.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    },
+    {
+      "name": "gcc-84000000-bin-service-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "service",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.5629999999946449,
+      "log": "gcc-84000000-bin-service-worker.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    },
+    {
+      "name": "configure-msvc",
+      "command": [
+        "cmake",
+        "-S",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\project",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+      ],
+      "returncode": 0,
+      "seconds": 1.4689999999973224,
+      "log": "configure-msvc.log",
+      "logSha256": "acaa4836fdaca8c2ab27a1b083a20308159d05d066d20da9370f30fed7acd019"
+    },
+    {
+      "name": "build-msvc",
+      "command": [
+        "cmake",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc",
+        "--parallel",
+        "2"
+      ],
+      "returncode": 0,
+      "seconds": 7.60899999999674,
+      "log": "build-msvc.log",
+      "logSha256": "3cab59565f62404867e65183dced89eafaba87acde25009e7919c9cf29a1ba15"
+    },
+    {
+      "name": "msvc-4000000-elf-exclusive-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "exclusive",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.11000000000058208,
+      "log": "msvc-4000000-elf-exclusive-main.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "msvc-4000000-elf-exclusive-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "exclusive",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.09299999999348074,
+      "log": "msvc-4000000-elf-exclusive-worker.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "msvc-4000000-elf-service-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "service",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.5940000000118744,
+      "log": "msvc-4000000-elf-service-main.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "msvc-4000000-elf-service-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "service",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.5470000000059372,
+      "log": "msvc-4000000-elf-service-worker.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "msvc-4000000-bin-exclusive-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "exclusive",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.09299999999348074,
+      "log": "msvc-4000000-bin-exclusive-main.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "msvc-4000000-bin-exclusive-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "exclusive",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.09400000001187436,
+      "log": "msvc-4000000-bin-exclusive-worker.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "msvc-4000000-bin-service-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "service",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.5620000000053551,
+      "log": "msvc-4000000-bin-service-main.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "msvc-4000000-bin-service-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "service",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.5629999999946449,
+      "log": "msvc-4000000-bin-service-worker.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "msvc-12000000-elf-exclusive-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "exclusive",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.07800000000861473,
+      "log": "msvc-12000000-elf-exclusive-main.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "msvc-12000000-elf-exclusive-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "exclusive",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.07899999999790452,
+      "log": "msvc-12000000-elf-exclusive-worker.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "msvc-12000000-elf-service-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "service",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.5779999999940628,
+      "log": "msvc-12000000-elf-service-main.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "msvc-12000000-elf-service-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "service",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.5620000000053551,
+      "log": "msvc-12000000-elf-service-worker.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "msvc-12000000-bin-exclusive-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "exclusive",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.09399999999732245,
+      "log": "msvc-12000000-bin-exclusive-main.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "msvc-12000000-bin-exclusive-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "exclusive",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.09399999999732245,
+      "log": "msvc-12000000-bin-exclusive-worker.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "msvc-12000000-bin-service-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "service",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.5460000000020955,
+      "log": "msvc-12000000-bin-service-main.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "msvc-12000000-bin-service-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "service",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.5629999999946449,
+      "log": "msvc-12000000-bin-service-worker.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "msvc-84000000-elf-exclusive-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "exclusive",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.10899999999674037,
+      "log": "msvc-84000000-elf-exclusive-main.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "msvc-84000000-elf-exclusive-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "exclusive",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.10899999999674037,
+      "log": "msvc-84000000-elf-exclusive-worker.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "msvc-84000000-elf-service-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "service",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.5630000000091968,
+      "log": "msvc-84000000-elf-service-main.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    },
+    {
+      "name": "msvc-84000000-elf-service-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf",
+        "service",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.5779999999940628,
+      "log": "msvc-84000000-elf-service-worker.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    },
+    {
+      "name": "msvc-84000000-bin-exclusive-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "exclusive",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.09399999999732245,
+      "log": "msvc-84000000-bin-exclusive-main.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "msvc-84000000-bin-exclusive-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "exclusive",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.09300000000803266,
+      "log": "msvc-84000000-bin-exclusive-worker.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "msvc-84000000-bin-service-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "service",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 0.5629999999946449,
+      "log": "msvc-84000000-bin-service-main.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    },
+    {
+      "name": "msvc-84000000-bin-service-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin",
+        "service",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 0.5779999999940628,
+      "log": "msvc-84000000-bin-service-worker.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    }
+  ],
+  "rows": [
+    {
+      "name": "gcc-4000000-elf-exclusive-main",
+      "compiler": "gcc",
+      "hz": 4000000,
+      "image": "elf",
+      "mode": "exclusive",
+      "owner": "main",
+      "epochs": 1,
+      "passed": true,
+      "log": "gcc-4000000-elf-exclusive-main.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "gcc-4000000-elf-exclusive-worker",
+      "compiler": "gcc",
+      "hz": 4000000,
+      "image": "elf",
+      "mode": "exclusive",
+      "owner": "worker",
+      "epochs": 1,
+      "passed": true,
+      "log": "gcc-4000000-elf-exclusive-worker.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "gcc-4000000-elf-service-main",
+      "compiler": "gcc",
+      "hz": 4000000,
+      "image": "elf",
+      "mode": "service",
+      "owner": "main",
+      "epochs": 3,
+      "passed": true,
+      "log": "gcc-4000000-elf-service-main.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "gcc-4000000-elf-service-worker",
+      "compiler": "gcc",
+      "hz": 4000000,
+      "image": "elf",
+      "mode": "service",
+      "owner": "worker",
+      "epochs": 3,
+      "passed": true,
+      "log": "gcc-4000000-elf-service-worker.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "gcc-4000000-bin-exclusive-main",
+      "compiler": "gcc",
+      "hz": 4000000,
+      "image": "bin",
+      "mode": "exclusive",
+      "owner": "main",
+      "epochs": 1,
+      "passed": true,
+      "log": "gcc-4000000-bin-exclusive-main.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "gcc-4000000-bin-exclusive-worker",
+      "compiler": "gcc",
+      "hz": 4000000,
+      "image": "bin",
+      "mode": "exclusive",
+      "owner": "worker",
+      "epochs": 1,
+      "passed": true,
+      "log": "gcc-4000000-bin-exclusive-worker.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "gcc-4000000-bin-service-main",
+      "compiler": "gcc",
+      "hz": 4000000,
+      "image": "bin",
+      "mode": "service",
+      "owner": "main",
+      "epochs": 3,
+      "passed": true,
+      "log": "gcc-4000000-bin-service-main.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "gcc-4000000-bin-service-worker",
+      "compiler": "gcc",
+      "hz": 4000000,
+      "image": "bin",
+      "mode": "service",
+      "owner": "worker",
+      "epochs": 3,
+      "passed": true,
+      "log": "gcc-4000000-bin-service-worker.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "gcc-12000000-elf-exclusive-main",
+      "compiler": "gcc",
+      "hz": 12000000,
+      "image": "elf",
+      "mode": "exclusive",
+      "owner": "main",
+      "epochs": 1,
+      "passed": true,
+      "log": "gcc-12000000-elf-exclusive-main.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "gcc-12000000-elf-exclusive-worker",
+      "compiler": "gcc",
+      "hz": 12000000,
+      "image": "elf",
+      "mode": "exclusive",
+      "owner": "worker",
+      "epochs": 1,
+      "passed": true,
+      "log": "gcc-12000000-elf-exclusive-worker.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "gcc-12000000-elf-service-main",
+      "compiler": "gcc",
+      "hz": 12000000,
+      "image": "elf",
+      "mode": "service",
+      "owner": "main",
+      "epochs": 3,
+      "passed": true,
+      "log": "gcc-12000000-elf-service-main.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "gcc-12000000-elf-service-worker",
+      "compiler": "gcc",
+      "hz": 12000000,
+      "image": "elf",
+      "mode": "service",
+      "owner": "worker",
+      "epochs": 3,
+      "passed": true,
+      "log": "gcc-12000000-elf-service-worker.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "gcc-12000000-bin-exclusive-main",
+      "compiler": "gcc",
+      "hz": 12000000,
+      "image": "bin",
+      "mode": "exclusive",
+      "owner": "main",
+      "epochs": 1,
+      "passed": true,
+      "log": "gcc-12000000-bin-exclusive-main.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "gcc-12000000-bin-exclusive-worker",
+      "compiler": "gcc",
+      "hz": 12000000,
+      "image": "bin",
+      "mode": "exclusive",
+      "owner": "worker",
+      "epochs": 1,
+      "passed": true,
+      "log": "gcc-12000000-bin-exclusive-worker.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "gcc-12000000-bin-service-main",
+      "compiler": "gcc",
+      "hz": 12000000,
+      "image": "bin",
+      "mode": "service",
+      "owner": "main",
+      "epochs": 3,
+      "passed": true,
+      "log": "gcc-12000000-bin-service-main.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "gcc-12000000-bin-service-worker",
+      "compiler": "gcc",
+      "hz": 12000000,
+      "image": "bin",
+      "mode": "service",
+      "owner": "worker",
+      "epochs": 3,
+      "passed": true,
+      "log": "gcc-12000000-bin-service-worker.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "gcc-84000000-elf-exclusive-main",
+      "compiler": "gcc",
+      "hz": 84000000,
+      "image": "elf",
+      "mode": "exclusive",
+      "owner": "main",
+      "epochs": 1,
+      "passed": true,
+      "log": "gcc-84000000-elf-exclusive-main.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "gcc-84000000-elf-exclusive-worker",
+      "compiler": "gcc",
+      "hz": 84000000,
+      "image": "elf",
+      "mode": "exclusive",
+      "owner": "worker",
+      "epochs": 1,
+      "passed": true,
+      "log": "gcc-84000000-elf-exclusive-worker.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "gcc-84000000-elf-service-main",
+      "compiler": "gcc",
+      "hz": 84000000,
+      "image": "elf",
+      "mode": "service",
+      "owner": "main",
+      "epochs": 3,
+      "passed": true,
+      "log": "gcc-84000000-elf-service-main.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    },
+    {
+      "name": "gcc-84000000-elf-service-worker",
+      "compiler": "gcc",
+      "hz": 84000000,
+      "image": "elf",
+      "mode": "service",
+      "owner": "worker",
+      "epochs": 3,
+      "passed": true,
+      "log": "gcc-84000000-elf-service-worker.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    },
+    {
+      "name": "gcc-84000000-bin-exclusive-main",
+      "compiler": "gcc",
+      "hz": 84000000,
+      "image": "bin",
+      "mode": "exclusive",
+      "owner": "main",
+      "epochs": 1,
+      "passed": true,
+      "log": "gcc-84000000-bin-exclusive-main.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "gcc-84000000-bin-exclusive-worker",
+      "compiler": "gcc",
+      "hz": 84000000,
+      "image": "bin",
+      "mode": "exclusive",
+      "owner": "worker",
+      "epochs": 1,
+      "passed": true,
+      "log": "gcc-84000000-bin-exclusive-worker.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "gcc-84000000-bin-service-main",
+      "compiler": "gcc",
+      "hz": 84000000,
+      "image": "bin",
+      "mode": "service",
+      "owner": "main",
+      "epochs": 3,
+      "passed": true,
+      "log": "gcc-84000000-bin-service-main.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    },
+    {
+      "name": "gcc-84000000-bin-service-worker",
+      "compiler": "gcc",
+      "hz": 84000000,
+      "image": "bin",
+      "mode": "service",
+      "owner": "worker",
+      "epochs": 3,
+      "passed": true,
+      "log": "gcc-84000000-bin-service-worker.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    },
+    {
+      "name": "msvc-4000000-elf-exclusive-main",
+      "compiler": "msvc",
+      "hz": 4000000,
+      "image": "elf",
+      "mode": "exclusive",
+      "owner": "main",
+      "epochs": 1,
+      "passed": true,
+      "log": "msvc-4000000-elf-exclusive-main.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "msvc-4000000-elf-exclusive-worker",
+      "compiler": "msvc",
+      "hz": 4000000,
+      "image": "elf",
+      "mode": "exclusive",
+      "owner": "worker",
+      "epochs": 1,
+      "passed": true,
+      "log": "msvc-4000000-elf-exclusive-worker.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "msvc-4000000-elf-service-main",
+      "compiler": "msvc",
+      "hz": 4000000,
+      "image": "elf",
+      "mode": "service",
+      "owner": "main",
+      "epochs": 3,
+      "passed": true,
+      "log": "msvc-4000000-elf-service-main.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "msvc-4000000-elf-service-worker",
+      "compiler": "msvc",
+      "hz": 4000000,
+      "image": "elf",
+      "mode": "service",
+      "owner": "worker",
+      "epochs": 3,
+      "passed": true,
+      "log": "msvc-4000000-elf-service-worker.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "msvc-4000000-bin-exclusive-main",
+      "compiler": "msvc",
+      "hz": 4000000,
+      "image": "bin",
+      "mode": "exclusive",
+      "owner": "main",
+      "epochs": 1,
+      "passed": true,
+      "log": "msvc-4000000-bin-exclusive-main.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "msvc-4000000-bin-exclusive-worker",
+      "compiler": "msvc",
+      "hz": 4000000,
+      "image": "bin",
+      "mode": "exclusive",
+      "owner": "worker",
+      "epochs": 1,
+      "passed": true,
+      "log": "msvc-4000000-bin-exclusive-worker.log",
+      "logSha256": "05e46b15af7bc4cddf7e078160e006b2cec236e4f3c075d783da80f08a3f3adf"
+    },
+    {
+      "name": "msvc-4000000-bin-service-main",
+      "compiler": "msvc",
+      "hz": 4000000,
+      "image": "bin",
+      "mode": "service",
+      "owner": "main",
+      "epochs": 3,
+      "passed": true,
+      "log": "msvc-4000000-bin-service-main.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "msvc-4000000-bin-service-worker",
+      "compiler": "msvc",
+      "hz": 4000000,
+      "image": "bin",
+      "mode": "service",
+      "owner": "worker",
+      "epochs": 3,
+      "passed": true,
+      "log": "msvc-4000000-bin-service-worker.log",
+      "logSha256": "19649e592042a5e4a835694af131739748fba22711a4e5e35b25ec718e1813f5"
+    },
+    {
+      "name": "msvc-12000000-elf-exclusive-main",
+      "compiler": "msvc",
+      "hz": 12000000,
+      "image": "elf",
+      "mode": "exclusive",
+      "owner": "main",
+      "epochs": 1,
+      "passed": true,
+      "log": "msvc-12000000-elf-exclusive-main.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "msvc-12000000-elf-exclusive-worker",
+      "compiler": "msvc",
+      "hz": 12000000,
+      "image": "elf",
+      "mode": "exclusive",
+      "owner": "worker",
+      "epochs": 1,
+      "passed": true,
+      "log": "msvc-12000000-elf-exclusive-worker.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "msvc-12000000-elf-service-main",
+      "compiler": "msvc",
+      "hz": 12000000,
+      "image": "elf",
+      "mode": "service",
+      "owner": "main",
+      "epochs": 3,
+      "passed": true,
+      "log": "msvc-12000000-elf-service-main.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "msvc-12000000-elf-service-worker",
+      "compiler": "msvc",
+      "hz": 12000000,
+      "image": "elf",
+      "mode": "service",
+      "owner": "worker",
+      "epochs": 3,
+      "passed": true,
+      "log": "msvc-12000000-elf-service-worker.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "msvc-12000000-bin-exclusive-main",
+      "compiler": "msvc",
+      "hz": 12000000,
+      "image": "bin",
+      "mode": "exclusive",
+      "owner": "main",
+      "epochs": 1,
+      "passed": true,
+      "log": "msvc-12000000-bin-exclusive-main.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "msvc-12000000-bin-exclusive-worker",
+      "compiler": "msvc",
+      "hz": 12000000,
+      "image": "bin",
+      "mode": "exclusive",
+      "owner": "worker",
+      "epochs": 1,
+      "passed": true,
+      "log": "msvc-12000000-bin-exclusive-worker.log",
+      "logSha256": "01900115ac2fa7d7f809904d8adf5af749c05c96e7a6d650223c789abbfc146f"
+    },
+    {
+      "name": "msvc-12000000-bin-service-main",
+      "compiler": "msvc",
+      "hz": 12000000,
+      "image": "bin",
+      "mode": "service",
+      "owner": "main",
+      "epochs": 3,
+      "passed": true,
+      "log": "msvc-12000000-bin-service-main.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "msvc-12000000-bin-service-worker",
+      "compiler": "msvc",
+      "hz": 12000000,
+      "image": "bin",
+      "mode": "service",
+      "owner": "worker",
+      "epochs": 3,
+      "passed": true,
+      "log": "msvc-12000000-bin-service-worker.log",
+      "logSha256": "9b40581b43c12b425c960bc63e129e70e4dbae4b9346baaf0c8ab15bb6ef04c4"
+    },
+    {
+      "name": "msvc-84000000-elf-exclusive-main",
+      "compiler": "msvc",
+      "hz": 84000000,
+      "image": "elf",
+      "mode": "exclusive",
+      "owner": "main",
+      "epochs": 1,
+      "passed": true,
+      "log": "msvc-84000000-elf-exclusive-main.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "msvc-84000000-elf-exclusive-worker",
+      "compiler": "msvc",
+      "hz": 84000000,
+      "image": "elf",
+      "mode": "exclusive",
+      "owner": "worker",
+      "epochs": 1,
+      "passed": true,
+      "log": "msvc-84000000-elf-exclusive-worker.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "msvc-84000000-elf-service-main",
+      "compiler": "msvc",
+      "hz": 84000000,
+      "image": "elf",
+      "mode": "service",
+      "owner": "main",
+      "epochs": 3,
+      "passed": true,
+      "log": "msvc-84000000-elf-service-main.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    },
+    {
+      "name": "msvc-84000000-elf-service-worker",
+      "compiler": "msvc",
+      "hz": 84000000,
+      "image": "elf",
+      "mode": "service",
+      "owner": "worker",
+      "epochs": 3,
+      "passed": true,
+      "log": "msvc-84000000-elf-service-worker.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    },
+    {
+      "name": "msvc-84000000-bin-exclusive-main",
+      "compiler": "msvc",
+      "hz": 84000000,
+      "image": "bin",
+      "mode": "exclusive",
+      "owner": "main",
+      "epochs": 1,
+      "passed": true,
+      "log": "msvc-84000000-bin-exclusive-main.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "msvc-84000000-bin-exclusive-worker",
+      "compiler": "msvc",
+      "hz": 84000000,
+      "image": "bin",
+      "mode": "exclusive",
+      "owner": "worker",
+      "epochs": 1,
+      "passed": true,
+      "log": "msvc-84000000-bin-exclusive-worker.log",
+      "logSha256": "99f3d7c76a4068d231cefe4cd1b19c273ebb2f754bdf2e012caac5a4d2acb8c0"
+    },
+    {
+      "name": "msvc-84000000-bin-service-main",
+      "compiler": "msvc",
+      "hz": 84000000,
+      "image": "bin",
+      "mode": "service",
+      "owner": "main",
+      "epochs": 3,
+      "passed": true,
+      "log": "msvc-84000000-bin-service-main.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    },
+    {
+      "name": "msvc-84000000-bin-service-worker",
+      "compiler": "msvc",
+      "hz": 84000000,
+      "image": "bin",
+      "mode": "service",
+      "owner": "worker",
+      "epochs": 3,
+      "passed": true,
+      "log": "msvc-84000000-bin-service-worker.log",
+      "logSha256": "13c04bef794151aed7014746ca9efe743cb12d4263a1bbd640e22af1fd04b22a"
+    }
+  ],
+  "provider": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+  "providerSha256": "5a6e2fd4ed18715dd56492ce3d45b6e3db691059098f516130ec1b130dad29ed",
+  "partialProvider": false,
+  "processes": 48,
+  "firmwareEpochs": 96,
+  "coreModel": "cortex-m3",
+  "cpuidPart": "c23",
+  "fpu": false,
+  "irqLines": 45,
+  "priorityBits": 4,
+  "snapshotSupported": false,
+  "fullSam3xAcceptance": false,
+  "arduinoDueAcceptance": false,
+  "nativeRuntimeRestart": false
+}

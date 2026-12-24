@@ -1,0 +1,730 @@
+{
+  "passed": true,
+  "scope": "Core cold Xtensa direct ELF; no checked runtime/ROM boot",
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_xtensa_loader.py": "658906b7d90bbdfde3d8c4aa8eea1b36fe03c474308b7ce7a06cdb99d395c334",
+    "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py": "1a5cec30a2ff535835e721b6801799f37b2987e8baf8fed9c05aa1d7a715c54a",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\xtensa_direct.S": "b410f877933e2e4df4153ef0cd93f0de34b3184a26e37439c89c66d61fb87685",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\src\\chip.c": "c3a790c1ad649386507f7cabf07fc6c70a3affea7ab73349a6aeaf7760d9f897",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\src\\chip_cpu.c": "85fcebc6007152ec4256aa5c7a263a4c5d026fb5dd5ff6852884ce7ac6505d1f",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\include\\lqemu\\chip.h": "8fbfaa34c207abe1b049cdc6bcbc81236c6581d795e639b41542501b808f30ed",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\include\\lqemu\\chip_cpu.h": "275a49403c7b0009ff22944ecf0d03a912e8e7ed72e588448f1e0f7a145f765b",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\CheckedFirmware.hpp": "7dbbd018cee334611d000740ca768222dfc05456e0c51cc9db14db66c1961221",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\CheckedFirmwareLoader.hpp": "7302b2141fdd7c0393e93c9e5d5e56286599f532d14242b49cb0c52b14efa801",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedFirmwareLoader.cpp": "b3f1d739d7d26381756ee060f467e1be08851d86058fe70fe47c1af6f8e9dbf0",
+    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\mcu\\CheckedFirmwareLoaderTest.cpp": "a6297dc10d1fb9b5c41b42a4b7342b09d755d97d2c56732c16aa560520ed5c20",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\src\\memory.c": "3252aa5179a1381db4c36925c395447724b39e78ecfad5f9d998b7ee37cbef66",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\src\\chip_memory.c": "daa17a0eee91bc54e547df8c4db754d0d944a1305c30b01d3cf7f0609106e177",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\include\\lqemu\\memory.h": "1dbe6f7cb11dd4ddf549934c1b8b280c73a8594a84f4cb6712d4a776c6388b78",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\include\\lqemu\\chip_memory.h": "2a4574fd275312c3e72d5f56474413e16241b3d2100412462a9ee6ee57cd6bd0",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu.h": "05b276fc579315fa40269e7fb1e22f63a2d55b20abd81035f2d5b097d22cf69c",
+    "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32-elf-as.exe": "ac8d55c45dbcaefe082299357245d7f12786c61a4e3c06a8e21f31d6890fb29e",
+    "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32-elf-ld.exe": "ac8d55c45dbcaefe082299357245d7f12786c61a4e3c06a8e21f31d6890fb29e",
+    "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32-elf-nm.exe": "ac8d55c45dbcaefe082299357245d7f12786c61a4e3c06a8e21f31d6890fb29e",
+    "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32-elf-objdump.exe": "ac8d55c45dbcaefe082299357245d7f12786c61a4e3c06a8e21f31d6890fb29e",
+    "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32s3-elf-as.exe": "ac8d55c45dbcaefe082299357245d7f12786c61a4e3c06a8e21f31d6890fb29e",
+    "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32s3-elf-ld.exe": "ac8d55c45dbcaefe082299357245d7f12786c61a4e3c06a8e21f31d6890fb29e",
+    "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32s3-elf-nm.exe": "ac8d55c45dbcaefe082299357245d7f12786c61a4e3c06a8e21f31d6890fb29e",
+    "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32s3-elf-objdump.exe": "ac8d55c45dbcaefe082299357245d7f12786c61a4e3c06a8e21f31d6890fb29e",
+    "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\gcc.exe": "75e87953e9d04e8a5d81225397292e9f8ae599a0ed85f70ed175767577aaa9f6",
+    "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\g++.exe": "86b38efdcf0dc4e6eea36d677a23b662af7b3800afa97bfff0205b5d28180b68",
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe": "88c8344236a27a6e727e0a8edc49aaa2690bdc7a9464b9d18cc7abe70a9f1c0d"
+  },
+  "artifacts": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32.xml": "0f3fa0971624e0ace2dbf284b90c725a53381d9fe7bad75d382967a4fe197ff2",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32.lqchip": "9b488611e1daaa91b998ac3b9ae8759df4ed6aee7dff60772b6ae5b813b9d5ed",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even.elf": "1b1700d286950d89dd1b4ba328ad7c7f23692b69754851ab31164fa94f237e7a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even.ld": "6afbfb031508104be05673974d0ffad5006ed265ad292fbb18ce503703597cae",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even-machine.elf": "4659ed7d8e67465db47f801bc80fe5dfb0c5fe64e3466a6be7598639f451f97f",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even-type.elf": "cdec1a53b78bf490a1e31943970fda3ccd6f5ae65495d942fa86a2afc63ad420",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even-entry.elf": "19076baf1135770f7f30642bff3fc5b50c8d42c6799d9e52c8ea48a2e9446654",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even-entry-zero.elf": "7962b41645aeac497c83758257975a9af601b5fb5bf82b10c00573ee8fa8055c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even-headers.elf": "d6d9a82c306b130a29fe1cf7b75e3cce12026201c7e4e3a89783a091616b9d30",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even-split-exec.elf": "35ba52064974852eee17c8af5d541105c4f05f3572cc8e8c6e461675b05645fc",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even-zero-fill-entry.elf": "cc386193a305f481e2a44e27bc7431fa79bca4b5e100fc92f2befe5b6c564212",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even-flags.elf": "0a53b345fcbc76abb6008b22b12f18112f9373e0dccc88635adf60fe95cc5c0b",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even-size.elf": "982da30a1452a946f947e569c23a86e1bfbfbc4a50756fa84431054f16ac0f15",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even-dynamic.elf": "3300cce825ac315eb6a1bd6f16191bdd39c82a13f11c5c709572a4374f491f44",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even-raw.bin": "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even-truncated.elf": "7a6d49bf0243176005d60e9de66c18eda5d452732e335bf6cd3839afaff34aad",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even-big-endian.elf": "82b8044274a9472f831a0baf2575544335743627dcdfb8f029f6a424badc9355",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even-budget.elf": "1b1700d286950d89dd1b4ba328ad7c7f23692b69754851ab31164fa94f237e7a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even-raw-base.elf": "1b1700d286950d89dd1b4ba328ad7c7f23692b69754851ab31164fa94f237e7a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-odd.elf": "ea03e22dcf6b0c001c9e3490e8fc4b7fa25bc088c320942f870fc36953921687",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-odd.ld": "6afbfb031508104be05673974d0ffad5006ed265ad292fbb18ce503703597cae",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-priority.xml": "bdf61efdd431150a58eaa31c639b8c08b7d9bc975544f69835365e39badd3618",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-priority.lqchip": "abbadee92c766d8765c5f3f90d6d24ef8ddbd628f61e899505e0c4bb8da0ca63",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-irqs.xml": "22ff81a7017e7fc0e12fc853ce55fcfb9d4827fff1223ad440b108936e4dbefb",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-irqs.lqchip": "4c4bdd5b09e0c8bdf1d4e960e16bb31af4bb2b7e3a3aaabcb3859b1d2832b27a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-clock.xml": "ea825ec9558e9da4fed79ee8107b0978fb58d7e839232214715dbf1502a00728",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-clock.lqchip": "85a7992ff87204048a0923d4d60aed845e74ca1aaff5951b30b949984c3625ea",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-architecture.xml": "0bf47d7bfa2c36dca6cde0b2df2afd022ee5bacae559d509fb89550f085a8b64",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-architecture.lqchip": "d450d02eec93b284b236655f920a382afbd62b037dbacb1315538dd0ac6dfdcc",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-old-format.xml": "a1d4eb92bc273ec82886d744eb5d938ea9ba83d32647fe7678ffa5510e87c253",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-old-format.lqchip": "ff77ef9b400438c147a3fb1345bf6d8321744e0481a83c309bb373dd7069715b",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-alias.xml": "7496447f8a40abcc196a1a93563b812a144d45974f4a56d0a041deeef4a055ac",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-alias.lqchip": "3bd087e0316c8ebc560b868c1deb97521dc30e812336546eb6992367538e95eb",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3.xml": "2b976c80ae21775f57732e3e1ebc699860d51bd745a649619c2a696521fc699c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3.lqchip": "fbe34ea67d09a7533934274485c59aca423acf4c1f2617a9c2c1391b431866eb",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even.elf": "9f5db27662e1d2412c2cc4a34b0494fc6e7375110d144fbd473d79a3c62072dd",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even.ld": "4fd6504dc5e603d69b43589e3c8d39a6e710478373e68c92988b51df1bda125e",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even-machine.elf": "2902416eab3a88f51e5b2c4d10dc9e2a4899ad2bb84cb6e15bbd93017c4de294",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even-type.elf": "d4b8874bb1fd3ebaa28e9716bb0fef4cf1e03cc65d66402af7f12bbed370417c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even-entry.elf": "d47c3d999a156167632e91628b6ebe5fe5448437f74cb0a8de3a29d650e0d935",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even-entry-zero.elf": "b109e398fdfc00486c70403b7e6179c74c149f4854de7e5b5dcbe4cddd93ae42",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even-headers.elf": "a6d003e4a87769f35b8ee3b54bd5599456e43d5bbb68c681c722fca5bef97f48",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even-split-exec.elf": "69af924281b41a9bd721a1d8096348e406b53c2236833cba68a3cbcfa0917c29",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even-zero-fill-entry.elf": "7ed688eec430f652d7dc8c6fea47709791092c005c052f696a5eb2cbe847392f",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even-flags.elf": "6109f067396568cc9ea4a152dcbe5ac7aa536755a8f891200f5894b042f4ed24",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even-size.elf": "4cc6d1ab6e41e3d0d5f63508225737c2d2f55957ba52de23dcf189b7dc988351",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even-dynamic.elf": "8234644314da5ff68b5678d77f48eb2a6d2c7f56440219a693c6f72956d7b882",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even-raw.bin": "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even-truncated.elf": "59388512c022b25721e4d59adb2e8b18c3c179a10c7a444ee716d76e1523c119",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even-big-endian.elf": "2df4ae8a6dd6d3f458b4eb58d3bf7b7ea7a6786ceee999a52cfebb50895bd55f",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even-budget.elf": "9f5db27662e1d2412c2cc4a34b0494fc6e7375110d144fbd473d79a3c62072dd",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even-raw-base.elf": "9f5db27662e1d2412c2cc4a34b0494fc6e7375110d144fbd473d79a3c62072dd",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-odd.elf": "c5aee691fdc39895c486381cc3a9fe8fe09d2b61f8aa1fae78af1c6a7c9eec8b",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-odd.ld": "4fd6504dc5e603d69b43589e3c8d39a6e710478373e68c92988b51df1bda125e",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-priority.xml": "2a18426ff8b5a9e7f402d9603a58d99f0880c68d9af6eaef87838cbd6a856273",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-priority.lqchip": "0f06411692ad02b087e6be0ea545949cb7a2928f8ac2c6930f2799e75e671491",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-irqs.xml": "4e55a49e9b3e769fbdf633e37f8add9a5924455bbeb67c00133b27f25733de21",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-irqs.lqchip": "abe1e3b6faf1c1386d4f66070cabcc65e56f42190d00ad8b0b896700a19f9de4",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-clock.xml": "bea6b2364226145f6d200d2c25edfad9a439797cd97607144a8cca61b40ee059",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-clock.lqchip": "56bd79e3d83d24b95f03a8a2f651078e1102a0824dffb6a5ed9a4bfa6d217b39",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-architecture.xml": "814c927babf2f6b24618efb6067abe89c7da47dbc5dabe634fc3fffdbc173d24",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-architecture.lqchip": "67bc2e4ebbd536b6aa3f810c01ad79e2042215b5dd5bbe1594f6dec71b5b7966",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-old-format.xml": "2e15ea2017af4fd3d07474a8a4ba6c289bb0efe3870059f53cd61aba63ea014b",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-old-format.lqchip": "e756b8f9a07040bef8080349af08063729365a3a52af18e08ac64f6a911afb30",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-alias.xml": "5a59f1ca039457cb5ad9f4591ef69708d46a0c6458500e6b38d771a856323b13",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-alias.lqchip": "a7b5df0f81240fe80a1df1db568ae84fdb67972f1db3f990dddc85a9001aa077",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\dump-gcc\\esp32-even.lqplan": "08f00d08a97ab97529489510d1695b49e5677c038d5c35117673499e63584751",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\dump-gcc\\esp32-odd.lqplan": "aca38fce6c9f440ccba0a6b81b442dbbcc119f505548a0605c0d762233e5f88c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\dump-gcc\\esp32s3-even.lqplan": "dbb7f0fd54c8311b7888c8096d61bb55f59751a5a1e81972bbdfa35442db091c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\dump-gcc\\esp32s3-odd.lqplan": "513660e7902faea5ad26ad7fffb2d41a6569a89b1c6b2a09fb5b4fca0bc35477",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\dump-msvc\\esp32-even.lqplan": "08f00d08a97ab97529489510d1695b49e5677c038d5c35117673499e63584751",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\dump-msvc\\esp32-odd.lqplan": "aca38fce6c9f440ccba0a6b81b442dbbcc119f505548a0605c0d762233e5f88c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\dump-msvc\\esp32s3-even.lqplan": "dbb7f0fd54c8311b7888c8096d61bb55f59751a5a1e81972bbdfa35442db091c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\dump-msvc\\esp32s3-odd.lqplan": "513660e7902faea5ad26ad7fffb2d41a6569a89b1c6b2a09fb5b4fca0bc35477"
+  },
+  "commands": [
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\SourceCode\\LasecSimul\\engine\\chips\\stm32f405.xml",
+        "--format",
+        "3",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\arm.lqchip"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.07799999999406282,
+      "log": "arm-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32.xml",
+        "--format",
+        "3",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32.lqchip"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.0629999999946449,
+      "log": "esp32-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32-elf-as.exe",
+        "--no-transform",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even.obj",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\xtensa_direct.S"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.031000000002677552,
+      "log": "esp32-even-assemble.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32-elf-ld.exe",
+        "-T",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even.ld",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even.elf",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even.obj"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.01600000000325963,
+      "log": "esp32-even-link.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32-elf-nm.exe",
+        "-n",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even.elf"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.031000000002677552,
+      "log": "esp32-even-symbols.log",
+      "logSha256": "31dba3b891166368cec938cd4393806fe84b641643b3c21f1f012fef609d00ad"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32-elf-objdump.exe",
+        "-d",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-even.elf"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.015999999988707714,
+      "log": "esp32-even-disassembly.log",
+      "logSha256": "dbfa9fda1e72009feedf14cd062d542af709e33c37606077456d9419679113f5"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32-elf-as.exe",
+        "--no-transform",
+        "--defsym",
+        "ODD_ENTRY=1",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-odd.obj",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\xtensa_direct.S"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.01600000000325963,
+      "log": "esp32-odd-assemble.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32-elf-ld.exe",
+        "-T",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-odd.ld",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-odd.elf",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-odd.obj"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.01600000000325963,
+      "log": "esp32-odd-link.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32-elf-nm.exe",
+        "-n",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-odd.elf"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.031000000002677552,
+      "log": "esp32-odd-symbols.log",
+      "logSha256": "6dfbee5d94edb292ee26e6c55dbc34560e6dfe0f3d1c2287c1f5a2ca87bc62e1"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32-elf-objdump.exe",
+        "-d",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-odd.elf"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.014999999999417923,
+      "log": "esp32-odd-disassembly.log",
+      "logSha256": "37f26e76056ba592c4dd43b36b48e1115c1423cc8497ecc62a03d2cf4526b811"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-priority.xml",
+        "--format",
+        "3",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-priority.lqchip"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.07899999999790452,
+      "log": "esp32-priority-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-irqs.xml",
+        "--format",
+        "3",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-irqs.lqchip"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.07799999999406282,
+      "log": "esp32-irqs-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-clock.xml",
+        "--format",
+        "3",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-clock.lqchip"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.062000000005355105,
+      "log": "esp32-clock-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-architecture.xml",
+        "--format",
+        "3",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-architecture.lqchip"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.06199999999080319,
+      "log": "esp32-architecture-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-old-format.xml",
+        "--format",
+        "2",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-old-format.lqchip"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.07800000000861473,
+      "log": "esp32-old-format-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-alias.xml",
+        "--format",
+        "3",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32-alias.lqchip"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.07799999999406282,
+      "log": "esp32-alias-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3.xml",
+        "--format",
+        "3",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3.lqchip"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.07799999999406282,
+      "log": "esp32s3-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32s3-elf-as.exe",
+        "--no-transform",
+        "--defsym",
+        "LQEMU_S3=1",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even.obj",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\xtensa_direct.S"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.03200000000651926,
+      "log": "esp32s3-even-assemble.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32s3-elf-ld.exe",
+        "-T",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even.ld",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even.elf",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even.obj"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.031000000002677552,
+      "log": "esp32s3-even-link.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32s3-elf-nm.exe",
+        "-n",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even.elf"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.014999999999417923,
+      "log": "esp32s3-even-symbols.log",
+      "logSha256": "2df9507245e1259ad4999c3c3231b855bbc0629fa28c60462a373d41b4cb64f8"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32s3-elf-objdump.exe",
+        "-d",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-even.elf"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.03199999999196734,
+      "log": "esp32s3-even-disassembly.log",
+      "logSha256": "78b548db8c9c03be8d710674fad6f89be75a22721e8a234d1d28050cd6e7c054"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32s3-elf-as.exe",
+        "--no-transform",
+        "--defsym",
+        "ODD_ENTRY=1",
+        "--defsym",
+        "LQEMU_S3=1",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-odd.obj",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\xtensa_direct.S"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.031000000002677552,
+      "log": "esp32s3-odd-assemble.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32s3-elf-ld.exe",
+        "-T",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-odd.ld",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-odd.elf",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-odd.obj"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.031000000002677552,
+      "log": "esp32s3-odd-link.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32s3-elf-nm.exe",
+        "-n",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-odd.elf"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.031000000002677552,
+      "log": "esp32s3-odd-symbols.log",
+      "logSha256": "0e6afb1b64ebcffbb4568a3a1836834f7a50d2db3fca66a81b098ec9eed2aec3"
+    },
+    {
+      "command": [
+        "C:\\SourceCode\\esp-idf-tools\\tools\\xtensa-esp-elf\\esp-14.2.0_20260121\\xtensa-esp-elf\\bin\\xtensa-esp32s3-elf-objdump.exe",
+        "-d",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-odd.elf"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.01600000000325963,
+      "log": "esp32s3-odd-disassembly.log",
+      "logSha256": "27476c8e28aa55615717dae7aeb0093e6bfc26c0168c11c6cfa3a81d8d5973ad"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-priority.xml",
+        "--format",
+        "3",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-priority.lqchip"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.07800000000861473,
+      "log": "esp32s3-priority-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-irqs.xml",
+        "--format",
+        "3",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-irqs.lqchip"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.07899999999790452,
+      "log": "esp32s3-irqs-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-clock.xml",
+        "--format",
+        "3",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-clock.lqchip"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.11000000000058208,
+      "log": "esp32s3-clock-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-architecture.xml",
+        "--format",
+        "3",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-architecture.lqchip"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.09399999999732245,
+      "log": "esp32s3-architecture-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-old-format.xml",
+        "--format",
+        "2",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-old-format.lqchip"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.07800000000861473,
+      "log": "esp32s3-old-format-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-alias.xml",
+        "--format",
+        "3",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3-alias.lqchip"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.10899999999674037,
+      "log": "esp32s3-alias-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "cmake",
+        "-S",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\project",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\build-gcc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\gcc.EXE",
+        "-DCMAKE_CXX_COMPILER=C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\g++.EXE"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 1.7339999999967404,
+      "log": "gcc-configure.log",
+      "logSha256": "012fac80064ea190bd2118bd8be4122d24f7a81b4a65ba5c7a3ee76e69759ac1"
+    },
+    {
+      "command": [
+        "cmake",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\build-gcc",
+        "-j",
+        "2"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 7.01600000000326,
+      "log": "gcc-build.log",
+      "logSha256": "2b6cfba740ff807cf5723a8e94b6d32efe562c3bef09d492ab17c0ecbfe2c95c"
+    },
+    {
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\build-gcc\\loader.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\cases-gcc.json"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.046999999991385266,
+      "log": "gcc-loader.log",
+      "logSha256": "4b7e756d7cf3c33819b52747386fdd1d4dded1159742f2b51b6cc7f06ec6e81c"
+    },
+    {
+      "command": [
+        "cmake",
+        "-S",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\project",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\build-msvc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 2.0309999999881256,
+      "log": "msvc-configure.log",
+      "logSha256": "889b80f7f6c1974c8f13db240931494dbe64b656c10b5c76b17b9ae2f3326d29"
+    },
+    {
+      "command": [
+        "cmake",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\build-msvc",
+        "-j",
+        "2"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 6.844000000011874,
+      "log": "msvc-build.log",
+      "logSha256": "2b500ed6688349e7dbb5902b181a148407036e661be60876c64699c4fa8ce2ef"
+    },
+    {
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\build-msvc\\loader.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\cases-msvc.json"
+      ],
+      "cwd": "C:\\SourceCode\\LasecSimul",
+      "returncode": 0,
+      "elapsedSeconds": 0.0629999999946449,
+      "log": "msvc-loader.log",
+      "logSha256": "4b7e756d7cf3c33819b52747386fdd1d4dded1159742f2b51b6cc7f06ec6e81c"
+    }
+  ],
+  "compilers": [
+    "gcc",
+    "msvc"
+  ],
+  "casesPerCompiler": 87,
+  "validPerCompiler": 12,
+  "refusedPerCompiler": 75,
+  "nativeCases": [
+    {
+      "name": "esp32-even",
+      "model": "esp32",
+      "cpuModel": "esp32-lx6",
+      "descriptor": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32.lqchip",
+      "entry": 1074266120,
+      "afterWaiti": 1074266165,
+      "signature": 1073414144,
+      "zeroWord": 1073414148,
+      "hz": 160000000,
+      "plan": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\dump-gcc\\esp32-even.lqplan",
+      "planSha256": "08f00d08a97ab97529489510d1695b49e5677c038d5c35117673499e63584751",
+      "descriptorSha256": "9b488611e1daaa91b998ac3b9ae8759df4ed6aee7dff60772b6ae5b813b9d5ed"
+    },
+    {
+      "name": "esp32-odd",
+      "model": "esp32",
+      "cpuModel": "esp32-lx6",
+      "descriptor": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32.lqchip",
+      "entry": 1074266121,
+      "afterWaiti": 1074266166,
+      "signature": 1073414144,
+      "zeroWord": 1073414148,
+      "hz": 160000000,
+      "plan": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\dump-gcc\\esp32-odd.lqplan",
+      "planSha256": "aca38fce6c9f440ccba0a6b81b442dbbcc119f505548a0605c0d762233e5f88c",
+      "descriptorSha256": "9b488611e1daaa91b998ac3b9ae8759df4ed6aee7dff60772b6ae5b813b9d5ed"
+    },
+    {
+      "name": "esp32s3-even",
+      "model": "esp32s3",
+      "cpuModel": "esp32s3-lx7",
+      "descriptor": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3.lqchip",
+      "entry": 1077379080,
+      "afterWaiti": 1077379128,
+      "signature": 1070104576,
+      "zeroWord": 1070104580,
+      "hz": 240000000,
+      "plan": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\dump-gcc\\esp32s3-even.lqplan",
+      "planSha256": "dbb7f0fd54c8311b7888c8096d61bb55f59751a5a1e81972bbdfa35442db091c",
+      "descriptorSha256": "fbe34ea67d09a7533934274485c59aca423acf4c1f2617a9c2c1391b431866eb"
+    },
+    {
+      "name": "esp32s3-odd",
+      "model": "esp32s3",
+      "cpuModel": "esp32s3-lx7",
+      "descriptor": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\esp32s3.lqchip",
+      "entry": 1077379081,
+      "afterWaiti": 1077379129,
+      "signature": 1070104576,
+      "zeroWord": 1070104580,
+      "hz": 240000000,
+      "plan": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-loader-regression-0d074a839b3d42dab38fffd1317e557f\\dump-gcc\\esp32s3-odd.lqplan",
+      "planSha256": "513660e7902faea5ad26ad7fffb2d41a6569a89b1c6b2a09fb5b4fca0bc35477",
+      "descriptorSha256": "fbe34ea67d09a7533934274485c59aca423acf4c1f2617a9c2c1391b431866eb"
+    }
+  ],
+  "planParity": {
+    "esp32-even": "08f00d08a97ab97529489510d1695b49e5677c038d5c35117673499e63584751",
+    "esp32-odd": "aca38fce6c9f440ccba0a6b81b442dbbcc119f505548a0605c0d762233e5f88c",
+    "esp32s3-even": "dbb7f0fd54c8311b7888c8096d61bb55f59751a5a1e81972bbdfa35442db091c",
+    "esp32s3-odd": "513660e7902faea5ad26ad7fffb2d41a6569a89b1c6b2a09fb5b4fca0bc35477"
+  }
+}

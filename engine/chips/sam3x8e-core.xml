@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- CPU/storage bootstrap profile. Flash boot is preselected. Fixed nominal
+     4 MHz; no PMC/ROM/GPNVM, SRAM mirror, PIO or Arduino board acceptance. -->
+<chip version="1" name="sam3x8e-core">
+  <cpu model="cortex-m3" architecture="armv7m" reset-hz="4000000" irq-lines="45" priority-bits="4"/>
+  <memories>
+    <memory name="flash" kind="flash" base="0x00080000" size="0x80000" access="rx"/>
+    <memory name="boot-flash0" kind="alias" base="0" size="0x40000" access="rx" alias-of="flash"/>
+    <memory name="sram0-contiguous-window" kind="ram" base="0x20070000" size="0x10000" access="rwx"/>
+    <memory name="sram1" kind="ram" base="0x20080000" size="0x8000" access="rwx"/>
+  </memories>
+  <clocks>
+    <clock name="CPU" reset-hz="4000000"/>
+  </clocks>
+</chip>

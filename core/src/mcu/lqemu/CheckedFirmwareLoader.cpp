@@ -47,8 +47,11 @@ CheckedFirmware loadCheckedFirmwareFile(const CheckedFirmwareFile& options){
        !lq_chip_cpu_config(image.descriptor.data(),image.descriptor.size(),&cpu))bad("unsupported or invalid CPU descriptor");
     const bool avr=std::string(cpu.model)=="atmega328p" || std::string(cpu.model)=="atmega32u4";
     const bool xtensa=std::string(cpu.model)=="esp32-lx6" || std::string(cpu.model)=="esp32s3-lx7";
+    const bool m3=std::string(cpu.model)=="cortex-m3";
     if(xtensa && !lq_chip_cpu_xtensa_config(image.descriptor.data(),image.descriptor.size(),&cpu))bad("unsupported Xtensa CPU descriptor");
-    if(!avr && !xtensa && std::string(cpu.model)!="cortex-m4f")bad("unsupported or invalid CPU descriptor");
+    if(m3 && (cpu.format!=3 || std::string(cpu.architecture)!="armv7m" || !cpu.reset_hz ||
+              cpu.priority_bits<3 || cpu.priority_bits>8 || cpu.external_irqs>496))bad("unsupported Cortex-M3 CPU descriptor");
+    if(!avr && !xtensa && !m3 && std::string(cpu.model)!="cortex-m4f")bad("unsupported or invalid CPU descriptor");
     if(avr){
         const bool u4=std::string(cpu.model)=="atmega32u4";unsigned flash=0,ram=0;
         if(cpu.format!=3 || std::string(cpu.architecture)!="avre" || cpu.reset_hz!=16000000 || cpu.external_irqs!=(u4?42u:25u) || cpu.priority_bits || lq_chip_count(&view,LQ_CHIP_MEMORY)!=2)

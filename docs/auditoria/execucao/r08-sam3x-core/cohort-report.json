@@ -1,0 +1,695 @@
+{
+  "passed": true,
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp": "9808fcd8e575051e33b7d3ece9f630a685825604c24f7e2506c422506993431b",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp": "fa9d4550b0802f3c7a15b1e7e56d6886ff6014461b638a77f9fc7aa143edcffb",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\sam3x8e-core.xml": "6ec8b06b37d7ab248241a4d78385c7f339ed1d1e884d32ad942a13b697ee1fb1",
+    "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py": "1a5cec30a2ff535835e721b6801799f37b2987e8baf8fed9c05aa1d7a715c54a",
+    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\mcu\\CheckedCpuServiceTest.cpp": "b944b050fc908dfe080bebca91a2b42c9a1222a592f3e52703928511434ba595",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_sam3x_cohort.py": "a1e022ef56d4b9905ec9ad37632d9c303d000f367cf4d904ca8256f853ffff16",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\report.json": "e8a3be1bf9f167349eb37d58e0b9275ff8cf2eee8542156431e4427091a29c14",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\report.json": "8a75089cdfb45329c4907c4a790575d599f50ef9282f7848d92eb690e9015292",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.elf": "6ca47430d3425b5a8ccfb0a15cd4f3fa39f68ece1b71b5e3be41f50b072c2259",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\sam3x.bin": "58792dee664f7bbbb94354223f2d788e2c81ef42007ab344868e67410260dc4f",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip": "4f8686bf2638ce4088a1466583ddebaafb154bb5baf522813b07da6da5db62a5",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\12000000.lqchip": "51aa1a2a92801ba33155c542f7c1093e38fc33b8d8239a252e21717f99344d91",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\84000000.lqchip": "fd7b3361e4c22f55160e2d366cf0ef773e2f632acc0e18aa866e5346460321ae",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-gcc\\session.exe": "d26f4b34a219ee122772a83b26b485b9a972319e65b4dbb52f03dfacfe77b227",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\build-msvc\\session.exe": "2fa8b35b5aa733acfc72cd74868b7a7b82da57c24eef0909d11865afbe637f95",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedAcceptedInputs.hpp": "e024ada7839ef794c43aacd135ff04a86d69142c97088bfbdb8588dd5e0b023c",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedAvrGpioAdapter.hpp": "90183553e97fb601ca87601ecf9caa0c3b0872b9eee19dc047cab1e7fbba5b6f",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedClockSource.hpp": "8fc73adc296fe48553170ada1e6b5276930853cb3bfd9fe0553ce9e991547e23",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuScheduler.hpp": "1e8d3894884839a64d041c7c44833f33a482aeb75af339494d3458cc8edec2a4",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.hpp": "d22da4aafd4f358de384f60c883fb8f50c63d6626dcad0d3e9929d2efced032c",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.hpp": "3b0bbfd904a6be056bd9e471d2237c5ac3b1b1596a7e04489b7b92cf1fb47d5b",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedEpochSource.hpp": "b4601abfe3c7d27ae482cc82e91da099a608ea29f9d147d0d829964d86a9e4d3",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedEsp32InterruptAdapter.hpp": "ec6c5a31d4e5d88ff7f0931f7ed0a97c9e8baaa211088a7a29d1b1266c8ba8cc",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedFirmwareProfile.hpp": "c6c1a885fc04443bc8a0d682d9024c550e47f2c55cb7761e38dfd2838b58fdac",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedIrqAcceptance.hpp": "3afc63850062eb96fccfaf97120cced75f0f2c7ba994c0ee58df7dde8f6403c8",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedIrqSource.hpp": "197acf199ac15ddd157856a13a05cebae569d3f1ae33b1a8e0109280d1a21c00",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedMcuFactory.hpp": "c3fb0e71622fd36722695b5af1a6d98f81ba524c183840e6a1569b4fa51a7393",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedMemoryBus.hpp": "d25f0221324af8dfe07fca7b568f326ca934f92d2c39db53cd7c75587273846a",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedMemorySource.hpp": "5f3a563bd328c978c55ee3f55045ddd16e85478ed0384924d2854522d6a84ae2",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedPinChanges.hpp": "eaed9c299dff0cce9c5182586ee9fe18bc628eafba352a915e47c4522d12e8d8",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedStm32CaptureAdapter.hpp": "4920cf2538844fa317346ca26cef9aca50e55e567a2039a56c8bc587d24fd9d7",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedStm32ClockAdapter.hpp": "e98308dc7e3d04331ba989312dc53656759fc96b9cb7c0912e8d00004a4a1187",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedStm32DmaAdapter.hpp": "f925e56893c7771d032e0401a0e832997134665d2178cffb73ac57e390c9c4de",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedStm32GpioAdapter.hpp": "31b22214b7db2bef3511683bcb3a60a00e67d6c249b6949a500b5a565cb79698",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedStm32PwmAdapter.hpp": "59203afd8ea29d828f767a6e71e88691916a269807d07a8212aad2141c56fcc3",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedStm32RccAdapter.hpp": "33caa2e72be6e6d7729f820d56f05f37874b1146e33def0a700ee273be9face6",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedStm32TimerAdapter.hpp": "0be4624d5da798475ebb1e3e2bb9b028e75df1b3a48461badb693f030a4ef63d",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedStm32UsartAdapter.hpp": "958df80e0d610dd90b8a00b00636b092fc74306a11eb0d93fad4d7b19878d742",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedSubwordModule.hpp": "cd73e06a1ad94dd8e84c864ffaa0c3f623f769d24ac069f82519909addc9ee70",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedTimedModule.hpp": "3ead7b818f6074cea23f3b7589cd571cfb62327d402cc49946776147de845d65",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu.h": "05b276fc579315fa40269e7fb1e22f63a2d55b20abd81035f2d5b097d22cf69c",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_checked.h": "eb59a535c3a6e07a0b7f9ccf1f0d03ec2262c05ea736144e67912c50aad44cda",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_clock.h": "3d1867dac23e1cdcd2493f378994888dd35d8d2f2b85c880be757d10ea75de23",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_idle.h": "813c74ee3ea44d373e6f0005b0cc4146d7ae37ba8354a6a35ee8ca175c664642",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_service.h": "c0a569725ca0b9a4bb0898cd07437354467a1239a4e266916c1e8125fcfda5e4",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_service_time.h": "006971667c2c6d2f24bb6d3dad98fcc0d528b9d45016695c8b8843633f11ba59",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_step.h": "a409471623cd31691d0366d23e6d448dfaf493c7f6b4f27a0b8c45e93599fb3a",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_step_events.h": "b642e4657c97e21f4b0176a5d719bac0e571e59ee72bbda27b8fa0a4f1eb358c",
+    "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE": "86b38efdcf0dc4e6eea36d677a23b662af7b3800afa97bfff0205b5d28180b68",
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE": "88c8344236a27a6e727e0a8edc49aaa2690bdc7a9464b9d18cc7abe70a9f1c0d"
+  },
+  "generated": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.xml": "5f7a95b9b102547395d49a9cb7976c3381c6d97dcf24d1406e01f6987d373c7d",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m3-m3\\cohort.cpp": "b26ba7f859e83518ca14e818e6ce0fba142b97a16aab027698f57379ebd0749a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m4-m3\\cohort.cpp": "fcd42df3e562ff9cce061489ee517b578b1a7f40595adf2eefc5abfe3a697b23",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m3-m4\\cohort.cpp": "1c8a339f1ccd11e5222f5e91b2ad1cc4db012538cb89510883685ce420fd7163",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m3\\cohort.cpp": "b26ba7f859e83518ca14e818e6ce0fba142b97a16aab027698f57379ebd0749a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m4-m3\\cohort.cpp": "fcd42df3e562ff9cce061489ee517b578b1a7f40595adf2eefc5abfe3a697b23",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m4\\cohort.cpp": "1c8a339f1ccd11e5222f5e91b2ad1cc4db012538cb89510883685ce420fd7163"
+  },
+  "artifacts": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.lqchip": "05124e37764b5c857d272d5497e8a80c1afbf6f83cae313bb44d4be53c8c1102",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m3-m3\\cohort.exe": "c394f09d2b56db9c5749e300578ef513170e0446d09f72b73191045f716c438d",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m4-m3\\cohort.exe": "eb7b5d36a8a9ba604d9dc91713b475c08b0702e2316106566e033161f5e9688f",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m3-m4\\cohort.exe": "70a60ab01dfd64fec1159483f79dbe4c6a713e4b31ecda4a23e486933fd10307",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m3\\cohort.exe": "f22815f47eb511856c6c349bbfbba7dff9d1c659ae1df9d004dda7a3255fe7a5",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m4-m3\\cohort.exe": "4fd683e5f3d6c3c7f6e0323d176c460dd1e355276fe94e00dd2dbd0e6baf3b34",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m4\\cohort.exe": "a985442b255d306283692aab3c30501098743951ad973533293c830bea850282"
+  },
+  "commands": [
+    {
+      "name": "m4-descriptor",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.xml",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.lqchip",
+        "--format",
+        "3"
+      ],
+      "returncode": 0,
+      "log": "m4-descriptor.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "build-gcc-m3-m3",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+        "-std=c++20",
+        "-O2",
+        "-static",
+        "-municode",
+        "-IC:\\SourceCode\\LasecSimul\\core\\src",
+        "-IC:\\SourceCode\\LasecSimul\\core\\include",
+        "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\include",
+        "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp",
+        "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m3-m3\\cohort.cpp",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m3-m3\\cohort.exe"
+      ],
+      "returncode": 0,
+      "log": "build-gcc-m3-m3.log",
+      "logSha256": "6ad84e6e0caf7da65ec94f54c7e7b02dfc5039aaa90208dd5fc036323e63832f"
+    },
+    {
+      "name": "gcc-m3-m3-normal",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m3-m3\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "normal",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip"
+      ],
+      "returncode": 0,
+      "log": "gcc-m3-m3-normal.log",
+      "logSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3"
+    },
+    {
+      "name": "gcc-m3-m3-frontier",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m3-m3\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "frontier",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip"
+      ],
+      "returncode": 0,
+      "log": "gcc-m3-m3-frontier.log",
+      "logSha256": "4c30854e547d3637c6b4ef7d828edf4d7a2f8f667b47f974397ee374206c2019"
+    },
+    {
+      "name": "gcc-m3-m3-throw",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m3-m3\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "throw",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip"
+      ],
+      "returncode": 0,
+      "log": "gcc-m3-m3-throw.log",
+      "logSha256": "c14b3ff76078ed055daea776ea8b0b43b4610f263c6842067c78c37565f9ccc5"
+    },
+    {
+      "name": "build-gcc-m4-m3",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+        "-std=c++20",
+        "-O2",
+        "-static",
+        "-municode",
+        "-IC:\\SourceCode\\LasecSimul\\core\\src",
+        "-IC:\\SourceCode\\LasecSimul\\core\\include",
+        "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\include",
+        "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp",
+        "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m4-m3\\cohort.cpp",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m4-m3\\cohort.exe"
+      ],
+      "returncode": 0,
+      "log": "build-gcc-m4-m3.log",
+      "logSha256": "6ad84e6e0caf7da65ec94f54c7e7b02dfc5039aaa90208dd5fc036323e63832f"
+    },
+    {
+      "name": "gcc-m4-m3-normal",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m4-m3\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.lqchip",
+        "normal",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip"
+      ],
+      "returncode": 0,
+      "log": "gcc-m4-m3-normal.log",
+      "logSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3"
+    },
+    {
+      "name": "gcc-m4-m3-frontier",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m4-m3\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.lqchip",
+        "frontier",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip"
+      ],
+      "returncode": 0,
+      "log": "gcc-m4-m3-frontier.log",
+      "logSha256": "4c30854e547d3637c6b4ef7d828edf4d7a2f8f667b47f974397ee374206c2019"
+    },
+    {
+      "name": "gcc-m4-m3-throw",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m4-m3\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.lqchip",
+        "throw",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip"
+      ],
+      "returncode": 0,
+      "log": "gcc-m4-m3-throw.log",
+      "logSha256": "c14b3ff76078ed055daea776ea8b0b43b4610f263c6842067c78c37565f9ccc5"
+    },
+    {
+      "name": "build-gcc-m3-m4",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE",
+        "-std=c++20",
+        "-O2",
+        "-static",
+        "-municode",
+        "-IC:\\SourceCode\\LasecSimul\\core\\src",
+        "-IC:\\SourceCode\\LasecSimul\\core\\include",
+        "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\include",
+        "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp",
+        "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m3-m4\\cohort.cpp",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m3-m4\\cohort.exe"
+      ],
+      "returncode": 0,
+      "log": "build-gcc-m3-m4.log",
+      "logSha256": "6ad84e6e0caf7da65ec94f54c7e7b02dfc5039aaa90208dd5fc036323e63832f"
+    },
+    {
+      "name": "gcc-m3-m4-normal",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m3-m4\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "normal",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.lqchip"
+      ],
+      "returncode": 0,
+      "log": "gcc-m3-m4-normal.log",
+      "logSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3"
+    },
+    {
+      "name": "gcc-m3-m4-frontier",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m3-m4\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "frontier",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.lqchip"
+      ],
+      "returncode": 0,
+      "log": "gcc-m3-m4-frontier.log",
+      "logSha256": "4c30854e547d3637c6b4ef7d828edf4d7a2f8f667b47f974397ee374206c2019"
+    },
+    {
+      "name": "gcc-m3-m4-throw",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\gcc-m3-m4\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "throw",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.lqchip"
+      ],
+      "returncode": 0,
+      "log": "gcc-m3-m4-throw.log",
+      "logSha256": "c14b3ff76078ed055daea776ea8b0b43b4610f263c6842067c78c37565f9ccc5"
+    },
+    {
+      "name": "build-msvc-m3-m3",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c++20",
+        "/EHsc",
+        "/O2",
+        "/IC:\\SourceCode\\LasecSimul\\core\\src",
+        "/IC:\\SourceCode\\LasecSimul\\core\\include",
+        "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\include",
+        "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp",
+        "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m3\\cohort.cpp",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m3\\cohort.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m3/"
+      ],
+      "returncode": 0,
+      "log": "build-msvc-m3-m3.log",
+      "logSha256": "5fc2097ec7cc404ba222429ce452e832b03ce19c50d0a69fee4a33a18f8cd6a0"
+    },
+    {
+      "name": "msvc-m3-m3-normal",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m3\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "normal",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip"
+      ],
+      "returncode": 0,
+      "log": "msvc-m3-m3-normal.log",
+      "logSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3"
+    },
+    {
+      "name": "msvc-m3-m3-frontier",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m3\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "frontier",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip"
+      ],
+      "returncode": 0,
+      "log": "msvc-m3-m3-frontier.log",
+      "logSha256": "4c30854e547d3637c6b4ef7d828edf4d7a2f8f667b47f974397ee374206c2019"
+    },
+    {
+      "name": "msvc-m3-m3-throw",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m3\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "throw",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip"
+      ],
+      "returncode": 0,
+      "log": "msvc-m3-m3-throw.log",
+      "logSha256": "c14b3ff76078ed055daea776ea8b0b43b4610f263c6842067c78c37565f9ccc5"
+    },
+    {
+      "name": "build-msvc-m4-m3",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c++20",
+        "/EHsc",
+        "/O2",
+        "/IC:\\SourceCode\\LasecSimul\\core\\src",
+        "/IC:\\SourceCode\\LasecSimul\\core\\include",
+        "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\include",
+        "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp",
+        "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m4-m3\\cohort.cpp",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m4-m3\\cohort.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m4-m3/"
+      ],
+      "returncode": 0,
+      "log": "build-msvc-m4-m3.log",
+      "logSha256": "5fc2097ec7cc404ba222429ce452e832b03ce19c50d0a69fee4a33a18f8cd6a0"
+    },
+    {
+      "name": "msvc-m4-m3-normal",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m4-m3\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.lqchip",
+        "normal",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip"
+      ],
+      "returncode": 0,
+      "log": "msvc-m4-m3-normal.log",
+      "logSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3"
+    },
+    {
+      "name": "msvc-m4-m3-frontier",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m4-m3\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.lqchip",
+        "frontier",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip"
+      ],
+      "returncode": 0,
+      "log": "msvc-m4-m3-frontier.log",
+      "logSha256": "4c30854e547d3637c6b4ef7d828edf4d7a2f8f667b47f974397ee374206c2019"
+    },
+    {
+      "name": "msvc-m4-m3-throw",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m4-m3\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.lqchip",
+        "throw",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip"
+      ],
+      "returncode": 0,
+      "log": "msvc-m4-m3-throw.log",
+      "logSha256": "c14b3ff76078ed055daea776ea8b0b43b4610f263c6842067c78c37565f9ccc5"
+    },
+    {
+      "name": "build-msvc-m3-m4",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c++20",
+        "/EHsc",
+        "/O2",
+        "/IC:\\SourceCode\\LasecSimul\\core\\src",
+        "/IC:\\SourceCode\\LasecSimul\\core\\include",
+        "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\include",
+        "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp",
+        "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m4\\cohort.cpp",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m4\\cohort.exe",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m4/"
+      ],
+      "returncode": 0,
+      "log": "build-msvc-m3-m4.log",
+      "logSha256": "5fc2097ec7cc404ba222429ce452e832b03ce19c50d0a69fee4a33a18f8cd6a0"
+    },
+    {
+      "name": "msvc-m3-m4-normal",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m4\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "normal",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.lqchip"
+      ],
+      "returncode": 0,
+      "log": "msvc-m3-m4-normal.log",
+      "logSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3"
+    },
+    {
+      "name": "msvc-m3-m4-frontier",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m4\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "frontier",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.lqchip"
+      ],
+      "returncode": 0,
+      "log": "msvc-m3-m4-frontier.log",
+      "logSha256": "4c30854e547d3637c6b4ef7d828edf4d7a2f8f667b47f974397ee374206c2019"
+    },
+    {
+      "name": "msvc-m3-m4-throw",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\msvc-m3-m4\\cohort.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-full-5c23429ed4a44970b28cde78b0e04e1d\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-session-6a679acafb6e4796a94c9b6932e4f3c6\\4000000.lqchip",
+        "throw",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-cohort-e4f7e56d92f5401cbc154c72899e71fe\\m4.lqchip"
+      ],
+      "returncode": 0,
+      "log": "msvc-m3-m4-throw.log",
+      "logSha256": "c14b3ff76078ed055daea776ea8b0b43b4610f263c6842067c78c37565f9ccc5"
+    }
+  ],
+  "rows": [
+    {
+      "name": "gcc-m3-m3-normal",
+      "compiler": "gcc",
+      "models": [
+        "cortex-m3",
+        "cortex-m3"
+      ],
+      "mode": "normal",
+      "sessions": 65,
+      "passed": true,
+      "log": "gcc-m3-m3-normal.log",
+      "logSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3"
+    },
+    {
+      "name": "gcc-m3-m3-frontier",
+      "compiler": "gcc",
+      "models": [
+        "cortex-m3",
+        "cortex-m3"
+      ],
+      "mode": "frontier",
+      "sessions": 65,
+      "passed": true,
+      "log": "gcc-m3-m3-frontier.log",
+      "logSha256": "4c30854e547d3637c6b4ef7d828edf4d7a2f8f667b47f974397ee374206c2019"
+    },
+    {
+      "name": "gcc-m3-m3-throw",
+      "compiler": "gcc",
+      "models": [
+        "cortex-m3",
+        "cortex-m3"
+      ],
+      "mode": "throw",
+      "sessions": 65,
+      "passed": true,
+      "log": "gcc-m3-m3-throw.log",
+      "logSha256": "c14b3ff76078ed055daea776ea8b0b43b4610f263c6842067c78c37565f9ccc5"
+    },
+    {
+      "name": "gcc-m4-m3-normal",
+      "compiler": "gcc",
+      "models": [
+        "cortex-m4f",
+        "cortex-m3"
+      ],
+      "mode": "normal",
+      "sessions": 65,
+      "passed": true,
+      "log": "gcc-m4-m3-normal.log",
+      "logSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3"
+    },
+    {
+      "name": "gcc-m4-m3-frontier",
+      "compiler": "gcc",
+      "models": [
+        "cortex-m4f",
+        "cortex-m3"
+      ],
+      "mode": "frontier",
+      "sessions": 65,
+      "passed": true,
+      "log": "gcc-m4-m3-frontier.log",
+      "logSha256": "4c30854e547d3637c6b4ef7d828edf4d7a2f8f667b47f974397ee374206c2019"
+    },
+    {
+      "name": "gcc-m4-m3-throw",
+      "compiler": "gcc",
+      "models": [
+        "cortex-m4f",
+        "cortex-m3"
+      ],
+      "mode": "throw",
+      "sessions": 65,
+      "passed": true,
+      "log": "gcc-m4-m3-throw.log",
+      "logSha256": "c14b3ff76078ed055daea776ea8b0b43b4610f263c6842067c78c37565f9ccc5"
+    },
+    {
+      "name": "gcc-m3-m4-normal",
+      "compiler": "gcc",
+      "models": [
+        "cortex-m3",
+        "cortex-m4f"
+      ],
+      "mode": "normal",
+      "sessions": 65,
+      "passed": true,
+      "log": "gcc-m3-m4-normal.log",
+      "logSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3"
+    },
+    {
+      "name": "gcc-m3-m4-frontier",
+      "compiler": "gcc",
+      "models": [
+        "cortex-m3",
+        "cortex-m4f"
+      ],
+      "mode": "frontier",
+      "sessions": 65,
+      "passed": true,
+      "log": "gcc-m3-m4-frontier.log",
+      "logSha256": "4c30854e547d3637c6b4ef7d828edf4d7a2f8f667b47f974397ee374206c2019"
+    },
+    {
+      "name": "gcc-m3-m4-throw",
+      "compiler": "gcc",
+      "models": [
+        "cortex-m3",
+        "cortex-m4f"
+      ],
+      "mode": "throw",
+      "sessions": 65,
+      "passed": true,
+      "log": "gcc-m3-m4-throw.log",
+      "logSha256": "c14b3ff76078ed055daea776ea8b0b43b4610f263c6842067c78c37565f9ccc5"
+    },
+    {
+      "name": "msvc-m3-m3-normal",
+      "compiler": "msvc",
+      "models": [
+        "cortex-m3",
+        "cortex-m3"
+      ],
+      "mode": "normal",
+      "sessions": 65,
+      "passed": true,
+      "log": "msvc-m3-m3-normal.log",
+      "logSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3"
+    },
+    {
+      "name": "msvc-m3-m3-frontier",
+      "compiler": "msvc",
+      "models": [
+        "cortex-m3",
+        "cortex-m3"
+      ],
+      "mode": "frontier",
+      "sessions": 65,
+      "passed": true,
+      "log": "msvc-m3-m3-frontier.log",
+      "logSha256": "4c30854e547d3637c6b4ef7d828edf4d7a2f8f667b47f974397ee374206c2019"
+    },
+    {
+      "name": "msvc-m3-m3-throw",
+      "compiler": "msvc",
+      "models": [
+        "cortex-m3",
+        "cortex-m3"
+      ],
+      "mode": "throw",
+      "sessions": 65,
+      "passed": true,
+      "log": "msvc-m3-m3-throw.log",
+      "logSha256": "c14b3ff76078ed055daea776ea8b0b43b4610f263c6842067c78c37565f9ccc5"
+    },
+    {
+      "name": "msvc-m4-m3-normal",
+      "compiler": "msvc",
+      "models": [
+        "cortex-m4f",
+        "cortex-m3"
+      ],
+      "mode": "normal",
+      "sessions": 65,
+      "passed": true,
+      "log": "msvc-m4-m3-normal.log",
+      "logSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3"
+    },
+    {
+      "name": "msvc-m4-m3-frontier",
+      "compiler": "msvc",
+      "models": [
+        "cortex-m4f",
+        "cortex-m3"
+      ],
+      "mode": "frontier",
+      "sessions": 65,
+      "passed": true,
+      "log": "msvc-m4-m3-frontier.log",
+      "logSha256": "4c30854e547d3637c6b4ef7d828edf4d7a2f8f667b47f974397ee374206c2019"
+    },
+    {
+      "name": "msvc-m4-m3-throw",
+      "compiler": "msvc",
+      "models": [
+        "cortex-m4f",
+        "cortex-m3"
+      ],
+      "mode": "throw",
+      "sessions": 65,
+      "passed": true,
+      "log": "msvc-m4-m3-throw.log",
+      "logSha256": "c14b3ff76078ed055daea776ea8b0b43b4610f263c6842067c78c37565f9ccc5"
+    },
+    {
+      "name": "msvc-m3-m4-normal",
+      "compiler": "msvc",
+      "models": [
+        "cortex-m3",
+        "cortex-m4f"
+      ],
+      "mode": "normal",
+      "sessions": 65,
+      "passed": true,
+      "log": "msvc-m3-m4-normal.log",
+      "logSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3"
+    },
+    {
+      "name": "msvc-m3-m4-frontier",
+      "compiler": "msvc",
+      "models": [
+        "cortex-m3",
+        "cortex-m4f"
+      ],
+      "mode": "frontier",
+      "sessions": 65,
+      "passed": true,
+      "log": "msvc-m3-m4-frontier.log",
+      "logSha256": "4c30854e547d3637c6b4ef7d828edf4d7a2f8f667b47f974397ee374206c2019"
+    },
+    {
+      "name": "msvc-m3-m4-throw",
+      "compiler": "msvc",
+      "models": [
+        "cortex-m3",
+        "cortex-m4f"
+      ],
+      "mode": "throw",
+      "sessions": 65,
+      "passed": true,
+      "log": "msvc-m3-m4-throw.log",
+      "logSha256": "c14b3ff76078ed055daea776ea8b0b43b4610f263c6842067c78c37565f9ccc5"
+    }
+  ],
+  "processes": 18,
+  "logicalSessions": 1170,
+  "fixedCommonClockHz": 4000000,
+  "ownOracleReused": true,
+  "originalOracleSha256": "b944b050fc908dfe080bebca91a2b42c9a1222a592f3e52703928511434ba595",
+  "providerSha256": "5a6e2fd4ed18715dd56492ce3d45b6e3db691059098f516130ec1b130dad29ed",
+  "independentClockAcceptance": false,
+  "arduinoDueAcceptance": false,
+  "fullAuditComplete": false
+}

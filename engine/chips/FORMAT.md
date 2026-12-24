@@ -53,12 +53,19 @@ metadata. `lq_chip_cpu_config()` validates the complete image, copies bounded
 model/architecture strings and numeric values into owned storage, and preserves
 output on refusal. It reports zero priority bits for older formats.
 
-The Cortex-M4F descriptor uses the owned CPU API model name `cortex-m4f`, not a
-QOM type. The experimental ARM bootstrap maps only that supported profile plus
-`armv7em` to its native implementation and validates native limits before any
-graph mutation. Other profiles cannot name arbitrary native classes. This
+The ARM descriptors use the owned CPU API model names `cortex-m4f` and
+`cortex-m3`, not QOM types. The experimental ARM bootstrap maps only the
+explicit pairs `cortex-m4f`/`armv7em` and `cortex-m3`/`armv7m` to their native
+implementations and validates native limits before any graph mutation.
+Other profiles cannot name arbitrary native classes. This
 constructs the CPU/core-device graph; it does not implement described MCU
 peripherals, public engine lifecycle or a complete chip by itself.
+
+`sam3x8e-core.xml` is a finite CPU/storage bootstrap profile with flash boot
+preselected and a fixed nominal 4 MHz clock. Its SRAM window uses the
+contiguous addresses 0x20070000 and 0x20080000. SRAM mirrors, ROM/GPNVM,
+PMC/PIO/PDC and Arduino Due board support are separate gates. M3 snapshots
+are explicitly refused until their model-specific format is accepted.
 
 An override replaces an entire named inherited item. `remove="true"` removes an
 inherited item; dangling references fail validation. Peripheral children describe

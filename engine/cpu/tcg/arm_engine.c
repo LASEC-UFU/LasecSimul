@@ -1,4 +1,4 @@
-/* Checked public Cortex-M4F provider, exclusive native runtime profile.
+/* Checked public Cortex-M4F/M3 provider, exclusive native runtime profile.
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "qemu/osdep.h"
 #include "accel/tcg/tcg-accel-ops.h"
@@ -156,7 +156,7 @@ static int engine_idle(LqCpu *cpu,uint64_t maximum,LqCpuIdleResult *out)
     if(!status)*out=c.idle;
     return status;
 }
-static const char *const models[]={"cortex-m4f",NULL};
+static const char *const models[]={"cortex-m4f","cortex-m3",NULL};
 static int engine_idle_query(LqCpu *cpu,LqCpuIdleState *out)
 {
     if(!out)return -EINVAL;

@@ -8,7 +8,7 @@ from test_context_retirement import verify
 ROOT=Path(__file__).resolve().parents[3]
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def save(p,d):p.write_bytes((json.dumps(d,indent=2)+'\n').encode())
-NATIVE=['engine/cpu/tcg/'+n for n in ('arm_core.c','arm_instance.c','arm_instance.h','arm_session.h','arm_engine.c','arm_runtime.c','arm_service.h','arm_service.inc','arm_service_cpu.inc','arm_address_space.inc','arm_retire_tcg.inc','clock_restore.inc','clock_idle.inc','clock_idle.h','clock_frequency.inc','clock_frequency.h')]+['engine/cpu/include/lqemu/'+n for n in ('cpu_service.h','cpu_service_time.h','cpu_checked.h','cpu.h','cpu_clock.h','cpu_idle.h')]
+NATIVE=['engine/cpu/tcg/'+n for n in ('arm_core.c','arm_core_chip.c','arm_core_chip.h','arm_instance.c','arm_instance.h','arm_session.h','arm_engine.c','arm_runtime.c','arm_service.h','arm_service.inc','arm_service_cpu.inc','arm_address_space.inc','arm_retire_tcg.inc','clock_restore.inc','clock_idle.inc','clock_idle.h','clock_frequency.inc','clock_frequency.h')]+['engine/cpu/include/lqemu/'+n for n in ('cpu_service.h','cpu_service_time.h','cpu_checked.h','cpu.h','cpu_clock.h','cpu_idle.h')]+['engine/chips/src/chip.c']
 HOST=['core/src/mcu/lqemu/'+n for n in ('CheckedCpuSession.cpp','CheckedCpuSession.hpp','CheckedCpuService.cpp','CheckedCpuService.hpp')]+['core/test/core/mcu/CheckedCpuServiceTest.cpp','engine/tests/cpu_service_dll_client.c','engine/tests/cpu_checked_dll_client.c','engine/cpu/include/lqemu/cpu_checked.h','engine/cpu/include/lqemu/cpu.h','engine/cpu/include/lqemu/cpu_clock.h','core/CMakeLists.txt']
 def vc_environment():
     path=Path('C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars64.bat')
@@ -84,10 +84,11 @@ def main():
             source=next((Path(x) for x in row['command'] if x.endswith('.c')),None)
             if source is None:continue
             source=source.resolve() if source.is_absolute() else (Path(row['cwd'])/source).resolve()
-            if source.name not in ('arm_core.c','arm_instance.c','arm_runtime.c','arm_engine.c','physmem-composed.c','tb-composed.c','clock-composed.c'):continue
+            if source.name not in ('arm_core.c','arm_core_chip.c','arm_instance.c','arm_runtime.c','arm_engine.c','physmem-composed.c','tb-composed.c','clock-composed.c','chip.c'):continue
             if source.name.endswith('-composed.c'):
                 name={'physmem-composed.c':'arm_address_space.inc','tb-composed.c':'arm_retire_tcg.inc','clock-composed.c':'clock_idle.inc'}[source.name];target=inputs/source.name
                 text,n=re.subn(r'#include "[^"]*'+re.escape(name)+r'"',lambda _:'#include "'+(inputs/'project/engine/cpu/tcg'/name).as_posix()+'"',source.read_text());assert n==1;target.write_bytes(text.encode());allowed.add(target.resolve())
+            elif source.name=='chip.c':target=inputs/'project/engine/chips/src/chip.c'
             else:target=inputs/'project/engine/cpu/tcg'/source.name
             if source.name=='clock-composed.c':
                 text=target.read_text();text,n=re.subn(r'#include "[^"]*clock_restore.inc"',lambda _:'#include "'+(inputs/'project/engine/cpu/tcg/clock_restore.inc').as_posix()+'"',text);assert n==1;target.write_bytes(text.encode())
@@ -106,7 +107,7 @@ def main():
                 path=Path(re.sub(r'\\([ \t#])',r'\1',name).replace('$$','$'));path=path.resolve() if path.is_absolute() else (Path(row['cwd'])/path).resolve();assert path in allowed,path;closure[str(path)]=sha(path)
             with (a.output/('compile-%04d.log'%i)).open('wb') as log:r=subprocess.run(c,cwd=row['cwd'],env=native_env,stdout=log,stderr=subprocess.STDOUT)
             assert r.returncode==0,('native compile',i);commands.append(c);replacements[row['output']]=str(obj)
-        assert len(replacements)==7,replacements
+        assert len(replacements)==9,replacements
         link=list(base['linkCommand']);index=next(i for i,x in enumerate(link) if x.startswith('@'));objects=shlex.split(Path(link[index][1:]).read_text());assert all(objects.count(p)==1 for p in replacements)
         rsp=a.output/'objects.rsp';rsp.write_text('\n'.join(shlex.quote(replacements.get(p,p)) for p in objects)+'\n');link[index]='@'+str(rsp);provider=a.output/'service.dll';link[link.index('-o')+1]=str(provider)
         link=[('-Wl,-Map,'+str(a.output/'provider.map')) if p.startswith('-Wl,-Map,') else p for p in link]

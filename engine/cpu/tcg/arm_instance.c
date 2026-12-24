@@ -216,20 +216,20 @@ int lq_tcg_arm_instance_invalidate(LqTcgArmInstance *instance,uint32_t address,s
 int lq_tcg_arm_instance_save(LqTcgArmInstance *instance,void *buffer,size_t size,size_t *needed)
 {
     int status=operation_begin(instance);if(status)return status;
-    status=lq_tcg_arm_save(&instance->runner,buffer,size,needed);
+    status=strcmp(instance->config.model,"cortex-m4f") ? -ENOTSUP : lq_tcg_arm_save(&instance->runner,buffer,size,needed);
     bql_unlock();return status;
 }
 int lq_tcg_arm_instance_load(LqTcgArmInstance *instance,const void *buffer,size_t size)
 {
     int status=operation_begin(instance);if(status)return status;
-    status=lq_tcg_arm_restore(&instance->runner,buffer,size);
+    status=strcmp(instance->config.model,"cortex-m4f") ? -ENOTSUP : lq_tcg_arm_restore(&instance->runner,buffer,size);
     bql_unlock();return status;
 }
 int lq_tcg_arm_instance_load_core(LqTcgArmInstance *instance,const void *buffer,size_t size,
     LqTcgPtimerCore *timer,const LqTcgPtimerHost *host)
 {
     int status=operation_begin(instance);if(status)return status;
-    status=lq_tcg_arm_restore_core(&instance->runner,buffer,size,timer,host);
+    status=strcmp(instance->config.model,"cortex-m4f") ? -ENOTSUP : lq_tcg_arm_restore_core(&instance->runner,buffer,size,timer,host);
     bql_unlock();return status;
 }
 int lq_tcg_arm_instance_native_hold(LqTcgArmInstance *instance,bool enter)

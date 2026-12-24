@@ -106,7 +106,9 @@ int lq_tcg_arm_core_realize(LqTcgArmCore *core, const LqTcgArmCoreConfig *cfg, E
 {
     if (!bql_locked() || !core || !cfg || !cfg->model) return -EINVAL;
     if (core->state != CORE_FRESH) return -EBUSY;
-    if (strcmp(cfg->model, "cortex-m4f")) {
+    const char *native_model = !strcmp(cfg->model,"cortex-m4f") ? ARM_CPU_TYPE_NAME("cortex-m4") :
+                               !strcmp(cfg->model,"cortex-m3") ? ARM_CPU_TYPE_NAME("cortex-m3") : NULL;
+    if (!native_model) {
         error_setg(errp, "unsupported ARM core model: %s", cfg->model);return -ENOTSUP;
     }
     if (!cfg->clock_hz || cfg->clock_hz > UINT64_C(1000000000000) ||
@@ -119,7 +121,7 @@ int lq_tcg_arm_core_realize(LqTcgArmCore *core, const LqTcgArmCoreConfig *cfg, E
         error_setg(errp, "ARM core bootstrap requires precise TCG, unused runtime and no existing CPU");return -EBUSY;
     }
     DeviceState *dev = DEVICE(&core->system);
-    qdev_prop_set_string(dev, "cpu-type", ARM_CPU_TYPE_NAME("cortex-m4"));
+    qdev_prop_set_string(dev, "cpu-type", native_model);
     qdev_prop_set_uint32(dev, "num-irq", cfg->external_irqs);
     qdev_prop_set_uint8(dev, "num-prio-bits", cfg->priority_bits);
     object_property_set_link(OBJECT(dev), "memory", OBJECT(&core->memory), &error_abort);

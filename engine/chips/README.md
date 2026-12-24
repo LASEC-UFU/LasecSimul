@@ -16,3 +16,9 @@ não retém XML nem ponteiros da imagem. `snapshot_stm32f405.py` recupera
 as ligações da máquina de referência e do adaptador, com teste de reprodução.
 O inventário de registradores e a importação de SVD ainda faltam; a geração
 de metadados não instancia o chip nem substitui a infraestrutura do QEMU.
+
+O perfil [sam3x8e-core.xml](sam3x8e-core.xml) acrescenta CPU Cortex-M3 e
+armazenamento para o início de R08. Ele não herda os periféricos STM32:
+usa Flash em 0x00080000, boot Flash preselecionado e a janela SRAM
+contígua do SAM3X8E, com clock nominal fixo de 4 MHz. PMC/PIO/PDC, ROM,
+espelhos SRAM, placa e corpus Arduino Due continuam separados desse perfil.
