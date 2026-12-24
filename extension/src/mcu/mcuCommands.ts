@@ -485,41 +485,63 @@ function serialPortLabelForTypeId(typeId: string | undefined, usartIndex: number
  * banda no próprio módulo USART do adaptador (`EspAdapter.cpp::UsartState::txMonitor`/`rxMonitor`,
  * tocado quando um frame completa TX/RX) -- equivalente direto ao `SerialMonitor` real do SimulIDE,
  * que lê pelo mesmo `UsartModule` do MCU, sem exigir fio nenhum. */
-function openSerialMonitor(key: string, label: string, serialPortLabel: string, targetCoreId: string, usartIndex: number): void {
+function openSerialMonitor(key: string, label: string, serialPortLabel: string, targetCoreId: string, usartIndex: number, canWrite = true): void {
   const status = (online: boolean, error?: string): void => {
-    state.schematicPanel?.postMessage({ version: 1, type: "mcuSerialMonitorStatus", key, label, portLabel: serialPortLabel, opened: true, online, ...(error ? { error } : {}) });
+    state.schematicPanel?.postMessage({ version: 1, type: "mcuSerialMonitorStatus", key, label, portLabel: serialPortLabel, opened: true, online, canWrite, ...(error ? { error } : {}) });
   };
 
   const existing = mcuSerialMonitorByKey.get(key);
   if (existing) {
-    status(state.simulationStatus !== "stopped");
-    return;
+    if (existing.targetCoreId === targetCoreId && (existing.canWrite ?? true) === canWrite) {
+      status(state.simulationStatus !== "stopped");return;
+    }
+    closeMcuSerialMonitorByKey(key);
   }
 
   const txProperty = `uart${usartIndex}_tx_monitor_hex`;
   const rxProperty = `uart${usartIndex}_rx_monitor_hex`;
+  let polling = false;
+  let droppedTx = 0, droppedRx = 0;
+  let registration: ReturnType<typeof mcuSerialMonitorByKey.get>;
   const poll = async (): Promise<void> => {
+    if (polling || mcuSerialMonitorByKey.get(key) !== registration) return;
+    polling = true;
     try {
-      const [txHex, rxHex] = await Promise.all([
-        state.coreClient!.getProperty(targetCoreId, txProperty),
-        state.coreClient!.getProperty(targetCoreId, rxProperty),
-      ]);
-      if (!mcuSerialMonitorByKey.has(key)) return;
-      if (typeof txHex === "string" && txHex) state.schematicPanel?.postMessage({ version: 1, type: "mcuSerialMonitorData", key, direction: "tx", dataHex: txHex });
-      if (typeof rxHex === "string" && rxHex) state.schematicPanel?.postMessage({ version: 1, type: "mcuSerialMonitorData", key, direction: "rx", dataHex: rxHex });
-      status(state.simulationStatus !== "stopped");
+      // Each property destructively drains its own queue. A busy/error on the
+      // other side must never discard an already successful drain.
+      for (const [direction, property] of [["tx", txProperty], ["rx", rxProperty]] as const) {
+        try {
+          const dataHex = await state.coreClient!.getProperty(targetCoreId, property);
+          if (mcuSerialMonitorByKey.get(key) !== registration) return;
+          if (typeof dataHex === "string" && dataHex)
+            state.schematicPanel?.postMessage({ version: 1, type: "mcuSerialMonitorData", key, direction, dataHex });
+        } catch (error) { if (!(error instanceof IpcError && error.code === "busy")) throw error; }
+      }
+      let overflow: string | undefined;
+      if (!canWrite) {
+        const [tx, rx] = await Promise.all([
+          state.coreClient!.getProperty(targetCoreId, `uart${usartIndex}_tx_monitor_dropped_count`),
+          state.coreClient!.getProperty(targetCoreId, `uart${usartIndex}_rx_monitor_dropped_count`),
+        ]);
+        droppedTx = Math.max(droppedTx, Number(tx));droppedRx = Math.max(droppedRx, Number(rx));
+        if (droppedTx || droppedRx) overflow = `Buffer do monitor excedido: ${droppedTx} bytes TX e ${droppedRx} bytes RX.`;
+      }
+      if (mcuSerialMonitorByKey.get(key) !== registration) return;
+      status(state.simulationStatus !== "stopped", overflow);
     } catch (err) {
+      if (mcuSerialMonitorByKey.get(key) !== registration) return;
       // [FIX] getProperty IPC head-of-line blocking (2026-08-28) -- "busy" is the Scheduler
       // mutex being transiently held, not a real fault: skip this sample silently (no status()
       // call at all, so the last-published UI state is preserved untouched) and let the next
       // 500ms tick retry naturally. Never mark offline/log/burst-retry for this specific code.
       if (err instanceof IpcError && err.code === "busy") return;
       status(state.simulationStatus !== "stopped", err instanceof Error ? err.message : String(err));
-    }
+    } finally { polling = false; }
   };
 
   const timer = setInterval(() => void poll(), 500);
-  mcuSerialMonitorByKey.set(key, { timer, label, portLabel: serialPortLabel, targetCoreId, usartIndex });
+  registration = { timer, label, portLabel: serialPortLabel, targetCoreId, usartIndex, canWrite };
+  mcuSerialMonitorByKey.set(key, registration);
   status(state.simulationStatus !== "stopped");
   void poll();
 }
@@ -535,6 +557,7 @@ function openSerialMonitor(key: string, label: string, serialPortLabel: string, 
 export function writeMcuSerialMonitorCommand(key: string, dataHex: string): void {
   const monitor = mcuSerialMonitorByKey.get(key);
   if (!monitor || !state.coreClient) return;
+  if (monitor.canWrite === false) { void vscode.window.showErrorMessage("Esta porta permite observar os bytes. O envio pelo monitor ainda nao esta disponivel.");return; }
   void state.coreClient
     .setProperty(monitor.targetCoreId, `uart${monitor.usartIndex}_rx_inject_hex`, dataHex)
     .catch((error) => vscode.window.showErrorMessage(`Monitor serial: ${error instanceof Error ? error.message : String(error)}`));
@@ -556,14 +579,15 @@ function serialMonitorUnavailableReason(
 export function openMcuSerialMonitorCommand(componentId: string, usartIndex: number): void {
   const targetCoreId = resolveMcuTargetCoreId(componentId);
   const component = getComponentById(componentId);
-  const serialPortLabel = serialPortLabelForTypeId(component?.typeId, usartIndex);
+  const checkedPort = component?.typeId === "mcu.checked" ? component.checkedSerialPorts?.find(port => port.usartIndex === usartIndex) : undefined;
+  const serialPortLabel = component?.typeId === "mcu.checked" ? checkedPort?.label : serialPortLabelForTypeId(component?.typeId, usartIndex);
   if (!state.coreClient || !targetCoreId || !component || !serialPortLabel) {
     vscode.window.showWarningMessage(
       serialMonitorUnavailableReason(Boolean(state.coreClient), Boolean(targetCoreId), Boolean(component), Boolean(serialPortLabel))
     );
     return;
   }
-  openSerialMonitor(`${componentId}:${usartIndex}`, component.label, serialPortLabel, targetCoreId, usartIndex);
+  openSerialMonitor(`${componentId}:${usartIndex}`, component.label, serialPortLabel, targetCoreId, usartIndex, checkedPort?.canInjectRx ?? true);
 }
 
 export async function openExposedMcuSerialMonitorCommand(

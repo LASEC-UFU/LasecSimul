@@ -104,6 +104,15 @@ int main(int argc,char** argv){try{
             std::cerr<<session.mcuComponentForTesting(chip)->qemuLogs();CHECK(!faulted && high && marker==0x13579bdf && result[0]==0x43544f52 && result[1]==0x41524455);
             if(unwired){CHECK(error && !low && result[15]==20 && result[6]==1 && result[7]==0 && rhrReads==0 && thrWrites==16 && samples==176);}
             else {CHECK(low && !error && result[15]==0 && result[4]==2 && result[5]==5 && result[6]==5 && result[7]==80 && phase==5 && samples==864 && rhrReads==80 && thrWrites==80);for(unsigned p=0;p<5;++p)CHECK(result[8+p]==45);}
+            const auto properties=session.mcuComponentForTesting(chip)->propertyDescriptors();
+            auto get=[&](const char* name){for(const auto& property:properties)if(property.name==name)return property.get();throw std::runtime_error("missing monitor property");};
+            std::string expected;const char* hex="0123456789abcdef";
+            for(unsigned p=0;p<(unwired?1u:5u);++p)for(const auto value:payload){expected+=hex[value>>4];expected+=hex[value&15];}
+            CHECK(std::get<std::string>(get("uart0_tx_monitor_hex"))==expected);
+            CHECK(std::get<std::string>(get("uart0_rx_monitor_hex"))==(unwired?std::string{}:expected));
+            CHECK(std::get<std::string>(get("uart0_tx_monitor_hex")).empty() && std::get<std::string>(get("uart0_rx_monitor_hex")).empty());
+            CHECK(std::get<double>(get("uart0_tx_monitor_dropped_count"))==0 && std::get<double>(get("uart0_rx_monitor_dropped_count"))==0);
+            std::cout<<"UART MONITOR "<<epoch<<" tx="<<(unwired?16:80)<<" rx="<<(unwired?0:80)<<" duplicates=0 dropped=0\n";
         }).get();
         session.stopMcuFirmware(chip);inspection.clear();for(const auto& lease:leases)CHECK(lease.expired());bytes=initialized=nullptr;
     }

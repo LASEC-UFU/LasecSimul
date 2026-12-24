@@ -129,6 +129,8 @@ export interface WebviewComponentModel {
     exportedIo?: Array<{ ioId: string; name: string; direction: "input" | "output"; iecType: string }>;
   };
   checkedMcu?: ProjectCheckedMcuConfig;
+  /** Cold Core inspection, per instance; deliberately absent from ProjectComponent. */
+  checkedSerialPorts?: import("./checkedMcu").CheckedMcuSerialPort[];
 }
 
 export interface WebviewPoint {

@@ -34,6 +34,14 @@ import { sampleSimulationSpeed, clearSimulationSpeed } from "./simulationSpeed";
 import { buildFpgaPins, FpgaPortSpec } from "../fpga/fpgaPins";
 import { resolveFpgaToolchainConfig } from "../fpga/fpgaToolchain";
 import { checkedMcuCreationPayload, validateCheckedMcuConfig } from "../project/checkedMcuProject";
+import { validatedCheckedSerialPorts } from "../ui/webview/checkedMcu";
+async function inspectCheckedSerialPorts(model: WebviewComponentModel | undefined) {
+  if (!model?.checkedMcu || !state.coreClient) return undefined;
+  model.checkedSerialPorts = [];
+  const creation = checkedMcuCreationPayload(model.typeId, model.checkedMcu)!;
+  const info = await state.coreClient.inspectCheckedMcu(creation);
+  return validatedCheckedSerialPorts(info.serialPorts);
+}
 import type { ProjectCheckedMcuConfig } from "../project/ProjectTypes";
 import { readPlcNativeModule } from "../plc/artifact";
 import { loadedPlcArtifactHashByComponentId, publishIecProjectPlc } from "../plc/plcRuntimeBridge";
@@ -263,11 +271,13 @@ async function pushComponentToCoreNow(
     const fpgaPayload = typeId === "digital.generic_fpga" && fpgaConfig
       ? { ...fpgaConfig, ...resolveFpgaToolchainConfig() }
       : undefined;
+    const checkedPorts = await inspectCheckedSerialPorts(model);
     const response = await state.coreClient.addComponent(
       typeId, runtimeProperties, pins, componentId, model?.label ? [model.label] : [], fpgaPayload,
       checkedMcuCreationPayload(typeId, model?.checkedMcu)
     );
     registerCoreIdsForComponent(componentId, typeId, response);
+    if (model?.checkedMcu) model.checkedSerialPorts = checkedPorts;
     await applyChildPropertyOverridesToCore(response.instanceId, properties);
     if (typeId === "plc.instance") await publishConfiguredPlcArtifact(model, response.instanceId);
     if (typeId === TUNNEL_TYPE_ID) {
@@ -1593,6 +1603,7 @@ async function rebuildCoreFromSchematicStateNow(options: { alreadyStopped?: bool
   for (const component of state.schematicState.components) {
     if (isUnresolvedSubcircuitRef(component) || !shouldSyncComponentToCore(component.typeId)) continue;
     try {
+      const checkedPorts = await inspectCheckedSerialPorts(component);
       const fpgaPayload = component.typeId === "digital.generic_fpga" && component.fpga
         ? { ...component.fpga, ...resolveFpgaToolchainConfig() }
         : undefined;
@@ -1606,6 +1617,7 @@ async function rebuildCoreFromSchematicStateNow(options: { alreadyStopped?: bool
         checkedMcuCreationPayload(component.typeId, component.checkedMcu)
       );
       registerCoreIdsForComponent(component.id, component.typeId, response);
+      if (component.checkedMcu) component.checkedSerialPorts = checkedPorts;
       await applyChildPropertyOverridesToCore(response.instanceId, component.properties);
       if (component.typeId === "plc.instance") {
         await publishConfiguredPlcArtifact(component, response.instanceId);

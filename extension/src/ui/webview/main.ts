@@ -824,7 +824,7 @@ interface McuSerialMonitorRuntime {
    * (mesmo padrão de `SerialTerminalRuntime.inputText`/`sendFormat`); o painel deixou de ser
    * `send=false` puro do SerialMonitor real do SimulIDE, ganhando escrita via
    * `uart{N}_rx_inject_hex` (Core). */
-  sendText: string; sendFormat: SerialFormat;
+  sendText: string; sendFormat: SerialFormat; canWrite?: boolean;
 }
 const mcuSerialMonitorRuntime = new Map<string, McuSerialMonitorRuntime>();
 let mcuSerialMonitorLayer: HTMLDivElement | undefined;
@@ -1029,11 +1029,16 @@ function renderMcuSerialMonitorWindows(): void {
     for (const mode of ["ASCII", "HEX", "DEC", "OCT", "BIN"] as SerialFormat[]) { const option = document.createElement("option"); option.value = mode; option.textContent = mode; option.selected = mode === runtime.sendFormat; sendSelect.append(option); }
     const input = document.createElement("textarea"); input.className = "mcu-serial-monitor-window__input";
     input.value = runtime.sendText;
+    if (runtime.canWrite === false) {
+      input.disabled = sendButton.disabled = sendSelect.disabled = clearSend.disabled = true;
+      input.placeholder = "Observacao dos bytes; envio pelo monitor ainda indisponivel.";
+    }
     input.addEventListener("input", () => { runtime.sendText = input.value; });
     const sendError = document.createElement("div"); sendError.className = "mcu-serial-monitor-window__error";
     clearSend.addEventListener("click", () => { input.value = ""; runtime.sendText = ""; });
     sendSelect.addEventListener("change", () => { runtime.sendFormat = sendSelect.value as SerialFormat; });
     sendButton.addEventListener("click", () => {
+      if (runtime.canWrite === false) return;
       try {
         const bytes = parseSerialInput(input.value, runtime.sendFormat);
         if (!bytes.byteLength) return;
@@ -10599,7 +10604,7 @@ function createComponentElement(component: WebviewComponentModel): HTMLElement {
           { kind: "separator" },
           { label: t("loadFirmware"), onClick: () => send({ version: WEBVIEW_MESSAGE_VERSION, type: "requestChooseMcuFirmware", componentId: component.id }) },
           ...(component.typeId !== "mcu.checked" ? [{ label: t("debugFirmware"), onClick: () => send({ version: WEBVIEW_MESSAGE_VERSION, type: "requestDebugMcuFirmware", componentId: component.id }) }] : []),
-          ...serialPortsForTypeId(component.typeId).map((port) => ({
+          ...(component.typeId === "mcu.checked" ? component.checkedSerialPorts ?? [] : serialPortsForTypeId(component.typeId)).map((port) => ({
             label: `${t("openSerialMonitor")} ${port.label}`,
             onClick: () => send({
               version: WEBVIEW_MESSAGE_VERSION,
@@ -13918,6 +13923,7 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
       inputBytes: previous?.inputBytes ?? [], outputBytes: previous?.outputBytes ?? [],
       printFormat: previous?.printFormat ?? "ASCII", paused: previous?.paused ?? false,
       sendText: previous?.sendText ?? "", sendFormat: previous?.sendFormat ?? "ASCII",
+      canWrite: message.canWrite,
     });
     renderMcuSerialMonitorWindows();
   }

@@ -144,7 +144,7 @@ export type HostToWebviewMessage =
    * envio (o real usa `send=false` pro monitor por USART do MCU -- só o Serial Terminal cabeado tem
    * `send=true`). `key` é o mesmo de `mcuSerialMonitorByKey` (`state.ts`):
    * `${componentId}:${usartIndex}` ou `${outerComponentId}:${innerComponentId}:${usartIndex}`. */
-  | { version: number; type: "mcuSerialMonitorStatus"; key: string; label: string; portLabel: string; opened: boolean; online: boolean; error?: string }
+  | { version: number; type: "mcuSerialMonitorStatus"; key: string; label: string; portLabel: string; opened: boolean; online: boolean; canWrite?: boolean; error?: string }
   /** Delta byte-exato drenado de `uart{N}_tx_monitor_hex`/`uart{N}_rx_monitor_hex`
    * (`McuComponent::propertyDescriptors()`, Core -- ver doc-comment de `mcuCommands.ts::
    * openSerialMonitor`) -- `direction: "tx"` alimenta o painel "Saída" (bytes que o MCU transmitiu),

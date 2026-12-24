@@ -1793,6 +1793,17 @@ std::vector<PropertyDescriptor> McuComponent::propertyDescriptors() {
             descriptor.schema.valueKind = PropertyValueKind::String;
             descriptor.schema.flags = PropertySchemaHidden | PropertySchemaReadOnly;
             descriptors.push_back(std::move(descriptor));
+            PropertyDescriptor dropped;
+            dropped.name="uart"+std::to_string(region.moduleIndex)+(tx?"_tx_monitor_dropped_count":"_rx_monitor_dropped_count");
+            auto last=std::make_shared<uint32_t>(0);
+            dropped.get=[this,regionStart,tx,last]() -> PropertyValue {
+                std::unique_lock<std::recursive_mutex> lock(m_callbackState->mutex,std::try_to_lock);
+                if(lock.owns_lock())if(auto* module=findModule(regionStart))*last=module->monitorDroppedCount(tx);
+                return double(*last);
+            };
+            dropped.set=[](const PropertyValue&){};dropped.schema.id=dropped.name;
+            dropped.schema.valueKind=PropertyValueKind::Number;dropped.schema.flags=PropertySchemaHidden|PropertySchemaReadOnly;
+            descriptors.push_back(std::move(dropped));
         }
         // Lado ESCRITA do monitor (mcu_abi.h minor 7) -- caixa de envio do "Abrir monitor serial"
         // injeta hex aqui, que vira bytes reais no RX desta USART via injectUsartRxHex/

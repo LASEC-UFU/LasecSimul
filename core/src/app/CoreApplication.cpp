@@ -1861,7 +1861,9 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
             for(const auto& item:payload.items())if(item.key()!="profile" && item.key()!="chipDescriptor")throw std::invalid_argument("unknown checked MCU inspection field");
             const auto profile=payload.at("profile").get<std::string>();
             const auto info=mcu::lqemu::inspectCheckedMcuProfile(std::filesystem::u8path(payload.at("chipDescriptor").get<std::string>()),profile);
-            resp.ok=true;resp.payloadJson=nlohmann::json{{"profile",profile},{"model",info.model},{"pinIds",info.pinIds}}.dump();
+            auto serial=nlohmann::json::array();
+            for(const auto& port:info.serialPorts)serial.push_back({{"label",port.label},{"usartIndex",port.usartIndex},{"canInjectRx",port.canInjectRx}});
+            resp.ok=true;resp.payloadJson=nlohmann::json{{"profile",profile},{"model",info.model},{"pinIds",info.pinIds},{"serialPorts",serial}}.dump();
         }catch(const std::exception& e){resp.ok=false;resp.error=std::string("inspectCheckedMcu failed: ")+e.what();}
         return resp;
     }

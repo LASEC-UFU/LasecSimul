@@ -5,7 +5,7 @@ import { nextIndexedLabel } from "../catalog/catalogMerge";
 import { pinLocalPosition } from "../ui/webview/componentSymbols";
 import type { WebviewComponentModel } from "../ui/webview/model";
 import { validateCheckedMcuConfig } from "../project/checkedMcuProject";
-import { checkedMcuSymbolProperties, type CheckedMcuProfile } from "../ui/webview/checkedMcu";
+import { checkedMcuSymbolProperties, validatedCheckedSerialPorts, type CheckedMcuProfile } from "../ui/webview/checkedMcu";
 
 export interface CheckedMcuInsertionOptions {
   profile?: CheckedMcuProfile;
@@ -47,7 +47,7 @@ export async function insertCheckedMcuCommand(options: CheckedMcuInsertionOption
     const component: WebviewComponentModel = { id: options.nextId(), typeId: "mcu.checked",
       label: nextIndexedLabel("mcu.checked", sam ? "SAM3X8E (PIO/clock experimental)" : `AVR ${info.model} (GPIO experimental)`, original.components),
       x: 140 + original.components.length * 24, y: 140 + original.components.length * 24, rotation: 0,
-      properties, pins, checkedMcu };
+      properties, pins, checkedMcu, checkedSerialPorts: validatedCheckedSerialPorts(info.serialPorts) };
     return await enqueueCoreMutation(async () => {
       if (!current() || state.coreClient !== client || original.components.some(item => item.id === component.id))
         throw new Error("O circuito mudou antes da insercao do MCU.");

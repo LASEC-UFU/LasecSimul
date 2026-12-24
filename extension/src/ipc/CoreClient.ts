@@ -25,8 +25,8 @@ type NotificationHandler = (n: NotificationEnvelope) => void;
 export type CheckedMcuCreationProfile = "avr-gpio" | "sam3x-pio-clock";
 export interface CheckedMcuCreationOptions { profile: CheckedMcuCreationProfile; chipDescriptor: string }
 export type CheckedMcuInspection =
-  | { profile: "avr-gpio"; model: "atmega328p" | "atmega32u4"; pinIds: string[] }
-  | { profile: "sam3x-pio-clock"; model: "cortex-m3"; pinIds: string[] };
+  | { profile: "avr-gpio"; model: "atmega328p" | "atmega32u4"; pinIds: string[]; serialPorts?: import("../ui/webview/checkedMcu").CheckedMcuSerialPort[] }
+  | { profile: "sam3x-pio-clock"; model: "cortex-m3"; pinIds: string[]; serialPorts?: import("../ui/webview/checkedMcu").CheckedMcuSerialPort[] };
 export interface CheckedMcuGroupMember {
   instanceId: string; cpuLibrary: string; chipDescriptor: string; firmwarePath: string;
   firmwareFormat?: "auto" | "elf" | "bin"; rawBase?: number | string;

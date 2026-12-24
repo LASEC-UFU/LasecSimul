@@ -26,6 +26,7 @@ static void receive(LqSamUart *s,unsigned byte,bool bad_parity,bool bad_stop){
     const unsigned p=(rd(s,4)>>9)&7;const uint64_t bit=(uint64_t)16*rd(s,0x20)*1000; /* 1 MHz input. */
     const uint64_t start=s->clock.now_ns;
     const uint32_t beforeReady=s->status&1;
+    const uint64_t beforeSequence=s->rx_sequence;
     CHECK(lq_sam_uart_input(s,true,true,start));
     CHECK(lq_sam_uart_input(s,true,false,start));
     for(unsigned i=0;i<8;++i)CHECK(lq_sam_uart_input(s,true,((byte>>i)&1)!=0,start+(i+1)*bit));
@@ -35,7 +36,7 @@ static void receive(LqSamUart *s,unsigned byte,bool bad_parity,bool bad_stop){
     CHECK(lq_sam_uart_advance(s,start+slots*bit+bit/2-1));
     CHECK((rd(s,0x14)&1)==beforeReady);
     CHECK(lq_sam_uart_advance(s,start+slots*bit+bit/2));
-    CHECK(s->rhr==byte && (s->status&1));
+    CHECK(s->rhr==byte && s->rx_completed==byte && s->rx_sequence==beforeSequence+1 && (s->status&1));
     CHECK(lq_sam_uart_advance(s,start+(slots+1)*bit));
     CHECK(!s->rx_active);
     CHECK(lq_sam_uart_input(s,true,true,s->clock.now_ns));

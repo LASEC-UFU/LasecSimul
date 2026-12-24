@@ -7,7 +7,8 @@
 namespace lasecsimul::registry {class ComponentRegistry;}
 namespace lasecsimul::simulation {class Scheduler;}
 namespace lasecsimul::mcu::lqemu {
-struct CheckedMcuProfileInfo {std::string model;std::vector<std::string> pinIds;};
+struct CheckedMcuSerialPort {std::string label;unsigned usartIndex;bool canInjectRx;};
+struct CheckedMcuProfileInfo {std::string model;std::vector<std::string> pinIds;std::vector<CheckedMcuSerialPort> serialPorts;};
 CheckedMcuProfileInfo inspectCheckedMcuProfile(const std::filesystem::path& descriptor);
 CheckedMcuProfileInfo inspectCheckedMcuProfile(const std::filesystem::path& descriptor,std::string_view profile);
 // Explicit SDK type mcu.checked, not a palette/Arduino board declaration.

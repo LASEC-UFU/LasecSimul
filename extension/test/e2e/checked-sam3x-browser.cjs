@@ -3,6 +3,7 @@
 const fs = require('fs'), path = require('path'), http = require('http'), crypto = require('crypto'), assert = require('assert/strict');
 const { chromium } = require('playwright');
 const [ts, bundle, stateFile, output] = process.argv.slice(2).map(value => path.resolve(value));
+const monitorFile = process.argv[6] ? path.resolve(process.argv[6]) : undefined;
 const root = path.resolve(__dirname, '../..'), state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
 const model = state.components[0], sam = model.checkedMcu.profile === 'sam3x-pio-clock', id = model.id;
 const count = sam ? 103 : model.pins.length;
@@ -55,6 +56,25 @@ const server = http.createServer((req, res) => {
     await component.click({ button: 'right', position: { x: 80, y: 170 } });
     await page.locator('.context-menu').last().getByText('Carregar firmware', { exact: true }).click();
     assert.ok(await page.evaluate(id => window.sent.some(value => value.type === 'requestChooseMcuFirmware' && value.componentId === id), id));
+    if (model.checkedSerialPorts?.length) {
+      await component.click({ button: 'right', position: { x: 80, y: 170 } });
+      await page.locator('.context-menu').last().getByText(/Abrir monitor serial.*UART0/).click();
+      assert.ok(await page.evaluate(id => window.sent.some(value => value.type === 'requestOpenMcuSerialMonitor' && value.componentId === id && value.usartIndex === 0), id));
+      assert.ok(monitorFile);const messages = JSON.parse(fs.readFileSync(monitorFile, 'utf8'));
+      const end = messages.findIndex(message => message.type === 'mcuSerialMonitorStatus' && !message.opened);
+      assert.ok(end > 0);
+      await page.evaluate(messages => { for (const message of messages) window.dispatchEvent(new MessageEvent('message', { data: message })); }, messages.slice(0, end));
+      const monitor = page.locator('.mcu-serial-monitor-window');await monitor.waitFor();
+      assert.equal(await monitor.getByRole('button', { name: 'Enviar', exact: true }).isDisabled(), true);
+      assert.equal(await monitor.locator('textarea').isDisabled(), true);
+      await monitor.locator('select').first().selectOption('HEX');
+      const hex = '0055a6ff80017faa10080402fe8133cc'.repeat(5).toUpperCase().match(/../g).join(' ') + ' ';
+      assert.deepEqual(await monitor.locator('pre').allTextContents(), [hex, hex]);
+      await monitor.getByRole('button', { name: 'Enviar', exact: true }).dispatchEvent('click');
+      assert.equal(await page.evaluate(() => window.sent.filter(message => message.type === 'requestMcuSerialMonitorWrite').length), 0);
+      await monitor.locator('.mcu-serial-monitor-window__title button').click();
+      assert.equal(await page.locator('.mcu-serial-monitor-window').count(), 0);
+    }
     const schematicImage = path.join(output, 'schematic.png');await page.screenshot({ path: schematicImage, fullPage: true });artifacts[schematicImage] = hash(schematicImage);
     const palette = Object.create(ComponentPaletteViewProvider.prototype), calls = [];
     palette.extensionUri = uri(root);palette.language = 'pt-BR';palette.items = [];palette.onRunAction = command => calls.push(command);palette.view = { webview };
@@ -74,7 +94,8 @@ const server = http.createServer((req, res) => {
     assert.deepEqual(errors, []);
     fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify({ passed: true, pins: count, labelsOverlap: false, firmwareMenu: true,
       unknownPlaceholder: false, paletteActionForwarded: true, vscodeSurfaceMocked: true, vscodeThemeMocked: true, iconsLoaded: true,
-      inputs: Object.fromEntries([__filename, stateFile].map(file => [file, hash(file)])), artifacts,
+      uartMonitor: Boolean(monitorFile), monitorCanWrite: false,
+      inputs: Object.fromEntries([__filename, stateFile, ...(monitorFile ? [monitorFile] : [])].map(file => [file, hash(file)])), artifacts,
       browser: executablePath ?? 'playwright', browserSha256: executablePath ? hash(executablePath) : undefined }, null, 2));
     console.log(`CHECKED BROWSER passed=1 pins=${count} labels=separate menu=firmware palette=forwarded`);
   } finally { await browser.close();await new Promise(resolve => server.close(resolve)); }

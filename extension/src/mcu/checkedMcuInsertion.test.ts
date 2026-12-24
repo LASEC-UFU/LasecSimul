@@ -17,13 +17,13 @@ Module._load = load;
   const pinIds = [...Array.from({ length: 8 }, (_, i) => `PB${i}`), ...Array.from({ length: 7 }, (_, i) => `PC${i}`), ...Array.from({ length: 8 }, (_, i) => `PD${i}`)];
   const samPins = [...Array.from({ length: 30 }, (_, i) => `PA${i}`), ...Array.from({ length: 32 }, (_, i) => `PB${i}`),
     ...Array.from({ length: 30 }, (_, i) => `PC${i + 1}`), ...Array.from({ length: 11 }, (_, i) => `PD${i}`)];
-  const received: RequestEnvelope[] = [], warnings: unknown[] = [];let refuse = false, stale = false, invalid = false, id = 0;
+  const received: RequestEnvelope[] = [], warnings: unknown[] = [];let refuse = false, stale = false, invalid = false, id = 0, serialPorts: unknown;
   const server = new MockCoreServer(`avr-insert-${process.pid}`, PROTOCOL_VERSION, msg => {
     received.push(msg);
     if (msg.type === "inspectCheckedMcu") {
       const sam = (msg.payload as { profile: string }).profile === "sam3x-pio-clock";
       return { id: msg.id, ok: true, payload: { profile: sam ? "sam3x-pio-clock" : "avr-gpio", model: sam ? "cortex-m3" : "atmega328p",
-        pinIds: sam ? (invalid ? [...samPins.slice(0, -1), "PC0"] : samPins) : invalid ? [...pinIds.slice(0, -1), "PB0"] : pinIds } };
+        pinIds: sam ? (invalid ? [...samPins.slice(0, -1), "PC0"] : samPins) : invalid ? [...pinIds.slice(0, -1), "PB0"] : pinIds, serialPorts } };
     }
     if (msg.type === "addComponent") {
       if (refuse) return { id: msg.id, ok: false, error: "creation refused" };
@@ -71,6 +71,18 @@ Module._load = load;
       if (index >= 2) assert.ok(pin.y - sam.pins[index - 2]!.y >= 24);
     });
     assert.strictEqual(count("loadMcuFirmwareGroup"), 0);
+    assert.deepStrictEqual(sam.checkedSerialPorts, []);
+    serialPorts = [{label:"UART0",usartIndex:0,canInjectRx:false}];
+    assert.strictEqual(await insertCheckedMcuCommand(samOptions), true);
+    assert.deepStrictEqual(state.schematicState.components.at(-1)!.checkedSerialPorts, serialPorts);
+    for (const ports of [
+      [{label:"UART0",usartIndex:0,canInjectRx:false},{label:"other",usartIndex:0,canInjectRx:false}],
+      [{label:"UART0",usartIndex:8,canInjectRx:false}], [{label:"UART0",usartIndex:0}],
+      [{label:" ",usartIndex:0,canInjectRx:false}], "UART0",
+    ]) {
+      serialPorts=ports;const before=count("addComponent");
+      assert.strictEqual(await insertCheckedMcuCommand(samOptions), false);assert.strictEqual(count("addComponent"),before);
+    }
   } finally { state.coreClient = undefined;await client.stop();await server.stop(); }
   console.log("AVR insertion: cold inspection, cancel/stopped/stale/invalid/refused/rollback/selection/pin geometry passed; no firmware load.");
 })().catch(error => { console.error(error);process.exitCode = 1; });

@@ -12,6 +12,7 @@ from test_service_api import ROOT, sha, save, vc_environment
 
 
 def main():
+    if not __debug__: raise SystemExit('verification requires Python without -O')
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--output', type=Path, required=True)
     a = p.parse_args(); out = a.output.resolve(); out.mkdir(parents=True, exist_ok=False)

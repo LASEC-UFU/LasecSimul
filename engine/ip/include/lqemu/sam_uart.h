@@ -10,9 +10,9 @@ typedef struct LqSamUart {
     LqTickClock clock;
     uint32_t mr,brgr,imr,status;
     uint16_t tx_bits;
-    uint8_t rhr,thr,rx_data;
+    uint8_t rhr,thr,rx_data,rx_completed;
     unsigned tx_slot,tx_slots,rx_stage,rx_index;
-    uint64_t tx_remaining,rx_remaining,tx_sequence;
+    uint64_t tx_remaining,rx_remaining,tx_sequence,rx_sequence;
     bool clocked,tx_enabled,rx_enabled,tx_disable,rx_disable;
     bool thr_full,tx_active,tx_high,rx_active,rx_valid,rx_high;
     bool rx_parity,rx_error;

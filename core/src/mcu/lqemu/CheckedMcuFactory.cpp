@@ -32,6 +32,8 @@ CheckedMcuProfileInfo inspectCheckedMcuProfile(const std::filesystem::path& path
     if(!lq_chip_cpu_config(descriptor.data(),descriptor.size(),&cpu))throw std::invalid_argument("invalid checked MCU descriptor");
     CheckedMcuProfileInfo info;info.model=cpu.model;
     for(const auto& pin:adapter->pinMap())info.pinIds.push_back(pin.pinId);
+    for(const auto& region:adapter->memoryRegions())if(region.moduleKind==ModuleKind::Usart)
+        info.serialPorts.push_back({"UART"+std::to_string(region.moduleIndex),region.moduleIndex,false});
     return info;
 }
 void registerCheckedMcuFactory(registry::ComponentRegistry& factories,simulation::Scheduler& scheduler){

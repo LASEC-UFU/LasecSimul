@@ -49,11 +49,11 @@ static void rx_start(LqSamUart *s){
     s->rx_active=true;s->rx_stage=s->rx_index=0;s->rx_data=0;
     s->rx_parity=s->rx_error=false;s->rx_remaining=(uint64_t)8*s->brgr;
 }
-static void rx_boundary(LqSamUart *s){
+static bool rx_boundary(LqSamUart *s){
     const uint64_t bit=(uint64_t)16*s->brgr;
     if(!s->rx_stage){
-        if(s->rx_high){rx_stop(s);return;}
-        s->rx_stage=1;s->rx_remaining=bit;return;
+        if(s->rx_high){rx_stop(s);return true;}
+        s->rx_stage=1;s->rx_remaining=bit;return true;
     }
     if(s->rx_stage==1){
         if(s->rx_index<8){
@@ -61,16 +61,17 @@ static void rx_boundary(LqSamUart *s){
             s->rx_parity^=s->rx_high;
         }else s->rx_error=s->rx_high!=parity_bit(parity(s),s->rx_parity);
         if(++s->rx_index==8+(unsigned)(parity(s)!=4))s->rx_stage=2;
-        s->rx_remaining=bit;return;
+        s->rx_remaining=bit;return true;
     }
     if(s->rx_stage==2){
+        if(s->rx_sequence==UINT64_MAX)return false;
         if(s->status&RXRDY)s->status|=0x20;
         if(!s->rx_high)s->status|=0x40;
         if(s->rx_error)s->status|=0x80;
-        s->rhr=s->rx_data;s->status|=RXRDY;
-        s->rx_stage=3;s->rx_remaining=bit/2;return;
+        s->rhr=s->rx_completed=s->rx_data;++s->rx_sequence;s->status|=RXRDY;
+        s->rx_stage=3;s->rx_remaining=bit/2;return true;
     }
-    rx_stop(s);
+    rx_stop(s);return true;
 }
 static bool cycles(LqSamUart *s,uint64_t ticks){
     if(!s->clocked)return true;
@@ -83,7 +84,7 @@ static bool cycles(LqSamUart *s,uint64_t ticks){
         if(s->rx_active)s->rx_remaining-=n;
         ticks-=n;
         if(s->tx_active && !s->tx_remaining && !tx_boundary(s))return false;
-        if(s->rx_active && !s->rx_remaining)rx_boundary(s);
+        if(s->rx_active && !s->rx_remaining && !rx_boundary(s))return false;
     }
     return true;
 }
