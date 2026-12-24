@@ -1,0 +1,130 @@
+{
+  "passed": true,
+  "scope": "Private ARM operation-storage comparison, not promoted: 240 to 88 bytes, same grants and exact IRQ counts",
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "e8f78c7dd6afb83451c6b7ab93c7615f303d02a514c6fee7de01187e7f9fb8d2",
+  "textEntries": 89,
+  "stats": {
+    "0": {
+      "baseline": 0.2844439589934211,
+      "compact": 0.28553741568080115,
+      "percentChange": 0.3844190227310529
+    },
+    "1": {
+      "baseline": 0.2829080000158429,
+      "compact": 0.2843605669239751,
+      "percentChange": 0.5134414396379405
+    }
+  },
+  "pairs": [
+    {
+      "repeat": 0,
+      "ratio": 0.9698229782237745
+    },
+    {
+      "repeat": 1,
+      "ratio": 0.9997662417214165
+    },
+    {
+      "repeat": 2,
+      "ratio": 1.0016006116582608
+    },
+    {
+      "repeat": 3,
+      "ratio": 0.9936471630273033
+    },
+    {
+      "repeat": 4,
+      "ratio": 1.011090218153333
+    },
+    {
+      "repeat": 5,
+      "ratio": 1.0930822394810715
+    },
+    {
+      "repeat": 6,
+      "ratio": 0.9841910386844367
+    },
+    {
+      "repeat": 7,
+      "ratio": 1.034435544019683
+    },
+    {
+      "repeat": 8,
+      "ratio": 0.9315099755943362
+    },
+    {
+      "repeat": 9,
+      "ratio": 1.122442688146665
+    },
+    {
+      "repeat": 10,
+      "ratio": 1.0145038864613705
+    },
+    {
+      "repeat": 11,
+      "ratio": 0.9851311228502594
+    },
+    {
+      "repeat": 12,
+      "ratio": 0.9966146874507701
+    },
+    {
+      "repeat": 13,
+      "ratio": 1.005844079180386
+    }
+  ],
+  "compactFasterPairs": 7,
+  "clientCases": 20,
+  "irqPairs": 14,
+  "measuredWindows": 28,
+  "irqsPerWindow": 10000,
+  "ownerCpu": 4,
+  "profilingInMeasuredWindows": false,
+  "sizeBytes": {
+    "original": 240,
+    "compact": 88
+  },
+  "typeProbeHeaderBinding": {
+    "engine/cpu/include/lqemu/cpu_checked.h": {
+      "indexedNormalizedEqual": true,
+      "currentSha256": "eb59a535c3a6e07a0b7f9ccf1f0d03ec2262c05ea736144e67912c50aad44cda",
+      "nativePath": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-provider-resource-b4b50114b9e74026aa70f3fe7e58c486\\native full build guarded\\source\\project\\engine\\cpu\\include\\lqemu\\cpu_checked.h",
+      "nativeSha256": "eb59a535c3a6e07a0b7f9ccf1f0d03ec2262c05ea736144e67912c50aad44cda"
+    },
+    "engine/cpu/include/lqemu/cpu_idle.h": {
+      "indexedNormalizedEqual": true,
+      "currentSha256": "813c74ee3ea44d373e6f0005b0cc4146d7ae37ba8354a6a35ee8ca175c664642",
+      "nativePath": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-provider-resource-b4b50114b9e74026aa70f3fe7e58c486\\native full build guarded\\source\\project\\engine\\cpu\\include\\lqemu\\cpu_idle.h",
+      "nativeSha256": "813c74ee3ea44d373e6f0005b0cc4146d7ae37ba8354a6a35ee8ca175c664642"
+    },
+    "engine/cpu/include/lqemu/cpu_clock.h": {
+      "indexedNormalizedEqual": true,
+      "currentSha256": "3d1867dac23e1cdcd2493f378994888dd35d8d2f2b85c880be757d10ea75de23",
+      "nativePath": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-provider-resource-b4b50114b9e74026aa70f3fe7e58c486\\native full build guarded\\source\\project\\engine\\cpu\\include\\lqemu\\cpu_clock.h",
+      "nativeSha256": "3d1867dac23e1cdcd2493f378994888dd35d8d2f2b85c880be757d10ea75de23"
+    },
+    "engine/cpu/include/lqemu/cpu.h": {
+      "indexedNormalizedEqual": true,
+      "currentSha256": "05b276fc579315fa40269e7fb1e22f63a2d55b20abd81035f2d5b097d22cf69c",
+      "nativePath": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-provider-resource-b4b50114b9e74026aa70f3fe7e58c486\\native full build guarded\\source\\project\\engine\\cpu\\include\\lqemu\\cpu.h",
+      "nativeSha256": "05b276fc579315fa40269e7fb1e22f63a2d55b20abd81035f2d5b097d22cf69c"
+    },
+    "engine/core/include/lqemu/time.h": {
+      "indexedNormalizedEqual": true,
+      "currentSha256": "51ff8ee5e41a1f89be38fdbbc3131bdcc083ef6ad626c0dd6763a58217ae9987",
+      "nativePath": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-provider-resource-b4b50114b9e74026aa70f3fe7e58c486\\native full build guarded\\source\\native\\src-module\\include\\lqemu\\time.h",
+      "nativeSha256": "51ff8ee5e41a1f89be38fdbbc3131bdcc083ef6ad626c0dd6763a58217ae9987"
+    }
+  },
+  "nativeUnitsRebuilt": 1,
+  "nativeUnitsReused": 915,
+  "productionChanged": false,
+  "promoted": false,
+  "fullNativeRebuild": false,
+  "fullCorpusAccepted": false,
+  "licensingApproved": false,
+  "historicalRegressionResolved": false,
+  "globalSpeedAccepted": false,
+  "fullAuditComplete": false
+}

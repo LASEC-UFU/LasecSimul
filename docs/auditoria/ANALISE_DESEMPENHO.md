@@ -1,5 +1,12 @@
 # Desempenho, precisão e custo
 
+Atualização posterior: o [experimento de armazenamento de chamadas](ARMAZENAMENTO_CHAMADAS_R10.md)
+reduziu `Call` privado de 240 para 88 bytes. Em 14 pares IRQ100k, as variações
+das medianas dos dois blocos foram +0,3844%/+0,5134%, com candidata mais rápida
+em 7/14 pares. Os 20 clientes nativos passaram, mas a alteração não foi
+promovida: o resultado não demonstra ganho consistente para justificar a
+complexidade de aliases. O provider/Core de produção permaneceu inalterado.
+
 Atualização posterior: a [promoção do rearme sem trabalho](PUMP_PADRAO_R10.md)
 habilita por padrão o guarda corrigido no perfil checked exclusivo contínuo.
 Na composição atual, 14 pares por frequência observaram 22,75266x→24,63933x
