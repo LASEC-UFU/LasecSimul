@@ -1,0 +1,230 @@
+[
+  {
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-shared",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\include",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\baseline-time.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\bench.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\clock.def",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\gcc-before\\clock.dll"
+    ],
+    "returncode": 0
+  },
+  {
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-shared",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\include",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\candidate-time.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\bench.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\clock.def",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\gcc-after\\clock.dll"
+    ],
+    "returncode": 0
+  },
+  {
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-shared",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\include",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\invalid-zero.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\bench.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\clock.def",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\gcc-invalid-zero\\clock.dll"
+    ],
+    "returncode": 0
+  },
+  {
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-shared",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\include",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\strict-budget.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\bench.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\clock.def",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\gcc-strict-budget\\clock.dll"
+    ],
+    "returncode": 0
+  },
+  {
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-shared",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\include",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\wide-product.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\bench.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\clock.def",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\gcc-wide-product\\clock.dll"
+    ],
+    "returncode": 0
+  },
+  {
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-shared",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\include",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\phase-carry.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\bench.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\clock.def",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\gcc-phase-carry\\clock.dll"
+    ],
+    "returncode": 0
+  },
+  {
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/MD",
+      "/W4",
+      "/WX",
+      "/LD",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\include",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\baseline-time.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\bench.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\msvc-before/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\msvc-before\\clock.dll",
+      "/link",
+      "/DEF:C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\clock.def"
+    ],
+    "returncode": 0
+  },
+  {
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/MD",
+      "/W4",
+      "/WX",
+      "/LD",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\include",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\candidate-time.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\bench.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\msvc-after/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\msvc-after\\clock.dll",
+      "/link",
+      "/DEF:C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\clock.def"
+    ],
+    "returncode": 0
+  },
+  {
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/MD",
+      "/W4",
+      "/WX",
+      "/LD",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\include",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\invalid-zero.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\bench.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\msvc-invalid-zero/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\msvc-invalid-zero\\clock.dll",
+      "/link",
+      "/DEF:C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\clock.def"
+    ],
+    "returncode": 0
+  },
+  {
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/MD",
+      "/W4",
+      "/WX",
+      "/LD",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\include",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\strict-budget.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\bench.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\msvc-strict-budget/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\msvc-strict-budget\\clock.dll",
+      "/link",
+      "/DEF:C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\clock.def"
+    ],
+    "returncode": 0
+  },
+  {
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/MD",
+      "/W4",
+      "/WX",
+      "/LD",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\include",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\wide-product.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\bench.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\msvc-wide-product/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\msvc-wide-product\\clock.dll",
+      "/link",
+      "/DEF:C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\clock.def"
+    ],
+    "returncode": 0
+  },
+  {
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/MD",
+      "/W4",
+      "/WX",
+      "/LD",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\include",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\phase-carry.c",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\bench.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\msvc-phase-carry/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\msvc-phase-carry\\clock.dll",
+      "/link",
+      "/DEF:C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-release-fe7bc3562e72457fb1488d6182c613bb\\clock.def"
+    ],
+    "returncode": 0
+  }
+]

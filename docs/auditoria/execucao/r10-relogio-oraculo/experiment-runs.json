@@ -1,0 +1,1262 @@
+[
+  {
+    "compiler": "gcc",
+    "repeat": 0,
+    "variant": "before",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 18.91265,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 0,
+    "variant": "after",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 17.5305,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 0,
+    "variant": "before",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 5.5982,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 0,
+    "variant": "after",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 7.0822,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 0,
+    "variant": "before",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 251.676,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 0,
+    "variant": "after",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 263.856,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 0,
+    "variant": "before",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 19.3641,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 0,
+    "variant": "after",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 18.38075,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 0,
+    "variant": "before",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 19.2614,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 0,
+    "variant": "after",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 19.71495,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 1,
+    "variant": "after",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 17.4937,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 1,
+    "variant": "before",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 18.87735,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 1,
+    "variant": "after",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 7.0973,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 1,
+    "variant": "before",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 5.59625,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 1,
+    "variant": "after",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 263.982,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 1,
+    "variant": "before",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 251.482,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 1,
+    "variant": "after",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 18.37815,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 1,
+    "variant": "before",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 19.3464,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 1,
+    "variant": "after",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 19.721,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 1,
+    "variant": "before",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 19.24865,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 2,
+    "variant": "before",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 18.8738,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 2,
+    "variant": "after",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 17.478,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 2,
+    "variant": "before",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 5.6012,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 2,
+    "variant": "after",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 7.0914,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 2,
+    "variant": "before",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 251.294,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 2,
+    "variant": "after",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 263.7,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 2,
+    "variant": "before",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 19.34915,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 2,
+    "variant": "after",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 18.35025,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 2,
+    "variant": "before",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 19.2526,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 2,
+    "variant": "after",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 19.7223,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 3,
+    "variant": "after",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 17.47805,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 3,
+    "variant": "before",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 18.8603,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 3,
+    "variant": "after",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 7.09475,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 3,
+    "variant": "before",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 5.59825,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 3,
+    "variant": "after",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 263.468,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 3,
+    "variant": "before",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 251.608,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 3,
+    "variant": "after",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 18.3589,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 3,
+    "variant": "before",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 19.3583,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 3,
+    "variant": "after",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 19.71185,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 3,
+    "variant": "before",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 19.22515,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 4,
+    "variant": "before",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 18.8611,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 4,
+    "variant": "after",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 17.47355,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 4,
+    "variant": "before",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 5.59705,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 4,
+    "variant": "after",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 7.08915,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 4,
+    "variant": "before",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 251.394,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 4,
+    "variant": "after",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 263.964,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 4,
+    "variant": "before",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 19.3594,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 4,
+    "variant": "after",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 18.35215,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 4,
+    "variant": "before",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 19.2586,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 4,
+    "variant": "after",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 19.7119,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 5,
+    "variant": "after",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 17.50265,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 5,
+    "variant": "before",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 17.90625,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 5,
+    "variant": "after",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 10.47435,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 5,
+    "variant": "before",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 7.2796,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 5,
+    "variant": "after",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 219.44,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 5,
+    "variant": "before",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 207.436,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 5,
+    "variant": "after",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 14.72505,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 5,
+    "variant": "before",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 19.02345,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 5,
+    "variant": "after",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 17.56455,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 5,
+    "variant": "before",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 15.9219,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 6,
+    "variant": "before",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 18.8819,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 6,
+    "variant": "after",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 14.938,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 6,
+    "variant": "before",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 4.47925,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 6,
+    "variant": "after",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 5.6761,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 6,
+    "variant": "before",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 203.642,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 6,
+    "variant": "after",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 229.786,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 6,
+    "variant": "before",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 16.29525,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 6,
+    "variant": "after",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 14.81315,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 6,
+    "variant": "before",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 26.95385,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "gcc",
+    "repeat": 6,
+    "variant": "after",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 17.74855,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 0,
+    "variant": "before",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 21.5873,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 0,
+    "variant": "after",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 19.14155,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 0,
+    "variant": "before",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 6.73245,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 0,
+    "variant": "after",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 6.7116,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 0,
+    "variant": "before",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 255.258,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 0,
+    "variant": "after",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 255.258,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 0,
+    "variant": "before",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 23.4637,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 0,
+    "variant": "after",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 20.85325,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 0,
+    "variant": "before",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 21.9915,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 0,
+    "variant": "after",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 22.0803,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 1,
+    "variant": "after",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 19.1673,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 1,
+    "variant": "before",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 21.6031,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 1,
+    "variant": "after",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 6.8164,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 1,
+    "variant": "before",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 6.77825,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 1,
+    "variant": "after",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 256.104,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 1,
+    "variant": "before",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 256.312,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 1,
+    "variant": "after",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 20.8803,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 1,
+    "variant": "before",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 23.49195,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 1,
+    "variant": "after",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 22.06495,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 1,
+    "variant": "before",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 21.96265,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 2,
+    "variant": "before",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 21.5818,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 2,
+    "variant": "after",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 19.1405,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 2,
+    "variant": "before",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 6.711,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 2,
+    "variant": "after",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 6.71165,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 2,
+    "variant": "before",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 255.46,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 2,
+    "variant": "after",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 255.806,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 2,
+    "variant": "before",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 23.4369,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 2,
+    "variant": "after",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 20.84055,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 2,
+    "variant": "before",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 21.95455,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 2,
+    "variant": "after",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 22.03615,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 3,
+    "variant": "after",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 19.15315,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 3,
+    "variant": "before",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 21.5809,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 3,
+    "variant": "after",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 6.72285,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 3,
+    "variant": "before",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 6.72,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 3,
+    "variant": "after",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 255.314,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 3,
+    "variant": "before",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 255.566,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 3,
+    "variant": "after",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 20.858,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 3,
+    "variant": "before",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 23.4534,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 3,
+    "variant": "after",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 22.0208,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 3,
+    "variant": "before",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 21.9386,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 4,
+    "variant": "before",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 21.5765,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 4,
+    "variant": "after",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 19.13705,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 4,
+    "variant": "before",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 6.71135,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 4,
+    "variant": "after",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 6.71825,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 4,
+    "variant": "before",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 255.68,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 4,
+    "variant": "after",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 255.384,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 4,
+    "variant": "before",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 23.4489,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 4,
+    "variant": "after",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 20.86125,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 4,
+    "variant": "before",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 21.9406,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 4,
+    "variant": "after",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 22.74975,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 5,
+    "variant": "after",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 19.55865,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 5,
+    "variant": "before",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 22.16445,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 5,
+    "variant": "after",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 6.78045,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 5,
+    "variant": "before",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 6.71155,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 5,
+    "variant": "after",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 255.712,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 5,
+    "variant": "before",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 255.792,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 5,
+    "variant": "after",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 20.86725,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 5,
+    "variant": "before",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 23.4842,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 5,
+    "variant": "after",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 22.018,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 5,
+    "variant": "before",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 21.9419,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 6,
+    "variant": "before",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 21.57535,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 6,
+    "variant": "after",
+    "mode": "advance-1",
+    "calls": 2000000,
+    "nsPerCall": 19.14085,
+    "checksum": 2125273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 6,
+    "variant": "before",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 6.71235,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 6,
+    "variant": "after",
+    "mode": "budget-small",
+    "calls": 2000000,
+    "nsPerCall": 6.71245,
+    "checksum": 1882353
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 6,
+    "variant": "before",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 255.342,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 6,
+    "variant": "after",
+    "mode": "budget-wide",
+    "calls": 50000,
+    "nsPerCall": 255.354,
+    "checksum": 922337203685450000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 6,
+    "variant": "before",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 23.4603,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 6,
+    "variant": "after",
+    "mode": "edge-1",
+    "calls": 2000000,
+    "nsPerCall": 20.86355,
+    "checksum": 125275999999
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 6,
+    "variant": "before",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 21.9584,
+    "checksum": 4000273000000
+  },
+  {
+    "compiler": "msvc",
+    "repeat": 6,
+    "variant": "after",
+    "mode": "advance-16",
+    "calls": 2000000,
+    "nsPerCall": 22.019,
+    "checksum": 4000273000000
+  }
+]

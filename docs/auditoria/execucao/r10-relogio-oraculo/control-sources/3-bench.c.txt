@@ -1,0 +1,22 @@
+
+#include "lqemu/time.h"
+uint64_t clock_bench(unsigned mode, unsigned count) {
+    LqClock clock = {137, 16000000, 0, 1000000000000ULL};
+    uint64_t sum = 0;
+    for (unsigned i = 0; i < count; ++i) {
+        clock.phase = i % 16000000;
+        if (mode == 0 || mode == 4) {
+            LqClock next = clock;
+            if (!lq_clock_advance(&next, mode == 0 ? 1 : 16)) return UINT64_MAX;
+            sum += (uint64_t)next.now_ps + next.phase;
+        } else if (mode == 1 || mode == 2) {
+            sum += lq_clock_budget(&clock, clock.now_ps +
+                (mode == 1 ? 62500 + i % 17 : INT64_C(1152921504606846976)));
+        } else {
+            LqTime edge = 0;
+            if (!lq_clock_edge(&clock, 1, &edge)) return UINT64_MAX;
+            sum += (uint64_t)edge;
+        }
+    }
+    return sum;
+}

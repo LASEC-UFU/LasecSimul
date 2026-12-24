@@ -1,0 +1,1660 @@
+{
+  "passed": true,
+  "baselineRef": "6ecc794f825572a5228388d2dc95fe02124b247c",
+  "baselineSourceSha256": "8b3e61d5540412f919ed06cae84c8ca48343840bc4e781277cbdb421405bbe60",
+  "inputs": {
+    "@REPO@\\engine\\core\\src\\time.c": "26a1db26e4b6ca4ed8a59e7c3d1d95cfa10234a98eb541e1d0e546525c786be7",
+    "@REPO@\\engine\\core\\include\\lqemu\\time.h": "51ff8ee5e41a1f89be38fdbbc3131bdcc083ef6ad626c0dd6763a58217ae9987",
+    "@REPO@\\engine\\integration\\qemu-static\\test_clock_product.py": "eae90611a7aefcd56f8f88b4d97a2ad1e7954eea21936187876802e446578372"
+  },
+  "generated": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\baseline-time.c": "8b3e61d5540412f919ed06cae84c8ca48343840bc4e781277cbdb421405bbe60",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\candidate-time.c": "26a1db26e4b6ca4ed8a59e7c3d1d95cfa10234a98eb541e1d0e546525c786be7",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\include\\lqemu\\time.h": "51ff8ee5e41a1f89be38fdbbc3131bdcc083ef6ad626c0dd6763a58217ae9987",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\bench.c": "a6b301142ce8723b0087980e392941aca8f839f63a88e02233e4f66d81254fca",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\clock.def": "51728b27a93e526608c8e153f93274f0ceb76e1438c80fd2bf2bf8de2213d3f6",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\invalid-zero.c": "ff8ad003ec4fef126e895a606647f900c6fee979065321f21ead29cac3fe9e6b",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\strict-budget.c": "880589a3045332e5d96245b9e490eaac0583bf253d13adbc1233864b4129277c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\wide-product.c": "961f5c3d6e08fc2f413e33c1519c7669763d35f0233f6374dc9ebc962896ac56",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\phase-carry.c": "dce7293ec489bfad1d092f7ef91fe662fc1bf530e4d23e9936349de5b39d7b0a"
+  },
+  "tools": {
+    "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE": "75e87953e9d04e8a5d81225397292e9f8ae599a0ed85f70ed175767577aaa9f6",
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE": "88c8344236a27a6e727e0a8edc49aaa2690bdc7a9464b9d18cc7abe70a9f1c0d"
+  },
+  "artifacts": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\gcc-before\\clock.dll": "0af34f258f0597b42dccea5d08d07773fa41fc5dac22ae7c94ea3cf6a95cd157",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\gcc-after\\clock.dll": "11b4c143b6a64a1cad92193791f632c8fc1d57fd1dbc1bda613803274ce1580c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\gcc-invalid-zero\\clock.dll": "d6380418ec1f9608c30075fbf5ebd699d07f36cb092ae9bdff2c5b3ec3634d45",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\gcc-strict-budget\\clock.dll": "f74f6fec9c89ce3bb1ba0141f0af30d891152d43d98cac80dedb04715232e5e6",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\gcc-wide-product\\clock.dll": "cccdb782f1f9b72e1dd4cb0ba92bc6e0b84e8503196a4d59d6ce94d0a3eda0b2",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\gcc-phase-carry\\clock.dll": "7dfc7a075bed70d9ffccc505640e8871a9e62312c519002b89534a3194a84e7b",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-before\\clock.dll": "ffab18cb61e1489bc9b025a3f0352c3cc4ed3ad39b777bfdd57b0c2248ed4f51",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-after\\clock.dll": "9cde3f402b0a32b5ef5f461871a38d1a3cce6c238fcf96b7d0d803018abd7fb3",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-invalid-zero\\clock.dll": "7fc0565ad28030fbcbb360a77ccf4a609922e59400d8b874b826da8464d051a2",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-strict-budget\\clock.dll": "451b361abcef52616e1f25671cb9542df11e90b13bad8ee4cf5ba9d5c9ff7e80",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-wide-product\\clock.dll": "8bf3611ba525a1118cc96134d5d4551d10a350a79e600142b53d7377f33e1594",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-phase-carry\\clock.dll": "f286426ed7a0047645df9fcba713eb1e14b149e802c695efc51082e45d408aab"
+  },
+  "commands": [
+    {
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-shared",
+        "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\include",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\baseline-time.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\bench.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\clock.def",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\gcc-before\\clock.dll"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-shared",
+        "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\include",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\candidate-time.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\bench.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\clock.def",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\gcc-after\\clock.dll"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-shared",
+        "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\include",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\invalid-zero.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\bench.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\clock.def",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\gcc-invalid-zero\\clock.dll"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-shared",
+        "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\include",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\strict-budget.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\bench.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\clock.def",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\gcc-strict-budget\\clock.dll"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-shared",
+        "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\include",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\wide-product.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\bench.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\clock.def",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\gcc-wide-product\\clock.dll"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-shared",
+        "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\include",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\phase-carry.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\bench.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\clock.def",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\gcc-phase-carry\\clock.dll"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/O2",
+        "/MD",
+        "/W4",
+        "/WX",
+        "/LD",
+        "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\include",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\baseline-time.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\bench.c",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-before/",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-before\\clock.dll",
+        "/link",
+        "/DEF:C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\clock.def"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/O2",
+        "/MD",
+        "/W4",
+        "/WX",
+        "/LD",
+        "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\include",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\candidate-time.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\bench.c",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-after/",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-after\\clock.dll",
+        "/link",
+        "/DEF:C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\clock.def"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/O2",
+        "/MD",
+        "/W4",
+        "/WX",
+        "/LD",
+        "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\include",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\invalid-zero.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\bench.c",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-invalid-zero/",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-invalid-zero\\clock.dll",
+        "/link",
+        "/DEF:C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\clock.def"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/O2",
+        "/MD",
+        "/W4",
+        "/WX",
+        "/LD",
+        "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\include",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\strict-budget.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\bench.c",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-strict-budget/",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-strict-budget\\clock.dll",
+        "/link",
+        "/DEF:C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\clock.def"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/O2",
+        "/MD",
+        "/W4",
+        "/WX",
+        "/LD",
+        "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\include",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\wide-product.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\bench.c",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-wide-product/",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-wide-product\\clock.dll",
+        "/link",
+        "/DEF:C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\clock.def"
+      ],
+      "returncode": 0
+    },
+    {
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/O2",
+        "/MD",
+        "/W4",
+        "/WX",
+        "/LD",
+        "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\include",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\phase-carry.c",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\bench.c",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-phase-carry/",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\msvc-phase-carry\\clock.dll",
+        "/link",
+        "/DEF:C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-oracle-final-a675104ac51341c985a1b466e0439bf2\\clock.def"
+      ],
+      "returncode": 0
+    }
+  ],
+  "validations": [
+    {
+      "compiler": "gcc",
+      "variant": "before",
+      "passed": true,
+      "cases": 53420,
+      "operationsPerCase": 5
+    },
+    {
+      "compiler": "gcc",
+      "variant": "after",
+      "passed": true,
+      "cases": 53420,
+      "operationsPerCase": 5
+    },
+    {
+      "compiler": "msvc",
+      "variant": "before",
+      "passed": true,
+      "cases": 53420,
+      "operationsPerCase": 5
+    },
+    {
+      "compiler": "msvc",
+      "variant": "after",
+      "passed": true,
+      "cases": 53420,
+      "operationsPerCase": 5
+    }
+  ],
+  "controls": [
+    {
+      "compiler": "gcc",
+      "name": "invalid-zero",
+      "detected": true,
+      "evidence": "('advance', (9223372036854775102, 1000000000001, 660892289201, 1000000000000), 0)"
+    },
+    {
+      "compiler": "gcc",
+      "name": "strict-budget",
+      "detected": true,
+      "evidence": "('lq_clock_budget_before', (0, 1, 0, 1), 1)"
+    },
+    {
+      "compiler": "gcc",
+      "name": "wide-product",
+      "detected": true,
+      "evidence": "('lq_clock_budget', (0, 3, 0, 10), 9223372036854775806)"
+    },
+    {
+      "compiler": "gcc",
+      "name": "phase-carry",
+      "detected": true,
+      "evidence": ""
+    },
+    {
+      "compiler": "msvc",
+      "name": "invalid-zero",
+      "detected": true,
+      "evidence": "('advance', (9223372036854775102, 1000000000001, 660892289201, 1000000000000), 0)"
+    },
+    {
+      "compiler": "msvc",
+      "name": "strict-budget",
+      "detected": true,
+      "evidence": "('lq_clock_budget_before', (0, 1, 0, 1), 1)"
+    },
+    {
+      "compiler": "msvc",
+      "name": "wide-product",
+      "detected": true,
+      "evidence": "('lq_clock_budget', (0, 3, 0, 10), 9223372036854775806)"
+    },
+    {
+      "compiler": "msvc",
+      "name": "phase-carry",
+      "detected": true,
+      "evidence": ""
+    }
+  ],
+  "summary": {
+    "gcc": {
+      "advance-1": {
+        "before": 18.89335,
+        "after": 18.87275
+      },
+      "advance-16": {
+        "before": 19.2546,
+        "after": 19.27615
+      },
+      "budget-small": {
+        "before": 5.60645,
+        "after": 5.6067
+      },
+      "budget-wide": {
+        "before": 251.542,
+        "after": 251.54
+      },
+      "edge-1": {
+        "before": 19.37525,
+        "after": 19.3762
+      }
+    },
+    "msvc": {
+      "advance-1": {
+        "before": 21.207,
+        "after": 21.2068
+      },
+      "advance-16": {
+        "before": 21.587,
+        "after": 21.57285
+      },
+      "budget-small": {
+        "before": 6.71455,
+        "after": 6.71685
+      },
+      "budget-wide": {
+        "before": 255.374,
+        "after": 255.368
+      },
+      "edge-1": {
+        "before": 23.06835,
+        "after": 23.0828
+      }
+    }
+  },
+  "rows": [
+    {
+      "compiler": "gcc",
+      "repeat": 0,
+      "variant": "before",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 18.90145,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 0,
+      "variant": "after",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 18.86815,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 0,
+      "variant": "before",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 5.60645,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 0,
+      "variant": "after",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 5.60905,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 0,
+      "variant": "before",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 251.688,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 0,
+      "variant": "after",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 251.54,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 0,
+      "variant": "before",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 19.38225,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 0,
+      "variant": "after",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 19.3896,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 0,
+      "variant": "before",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 19.25375,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 0,
+      "variant": "after",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 19.2815,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 1,
+      "variant": "after",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 18.8992,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 1,
+      "variant": "before",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 19.33005,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 1,
+      "variant": "after",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 9.032,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 1,
+      "variant": "before",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 5.9398,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 1,
+      "variant": "after",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 251.894,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 1,
+      "variant": "before",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 252.064,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 1,
+      "variant": "after",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 19.39305,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 1,
+      "variant": "before",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 19.4114,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 1,
+      "variant": "after",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 19.27615,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 1,
+      "variant": "before",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 19.27805,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 2,
+      "variant": "before",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 18.8988,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 2,
+      "variant": "after",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 18.87275,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 2,
+      "variant": "before",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 5.59915,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 2,
+      "variant": "after",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 5.59675,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 2,
+      "variant": "before",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 251.356,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 2,
+      "variant": "after",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 251.262,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 2,
+      "variant": "before",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 19.3534,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 2,
+      "variant": "after",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 19.33915,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 2,
+      "variant": "before",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 19.24645,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 2,
+      "variant": "after",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 19.2448,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 3,
+      "variant": "after",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 18.88735,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 3,
+      "variant": "before",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 18.89335,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 3,
+      "variant": "after",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 5.60855,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 3,
+      "variant": "before",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 5.60735,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 3,
+      "variant": "after",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 251.748,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 3,
+      "variant": "before",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 251.76,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 3,
+      "variant": "after",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 19.36695,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 3,
+      "variant": "before",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 19.3458,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 3,
+      "variant": "after",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 22.3159,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 3,
+      "variant": "before",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 20.70695,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 4,
+      "variant": "before",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 15.11515,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 4,
+      "variant": "after",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 17.217,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 4,
+      "variant": "before",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 5.5984,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 4,
+      "variant": "after",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 5.59705,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 4,
+      "variant": "before",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 251.542,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 4,
+      "variant": "after",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 251.586,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 4,
+      "variant": "before",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 18.80875,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 4,
+      "variant": "after",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 16.035,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 4,
+      "variant": "before",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 15.535,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 4,
+      "variant": "after",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 15.38445,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 5,
+      "variant": "after",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 15.42175,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 5,
+      "variant": "before",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 15.4251,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 5,
+      "variant": "after",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 4.4824,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 5,
+      "variant": "before",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 4.4764,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 5,
+      "variant": "after",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 200.91,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 5,
+      "variant": "before",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 201.156,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 5,
+      "variant": "after",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 19.87305,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 5,
+      "variant": "before",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 19.6084,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 5,
+      "variant": "after",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 19.45645,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 5,
+      "variant": "before",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 19.5706,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 6,
+      "variant": "before",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 18.8816,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 6,
+      "variant": "after",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 18.88655,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 6,
+      "variant": "before",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 5.6191,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 6,
+      "variant": "after",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 5.6067,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 6,
+      "variant": "before",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 251.266,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 6,
+      "variant": "after",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 251.188,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 6,
+      "variant": "before",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 19.37525,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 6,
+      "variant": "after",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 19.3762,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 6,
+      "variant": "before",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 19.2546,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "gcc",
+      "repeat": 6,
+      "variant": "after",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 19.23305,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 0,
+      "variant": "before",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 21.2014,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 0,
+      "variant": "after",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 21.2087,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 0,
+      "variant": "before",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 6.74535,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 0,
+      "variant": "after",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 6.72545,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 0,
+      "variant": "before",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 255.79,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 0,
+      "variant": "after",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 255.326,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 0,
+      "variant": "before",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 23.06835,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 0,
+      "variant": "after",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 23.07705,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 0,
+      "variant": "before",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 21.5962,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 0,
+      "variant": "after",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 21.5949,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 1,
+      "variant": "after",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 21.2068,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 1,
+      "variant": "before",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 21.207,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 1,
+      "variant": "after",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 6.72065,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 1,
+      "variant": "before",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 6.71155,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 1,
+      "variant": "after",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 255.304,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 1,
+      "variant": "before",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 255.374,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 1,
+      "variant": "after",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 23.07025,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 1,
+      "variant": "before",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 23.08155,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 1,
+      "variant": "after",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 21.57285,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 1,
+      "variant": "before",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 21.5793,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 2,
+      "variant": "before",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 21.2185,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 2,
+      "variant": "after",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 21.20195,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 2,
+      "variant": "before",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 6.71815,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 2,
+      "variant": "after",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 6.7112,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 2,
+      "variant": "before",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 255.3,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 2,
+      "variant": "after",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 255.57,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 2,
+      "variant": "before",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 23.1074,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 2,
+      "variant": "after",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 23.0965,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 2,
+      "variant": "before",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 21.5887,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 2,
+      "variant": "after",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 21.6069,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 3,
+      "variant": "after",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 21.2311,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 3,
+      "variant": "before",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 21.862,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 3,
+      "variant": "after",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 8.65715,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 3,
+      "variant": "before",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 6.7681,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 3,
+      "variant": "after",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 256.01,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 3,
+      "variant": "before",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 256.452,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 3,
+      "variant": "after",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 23.12225,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 3,
+      "variant": "before",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 23.0987,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 3,
+      "variant": "after",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 21.5963,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 3,
+      "variant": "before",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 21.587,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 4,
+      "variant": "before",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 21.20625,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 4,
+      "variant": "after",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 21.19035,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 4,
+      "variant": "before",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 6.71455,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 4,
+      "variant": "after",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 6.7143,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 4,
+      "variant": "before",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 255.372,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 4,
+      "variant": "after",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 255.384,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 4,
+      "variant": "before",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 23.05785,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 4,
+      "variant": "after",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 23.0828,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 4,
+      "variant": "before",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 21.58615,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 4,
+      "variant": "after",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 21.56435,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 5,
+      "variant": "after",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 21.20855,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 5,
+      "variant": "before",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 21.20485,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 5,
+      "variant": "after",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 6.71685,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 5,
+      "variant": "before",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 6.71305,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 5,
+      "variant": "after",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 255.368,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 5,
+      "variant": "before",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 255.482,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 5,
+      "variant": "after",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 25.72295,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 5,
+      "variant": "before",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 18.7497,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 5,
+      "variant": "after",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 18.0785,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 5,
+      "variant": "before",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 21.6137,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 6,
+      "variant": "before",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 21.51925,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 6,
+      "variant": "after",
+      "mode": "advance-1",
+      "calls": 2000000,
+      "nsPerCall": 17.63905,
+      "checksum": 2125273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 6,
+      "variant": "before",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 5.3782,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 6,
+      "variant": "after",
+      "mode": "budget-small",
+      "calls": 2000000,
+      "nsPerCall": 5.4,
+      "checksum": 1882353
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 6,
+      "variant": "before",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 219.716,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 6,
+      "variant": "after",
+      "mode": "budget-wide",
+      "calls": 50000,
+      "nsPerCall": 228.046,
+      "checksum": 922337203685450000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 6,
+      "variant": "before",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 18.9834,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 6,
+      "variant": "after",
+      "mode": "edge-1",
+      "calls": 2000000,
+      "nsPerCall": 18.46945,
+      "checksum": 125275999999
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 6,
+      "variant": "before",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 17.31445,
+      "checksum": 4000273000000
+    },
+    {
+      "compiler": "msvc",
+      "repeat": 6,
+      "variant": "after",
+      "mode": "advance-16",
+      "calls": 2000000,
+      "nsPerCall": 17.30225,
+      "checksum": 4000273000000
+    }
+  ],
+  "ownerCpu": 4,
+  "affinityRestored": true,
+  "scope": "clock kernels only; sequential wall timings; no IRQ/product throughput claim"
+}
