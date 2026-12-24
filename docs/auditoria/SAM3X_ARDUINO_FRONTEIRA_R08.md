@@ -1,5 +1,10 @@
 # R08: Arduino SAM original compilado e primeira dependência de boot identificada
 
+Marco posterior: [UPLL e controle UOTGHS](SAM3X_USB_CONTROLE_R08.md) acrescenta
+um descritor USB explícito. Nele, o mesmo Arduino completa seus construtores
+e chega à recusa do ADC ID37. O perfil anterior conserva a fronteira ID40
+registrada abaixo.
+
 O Core agora registra periférico, endereço, offset, valor escrito e instante
 virtual nas recusas de registradores SAM. O firmware Arduino original,
 com USB habilitado, foi compilado a partir do commit fixado do SDK e

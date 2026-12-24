@@ -11,14 +11,22 @@ typedef struct LqSamPmc {
     uint32_t mor, pllar, mckr, sr, imr, pcsr, wpsr;
     uint64_t now, xtal_due, select_due, pll_due, mck_due, hz, main_hz, pll_hz;
     bool wp;
+    uint32_t uckr, usb, scsr, pcsr1;
+    uint64_t upll_due;
+    bool usb_profile;
 } LqSamPmc;
 /* Explicit nominal laboratory oscillator: internal RC 4 MHz, external crystal
  * 12 MHz, slow RC 32 kHz. No calibrated silicon/PLL jitter claim. Startup uses
  * XTST*8/COUNT*8 slow cycles; source/MCK switch uses one nominal slow cycle,
  * a profile latency rather than an assertion about physical switching cycles.
- * RC retuning, source loss, UPLL, PCK, sleep/wait/backup, failure detection,
+ * The default profile refuses RC retuning, source loss, UPLL, PCK, sleep/wait/backup, failure detection,
  * PCR and devices other than PIO A..D (IDs 11..14) are refused. */
 void lq_sam_pmc_init(LqSamPmc *,uint64_t origin);
+/* Explicit additional domain: UOTGHS ID40, 12 MHz crystal -> 480 MHz UPLL,
+ * USB divider/system gate. CPU source remains the bootstrap profile. */
+void lq_sam_pmc_init_usb(LqSamPmc *,uint64_t origin);
+bool lq_sam_pmc_utmi_ready(const LqSamPmc *);
+uint64_t lq_sam_pmc_usb_hz(const LqSamPmc *);
 bool lq_sam_pmc_advance(LqSamPmc *,uint64_t now);
 uint64_t lq_sam_pmc_deadline(const LqSamPmc *);
 bool lq_sam_pmc_read(const LqSamPmc *,uint32_t offset,unsigned size,uint32_t *);

@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "scope": "Timed UPLL/USB clock, disconnected UOTGHS device control/IRQs and inactive mux ownership; original Arduino advances to ADC refusal",
+  "report": {
+    "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam-usb-524a76720ca849f8a2a1c59a30a9f569\\report.json",
+    "sha256": "d68541d50b6fee225678e883056a2822a5d316014ca6c1a3483d23adafd0a693"
+  },
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "b75578d72c49cc235bb72859bdc384d670a105ac05a77c5faea2af724153e990",
+  "textEntries": 846,
+  "portableToolchains": [
+    "gcc",
+    "msvc"
+  ],
+  "portableTests": 8,
+  "usbProcesses": 52,
+  "usbEpochs": 104,
+  "arduinoExpectedRefusalProcesses": 24,
+  "arduinoExpectedRefusalEpochs": 72,
+  "regressionProcesses": 27,
+  "regressionEpochs": 57,
+  "factoryProcesses": 14,
+  "factoryEpochs": 42,
+  "profileContractProcesses": 1,
+  "nativeProviderSha256": "e1c2c17c2ea091f483b3ca191d131f3971bdbb3f06f743360c8913e637ec3848",
+  "nativeProviderReused": true,
+  "arduinoElfReused": true,
+  "usbEnabled": true,
+  "commonObjects": 80,
+  "unchangedCommonObjects": 79,
+  "sdkSourcesBundled": false,
+  "binaryPayloads": false,
+  "runtimeArduinoAccepted": false,
+  "usbHostEndpointAccepted": false,
+  "fullAuditComplete": false
+}

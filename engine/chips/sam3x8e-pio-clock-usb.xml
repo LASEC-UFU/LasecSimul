@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Adds the timed UPLL and UOTGHS device control plane. Default bus has no
+     VBUS/host. Endpoint/FIFO/DMA and a complete Due boot are not accepted. -->
+<chip version="1" name="sam3x8e-pio-clock-usb" extends="sam3x8e-pio-clock.xml">
+  <peripherals>
+    <peripheral name="PMC" ip="sam-pmc" version="bootstrap-usb" base="0x400e0600" size="0x110" clock="CPU"><irq name="ready" line="5"/></peripheral>
+    <peripheral name="PIOA" ip="sam-pio" version="digital-mux" base="0x400e0e00" size="0x100" clock="CPU"><irq name="port" line="11"/></peripheral>
+    <peripheral name="PIOB" ip="sam-pio" version="digital-mux" base="0x400e1000" size="0x100" clock="CPU"><irq name="port" line="12"/></peripheral>
+    <peripheral name="PIOC" ip="sam-pio" version="digital-mux" base="0x400e1200" size="0x100" clock="CPU"><irq name="port" line="13"/></peripheral>
+    <peripheral name="PIOD" ip="sam-pio" version="digital-mux" base="0x400e1400" size="0x100" clock="CPU"><irq name="port" line="14"/></peripheral>
+    <peripheral name="UOTGHS" ip="sam-uotghs" version="device-control" base="0x400ac000" size="0x1000" clock="CPU"><irq name="device" line="40"/></peripheral>
+  </peripherals>
+</chip>

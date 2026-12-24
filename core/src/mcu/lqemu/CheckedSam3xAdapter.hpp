@@ -4,7 +4,8 @@
 #include <functional>
 namespace lasecsimul::mcu::lqemu {
 struct CheckedSam3xAccess {uint64_t atNs,hz;uint32_t address,value;bool write;};
-// Nominal PMC/PIO/Flash wait-state bootstrap. PC0/ERASE, A/B producers,
+// Nominal PMC/PIO/Flash wait-state bootstrap, with an explicit descriptor
+// adding UPLL/USB device control and inactive mux ownership. PC0/ERASE, A/B producers,
 // filters, physical input synchronization, watchdog counting, programming,
 // ROM/GPNVM and a complete Arduino Due startup remain separate gates.
 // Optional owner-only observer must not mutate modules or call a native CPU.

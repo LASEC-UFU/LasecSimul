@@ -172,7 +172,7 @@ add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp src/mc
     src/mcu/lqemu/CheckedMemoryBus.cpp
     src/mcu/lqemu/CheckedEsp32InterruptAdapter.cpp ../engine/ip/src/esp_irq.c ../engine/ip/src/esp_gpio.c
     src/mcu/lqemu/CheckedAvrGpioAdapter.cpp ../engine/cpu/avr/gpio.c ../engine/cpu/avr/timer0.c
-    src/mcu/lqemu/CheckedSam3xAdapter.cpp ../engine/ip/src/sam_pio.c ../engine/ip/src/sam_pmc.c
+    src/mcu/lqemu/CheckedSam3xAdapter.cpp ../engine/ip/src/sam_pio.c ../engine/ip/src/sam_pmc.c ../engine/ip/src/sam_uotghs.c
     src/mcu/lqemu/CheckedMcuFactory.cpp
     src/mcu/lqemu/CheckedStm32GpioAdapter.cpp ../engine/ip/src/st_gpio.c ../engine/ip/src/st_exti.c ../engine/ip/src/st_rcc.c ../engine/ip/src/st_rcc_clock.c
     ../engine/ip/src/st_timer.c ../engine/ip/src/st_timer_link.c ../engine/periph/src/tick_clock.c
@@ -396,6 +396,8 @@ if(WIN32)
     add_executable(checked_sam3x_sdk_startup_test test/core/mcu/CheckedSam3xSdkStartupTest.cpp ${TEST_COMMON_SOURCES})
     add_executable(checked_sam3x_ipc_test test/core/mcu/CheckedSam3xIpcTest.cpp ${TEST_COMMON_SOURCES})
     add_executable(checked_sam3x_arduino_boundary_test test/core/mcu/CheckedSam3xArduinoBoundaryTest.cpp ${TEST_COMMON_SOURCES})
+    add_executable(checked_sam3x_usb_profile_test test/core/mcu/CheckedSam3xUsbProfileTest.cpp ${TEST_COMMON_SOURCES})
+    target_link_libraries(checked_sam3x_usb_profile_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     target_link_libraries(checked_sam3x_arduino_boundary_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     target_link_libraries(checked_sam3x_ipc_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     target_link_libraries(checked_sam3x_sdk_startup_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
