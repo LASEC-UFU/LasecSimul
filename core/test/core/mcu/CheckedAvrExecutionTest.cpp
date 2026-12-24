@@ -40,8 +40,9 @@ static void write_host(void *opaque,uint32_t address,uint32_t value,unsigned siz
 int main(int argc,char **argv)
 {
     try{
-        CHECK(argc==5 || argc==6);const bool gpio=std::string(argv[4])=="gpio",logic=std::string(argv[4])=="logic";
-        CHECK(gpio || logic || std::string(argv[4])=="crt");
+        CHECK(argc==5 || argc==6);const bool gpio=std::string(argv[4])=="gpio",logic=std::string(argv[4])=="logic",
+            indirect=std::string(argv[4])=="indirect";
+        CHECK(gpio || logic || indirect || std::string(argv[4])=="crt");
         Lookup lookup=lq_cpu_engine_checked;
 #ifdef _WIN32
         HMODULE module=nullptr;
@@ -65,6 +66,7 @@ int main(int argc,char **argv)
         for(unsigned input=0;input<(gpio?1u:256u);++input)for(unsigned quantum=1;quantum<=19;++quantum){
             std::memset(ram,0xa5,ramSize);ram[16]=uint8_t(input);trace={};CHECK(!lq_avr_gpio_init(&trace.gpio,argv[3]));
             if(logic)ram[17]=uint8_t(input*73+19);
+            if(indirect)for(unsigned i=0;i<8;++i)ram[9+i]=uint8_t(input+i*17);
             CHECK(!api->reset(cpu,LQ_RESET_POWER) && !api->set_reg(cpu,1,0xa5));
             uint64_t pending=0,cycles=0,instructions=0;unsigned turns=0,yields=0;LqCpuCheckedRun out{};int status;
             do{
@@ -94,6 +96,14 @@ int main(int argc,char **argv)
                 CHECK(trace.cycles[0]<trace.cycles[1] && trace.cycles[1]<cycles);
                 CHECK(trace.gpio.ddr[0]==32 && trace.gpio.port[0]==expected[6]);
                 CHECK(ram[16]==input && ram[17]==uint8_t(input*73+19));
+                if(!runs){logicCycles=cycles;logicInstructions=instructions;}
+                CHECK(cycles==logicCycles && instructions==logicInstructions);
+            }else if(indirect){
+                for(unsigned i=0;i<8;++i){CHECK(ram[i]==uint8_t(uint8_t(input+i*17)^0x5a));CHECK(ram[9+i]==uint8_t(input+i*17));}
+                CHECK(ram[8]==uint8_t(input+uint8_t(input+17)+uint8_t(input+34)));
+                CHECK(!trace.count && !trace.reads && !yields && cycles<1000 && instructions>100);
+                CHECK(!api->get_reg(cpu,33,&value,&bits) && bits==16 && value==0x100+ramSize-3);
+                for(unsigned i=17;i<ramSize-80;++i)CHECK(ram[i]==0xa5);
                 if(!runs){logicCycles=cycles;logicInstructions=instructions;}
                 CHECK(cycles==logicCycles && instructions==logicInstructions);
             }else{

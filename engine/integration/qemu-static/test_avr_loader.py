@@ -36,6 +36,7 @@ def main():
     tracked = subprocess.check_output(['git', 'ls-files', 'engine', 'core/src', 'core/include'], cwd=ROOT, text=True).splitlines()
     names += [name for name in tracked if Path(name).suffix in ('.c', '.cpp', '.h', '.hpp', '.py', '.xml')]
     names += ['engine/tests/avr_word_move_test.c','engine/tests/avr_logic_test.c','engine/tests/fixtures/avr_logic.c']
+    names += ['engine/tests/avr_indirect_test.c','engine/tests/fixtures/avr_indirect.c']
     names += ['engine/chips/'+model+'-16mhz-cpu.xml' for model in ('atmega328p', 'atmega32u4')]
     if args.avr_checked:
         names += ['engine/cpu/avr/checked.c', 'engine/cpu/avr/exports.def', 'engine/tests/avr_checked_test.cpp',
@@ -108,6 +109,17 @@ def main():
             disassembly=(out/(model+'-logic-own-disassembly.log')).read_text()
             for mnemonic in ('and','or','eor','andi','ori','com','swap'):assert re.search(r'\t'+mnemonic+r'\s',disassembly),mnemonic
             artifacts[str(logical)]=sha(logical)
+            indirect=out/(model+'-indirect.elf')
+            run(model+'-indirect-compile',['avr-gcc','-mmcu='+model,'-Os',str(ROOT/'engine/tests/fixtures/avr_indirect.c'),'-o',str(indirect)])
+            run(model+'-indirect-symbols',['avr-readelf','-s',str(indirect)])
+            symbols=(out/(model+'-indirect-symbols.log')).read_text()
+            assert '00800100' in next(line for line in symbols.splitlines() if line.rstrip().endswith(' outputs'))
+            assert '00800109' in next(line for line in symbols.splitlines() if line.rstrip().endswith(' inputs'))
+            run(model+'-indirect-own-disassembly',['avr-objdump','-d','--disassemble=transform',str(indirect)])
+            listing=(out/(model+'-indirect-own-disassembly.log')).read_text()
+            for instruction in (r'ld\s+r\d+, X',r'st\s+X, r\d+',r'ldd\s+r\d+, Y\+63',r'std\s+Y\+63, r\d+'):
+                assert re.search(instruction,listing),instruction
+            artifacts[str(indirect)]=sha(indirect)
         data = elf.read_bytes()
         ph = struct.unpack_from('<I', data, 28)[0]
         count = struct.unpack_from('<H', data, 44)[0]
@@ -223,7 +235,7 @@ endif()
         if args.avr_checked:
             client=build/'avr_execution.exe';library=build/'engine/lqemu-cpu-avr.dll'
             for model in ('atmega328p', 'atmega32u4'):
-                for payload in ('crt', 'gpio','logic'):
+                for payload in ('crt', 'gpio','logic','indirect'):
                     firmware=out/(model+('-'+payload if payload!='crt' else '')+'.elf')
                     cmd=[str(client),str(out/(model+'-16mhz-cpu.lqchip')),str(firmware),model,payload]
                     for route in ('static','dll'):
@@ -300,6 +312,7 @@ endif()
          checkedCrtExecutions=38912 if args.avr_checked else 0,
          checkedGpioExecutions=152 if args.avr_checked else 0,
          checkedLogicExecutions=38912 if args.avr_checked else 0,
+         checkedIndirectExecutions=38912 if args.avr_checked else 0,
          plannedSchedulerExecutions=112 if args.avr_checked else 0,
          armHostRegressions=42 if args.avr_checked and args.arm_provider else 0,
          armProvider=str(args.arm_provider) if args.arm_provider else None, boardRuntimeSupport=False))

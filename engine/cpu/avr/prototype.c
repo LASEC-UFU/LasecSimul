@@ -34,6 +34,16 @@ static bool backing_valid(const LqAvrPrototype *s,const uint8_t *flash,size_t si
 {return s->sram_size<=0xff00 && (!s->sram_size || s->sram) &&
     !overlap(s,sizeof(*s),flash,size) && !overlap(s->sram,s->sram_size,flash,size) &&
     !overlap(s,sizeof(*s),s->sram,s->sram_size);}
+static bool data_indirect(unsigned op)
+{
+    /* AVRe LD/ST X, X+/Y+/Z+, -X/-Y/-Z and LDD/STD Y/Z+q.
+     * Bit 9 selects store; q occupies bits 13,11,10,2,1,0. */
+    switch(op&0xfc0f){
+    case 0x9001:case 0x9002:case 0x9009:case 0x900a:
+    case 0x900c:case 0x900d:case 0x900e:return true;
+    default:return (op&0xd000)==0x8000;
+    }
+}
 int lq_avr_prototype_irq(LqAvrPrototype *s,unsigned index,bool pending)
 {
     if(!s || !s->irq_vectors || !s->irq_count || s->irq_count>64)return -EINVAL;
@@ -59,7 +69,7 @@ int lq_avr_prototype_next_cycles(const LqAvrPrototype *s,const uint8_t *flash,si
     const bool taken=branch && (((s->sreg>>(op&7))&1)==(family==0xf000));
     if((op&0xfe0e)==0x940e || op==0x9508 || op==0x9518)cost=4;
     else if((op&0xf000)==0xd000 || (op&0xfe0e)==0x940c)cost=3;
-    else if(shape==0x920f || shape==0x900f || shape==0x9000 || shape==0x9200 || shape==0x900d || shape==0x920d)cost=2;
+    else if(shape==0x920f || shape==0x900f || shape==0x9000 || shape==0x9200 || data_indirect(op))cost=2;
     else if((op&0xf800)==0xb000 || (op&0xf800)==0xb800)cost=1;
     else if(op==0x95c8 || shape==0x9004 || shape==0x9005)cost=3;
     else if(word_math)cost=2;
@@ -102,7 +112,7 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
     const bool lpm=op==0x95c8 || shape==0x9004 || shape==0x9005;
     const bool reti=op==0x9518,longcall=(op&0xfe0e)==0x940e,longjump=(op&0xfe0e)==0x940c;
     const bool push=shape==0x920f,pop=shape==0x900f,call=(op&0xf000)==0xd000 || longcall,ret=op==0x9508 || reti;
-    const bool xpost=shape==0x900d || shape==0x920d;
+    const bool indirect=data_indirect(op);
     const bool stack=push || pop || call || ret;
     const bool io=(op&0xf800)==0xb000 || (op&0xf800)==0xb800;
     const bool status_bit=(op&0xff0f)==0x9408;
@@ -119,7 +129,7 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
         if(longtarget>=16384)return -ERANGE;
         next.pc=(uint16_t)((s->pc+2)&0x3fff);
     }
-    if(direct || lpm || stack || io || xpost){
+    if(direct || lpm || stack || io || indirect){
         if(!backing_valid(s,flash,size))return -EINVAL;
         if(stack){
             const unsigned count=(call || ret)?2:1;
@@ -139,12 +149,6 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
                 next.sp=(uint16_t)(s->sp+count);
                 if(reti){next.sreg|=0x80;next.irq_delay=1;}
             }
-        }else if(xpost){
-            const unsigned x=s->r[26]|((unsigned)s->r[27]<<8);
-            if(d==26 || d==27 || x<256)return -ENOTSUP;
-            if(x-256>=s->sram_size)return -ERANGE;
-            if(shape==0x920d)s->sram[x-256]=s->r[d];else next.r[d]=s->sram[x-256];
-            next.r[26]=(uint8_t)(x+1);next.r[27]=(uint8_t)((x+1)>>8);
         }else if(lpm){
             const unsigned z=s->r[30]|((unsigned)s->r[31]<<8);
             const bool increment=shape==0x9005;
@@ -154,8 +158,25 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
             if(increment){next.r[30]=(uint8_t)(z+1);next.r[31]=(uint8_t)((z+1)>>8);}
         }else {
             if(direct && s->pc==16383)return -ERANGE; /* truncated two-word instruction */
-            const unsigned address=io?0x20+((op>>5)&0x30)+(op&15):flash[2u*s->pc+2]|((unsigned)flash[2u*s->pc+3]<<8);
-            const bool write=store || (io && (op&0x0800));
+            unsigned address,pointer=0,updated=0;bool post=false;
+            if(indirect){
+                const bool displaced=(op&0xd000)==0x8000;
+                const unsigned mode=op&15;
+                pointer=displaced?((op&8)?28:30):mode<=2?30:mode<=10?28:26;
+                const unsigned base=s->r[pointer]|((unsigned)s->r[pointer+1]<<8);
+                if(displaced){
+                    const unsigned q=(op&7)|((op>>7)&0x18)|((op>>8)&0x20);
+                    address=(uint16_t)(base+q);
+                }else {
+                    post=mode==1 || mode==9 || mode==13;
+                    const bool pre=mode==2 || mode==10 || mode==14;
+                    if((post || pre) && (d==pointer || d==pointer+1))return -ENOTSUP;
+                    updated=(uint16_t)(pre?base-1:base+1);
+                    address=pre?updated:base;
+                    if(pre){next.r[pointer]=(uint8_t)updated;next.r[pointer+1]=(uint8_t)(updated>>8);}
+                }
+            }else address=io?0x20+((op>>5)&0x30)+(op&15):flash[2u*s->pc+2]|((unsigned)flash[2u*s->pc+3]<<8);
+            const bool write=store || (io && (op&0x0800)) || (indirect && (op&0x0200));
             uint8_t *target=NULL;
             if(address<32)target=&next.r[address];
             else if(address==0x5f)target=&next.sreg;
@@ -177,6 +198,7 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
             else if(address-0x100>=s->sram_size)return -ERANGE;
             else target=&s->sram[address-0x100];
             if(target){if(write)*target=s->r[d];else next.r[d]=*target;}
+            if(post){next.r[pointer]=(uint8_t)updated;next.r[pointer+1]=(uint8_t)(updated>>8);}
             if(direct)next.pc=(uint16_t)((s->pc+2)&0x3fff);
         }
     }else if(longjump)next.pc=(uint16_t)longtarget;

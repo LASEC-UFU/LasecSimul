@@ -46,6 +46,9 @@ int lq_avr_prototype_reset_cpu(LqAvrPrototype*,uint16_t);
  * One instruction, no partial mutation: insufficient budget => EAGAIN;
  * unsupported opcode => ENOTSUP. Failed calls preserve state and used.
  * Also LDS/STS (two-word AVRe) and LPM implied/Rd/Rd,Z+.
+ * LD/ST X/Y/Z, post-increment/pre-decrement, LDD/STD Y/Z+q (0..63)
+ * use the same data aliases/callbacks, two cycles and 16-bit addresses.
+ * Undefined auto-update operand/pointer overlaps are refused with ENOTSUP.
  * MOV/MOVW preserve SREG; ADIW/SBIW are two-cycle 16-bit operations.
  * AND/OR/EOR/ANDI/ORI/COM/SWAP are one-cycle byte operations.
  * PUSH/POP/RCALL/RET and IN/OUT of CPU registers are experimental.
