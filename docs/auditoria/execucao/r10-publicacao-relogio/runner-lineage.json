@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "fullRunnerRecordedSha256": "c8e45a4c1295dc3163aaf2020f00a89a1aba104f3b8bf490ec349b2dfd1c0dc3",
+  "currentRunnerSha256": "e2e1921906db8605f3183c1c102c86a889f000a31aef1f708725d904c8814873",
+  "fullBranchAstEqual": true,
+  "allChangesConfinedToPartialBranch": true,
+  "currentPartialEpochSha256": "87b142b881e3a7ff7b9bc462944672362a658765bda2b2fd89e15df8ddc1eb47",
+  "scope": "Full build used frozen runner; later PATH fix is confined to the separately tested partial branch"
+}

@@ -1,0 +1,626 @@
+[
+  {
+    "stride": 67,
+    "repeat": 0,
+    "benchmark": {
+      "achievedFactor": 0.24106911258602554,
+      "affinityRestored": true,
+      "backend": "checked-exclusive",
+      "clockHz": 16000000,
+      "events": 0,
+      "hostCpuNs": 421875000,
+      "interrupts": 10000,
+      "irqHz": 100000,
+      "measuredVirtualNs": 100000000,
+      "ownerCpu": 4,
+      "pacingSleepNs": 0,
+      "passed": true,
+      "profileEnabled": false,
+      "requestedFactor": 0.0,
+      "settleIterations": 0,
+      "settleNs": 0,
+      "steps": 0,
+      "wallSeconds": 0.4148188,
+      "warmupNs": 100000000
+    },
+    "profile": {
+      "stride": 67,
+      "frequency": 10000000,
+      "callSize": 240,
+      "phases": {
+        "syncPre": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 5756,
+          "estimatedNs": 38556685.68238906
+        },
+        "instanceRun": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 47535,
+          "estimatedNs": 318414185.87775606
+        },
+        "syncPost": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 5575,
+          "estimatedNs": 37344253.41892269
+        },
+        "engineRun": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 64222,
+          "estimatedNs": 430192402.3444041
+        },
+        "cycles": {
+          "calls": 280009,
+          "samples": 4180,
+          "sampleTicks": 1804,
+          "estimatedNs": 12084598.94736842
+        },
+        "publish": {
+          "calls": 520016,
+          "samples": 7762,
+          "sampleTicks": 9183,
+          "estimatedNs": 61521604.32878124
+        },
+        "timers": {
+          "calls": 520016,
+          "samples": 7762,
+          "sampleTicks": 2489,
+          "estimatedNs": 16675081.473846946
+        },
+        "syncEntry": {
+          "calls": 520016,
+          "samples": 7762,
+          "sampleTicks": 3577,
+          "estimatedNs": 23964148.827621747
+        },
+        "runPrepared": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 34368,
+          "estimatedNs": 230214762.6011722
+        },
+        "hostRun": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 28709,
+          "estimatedNs": 192307833.43566844
+        },
+        "completion": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 2052,
+          "estimatedNs": 13745364.666480603
+        },
+        "tcgExecute": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 22495,
+          "estimatedNs": 150683225.23025396
+        }
+      }
+    }
+  },
+  {
+    "stride": 67,
+    "repeat": 1,
+    "benchmark": {
+      "achievedFactor": 0.24918081806062573,
+      "affinityRestored": true,
+      "backend": "checked-exclusive",
+      "clockHz": 16000000,
+      "events": 0,
+      "hostCpuNs": 406250000,
+      "interrupts": 10000,
+      "irqHz": 100000,
+      "measuredVirtualNs": 100000000,
+      "ownerCpu": 4,
+      "pacingSleepNs": 0,
+      "passed": true,
+      "profileEnabled": false,
+      "requestedFactor": 0.0,
+      "settleIterations": 0,
+      "settleNs": 0,
+      "steps": 0,
+      "wallSeconds": 0.401315,
+      "warmupNs": 100000000
+    },
+    "profile": {
+      "stride": 67,
+      "frequency": 10000000,
+      "callSize": 240,
+      "phases": {
+        "syncPre": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 5680,
+          "estimatedNs": 38047598.10214904
+        },
+        "instanceRun": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 46924,
+          "estimatedNs": 314321389.673458
+        },
+        "syncPost": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 5671,
+          "estimatedNs": 37987311.41501535
+        },
+        "engineRun": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 63574,
+          "estimatedNs": 425851760.8707787
+        },
+        "cycles": {
+          "calls": 280009,
+          "samples": 4180,
+          "sampleTicks": 1786,
+          "estimatedNs": 11964020.909090908
+        },
+        "publish": {
+          "calls": 520016,
+          "samples": 7762,
+          "sampleTicks": 9349,
+          "estimatedNs": 62633723.06106673
+        },
+        "timers": {
+          "calls": 520016,
+          "samples": 7762,
+          "sampleTicks": 2493,
+          "estimatedNs": 16701879.515588766
+        },
+        "syncEntry": {
+          "calls": 520016,
+          "samples": 7762,
+          "sampleTicks": 3553,
+          "estimatedNs": 23803360.577170834
+        },
+        "runPrepared": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 34055,
+          "estimatedNs": 228118125.59307843
+        },
+        "hostRun": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 28333,
+          "estimatedNs": 189789189.61763886
+        },
+        "completion": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 1931,
+          "estimatedNs": 12934843.650572145
+        },
+        "tcgExecute": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 22150,
+          "estimatedNs": 148372235.55679598
+        }
+      }
+    }
+  },
+  {
+    "stride": 67,
+    "repeat": 2,
+    "benchmark": {
+      "achievedFactor": 0.2526220909934667,
+      "affinityRestored": true,
+      "backend": "checked-exclusive",
+      "clockHz": 16000000,
+      "events": 0,
+      "hostCpuNs": 406250000,
+      "interrupts": 10000,
+      "irqHz": 100000,
+      "measuredVirtualNs": 100000000,
+      "ownerCpu": 4,
+      "pacingSleepNs": 0,
+      "passed": true,
+      "profileEnabled": false,
+      "requestedFactor": 0.0,
+      "settleIterations": 0,
+      "settleNs": 0,
+      "steps": 0,
+      "wallSeconds": 0.3958482,
+      "warmupNs": 100000000
+    },
+    "profile": {
+      "stride": 67,
+      "frequency": 10000000,
+      "callSize": 240,
+      "phases": {
+        "syncPre": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 5595,
+          "estimatedNs": 37478223.83477533
+        },
+        "instanceRun": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 46833,
+          "estimatedNs": 313711824.2813285
+        },
+        "syncPost": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 5652,
+          "estimatedNs": 37860039.519955344
+        },
+        "engineRun": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 63594,
+          "estimatedNs": 425985731.2866313
+        },
+        "cycles": {
+          "calls": 280009,
+          "samples": 4180,
+          "sampleTicks": 1760,
+          "estimatedNs": 11789852.631578946
+        },
+        "publish": {
+          "calls": 520016,
+          "samples": 7762,
+          "sampleTicks": 9244,
+          "estimatedNs": 61930274.46534398
+        },
+        "timers": {
+          "calls": 520016,
+          "samples": 7762,
+          "sampleTicks": 2486,
+          "estimatedNs": 16654982.942540582
+        },
+        "syncEntry": {
+          "calls": 520016,
+          "samples": 7762,
+          "sampleTicks": 3791,
+          "estimatedNs": 25397844.06080907
+        },
+        "runPrepared": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 33975,
+          "estimatedNs": 227582243.9296679
+        },
+        "hostRun": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 28296,
+          "estimatedNs": 189541344.34831148
+        },
+        "completion": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 2001,
+          "estimatedNs": 13403740.106056377
+        },
+        "tcgExecute": {
+          "calls": 240008,
+          "samples": 3583,
+          "sampleTicks": 22013,
+          "estimatedNs": 147454538.2082054
+        }
+      }
+    }
+  },
+  {
+    "stride": 61,
+    "repeat": 0,
+    "benchmark": {
+      "achievedFactor": 0.2499252723435693,
+      "affinityRestored": true,
+      "backend": "checked-exclusive",
+      "clockHz": 16000000,
+      "events": 0,
+      "hostCpuNs": 406250000,
+      "interrupts": 10000,
+      "irqHz": 100000,
+      "measuredVirtualNs": 100000000,
+      "ownerCpu": 4,
+      "pacingSleepNs": 0,
+      "passed": true,
+      "profileEnabled": false,
+      "requestedFactor": 0.0,
+      "settleIterations": 0,
+      "settleNs": 0,
+      "steps": 0,
+      "wallSeconds": 0.4001196,
+      "warmupNs": 100000000
+    },
+    "profile": {
+      "stride": 61,
+      "frequency": 10000000,
+      "callSize": 240,
+      "phases": {
+        "syncPre": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 5915,
+          "estimatedNs": 36077441.423125796
+        },
+        "instanceRun": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 47847,
+          "estimatedNs": 291833869.78398985
+        },
+        "syncPost": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 5723,
+          "estimatedNs": 34906373.16391359
+        },
+        "engineRun": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 65349,
+          "estimatedNs": 398584060.7878018
+        },
+        "cycles": {
+          "calls": 280009,
+          "samples": 4591,
+          "sampleTicks": 1738,
+          "estimatedNs": 10600210.019603573
+        },
+        "publish": {
+          "calls": 520016,
+          "samples": 8525,
+          "sampleTicks": 9317,
+          "estimatedNs": 56832716.38709678
+        },
+        "timers": {
+          "calls": 520016,
+          "samples": 8525,
+          "sampleTicks": 2534,
+          "estimatedNs": 15457132.480938416
+        },
+        "syncEntry": {
+          "calls": 520016,
+          "samples": 8525,
+          "sampleTicks": 3674,
+          "estimatedNs": 22411012.129032258
+        },
+        "runPrepared": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 34990,
+          "estimatedNs": 213414991.613723
+        },
+        "hostRun": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 29203,
+          "estimatedNs": 178118262.36340535
+        },
+        "completion": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 1982,
+          "estimatedNs": 12088840.050825922
+        },
+        "tcgExecute": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 22746,
+          "estimatedNs": 138734992.83354512
+        }
+      }
+    }
+  },
+  {
+    "stride": 61,
+    "repeat": 1,
+    "benchmark": {
+      "achievedFactor": 0.2539921211644015,
+      "affinityRestored": true,
+      "backend": "checked-exclusive",
+      "clockHz": 16000000,
+      "events": 0,
+      "hostCpuNs": 390625000,
+      "interrupts": 10000,
+      "irqHz": 100000,
+      "measuredVirtualNs": 100000000,
+      "ownerCpu": 4,
+      "pacingSleepNs": 0,
+      "passed": true,
+      "profileEnabled": false,
+      "requestedFactor": 0.0,
+      "settleIterations": 0,
+      "settleNs": 0,
+      "steps": 0,
+      "wallSeconds": 0.393713,
+      "warmupNs": 100000000
+    },
+    "profile": {
+      "stride": 61,
+      "frequency": 10000000,
+      "callSize": 240,
+      "phases": {
+        "syncPre": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 6595,
+          "estimatedNs": 40224974.841169
+        },
+        "instanceRun": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 51700,
+          "estimatedNs": 315334526.04828465
+        },
+        "syncPost": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 6697,
+          "estimatedNs": 40847104.85387547
+        },
+        "engineRun": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 70821,
+          "estimatedNs": 431959506.1753494
+        },
+        "cycles": {
+          "calls": 280009,
+          "samples": 4591,
+          "sampleTicks": 1796,
+          "estimatedNs": 10953956.959268134
+        },
+        "publish": {
+          "calls": 520016,
+          "samples": 8525,
+          "sampleTicks": 10240,
+          "estimatedNs": 62462918.944281526
+        },
+        "timers": {
+          "calls": 520016,
+          "samples": 8525,
+          "sampleTicks": 2716,
+          "estimatedNs": 16567313.26686217
+        },
+        "syncEntry": {
+          "calls": 520016,
+          "samples": 8525,
+          "sampleTicks": 4337,
+          "estimatedNs": 26455242.134897362
+        },
+        "runPrepared": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 37697,
+          "estimatedNs": 229925834.20584497
+        },
+        "hostRun": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 31407,
+          "estimatedNs": 191561150.08894536
+        },
+        "completion": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 2158,
+          "estimatedNs": 13162319.288437104
+        },
+        "tcgExecute": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 24572,
+          "estimatedNs": 149872339.92376113
+        }
+      }
+    }
+  },
+  {
+    "stride": 61,
+    "repeat": 2,
+    "benchmark": {
+      "achievedFactor": 0.2503237311653296,
+      "affinityRestored": true,
+      "backend": "checked-exclusive",
+      "clockHz": 16000000,
+      "events": 0,
+      "hostCpuNs": 406250000,
+      "interrupts": 10000,
+      "irqHz": 100000,
+      "measuredVirtualNs": 100000000,
+      "ownerCpu": 4,
+      "pacingSleepNs": 0,
+      "passed": true,
+      "profileEnabled": false,
+      "requestedFactor": 0.0,
+      "settleIterations": 0,
+      "settleNs": 0,
+      "steps": 0,
+      "wallSeconds": 0.3994827,
+      "warmupNs": 100000000
+    },
+    "profile": {
+      "stride": 61,
+      "frequency": 10000000,
+      "callSize": 240,
+      "phases": {
+        "syncPre": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 6588,
+          "estimatedNs": 40182279.64421855
+        },
+        "instanceRun": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 53889,
+          "estimatedNs": 328685924.0660737
+        },
+        "syncPost": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 6845,
+          "estimatedNs": 41749803.30368488
+        },
+        "engineRun": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 73266,
+          "estimatedNs": 446872328.53875476
+        },
+        "cycles": {
+          "calls": 280009,
+          "samples": 4591,
+          "sampleTicks": 1842,
+          "estimatedNs": 11234514.87693313
+        },
+        "publish": {
+          "calls": 520016,
+          "samples": 8525,
+          "sampleTicks": 10786,
+          "estimatedNs": 65793461.30205279
+        },
+        "timers": {
+          "calls": 520016,
+          "samples": 8525,
+          "sampleTicks": 2687,
+          "estimatedNs": 16390416.328445747
+        },
+        "syncEntry": {
+          "calls": 520016,
+          "samples": 8525,
+          "sampleTicks": 3994,
+          "estimatedNs": 24362978.346041057
+        },
+        "runPrepared": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 38213,
+          "estimatedNs": 233073080.15247777
+        },
+        "hostRun": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 31856,
+          "estimatedNs": 194299742.00762388
+        },
+        "completion": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 2225,
+          "estimatedNs": 13570973.31639136
+        },
+        "tcgExecute": {
+          "calls": 240008,
+          "samples": 3935,
+          "sampleTicks": 24885,
+          "estimatedNs": 151781425.158831
+        }
+      }
+    }
+  }
+]

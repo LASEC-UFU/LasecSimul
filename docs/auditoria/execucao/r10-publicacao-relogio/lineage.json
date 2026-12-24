@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "beforeRecipeSha256": "58ffaf2d22ede183359c1e0f27bc24d09d7c0b064de2dbb5cd7fcd9b8ab34c5f",
+  "fullRecipeSha256": "3ad11dff037db1cdeb2fd6d79f570cc7df38735aef6c2006b763f3156dc5e9b1",
+  "templateChanges": [
+    {
+      "name": "fs/project/engine/cpu/tcg/clock_restore.inc",
+      "before": "3549794d189c5396b398a01b42c569655d7ee71c1954bda5bae63be4ce6a0a25",
+      "after": "2669e0fde7802731248edc1faeb08b4200221585f49966772a4ecff9ad14d8ff"
+    }
+  ],
+  "fullBuildJobs": 2,
+  "fullBuildObjectReuse": false,
+  "sources": 916,
+  "dependencies": 2462,
+  "boardAcceptance": false
+}

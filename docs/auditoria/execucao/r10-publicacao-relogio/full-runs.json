@@ -1,0 +1,294 @@
+[
+  {
+    "compiler": "gcc",
+    "mode": "normal",
+    "clock": "legacy",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\service.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "normal"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "gcc-normal-legacy.log",
+    "logSha256": "0f2d98e1c0a4b6ff3bea44e79117241a4493bd703a90756acc94c20c8dfa0908"
+  },
+  {
+    "compiler": "gcc",
+    "mode": "frontier",
+    "clock": "legacy",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\service.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "frontier"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "gcc-frontier-legacy.log",
+    "logSha256": "9773f6459a783b84e80b4420e2e03429048a44f318378dbe4448f96bae42af6c"
+  },
+  {
+    "compiler": "gcc",
+    "mode": "throw",
+    "clock": "legacy",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\service.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "throw"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "gcc-throw-legacy.log",
+    "logSha256": "ef0a405efdf5590aed708e3b9c2724df01b7ae69711de45a4a32d519f7e0dcd5"
+  },
+  {
+    "compiler": "gcc",
+    "mode": "abi",
+    "clock": "legacy",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\abi.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "gcc-abi-legacy.log",
+    "logSha256": "a17dc62ef55f6b4fb3d3a78fb987cba25bd0e43feb6ed1f6343b38e7f1fe4d8b"
+  },
+  {
+    "compiler": "gcc",
+    "mode": "idle-query",
+    "clock": "legacy",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\idle-client.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "gcc-idle-query-legacy.log",
+    "logSha256": "a0ab8108792af91a0f430ec534c6f67b01a40abf7a8773fc7595f485d0ec4da0"
+  },
+  {
+    "compiler": "gcc",
+    "mode": "normal",
+    "clock": "rational",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\service.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "normal"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "gcc-normal-rational.log",
+    "logSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3"
+  },
+  {
+    "compiler": "gcc",
+    "mode": "frontier",
+    "clock": "rational",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\service.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "frontier"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "gcc-frontier-rational.log",
+    "logSha256": "d3171b7769c1ad3c66bfa047ae899a11f689284baf253d0e555fb0e8f782a913"
+  },
+  {
+    "compiler": "gcc",
+    "mode": "throw",
+    "clock": "rational",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\service.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "throw"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "gcc-throw-rational.log",
+    "logSha256": "c14b3ff76078ed055daea776ea8b0b43b4610f263c6842067c78c37565f9ccc5"
+  },
+  {
+    "compiler": "gcc",
+    "mode": "abi",
+    "clock": "rational",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\abi.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "gcc-abi-rational.log",
+    "logSha256": "e21977e1ec051b3852692ac166538fb1607582f74ec564c80da70f8c9bc12e84"
+  },
+  {
+    "compiler": "gcc",
+    "mode": "idle-query",
+    "clock": "rational",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\idle-client.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "gcc-idle-query-rational.log",
+    "logSha256": "f9340f448dc52330e765f27bc465b6b0de3d42ef06da0a5f81f2631a86255a3e"
+  },
+  {
+    "compiler": "msvc",
+    "mode": "normal",
+    "clock": "legacy",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\service.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "normal"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "msvc-normal-legacy.log",
+    "logSha256": "0f2d98e1c0a4b6ff3bea44e79117241a4493bd703a90756acc94c20c8dfa0908"
+  },
+  {
+    "compiler": "msvc",
+    "mode": "frontier",
+    "clock": "legacy",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\service.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "frontier"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "msvc-frontier-legacy.log",
+    "logSha256": "9773f6459a783b84e80b4420e2e03429048a44f318378dbe4448f96bae42af6c"
+  },
+  {
+    "compiler": "msvc",
+    "mode": "throw",
+    "clock": "legacy",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\service.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "throw"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "msvc-throw-legacy.log",
+    "logSha256": "ef0a405efdf5590aed708e3b9c2724df01b7ae69711de45a4a32d519f7e0dcd5"
+  },
+  {
+    "compiler": "msvc",
+    "mode": "abi",
+    "clock": "legacy",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\abi.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "msvc-abi-legacy.log",
+    "logSha256": "a17dc62ef55f6b4fb3d3a78fb987cba25bd0e43feb6ed1f6343b38e7f1fe4d8b"
+  },
+  {
+    "compiler": "msvc",
+    "mode": "idle-query",
+    "clock": "legacy",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\idle-client.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "msvc-idle-query-legacy.log",
+    "logSha256": "8d5f424bd5430cd706be77aa9df7ebfb5886e305d5d299e95a70d7a2df7a7c0c"
+  },
+  {
+    "compiler": "msvc",
+    "mode": "normal",
+    "clock": "rational",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\service.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "normal"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "msvc-normal-rational.log",
+    "logSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3"
+  },
+  {
+    "compiler": "msvc",
+    "mode": "frontier",
+    "clock": "rational",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\service.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "frontier"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "msvc-frontier-rational.log",
+    "logSha256": "d3171b7769c1ad3c66bfa047ae899a11f689284baf253d0e555fb0e8f782a913"
+  },
+  {
+    "compiler": "msvc",
+    "mode": "throw",
+    "clock": "rational",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\service.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "throw"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "msvc-throw-rational.log",
+    "logSha256": "c14b3ff76078ed055daea776ea8b0b43b4610f263c6842067c78c37565f9ccc5"
+  },
+  {
+    "compiler": "msvc",
+    "mode": "abi",
+    "clock": "rational",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\abi.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "msvc-abi-rational.log",
+    "logSha256": "e21977e1ec051b3852692ac166538fb1607582f74ec564c80da70f8c9bc12e84"
+  },
+  {
+    "compiler": "msvc",
+    "mode": "idle-query",
+    "clock": "rational",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\idle-client.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip"
+    ],
+    "returncode": 0,
+    "passed": true,
+    "log": "msvc-idle-query-rational.log",
+    "logSha256": "c0493ebcbc92a2ba0782f888698a909961d46cf8ee31aba7481c80b97323c26b"
+  }
+]

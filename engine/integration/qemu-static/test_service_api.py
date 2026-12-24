@@ -8,7 +8,7 @@ from test_context_retirement import verify
 ROOT=Path(__file__).resolve().parents[3]
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def save(p,d):p.write_bytes((json.dumps(d,indent=2)+'\n').encode())
-NATIVE=['engine/cpu/tcg/'+n for n in ('arm_core.c','arm_instance.c','arm_instance.h','arm_session.h','arm_engine.c','arm_runtime.c','arm_service.h','arm_service.inc','arm_service_cpu.inc','arm_address_space.inc','arm_retire_tcg.inc','clock_idle.inc','clock_idle.h','clock_frequency.inc','clock_frequency.h')]+['engine/cpu/include/lqemu/'+n for n in ('cpu_service.h','cpu_service_time.h','cpu_checked.h','cpu.h','cpu_clock.h','cpu_idle.h')]
+NATIVE=['engine/cpu/tcg/'+n for n in ('arm_core.c','arm_instance.c','arm_instance.h','arm_session.h','arm_engine.c','arm_runtime.c','arm_service.h','arm_service.inc','arm_service_cpu.inc','arm_address_space.inc','arm_retire_tcg.inc','clock_restore.inc','clock_idle.inc','clock_idle.h','clock_frequency.inc','clock_frequency.h')]+['engine/cpu/include/lqemu/'+n for n in ('cpu_service.h','cpu_service_time.h','cpu_checked.h','cpu.h','cpu_clock.h','cpu_idle.h')]
 HOST=['core/src/mcu/lqemu/'+n for n in ('CheckedCpuSession.cpp','CheckedCpuSession.hpp','CheckedCpuService.cpp','CheckedCpuService.hpp')]+['core/test/core/mcu/CheckedCpuServiceTest.cpp','engine/tests/cpu_service_dll_client.c','engine/tests/cpu_checked_dll_client.c','engine/cpu/include/lqemu/cpu_checked.h','engine/cpu/include/lqemu/cpu.h','engine/cpu/include/lqemu/cpu_clock.h','core/CMakeLists.txt']
 def vc_environment():
     path=Path('C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars64.bat')
@@ -74,9 +74,11 @@ def main():
         recipe['scope']='Opt-in service with one-core rational clock and idle query. Dedicated clock/epoch/circuit campaigns required; two-core clocks, snapshots and full board capability remain unsupported.'
         save(packet/'recipe.json',recipe);(packet/'recipe.sha256').write_text(sha(packet/'recipe.json')+'\n')
         cmd=[sys.executable,str(packet/'replay.py'),'build','--packet',str(packet),'--output',str(a.output/'build'),'--jobs',str(a.jobs)]
-        with (a.output/'build-driver.log').open('wb') as log:r=subprocess.run(cmd,stdout=log,stderr=subprocess.STDOUT)
+        native_env=dict(os.environ);native_env['PATH']=str(Path(base['commands'][0]['command'][0]).parent)+';'+native_env['PATH']
+        with (a.output/'build-driver.log').open('wb') as log:r=subprocess.run(cmd,env=native_env,stdout=log,stderr=subprocess.STDOUT)
         assert r.returncode==0,'full native build';native=json.loads((a.output/'build/report.json').read_text());verify(native);provider=Path(native['provider'])
     else:
+        native_env=dict(os.environ);native_env['PATH']=str(Path(base['commands'][0]['command'][0]).parent)+';'+native_env['PATH']
         allowed={Path(p).resolve() for group in ('sourceHashes','dependencyHashes','externalHashes') for p in base[group]};allowed.update(p.resolve() for p in inputs.rglob('*') if p.is_file());closure={};replacements={};commands=[]
         for i,row in enumerate(base['commands']):
             source=next((Path(x) for x in row['command'] if x.endswith('.c')),None)
@@ -87,6 +89,8 @@ def main():
                 name={'physmem-composed.c':'arm_address_space.inc','tb-composed.c':'arm_retire_tcg.inc','clock-composed.c':'clock_idle.inc'}[source.name];target=inputs/source.name
                 text,n=re.subn(r'#include "[^"]*'+re.escape(name)+r'"',lambda _:'#include "'+(inputs/'project/engine/cpu/tcg'/name).as_posix()+'"',source.read_text());assert n==1;target.write_bytes(text.encode());allowed.add(target.resolve())
             else:target=inputs/'project/engine/cpu/tcg'/source.name
+            if source.name=='clock-composed.c':
+                text=target.read_text();text,n=re.subn(r'#include "[^"]*clock_restore.inc"',lambda _:'#include "'+(inputs/'project/engine/cpu/tcg/clock_restore.inc').as_posix()+'"',text);assert n==1;target.write_bytes(text.encode())
             c=list(row['command']);c[c.index('-c')+1]=str(target);c[1:1]=['-I'+str(inputs/'project/engine/cpu/include'),'-I'+str(inputs/'project/engine/cpu/tcg')];obj=a.output/('unit-%04d.obj'%i)
             for flag,value in (('-o',str(obj)),('-MF',str(obj)+'.d'),('-MQ',str(obj))):c[c.index(flag)+1]=value
             dep=[];skip=False
@@ -95,18 +99,18 @@ def main():
                 if token in ('-o','-MF','-MQ','-MT'):skip=True;continue
                 if token in ('-c','-MD','-MMD','-MP'):continue
                 dep.append(token)
-            dep+=['-M','-MT','lqdeps'];r=subprocess.run(dep,cwd=row['cwd'],stdout=subprocess.PIPE,stderr=subprocess.PIPE);(a.output/('deps-%04d.log'%i)).write_bytes(r.stderr)
+            dep+=['-M','-MT','lqdeps'];r=subprocess.run(dep,cwd=row['cwd'],env=native_env,stdout=subprocess.PIPE,stderr=subprocess.PIPE);(a.output/('deps-%04d.log'%i)).write_bytes(r.stderr)
             assert r.returncode==0,('dependencies',i)
             payload=r.stdout.decode().replace('\r\n','\n').replace('\\\n',' ').split(':',1)[1]
             for name in re.findall(r'(?:\\[ \t#]|[^\s])+',payload):
                 path=Path(re.sub(r'\\([ \t#])',r'\1',name).replace('$$','$'));path=path.resolve() if path.is_absolute() else (Path(row['cwd'])/path).resolve();assert path in allowed,path;closure[str(path)]=sha(path)
-            with (a.output/('compile-%04d.log'%i)).open('wb') as log:r=subprocess.run(c,cwd=row['cwd'],stdout=log,stderr=subprocess.STDOUT)
+            with (a.output/('compile-%04d.log'%i)).open('wb') as log:r=subprocess.run(c,cwd=row['cwd'],env=native_env,stdout=log,stderr=subprocess.STDOUT)
             assert r.returncode==0,('native compile',i);commands.append(c);replacements[row['output']]=str(obj)
         assert len(replacements)==7,replacements
         link=list(base['linkCommand']);index=next(i for i,x in enumerate(link) if x.startswith('@'));objects=shlex.split(Path(link[index][1:]).read_text());assert all(objects.count(p)==1 for p in replacements)
         rsp=a.output/'objects.rsp';rsp.write_text('\n'.join(shlex.quote(replacements.get(p,p)) for p in objects)+'\n');link[index]='@'+str(rsp);provider=a.output/'service.dll';link[link.index('-o')+1]=str(provider)
         link=[('-Wl,-Map,'+str(a.output/'provider.map')) if p.startswith('-Wl,-Map,') else p for p in link]
-        with (a.output/'link.log').open('wb') as log:r=subprocess.run(link,cwd=base['commands'][0]['cwd'],stdout=log,stderr=subprocess.STDOUT)
+        with (a.output/'link.log').open('wb') as log:r=subprocess.run(link,cwd=base['commands'][0]['cwd'],env=native_env,stdout=log,stderr=subprocess.STDOUT)
         assert r.returncode==0,'native link';commands.append(link)
         save(a.output/'diagnostic.json',dict(nativeObjectReuse=True,sourceDependencies=closure,objectHashes={p:sha(p) for p in replacements.values()},commands=commands))
     runs=[]

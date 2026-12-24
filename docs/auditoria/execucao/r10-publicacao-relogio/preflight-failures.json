@@ -1,0 +1,28 @@
+[
+  {
+    "stage": "full-environment",
+    "directory": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-publication-full-712060ac75e849cd81c7d02769afd48d",
+    "logs": [
+      "failed/full-environment/build-driver.log"
+    ]
+  },
+  {
+    "stage": "partial-environment",
+    "directory": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-publication-partial-e5a3552330f3455e90021070014e4bb7",
+    "logs": [
+      "failed/partial-environment/deps-0001.log"
+    ]
+  },
+  {
+    "stage": "hal-client-includes",
+    "directory": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-publication-hal-156783e075a844b2bf264827d8826490",
+    "logs": [
+      "failed/hal-client-includes/build-checked_f411_hal_dma_test.log",
+      "failed/hal-client-includes/build-checked_f411_hal_io_test.log",
+      "failed/hal-client-includes/build-checked_f411_hal_test.log",
+      "failed/hal-client-includes/build-checked_stm32_hal_dma_test.log",
+      "failed/hal-client-includes/build-checked_stm32_hal_io_test.log",
+      "failed/hal-client-includes/build-checked_stm32_hal_test.log"
+    ]
+  }
+]

@@ -1,0 +1,103 @@
+[
+  {
+    "compiler": "gcc",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\g++.exe",
+      "-std=c++20",
+      "-O2",
+      "-static",
+      "-municode",
+      "-I@REPO@\\core\\src",
+      "-I@REPO@\\core\\include",
+      "-I@REPO@\\engine\\cpu\\include",
+      "@REPO@\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp",
+      "@REPO@\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp",
+      "@REPO@\\core\\test\\core\\mcu\\CheckedCpuServiceTest.cpp",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\service.exe"
+    ],
+    "returncode": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\build.log"
+  },
+  {
+    "compiler": "gcc-abi",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\gcc.exe",
+      "-std=c11",
+      "-O2",
+      "-municode",
+      "-I@REPO@\\engine\\cpu\\include",
+      "@REPO@\\engine\\tests\\cpu_service_dll_client.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\abi.exe"
+    ],
+    "returncode": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\abi-build.log"
+  },
+  {
+    "compiler": "gcc-idle",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\gcc.exe",
+      "-std=c11",
+      "-O2",
+      "-municode",
+      "-I@REPO@\\engine\\cpu\\include",
+      "@REPO@\\engine\\tests\\cpu_checked_dll_client.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\idle-client.exe"
+    ],
+    "returncode": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-gcc\\idle-build.log"
+  },
+  {
+    "compiler": "msvc",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c++20",
+      "/EHsc",
+      "/O2",
+      "/I@REPO@\\core\\src",
+      "/I@REPO@\\core\\include",
+      "/I@REPO@\\engine\\cpu\\include",
+      "@REPO@\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp",
+      "@REPO@\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp",
+      "@REPO@\\core\\test\\core\\mcu\\CheckedCpuServiceTest.cpp",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\service.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc/"
+    ],
+    "returncode": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\build.log"
+  },
+  {
+    "compiler": "msvc-abi",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/D_CRT_SECURE_NO_WARNINGS",
+      "/I@REPO@\\engine\\cpu\\include",
+      "@REPO@\\engine\\tests\\cpu_service_dll_client.c",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\abi.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc/"
+    ],
+    "returncode": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\abi-build.log"
+  },
+  {
+    "compiler": "msvc-idle",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/I@REPO@\\engine\\cpu\\include",
+      "@REPO@\\engine\\tests\\cpu_checked_dll_client.c",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\idle-client.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc/"
+    ],
+    "returncode": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\host-msvc\\idle-build.log"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "name": "gcc-positive-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-positive",
+      "-I@REPO@\\engine\\core\\include",
+      "@REPO@\\engine\\tests\\clock_publication_test.c",
+      "@REPO@\\engine\\core\\src\\time.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-positive\\publication.exe"
+    ],
+    "returncode": 0
+  },
+  {
+    "name": "gcc-before-capture-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-before-capture",
+      "-I@REPO@\\engine\\core\\include",
+      "@REPO@\\engine\\tests\\clock_publication_test.c",
+      "@REPO@\\engine\\core\\src\\time.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-before-capture\\publication.exe"
+    ],
+    "returncode": 0
+  },
+  {
+    "name": "gcc-topology-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-topology",
+      "-I@REPO@\\engine\\core\\include",
+      "@REPO@\\engine\\tests\\clock_publication_test.c",
+      "@REPO@\\engine\\core\\src\\time.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-topology\\publication.exe"
+    ],
+    "returncode": 0
+  },
+  {
+    "name": "gcc-fraction-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-fraction",
+      "-I@REPO@\\engine\\core\\include",
+      "@REPO@\\engine\\tests\\clock_publication_test.c",
+      "@REPO@\\engine\\core\\src\\time.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-fraction\\publication.exe"
+    ],
+    "returncode": 0
+  },
+  {
+    "name": "gcc-direction-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-direction",
+      "-I@REPO@\\engine\\core\\include",
+      "@REPO@\\engine\\tests\\clock_publication_test.c",
+      "@REPO@\\engine\\core\\src\\time.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-direction\\publication.exe"
+    ],
+    "returncode": 0
+  },
+  {
+    "name": "gcc-legacy-fraction-build",
+    "command": [
+      "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-legacy-fraction",
+      "-I@REPO@\\engine\\core\\include",
+      "@REPO@\\engine\\tests\\clock_publication_test.c",
+      "@REPO@\\engine\\core\\src\\time.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-legacy-fraction\\publication.exe"
+    ],
+    "returncode": 0
+  },
+  {
+    "name": "msvc-positive-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/W4",
+      "/WX",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-positive",
+      "/I@REPO@\\engine\\core\\include",
+      "@REPO@\\engine\\tests\\clock_publication_test.c",
+      "@REPO@\\engine\\core\\src\\time.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-positive/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-positive\\publication.exe"
+    ],
+    "returncode": 0
+  },
+  {
+    "name": "msvc-before-capture-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/W4",
+      "/WX",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-before-capture",
+      "/I@REPO@\\engine\\core\\include",
+      "@REPO@\\engine\\tests\\clock_publication_test.c",
+      "@REPO@\\engine\\core\\src\\time.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-before-capture/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-before-capture\\publication.exe"
+    ],
+    "returncode": 0
+  },
+  {
+    "name": "msvc-topology-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/W4",
+      "/WX",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-topology",
+      "/I@REPO@\\engine\\core\\include",
+      "@REPO@\\engine\\tests\\clock_publication_test.c",
+      "@REPO@\\engine\\core\\src\\time.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-topology/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-topology\\publication.exe"
+    ],
+    "returncode": 0
+  },
+  {
+    "name": "msvc-fraction-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/W4",
+      "/WX",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-fraction",
+      "/I@REPO@\\engine\\core\\include",
+      "@REPO@\\engine\\tests\\clock_publication_test.c",
+      "@REPO@\\engine\\core\\src\\time.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-fraction/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-fraction\\publication.exe"
+    ],
+    "returncode": 0
+  },
+  {
+    "name": "msvc-direction-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/W4",
+      "/WX",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-direction",
+      "/I@REPO@\\engine\\core\\include",
+      "@REPO@\\engine\\tests\\clock_publication_test.c",
+      "@REPO@\\engine\\core\\src\\time.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-direction/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-direction\\publication.exe"
+    ],
+    "returncode": 0
+  },
+  {
+    "name": "msvc-legacy-fraction-build",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/W4",
+      "/WX",
+      "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-legacy-fraction",
+      "/I@REPO@\\engine\\core\\include",
+      "@REPO@\\engine\\tests\\clock_publication_test.c",
+      "@REPO@\\engine\\core\\src\\time.c",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-legacy-fraction/",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-legacy-fraction\\publication.exe"
+    ],
+    "returncode": 0
+  }
+]

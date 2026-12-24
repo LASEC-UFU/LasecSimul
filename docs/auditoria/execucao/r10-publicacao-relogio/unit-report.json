@@ -1,0 +1,362 @@
+{
+  "passed": true,
+  "baselineRef": "dfbddc374dcc61a7879fce9829212cc14fc05bda",
+  "inputs": {
+    "@REPO@\\engine\\cpu\\tcg\\clock_restore.inc": "2669e0fde7802731248edc1faeb08b4200221585f49966772a4ecff9ad14d8ff",
+    "@REPO@\\engine\\tests\\clock_publication_test.c": "6c731aa5dee1f611b49bdbe814041c95c28795dd876d7a24a9adcccc3fb65824",
+    "@REPO@\\engine\\core\\src\\time.c": "8b3e61d5540412f919ed06cae84c8ca48343840bc4e781277cbdb421405bbe60",
+    "@REPO@\\engine\\core\\include\\lqemu\\time.h": "51ff8ee5e41a1f89be38fdbbc3131bdcc083ef6ad626c0dd6763a58217ae9987",
+    "@REPO@\\engine\\integration\\qemu-static\\test_clock_publication.py": "2bcfa26d377a97ad6209ccc61aa82f8b1e4d3bf1ad08e5e774f3507349854cab"
+  },
+  "generated": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-positive\\publication-bodies.inc": "abe6722b613ec1b06c22580630c2601cc99bb9c17a7b674b30bd0c23924ca889",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-before-capture\\publication-bodies.inc": "f8118b12ff79ccb1c856d5df159cb227cece55049293e1ebc57a15a5fee4683a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-topology\\publication-bodies.inc": "d701d27b29fc663d4db93d633ec4e35cfe048e9be9f0ff25c8e97c8863b8a2f2",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-fraction\\publication-bodies.inc": "149ce723fcefdc408b5653aad87823fb2681283bd469cdd7dcb0197ff4cb968d",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-direction\\publication-bodies.inc": "261531a8e1daafbadbeab9a988f60e5b7ec923537b55b118a5750a71614d4252",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-legacy-fraction\\publication-bodies.inc": "be72d40ad17a9c643b87d6fafe522fe4215767221ba2fdcf1e8725845deb1fe6",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-positive\\publication-bodies.inc": "abe6722b613ec1b06c22580630c2601cc99bb9c17a7b674b30bd0c23924ca889",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-before-capture\\publication-bodies.inc": "f8118b12ff79ccb1c856d5df159cb227cece55049293e1ebc57a15a5fee4683a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-topology\\publication-bodies.inc": "d701d27b29fc663d4db93d633ec4e35cfe048e9be9f0ff25c8e97c8863b8a2f2",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-fraction\\publication-bodies.inc": "149ce723fcefdc408b5653aad87823fb2681283bd469cdd7dcb0197ff4cb968d",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-direction\\publication-bodies.inc": "261531a8e1daafbadbeab9a988f60e5b7ec923537b55b118a5750a71614d4252",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-legacy-fraction\\publication-bodies.inc": "be72d40ad17a9c643b87d6fafe522fe4215767221ba2fdcf1e8725845deb1fe6"
+  },
+  "tools": {
+    "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE": "75e87953e9d04e8a5d81225397292e9f8ae599a0ed85f70ed175767577aaa9f6",
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE": "88c8344236a27a6e727e0a8edc49aaa2690bdc7a9464b9d18cc7abe70a9f1c0d"
+  },
+  "artifacts": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-positive\\publication.exe": "9df35a77c46dfa2f67b396c6b5ea31052dab85bef922e6ecbd26ff110b38b1f1",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-before-capture\\publication.exe": "8de143872bb71fd228e3958df1131d18e3d90e43148676cf3eadf78d638e3d12",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-topology\\publication.exe": "159dcdcffe8d104308002b29bf77e4f78a8d4093a1b8ea7b2d615791455022f3",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-fraction\\publication.exe": "cf5daa228a9cd92cebe0800652a4cf19947120f147062bec893e27192d08edd6",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-direction\\publication.exe": "5d86be9bc9d6f56efd94455c2401be47f65110c020f761a885ad3bcdd7e28a5d",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-legacy-fraction\\publication.exe": "db5825ec403ada87d270261a171d94e2087e981741995710c9bed2e1d8109a9c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-positive\\publication.exe": "4e7e485cec193f6697677296d6fe4f94e1e050138827de7cc1b6b64671184fc7",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-before-capture\\publication.exe": "58a9bec744f903136c894e86105608ea13da8827c2cf56a25e09b053388b8805",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-topology\\publication.exe": "014650fb9ffc795c3f5d90a5674e2ab1b68c2dadb8361f75f3d57bfe507fd50c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-fraction\\publication.exe": "309db23334265dde33269e4258e6ebe88be2883bbcb1f05926106cd31a848e30",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-direction\\publication.exe": "587711f57776093164e82a28815522a082472b20a56912e826e03ba6209cb83d",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-legacy-fraction\\publication.exe": "2e3d05f91af2d29de582910a9a0ac81301ec1c4b8c482b962dfa02115ae4601c"
+  },
+  "commands": [
+    {
+      "name": "gcc-positive-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-positive",
+        "-I@REPO@\\engine\\core\\include",
+        "@REPO@\\engine\\tests\\clock_publication_test.c",
+        "@REPO@\\engine\\core\\src\\time.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-positive\\publication.exe"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "gcc-before-capture-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-before-capture",
+        "-I@REPO@\\engine\\core\\include",
+        "@REPO@\\engine\\tests\\clock_publication_test.c",
+        "@REPO@\\engine\\core\\src\\time.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-before-capture\\publication.exe"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "gcc-topology-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-topology",
+        "-I@REPO@\\engine\\core\\include",
+        "@REPO@\\engine\\tests\\clock_publication_test.c",
+        "@REPO@\\engine\\core\\src\\time.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-topology\\publication.exe"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "gcc-fraction-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-fraction",
+        "-I@REPO@\\engine\\core\\include",
+        "@REPO@\\engine\\tests\\clock_publication_test.c",
+        "@REPO@\\engine\\core\\src\\time.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-fraction\\publication.exe"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "gcc-direction-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-direction",
+        "-I@REPO@\\engine\\core\\include",
+        "@REPO@\\engine\\tests\\clock_publication_test.c",
+        "@REPO@\\engine\\core\\src\\time.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-direction\\publication.exe"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "gcc-legacy-fraction-build",
+      "command": [
+        "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-std=c11",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-legacy-fraction",
+        "-I@REPO@\\engine\\core\\include",
+        "@REPO@\\engine\\tests\\clock_publication_test.c",
+        "@REPO@\\engine\\core\\src\\time.c",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\gcc-legacy-fraction\\publication.exe"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "msvc-positive-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/O2",
+        "/W4",
+        "/WX",
+        "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-positive",
+        "/I@REPO@\\engine\\core\\include",
+        "@REPO@\\engine\\tests\\clock_publication_test.c",
+        "@REPO@\\engine\\core\\src\\time.c",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-positive/",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-positive\\publication.exe"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "msvc-before-capture-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/O2",
+        "/W4",
+        "/WX",
+        "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-before-capture",
+        "/I@REPO@\\engine\\core\\include",
+        "@REPO@\\engine\\tests\\clock_publication_test.c",
+        "@REPO@\\engine\\core\\src\\time.c",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-before-capture/",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-before-capture\\publication.exe"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "msvc-topology-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/O2",
+        "/W4",
+        "/WX",
+        "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-topology",
+        "/I@REPO@\\engine\\core\\include",
+        "@REPO@\\engine\\tests\\clock_publication_test.c",
+        "@REPO@\\engine\\core\\src\\time.c",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-topology/",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-topology\\publication.exe"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "msvc-fraction-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/O2",
+        "/W4",
+        "/WX",
+        "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-fraction",
+        "/I@REPO@\\engine\\core\\include",
+        "@REPO@\\engine\\tests\\clock_publication_test.c",
+        "@REPO@\\engine\\core\\src\\time.c",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-fraction/",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-fraction\\publication.exe"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "msvc-direction-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/O2",
+        "/W4",
+        "/WX",
+        "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-direction",
+        "/I@REPO@\\engine\\core\\include",
+        "@REPO@\\engine\\tests\\clock_publication_test.c",
+        "@REPO@\\engine\\core\\src\\time.c",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-direction/",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-direction\\publication.exe"
+      ],
+      "returncode": 0
+    },
+    {
+      "name": "msvc-legacy-fraction-build",
+      "command": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "/nologo",
+        "/std:c11",
+        "/O2",
+        "/W4",
+        "/WX",
+        "/IC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-legacy-fraction",
+        "/I@REPO@\\engine\\core\\include",
+        "@REPO@\\engine\\tests\\clock_publication_test.c",
+        "@REPO@\\engine\\core\\src\\time.c",
+        "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-legacy-fraction/",
+        "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-unit-1d77dbc63e474712959590a4fb29410c\\msvc-legacy-fraction\\publication.exe"
+      ],
+      "returncode": 0
+    }
+  ],
+  "results": [
+    {
+      "compiler": "gcc",
+      "case": "positive",
+      "returncode": 0,
+      "expected": 0,
+      "passed": true,
+      "log": "ClockPublication cases=225000 capture=1 state=exact noopWrites=0\n"
+    },
+    {
+      "compiler": "gcc",
+      "case": "before-capture",
+      "returncode": 1,
+      "expected": 1,
+      "passed": true,
+      "log": "63: before.status==after.status && before.ns==after.ns\n"
+    },
+    {
+      "compiler": "gcc",
+      "case": "topology",
+      "returncode": 1,
+      "expected": 1,
+      "passed": true,
+      "log": "63: before.status==after.status && before.ns==after.ns\n"
+    },
+    {
+      "compiler": "gcc",
+      "case": "fraction",
+      "returncode": 1,
+      "expected": 1,
+      "passed": true,
+      "log": "63: before.status==after.status && before.ns==after.ns\n"
+    },
+    {
+      "compiler": "gcc",
+      "case": "direction",
+      "returncode": 1,
+      "expected": 1,
+      "passed": true,
+      "log": "69: before.writes==(unsigned)accepted && after.writes==(unsigned)(accepted && ahead)\n"
+    },
+    {
+      "compiler": "gcc",
+      "case": "legacy-fraction",
+      "returncode": 1,
+      "expected": 1,
+      "passed": true,
+      "log": "63: before.status==after.status && before.ns==after.ns\n"
+    },
+    {
+      "compiler": "msvc",
+      "case": "positive",
+      "returncode": 0,
+      "expected": 0,
+      "passed": true,
+      "log": "ClockPublication cases=225000 capture=1 state=exact noopWrites=0\n"
+    },
+    {
+      "compiler": "msvc",
+      "case": "before-capture",
+      "returncode": 1,
+      "expected": 1,
+      "passed": true,
+      "log": "63: before.status==after.status && before.ns==after.ns\n"
+    },
+    {
+      "compiler": "msvc",
+      "case": "topology",
+      "returncode": 1,
+      "expected": 1,
+      "passed": true,
+      "log": "63: before.status==after.status && before.ns==after.ns\n"
+    },
+    {
+      "compiler": "msvc",
+      "case": "fraction",
+      "returncode": 1,
+      "expected": 1,
+      "passed": true,
+      "log": "63: before.status==after.status && before.ns==after.ns\n"
+    },
+    {
+      "compiler": "msvc",
+      "case": "direction",
+      "returncode": 1,
+      "expected": 1,
+      "passed": true,
+      "log": "69: before.writes==(unsigned)accepted && after.writes==(unsigned)(accepted && ahead)\n"
+    },
+    {
+      "compiler": "msvc",
+      "case": "legacy-fraction",
+      "returncode": 1,
+      "expected": 1,
+      "passed": true,
+      "log": "63: before.status==after.status && before.ns==after.ns\n"
+    }
+  ],
+  "positiveCasesPerCompiler": 225000,
+  "negativeControls": 10,
+  "scope": "Source-extracted publication with stubbed capture/storage/locks; native owner and concurrency require integration tests"
+}

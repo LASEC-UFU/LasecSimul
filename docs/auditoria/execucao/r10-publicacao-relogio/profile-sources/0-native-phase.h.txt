@@ -1,0 +1,42 @@
+#define LQ_NATIVE_STRIDE 67
+
+#ifndef LQ_NATIVE_PROFILE_H
+#define LQ_NATIVE_PROFILE_H
+#include <windows.h>
+#include <stdio.h>
+#include <stdint.h>
+typedef struct { uint64_t calls, samples, ticks; } LqNativeSlot;
+typedef struct { LqNativeSlot *slot; int64_t start; bool sampled; } LqNativeScope;
+extern __thread LqNativeSlot lq_native_slots[12];
+extern __thread int64_t lq_native_frequency;
+static inline LqNativeScope lq_native_begin(unsigned index) {
+    LqNativeSlot *slot = &lq_native_slots[index];
+    LqNativeScope scope = {.slot=slot, .sampled=(++slot->calls % LQ_NATIVE_STRIDE)==1};
+    if (scope.sampled) {
+        LARGE_INTEGER value;
+        if (!lq_native_frequency) {
+            BOOL ok=QueryPerformanceFrequency(&value); g_assert(ok); lq_native_frequency=value.QuadPart;
+        }
+        BOOL ok=QueryPerformanceCounter(&value); g_assert(ok); scope.start=value.QuadPart;
+    }
+    return scope;
+}
+static inline void lq_native_end(LqNativeScope scope) {
+    if (scope.sampled) {
+        LARGE_INTEGER value; BOOL ok=QueryPerformanceCounter(&value); g_assert(ok);
+        scope.slot->ticks+=(uint64_t)(value.QuadPart-scope.start); ++scope.slot->samples;
+    }
+}
+static inline void lq_native_dump(size_t call_size) {
+    static const char *const names[]={"syncPre","instanceRun","syncPost","engineRun",
+        "cycles","publish","timers","syncEntry","runPrepared","hostRun","completion","tcgExecute"};
+    fprintf(stderr,"nativeIrqProfile={\"stride\":%u,\"frequency\":%lld,\"callSize\":%llu,\"phases\":{",
+        LQ_NATIVE_STRIDE,(long long)lq_native_frequency,(unsigned long long)call_size);
+    for (unsigned i=0;i<12;++i) {
+        LqNativeSlot s=lq_native_slots[i];
+        fprintf(stderr,"%s\"%s\":{\"calls\":%llu,\"samples\":%llu,\"sampleTicks\":%llu}",
+            i?",":"",names[i],(unsigned long long)s.calls,(unsigned long long)s.samples,(unsigned long long)s.ticks);
+    }
+    fprintf(stderr,"}}\n");
+}
+#endif

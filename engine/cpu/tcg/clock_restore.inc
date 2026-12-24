@@ -31,6 +31,10 @@ int lq_tcg_clock_publish_completed_single(CPUState *cpu)
     int status = lq_tcg_clock_capture(cpu, &current);
     if (status) return status;
     if (first_cpu != cpu || CPU_NEXT(cpu)) return -ENOTSUP;
+    /* Capture and single-owner validation still run before this no-op. */
+    if (current.mode == LQ_TCG_CLOCK_RATIONAL) {
+        if (lq_clock_compare(&current.own, &current.global) <= 0) return 0;
+    } else if (current.legacy_own_ns <= current.legacy_global_ns) return 0;
     seqlock_write_lock(&timers_state.vm_clock_seqlock, &timers_state.vm_clock_lock);
     if (current.mode == LQ_TCG_CLOCK_RATIONAL) {
         if (lq_clock_compare(&current.own, &current.global) > 0) {
