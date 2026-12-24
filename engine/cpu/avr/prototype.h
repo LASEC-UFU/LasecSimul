@@ -49,6 +49,8 @@ int lq_avr_prototype_reset_cpu(LqAvrPrototype*,uint16_t);
  * LD/ST X/Y/Z, post-increment/pre-decrement, LDD/STD Y/Z+q (0..63)
  * use the same data aliases/callbacks, two cycles and 16-bit addresses.
  * Undefined auto-update operand/pointer overlaps are refused with ENOTSUP.
+ * CPSE/SBRC/SBRS skip one/two-word instructions in 1/2/3 total cycles;
+ * skipped instructions have no side effects and are not retired.
  * MOV/MOVW preserve SREG; ADIW/SBIW are two-cycle 16-bit operations.
  * AND/OR/EOR/ANDI/ORI/COM/SWAP are one-cycle byte operations.
  * PUSH/POP/RCALL/RET and IN/OUT of CPU registers are experimental.

@@ -44,6 +44,19 @@ static bool data_indirect(unsigned op)
     default:return (op&0xd000)==0x8000;
     }
 }
+static bool register_skip(unsigned op)
+{return (op&0xfc00)==0x1000 || (op&0xfe08)==0xfc00 || (op&0xfe08)==0xfe00;}
+static unsigned skipped_words(const LqAvrPrototype *s,const uint8_t *flash,unsigned op)
+{
+    const unsigned d=(op>>4)&31,r=(op&15)|((op>>5)&16);
+    const bool taken=(op&0xfc00)==0x1000?s->r[d]==s->r[r]:
+        (((s->r[d]>>(op&7))&1)==((op&0x0200)!=0));
+    if(!taken)return 0;
+    const unsigned pc=(s->pc+1)&0x3fff,next=flash[2u*pc]|((unsigned)flash[2u*pc+1]<<8);
+    /* Only the first word is inspected; the skipped instruction is not run. */
+    return ((next&0xfe0e)==0x940c || (next&0xfe0e)==0x940e ||
+        (next&0xfe0f)==0x9000 || (next&0xfe0f)==0x9200)?2:1;
+}
 int lq_avr_prototype_irq(LqAvrPrototype *s,unsigned index,bool pending)
 {
     if(!s || !s->irq_vectors || !s->irq_count || s->irq_count>64)return -EINVAL;
@@ -67,7 +80,8 @@ int lq_avr_prototype_next_cycles(const LqAvrPrototype *s,const uint8_t *flash,si
     const bool unary_bits=shape==0x9400 || shape==0x9402;
     const bool word_math=(op&0xfe00)==0x9600;
     const bool taken=branch && (((s->sreg>>(op&7))&1)==(family==0xf000));
-    if((op&0xfe0e)==0x940e || op==0x9508 || op==0x9518)cost=4;
+    if(register_skip(op))cost=1+skipped_words(s,flash,op);
+    else if((op&0xfe0e)==0x940e || op==0x9508 || op==0x9518)cost=4;
     else if((op&0xf000)==0xd000 || (op&0xfe0e)==0x940c)cost=3;
     else if(shape==0x920f || shape==0x900f || shape==0x9000 || shape==0x9200 || data_indirect(op))cost=2;
     else if((op&0xf800)==0xb000 || (op&0xf800)==0xb800)cost=1;
@@ -201,7 +215,8 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
             if(post){next.r[pointer]=(uint8_t)updated;next.r[pointer+1]=(uint8_t)(updated>>8);}
             if(direct)next.pc=(uint16_t)((s->pc+2)&0x3fff);
         }
-    }else if(longjump)next.pc=(uint16_t)longtarget;
+    }else if(register_skip(op))next.pc=(uint16_t)((s->pc+1+skipped_words(s,flash,op))&0x3fff);
+    else if(longjump)next.pc=(uint16_t)longtarget;
     else if(family==0x2c00)next.r[d]=s->r[r];
     else if((op&0xff00)==0x0100){
         const unsigned dest=((op>>4)&15)*2,source=(op&15)*2;

@@ -37,6 +37,7 @@ def main():
     names += [name for name in tracked if Path(name).suffix in ('.c', '.cpp', '.h', '.hpp', '.py', '.xml')]
     names += ['engine/tests/avr_word_move_test.c','engine/tests/avr_logic_test.c','engine/tests/fixtures/avr_logic.c']
     names += ['engine/tests/avr_indirect_test.c','engine/tests/fixtures/avr_indirect.c']
+    names += ['engine/tests/avr_skip_test.c']
     names += ['engine/chips/'+model+'-16mhz-cpu.xml' for model in ('atmega328p', 'atmega32u4')]
     if args.avr_checked:
         names += ['engine/cpu/avr/checked.c', 'engine/cpu/avr/exports.def', 'engine/tests/avr_checked_test.cpp',
