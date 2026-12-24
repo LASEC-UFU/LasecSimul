@@ -1,0 +1,32 @@
+/* Owned resource for the experimental CPU provider.
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+#include <winver.h>
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 0,1,0,0
+PRODUCTVERSION 0,1,0,0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS VS_FF_PRERELEASE
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_DLL
+FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName", "LasecSimul contributors\0"
+            VALUE "FileDescription", "Experimental LQEMU CPU provider (QEMU components)\0"
+            VALUE "FileVersion", "0.1.0-experimental\0"
+            VALUE "InternalName", "lqemu-cpu-arm\0"
+            VALUE "OriginalFilename", "lqemu-cpu-arm.dll\0"
+            VALUE "ProductName", "LasecSimul LQEMU\0"
+            VALUE "ProductVersion", "0.1.0-experimental\0"
+            VALUE "Comments", "Contains QEMU components; see corresponding source and notices.\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

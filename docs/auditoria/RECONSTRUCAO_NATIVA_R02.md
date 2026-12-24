@@ -4,6 +4,13 @@ Em 22/12/2026, o provedor checked ARM de referência foi recompilado a partir de
 
 Esta entrega avança R02 e a rastreabilidade técnica de A08. Não conclui a auditoria, não aprova distribuição/licenças e não demonstra sessões reutilizáveis no mesmo processo.
 
+Continuação em 24/12/2026: [recurso Windows próprio](RECURSO_PROVEDOR_R02.md)
+trata a identidade DLL e o ícone herdado em uma nova receita. Os comandos
+com 16 jobs abaixo registram a campanha histórica; para novas execuções
+neste PC, o limite é **dois jobs**, com fases sequenciais. A nova receita
+recusa `-O` antes de criar a saída, corrigindo a ausência dessa guarda no
+replay congelado antigo. As identidades e evidências antigas não mudam.
+
 ## Identidade e evidências
 
 - Referência preservada: `f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2`.
