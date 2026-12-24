@@ -9,7 +9,9 @@ fs.cpSync(path.join(root,'out-webview/electrical'),path.join(fixture,'out-webvie
 fs.mkdirSync(path.join(fixture,'media'));for(const name of ['audio-capture.html','audio-live-worklet.js'])fs.copyFileSync(path.join(root,'media',name),path.join(fixture,'media',name));
 fs.copyFileSync(path.join(__dirname,'audio-live-timing.cjs'),path.join(fixture,'audio-live-timing.cjs'));
 fs.writeFileSync(path.join(fixture,'package.json'),JSON.stringify({name:'lqemu-audio-fixture',publisher:'lqemu-test',version:'1.0.0',engines:{vscode:'^1.85.0'},activationEvents:['*'],main:'fixture.cjs'}));
-const configuration={fixture,output,core};
+const recordingExperiment=process.env.LASECSIMUL_AUDIO_RECORDING_EXPERIMENT??'production',recordingRows=recordingExperiment==='production'?4096:Number(recordingExperiment),profileOnly=process.env.LASECSIMUL_AUDIO_PROFILE_ONLY==='1';
+assert.ok(['production','0','1024','4096'].includes(recordingExperiment));
+const configuration={fixture,output,core,recordingRows,recordingOverride:recordingExperiment!=='production'};
 async function activate(context){
   const fs=require('fs'),path=require('path'),vscode=require('vscode'),{spawn}=require('child_process');
   const config=CONFIG,pipe='audio-vscode-'+process.pid;
@@ -17,6 +19,14 @@ async function activate(context){
   child.stdout.on('data',b=>fs.appendFileSync(path.join(config.output,'core.log'),b));child.stderr.on('data',b=>fs.appendFileSync(path.join(config.output,'core.log'),b));
   const {CoreClient}=require('./out/ipc/CoreClient'),{decodeAudioHistory}=require('./out/core/audioHistoryDecoder');
   const position=require.resolve('./out/ui/panels/standaloneWebview');require.cache[position]={id:position,filename:position,loaded:true,exports:{showInAuxiliaryWindow:async()=>{}}};
+  // Diagnostic fixture only: isolate recording transport/consumer cost without
+  // altering the production module or using omitted recording as a product fix.
+  if(config.recordingOverride){
+    const flows=require('./out/visual/ElectricalHistoryFlow'),Original=flows.ElectricalHistoryFlow;
+    flows.ElectricalHistoryFlow=class extends Original{constructor(id,consumer,retry,rows){
+      const recording=id.startsWith('electrical-');super(id,recording&&config.recordingRows===0?{...consumer,read:async()=>undefined}:consumer,retry,recording&&config.recordingRows?config.recordingRows:rows);
+    }};
+  }
   const {ElectricalInstrumentPanel:Panel}=require('./out/ui/panels/ElectricalInstrumentPanel');
   const {sampleTime,instrumentHistory}=require('./audio-live-timing.cjs');
   const client=new CoreClient(pipe,{connectTimeoutMs:10000,requestTimeoutMs:5000});let active=true,control={status:'paused',rate:1},last=-1,processing=false;
@@ -67,7 +77,7 @@ async function command(action,rate){const id=++seq;fs.writeFileSync(path.join(ou
   await frame.locator('#liveStart').click();await frame.waitForFunction(()=>!!window.liveNode,{timeout:15000});
   await frame.evaluate(()=>{const c=window.liveNode.context,a=c.createAnalyser(),mute=c.createGain();a.fftSize=8192;a.smoothingTimeConstant=0;mute.gain.value=0;window.liveNode.connect(a);a.connect(mute);mute.connect(c.destination);window.liveAnalyser=a;});
   const cases=[];
-  for(const rate of [1,1.5,2,2.5,3,0]){
+  for(const rate of profileOnly?[]:[1,1.5,2,2.5,3,0]){
     await command('run',rate);await frame.waitForFunction(()=>window.liveNode.context.state==='running');await delay(150);const consumedBefore=await frame.evaluate(()=>window.workletMessages.filter(m=>m.type==='consumed').length);const start=await command('time'),at=performance.now();await delay(650);const end=await command('time');
     const beforeAnalysis=performance.now(),cadence=cadenceBetween(start.time,end.time);
     const measured=await frame.evaluate(()=>{const a=window.liveAnalyser,v=new Float32Array(a.frequencyBinCount);a.getFloatFrequencyData(v);let peak=1;for(let i=2;i<v.length;++i)if(v[i]>v[peak])peak=i;return{frequencyHz:peak*window.liveNode.context.sampleRate/a.fftSize,status:document.querySelector('#liveStatus').textContent,queued:Math.max(0,...window.workletMessages.filter(m=>Number.isFinite(m.queuedRows)).map(m=>m.queuedRows)),consumed:window.workletMessages.filter(m=>m.type==='consumed').length};});
@@ -83,7 +93,7 @@ async function command(action,rate){const id=++seq;fs.writeFileSync(path.join(ou
     await command('pause');
   }
   await command('stop');await frame.waitForFunction(()=>window.liveNode.context.state==='suspended');await frame.locator('#liveStop').click();await frame.waitForFunction(()=>window.liveNode.context.state==='closed');
-  fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({passed:true,vscode:activation.version,realCore:true,realWebview:true,realWorklet:true,cases,cadence,pauseClockFrozen:true,closed:true},null,2)+'\n');console.log('Live audio VS Code: PASS');
+  fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({passed:true,vscode:activation.version,realCore:true,realWebview:true,realWorklet:true,recordingRows,recordingExperiment,profileOnly,productionRecording:recordingExperiment==='production',cases,cadence,pauseClockFrozen:cases.length===6,closed:true},null,2)+'\n');console.log('Live audio VS Code: PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{
   try{if(fs.existsSync(path.join(output,'activated.json')))await command('close');}catch{}
   try{await browser?.close();}catch{}

@@ -4,14 +4,14 @@ import { createHash } from "crypto";
 import { AudioCaptureBuffer, audioWavHeader } from "../ui/webview/electrical/AudioCaptureBuffer";
 import type { ElectricalHistoryBatch } from "../ui/webview/electrical/historyProtocol";
 
-const HEADER=32, FRAME=48, MAX_ROWS=1024, MAX_META=16384;
+const HEADER=32, FRAME=48, MAX_ROWS=4096, LEGACY_MAX_ROWS=1024, MAX_META=16384;
 interface Meta { captureId:string;componentId:string;batchId:number;generation:number;fromSeq:number;toSeq:number;reset:boolean;sampleRateHz:number }
 export interface AudioJournalProgress { path:string;rows:number;pages:number;bytes:number;epochs:number }
 export interface AudioJournalFile {
   write(buffer:Buffer,offset:number,length:number,position:number):Promise<{bytesWritten:number}>;
   truncate(length:number):Promise<void>;sync():Promise<void>;close():Promise<void>;
 }
-function header():Buffer {const b=Buffer.alloc(HEADER);b.write('LSAUD001');b.writeUInt32LE(1,8);b.writeUInt32LE(HEADER,12);b.writeUInt32LE(16,16);return b;}
+function header(version:1|2=2):Buffer {const b=Buffer.alloc(HEADER);b.write('LSAUD00'+version);b.writeUInt32LE(version,8);b.writeUInt32LE(HEADER,12);b.writeUInt32LE(16,16);return b;}
 async function writeAll(file:AudioJournalFile,bytes:Buffer,position:number):Promise<void>{
   let at=0;while(at<bytes.length){const {bytesWritten}=await file.write(bytes,at,bytes.length-at,position+at);if(bytesWritten<1)throw new Error('Escrita de áudio sem progresso');at+=bytesWritten;}
 }
@@ -109,13 +109,15 @@ async function* frames(path:string,limit?:number):AsyncGenerator<FrameResult,num
   try{
     const size=limit??(await file.stat()).size;if(!Number.isSafeInteger(size))throw new Error('Arquivo de áudio excede a precisão do contador');
     if(size<HEADER)throw new Error('Cabeçalho de áudio incompleto');
-    const h=Buffer.alloc(HEADER);await readAll(file,h,0);if(!h.equals(header()))throw new Error('Formato de áudio desconhecido');
+    const h=Buffer.alloc(HEADER);await readAll(file,h,0);
+    const rowLimit=h.equals(header(1))?LEGACY_MAX_ROWS:h.equals(header(2))?MAX_ROWS:0;
+    if(!rowLimit)throw new Error('Formato de áudio desconhecido');
     const validator=new AudioCaptureBuffer(MAX_ROWS);let key='',lastMeta:Meta|undefined;
     while(offset<size){
       if(size-offset<FRAME)return offset;
       const prefix=Buffer.alloc(FRAME);await readAll(file,prefix,offset);
       const metaSize=prefix.readUInt32LE(4),count=prefix.readUInt32LE(8),payload=prefix.readUInt32LE(12);
-      if(prefix.toString('ascii',0,4)!=='PAGE' || metaSize>MAX_META || count>MAX_ROWS || payload!==metaSize+16*count)throw new Error('Bloco de áudio inválido em '+offset);
+      if(prefix.toString('ascii',0,4)!=='PAGE' || metaSize>MAX_META || count>rowLimit || payload!==metaSize+16*count)throw new Error('Bloco de áudio inválido em '+offset);
       if(size-offset<FRAME+payload)return offset;
       const bytes=Buffer.alloc(FRAME+payload);prefix.copy(bytes);await readAll(file,bytes.subarray(FRAME),offset+FRAME);
       let batch:ElectricalHistoryBatch;try{batch=decode(bytes);}catch(error){throw new Error('Falha no áudio em '+offset+': '+String(error));}

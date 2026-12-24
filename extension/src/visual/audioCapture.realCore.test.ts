@@ -39,7 +39,7 @@ void(async()=>{
         read:request=>subscription.read(request),decode:chunk=>({componentId:audio.instanceId,audio:decodeAudioHistory(chunk)}),
         acknowledge:async(generation,toSeq)=>{++acks;await subscription.acknowledge(generation,toSeq);},release:()=>subscription.release(),
         post:async batch=>{posted.push(batch);return true;},error:message=>{if(!message.startsWith('Captura encerrada'))throw new Error(message);},current:()=>true,
-      },5000);
+      },5000,4096);
       await flow.poll();await delay(2);assert.ok(posted.length);assert.equal(acks,0,'post is not ACK');
       await client.stopSimulation();await flow.freeze();
       const seen=new Set<number>();const deadline=Date.now()+5000;

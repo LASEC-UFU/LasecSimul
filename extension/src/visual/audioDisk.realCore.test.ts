@@ -39,7 +39,7 @@ void(async()=>{
         acknowledge:async(generation,toSeq)=>{++acks;await subscription.acknowledge(generation,toSeq);},release:()=>subscription.release(),
         post:async batch=>{firstSeq??=batch.fromSeq;await recording.append(batch);flow.processed(electricalHistoryReceipt(batch));return true;},
         error:message=>{if(!message.startsWith('Captura encerrada'))throw new Error(message);},current:()=>true,
-      },5000);active=flow;await client.resume();const until=Date.now()+15000;
+      },5000,4096);active=flow;await client.resume();const until=Date.now()+15000;
       let held;
       for(;;){await flow.poll();held=await subscription.read({maxRows:1});if(blocked && held && held.bufferedSamples>=8191)break;assert.ok(Date.now()<until);await delay(2);}
       assert.equal(acks,0);assert.equal(recording.status.rows,0,'sync is still blocked');

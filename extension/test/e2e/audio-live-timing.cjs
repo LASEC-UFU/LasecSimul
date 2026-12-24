@@ -23,7 +23,10 @@ function instrumentHistory(client){
     client[name]=async(...args)=>{
       const key=(leases.get(args[0])?.kind??'unknown')+'.'+name;
       const row=totals[key]??={calls:0,completed:0,failed:0,totalMs:0,maxMs:0,rows:0,empty:0,notReady:0,more:0};++row.calls;const at=performance.now();
-      try{const value=await original(...args);++row.completed;if(name==='readInstrumentHistory'){if(!value.ready)++row.notReady;else{const count=value.toSeq-value.fromSeq;assert.ok(Number.isSafeInteger(count)&&count>=0);row.rows+=count;if(!count)++row.empty;if(value.more)++row.more;}}return value;}
+      try{const value=await original(...args);++row.completed;if(name==='readInstrumentHistory'){if(!value.ready)++row.notReady;else{const count=value.toSeq-value.fromSeq;assert.ok(Number.isSafeInteger(count)&&count>=0);row.rows+=count;if(!count)++row.empty;if(value.more)++row.more;
+        row.lastPage=Object.fromEntries(['subscriptionId','generation','fromSeq','toSeq','availableToSeq','sealedToSeq','requiredUntilNs','closed'].filter(k=>value[k]!==undefined).map(k=>[k,value[k]]));
+        if(Number.isSafeInteger(value.availableToSeq))row.maxUnreadRows=Math.max(row.maxUnreadRows??0,value.availableToSeq-value.toSeq);
+      }}else row.lastAck={subscriptionId:args[0],generation:args[1],toSeq:args[2],accepted:value};return value;}
       catch(error){++row.failed;throw error;}
       finally{const ms=performance.now()-at;row.totalMs+=ms;row.maxMs=Math.max(row.maxMs,ms);}
     };

@@ -161,7 +161,7 @@ export class ElectricalInstrumentPanel {
         error: (message) => { void record.panel.webview.postMessage({ type: "historyError", message, fatal: message.startsWith("Captura interrompida") }); },
         current: () => panels.get(componentId) === record && current(),
         processed,
-      });
+      },1000,record.kind==='audio'?4096:1024);
       record.native = { client, instanceId, flow, stopped: false, inactive: !executionActive };
       void record.panel.webview.postMessage({ type: "historyInit", captureId });
     }

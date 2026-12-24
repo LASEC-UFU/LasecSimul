@@ -6,7 +6,7 @@ A janela de áudio passa a oferecer gravação contínua em um arquivo local `.l
 
 Escolher o arquivo antes de iniciar a simulação permite gravar desde o início da captura admitida. Ativar a gravação no meio de uma execução começa no próximo lote; os dados já confirmados e presentes somente na memória não são copiados retroativamente. A gravação anterior em memória permanece disponível. Novas execuções entram em trechos separados, com seus identificadores, gerações e taxas; não se concatenam taxas diferentes em um WAV sem escolha do trecho.
 
-O arquivo é criado com exclusividade: um arquivo existente não é sobrescrito. Há no máximo um lote em escrita, de até 1.024 amostras. Timestamp uint64 e volts float64 são mantidos no formato binário original. A gravação solicita sincronização do arquivo antes de confirmar o lote ao Core. Escrita parcial ou sincronização recusada mantém o lote pendente; a tentativa seguinte exige os mesmos dados e só remove o sufixo ainda não confirmado daquela própria escrita. Prefixos já confirmados não são reescritos.
+O arquivo é criado com exclusividade: um arquivo existente não é sobrescrito. Há no máximo um lote em escrita, agora de até 4.096 amostras na [etapa de páginas maiores](AUDIO_PAGINAS_R09.md). Timestamp uint64 e volts float64 são mantidos no formato binário original. A gravação solicita sincronização do arquivo antes de confirmar o lote ao Core. Escrita parcial ou sincronização recusada mantém o lote pendente; a tentativa seguinte exige os mesmos dados e só remove o sufixo ainda não confirmado daquela própria escrita. Prefixos já confirmados não são reescritos.
 
 Encerrar o arquivo ou fechar a janela aguarda as escritas já admitidas e fecha o handle. Os dados sincronizados permanecem no disco. Não se implementou checkpoint/reinício do estado da simulação nem retomada em escrita sobre um arquivo antigo; uma execução posterior pode criar um novo arquivo, preservando o anterior.
 
@@ -16,7 +16,7 @@ O progresso exibido é separado dos recibos de dados. Há no máximo uma mensage
 
 ## Formato e recuperação
 
-O cabeçalho fixo tem 32 bytes (`LSAUD001`, versão, tamanho do cabeçalho e layout). Cada bloco tem um prefixo de 16 bytes com limites de tamanho, digest SHA-256 de 32 bytes e payload com metadados JSON e pares binários de 16 bytes (`uint64 ns`, `double volts`, little-endian). O digest cobre prefixo e payload; a leitura também verifica sequência, época, taxa, valores finitos e continuidade temporal. A verificação de integridade não substitui essas validações semânticas.
+O cabeçalho fixo tem 32 bytes (`LSAUD002` nos novos arquivos; leitura também aceita `LSAUD001`, versão, tamanho do cabeçalho e layout). V1 conserva o limite de 1.024 linhas por bloco; V2 permite 4.096. Cada bloco tem um prefixo de 16 bytes com limites de tamanho, digest SHA-256 de 32 bytes e payload com metadados JSON e pares binários de 16 bytes (`uint64 ns`, `double volts`, little-endian). O digest cobre prefixo e payload; a leitura também verifica sequência, época, taxa, valores finitos e continuidade temporal. A verificação de integridade não substitui essas validações semânticas. Leitores antigos que conhecem apenas V1 recusam os novos arquivos V2; exportação CSV/WAV permanece disponível no leitor atual.
 
 A recuperação é somente leitura. Um último cabeçalho/payload incompleto fica fora do prefixo recuperável, com contagem explícita dos bytes restantes. Corrupção de um bloco completo interrompe a leitura com posição do erro; não se pula o bloco para produzir uma gravação aparentemente contínua. O arquivo original nunca é truncado pela recuperação ou exportação.
 
@@ -27,6 +27,8 @@ O índice usado para escolher trechos cresce com o número de execuções no arq
 Sincronização bem-sucedida prova que a API do sistema operacional aceitou o flush. Esta campanha não contém corte de energia físico e não certifica o comportamento do cache/controlador do SSD nessas condições.
 
 ## Validação
+
+Os resultados originais abaixo são da campanha V1. A regressão V1/V2 e as medições posteriores estão em [AUDIO_PAGINAS_R09.md](AUDIO_PAGINAS_R09.md).
 
 Passaram as três compilações TypeScript, os testes de buffer/fluxo/assinatura/painel/CoreClient, o consumidor de áudio anterior e a janela real em Chromium 149. O adaptador do painel gravou 5.000 amostras sem nenhum recibo de dados do navegador e manteve somente uma mensagem de progresso pendente. Depois do recibo de telemetria, publicou o valor mais recente. O teste de cauda congelada verifica timeout sem descarte e conclusão após liberar o consumidor.
 

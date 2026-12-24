@@ -1,0 +1,166 @@
+{
+  "sourcePublishedManifestSha256": "8034836e77756ab15452e7ba1af97a70bceac38666f98c5f36317e3228927a6e",
+  "method": "Median/min/max of achievedRate over four short windows per mode/monitor/rate; unread=lastPage.availableToSeq-lastPage.toSeq",
+  "groups": [
+    {
+      "mode": "1024",
+      "monitor": false,
+      "requestedRate": 3,
+      "windows": 4,
+      "minimum": 2.3393024817826253,
+      "median": 2.483690488821148,
+      "maximum": 2.86967132094868,
+      "endUnreadRecordingRows": [
+        5270,
+        3854,
+        6280,
+        2854
+      ]
+    },
+    {
+      "mode": "1024",
+      "monitor": false,
+      "requestedRate": 0,
+      "windows": 4,
+      "minimum": 5.01114284933405,
+      "median": 5.481151537643197,
+      "maximum": 5.6513471987567065,
+      "endUnreadRecordingRows": [
+        6234,
+        6278,
+        6288,
+        6240
+      ]
+    },
+    {
+      "mode": "1024",
+      "monitor": true,
+      "requestedRate": 3,
+      "windows": 4,
+      "minimum": 2.4748051315741773,
+      "median": 2.7253642249817362,
+      "maximum": 2.834404483740102,
+      "endUnreadRecordingRows": [
+        6288,
+        6293,
+        6299,
+        5833
+      ]
+    },
+    {
+      "mode": "1024",
+      "monitor": true,
+      "requestedRate": 0,
+      "windows": 4,
+      "minimum": 4.021656444591198,
+      "median": 4.451407410151976,
+      "maximum": 4.984229219882173,
+      "endUnreadRecordingRows": [
+        6298,
+        7168,
+        6327,
+        6290
+      ]
+    },
+    {
+      "mode": "production",
+      "monitor": false,
+      "requestedRate": 3,
+      "windows": 4,
+      "minimum": 2.4831418515904025,
+      "median": 2.608759051048666,
+      "maximum": 2.808448630871696,
+      "endUnreadRecordingRows": [
+        1346,
+        1,
+        598,
+        1
+      ]
+    },
+    {
+      "mode": "production",
+      "monitor": false,
+      "requestedRate": 0,
+      "windows": 4,
+      "minimum": 6.312875355146269,
+      "median": 6.595357008171083,
+      "maximum": 7.570916558206834,
+      "endUnreadRecordingRows": [
+        163,
+        121,
+        161,
+        158
+      ]
+    },
+    {
+      "mode": "production",
+      "monitor": true,
+      "requestedRate": 3,
+      "windows": 4,
+      "minimum": 2.999054668314082,
+      "median": 2.9999494640072397,
+      "maximum": 3.004640320588094,
+      "endUnreadRecordingRows": [
+        0,
+        272,
+        0,
+        1
+      ]
+    },
+    {
+      "mode": "production",
+      "monitor": true,
+      "requestedRate": 0,
+      "windows": 4,
+      "minimum": 5.452437685959634,
+      "median": 6.45974210288246,
+      "maximum": 6.558910740920907,
+      "endUnreadRecordingRows": [
+        91,
+        90,
+        84,
+        107
+      ]
+    },
+    {
+      "mode": "0",
+      "monitor": false,
+      "requestedRate": 3,
+      "windows": 4,
+      "minimum": 2.9933130616020494,
+      "median": 2.999121456211154,
+      "maximum": 3.0021189704208258,
+      "endUnreadRecordingRows": []
+    },
+    {
+      "mode": "0",
+      "monitor": false,
+      "requestedRate": 0,
+      "windows": 4,
+      "minimum": 29.736142038140446,
+      "median": 31.011360599065526,
+      "maximum": 36.7554566614411,
+      "endUnreadRecordingRows": []
+    },
+    {
+      "mode": "0",
+      "monitor": true,
+      "requestedRate": 3,
+      "windows": 4,
+      "minimum": 2.9499636027990452,
+      "median": 3.0018758603645708,
+      "maximum": 3.0056610899594585,
+      "endUnreadRecordingRows": []
+    },
+    {
+      "mode": "0",
+      "monitor": true,
+      "requestedRate": 0,
+      "windows": 4,
+      "minimum": 9.80964195249015,
+      "median": 11.394868731509666,
+      "maximum": 12.046335313857211,
+      "endUnreadRecordingRows": []
+    }
+  ]
+}

@@ -123,7 +123,7 @@ void (async () => {
   const diskPath=path.join(fs.mkdtempSync(path.join(require('os').tmpdir(),'lqemu-audio-panel-')),'recording.lqaudio');
   saveTarget={scheme:'file',fsPath:diskPath};const diskClient=makeClient();
   diskClient.readInstrumentHistory=async (_id,request)=>{
-    const from=request.sinceSeq??0,count=Math.min(1024,5000-from),state=Buffer.alloc(12+count*16);state.writeUInt32LE(count,8);
+    assert.equal(request.maxRows,4096);const from=request.sinceSeq??0,count=Math.min(request.maxRows!,5000-from),state=Buffer.alloc(12+count*16);state.writeUInt32LE(count,8);
     for(let i=0;i<count;++i){state.writeBigUInt64LE((BigInt(from+i)*1000000000n+47999n)/48000n,12+i*16);state.writeDoubleLE(.25,20+i*16);}
     return {subscriptionId:1,ready:true,closed:false,state,channels:1,sampleRateHz:48000,sampleIntervalNs:20833,kind:'channelHistory',generation:1,fromSeq:from,toSeq:from+count,sealedToSeq:5000,availableToSeq:5000,reset:request.generation===undefined,lost:0,more:from+count<5000,totalRecorded:5000,overwritten:0,cleared:0,clockRewinds:0,explicitResets:0,oldestNs:0,latestNs:104145834,bufferedSamples:count,sealedOnly:true};
   };
@@ -132,7 +132,7 @@ void (async () => {
   diskPanel.receive!({type:'ready'});await settle();diskPanel.receive!({type:'startAudioDisk'});
   const until=Date.now()+5000;
   while(diskClient.acknowledgements.at(-1)!==5000){assert.ok(Date.now()<until);await new Promise(resolve=>setTimeout(resolve,2));}
-  assert.deepEqual(diskClient.acknowledgements,[1024,2048,3072,4096,5000],'synchronized disk receipt works without any browser receipt');
+  assert.deepEqual(diskClient.acknowledgements,[4096,5000],'synchronized disk receipt works without any browser receipt');
   assert.equal((await audioJournal.scanAudioJournal(diskPath)).rows,5000);
   assert.equal(diskPanel.posted.filter(message=>message.type==='audioDiskStatus').length,1,'a hidden browser has only one unprocessed progress message');
   const heldStatus=diskPanel.posted.find(message=>message.type==='audioDiskStatus')!;
@@ -148,7 +148,7 @@ void (async () => {
   const liveBatch=livePanel.posted.find(message=>message.type==='audioLiveBatch') as unknown as ElectricalHistoryBatch;
   assert.ok(liveBatch && liveBatch.captureId.startsWith('audio-live-'));assert.equal(diskClient.acknowledgements.length,beforeLiveAck);
   livePanel.receive!({type:'audioLiveProcessed',receipt:{...electricalHistoryReceipt(liveBatch),captureId:'wrong'}});await settle();assert.equal(diskClient.acknowledgements.length,beforeLiveAck);
-  livePanel.receive!({type:'audioLiveProcessed',receipt:electricalHistoryReceipt(liveBatch)});await settle();assert.equal(diskClient.acknowledgements.at(-1),1024);
+  livePanel.receive!({type:'audioLiveProcessed',receipt:electricalHistoryReceipt(liveBatch)});await settle();assert.equal(diskClient.acknowledgements.at(-1),4096);
   const control=livePanel.posted.find(message=>message.type==='audioLiveControl')!;
   Panel.updateAudioControl({status:'paused',rate:1.5});Panel.updateAudioControl({status:'running',rate:3});
   assert.equal(livePanel.posted.filter(message=>message.type==='audioLiveControl').length,1,'controls coalesce behind one browser receipt');

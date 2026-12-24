@@ -4,6 +4,7 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as os from 'os';
 import {spawn} from 'child_process';
+import {createHash} from 'crypto';
 import {AudioJournal,scanAudioJournal,exportAudioJournal,type AudioJournalFile} from './AudioJournal';
 import {AudioCaptureBuffer} from '../ui/webview/electrical/AudioCaptureBuffer';
 import type {ElectricalHistoryBatch} from '../ui/webview/electrical/historyProtocol';
@@ -44,6 +45,20 @@ void(async()=>{
   const waiting=await AudioJournal.create(path.join(out,'closing.lqaudio'),async name=>{const h=await fs.open(name,'wx');return{write:(b,o,l,p)=>h.write(b,o,l,p),truncate:n=>h.truncate(n),close:()=>h.close(),sync:async()=>{if(++flushes===2){signal();await gate;}await h.sync();}};});
   const inflight=waiting.append(first);await entered;await assert.rejects(waiting.append(batch(2,4,1)),/Aguarde/);
   let closed=false;const closing=waiting.close().then(()=>{closed=true;});await new Promise(resolve=>setImmediate(resolve));assert.equal(closed,false);release();await inflight;await closing;assert.equal((await scanAudioJournal(waiting.path)).rows,4);
+  // V2 carries complete 4096-row transport pages; V1 remains read-only compatible
+  // and retains its original 1024-row frame limit.
+  const large=await AudioJournal.create(path.join(out,'large.lqaudio'));const largeBatch=batch(1,0,4096);largeBatch.payload.audio!.values[0]=-0;
+  await large.append(largeBatch);const largePrefix=large.status.bytes;await large.append(batch(2,4096,1));await large.close();assert.equal((await scanAudioJournal(large.path)).rows,4097);
+  const largeBytes=await fs.readFile(large.path);assert.equal(largeBytes.toString('ascii',0,8),'LSAUD002');assert.equal(largeBytes.readUInt32LE(8),2);
+  const golden=JSON.parse(await fs.readFile(path.resolve(__dirname,'../../../test/fixtures/audio-journal-v1.json'),'utf8')) as {sha256:string;base64:string};
+  const legacy=Buffer.from(golden.base64,'base64');assert.equal(createHash('sha256').update(legacy).digest('hex'),golden.sha256);const legacyPath=path.join(out,'legacy-v1.lqaudio');await fs.writeFile(legacyPath,legacy);
+  assert.equal((await scanAudioJournal(legacyPath)).rows,5);await exportAudioJournal(legacyPath,path.join(out,'legacy.csv'),0,'csv');assert.deepEqual(await fs.readFile(legacyPath),legacy);
+  const legacyMemory=new AudioCaptureBuffer();legacyMemory.bind('disk');legacyMemory.ingest(batch(1,0,2));legacyMemory.ingest(batch(2,2,3));await exportAudioJournal(legacyPath,path.join(out,'legacy.wav'),0,'wav');assert.deepEqual(await fs.readFile(path.join(out,'legacy.wav')),Buffer.from(legacyMemory.wav(1).bytes));
+  const invalidLegacy=Buffer.from(largeBytes);invalidLegacy.write('LSAUD001');invalidLegacy.writeUInt32LE(1,8);await fs.writeFile(path.join(out,'invalid-v1-large.lqaudio'),invalidLegacy);await assert.rejects(scanAudioJournal(path.join(out,'invalid-v1-large.lqaudio')),/Bloco/);
+  await exportAudioJournal(large.path,path.join(out,'large.csv'),0,'csv');assert.ok((await fs.readFile(path.join(out,'large.csv'),'utf8')).includes(',-0\n'));
+  const tornLarge=path.join(out,'torn-large.lqaudio');for(const cut of [32,33,79,80,100,1000,largePrefix-1,largePrefix,largePrefix+1,largeBytes.length-1]){await fs.writeFile(tornLarge,largeBytes.subarray(0,cut));const scan=await scanAudioJournal(tornLarge);assert.equal(scan.rows,cut<largePrefix?0:4096);}
+  let largeSyncs=0;const retryLarge=await AudioJournal.create(path.join(out,'retry-large.lqaudio'),async name=>{const h=await fs.open(name,'wx');return{write:(b,o,l,p)=>h.write(b,o,Math.min(l,503),p),truncate:n=>h.truncate(n),close:()=>h.close(),sync:async()=>{if(++largeSyncs===2)throw Error('large sync failure');await h.sync();}};});
+  await assert.rejects(retryLarge.append(largeBatch),/large sync/);assert.equal(retryLarge.status.rows,0);await retryLarge.append(largeBatch);await retryLarge.append(largeBatch);await retryLarge.close();assert.equal((await scanAudioJournal(retryLarge.path)).rows,4096);
   const continuity=await AudioJournal.create(path.join(out,'continuity.lqaudio'));await continuity.append(batch(1,0,1));const gap=batch(2,1,1);gap.payload.audio!.timestampsNs[0]=(origin+2000000000n).toString();await assert.rejects(continuity.append(gap),/Grade temporal/);await continuity.close();
   const multi=await AudioJournal.create(path.join(out,'epochs.lqaudio'));await multi.append(batch(1,0,2,44100,'one'));
   const second=batch(1,0,2,48000,'two');second.payload.audio!.values[0]=-0;await multi.append(second);await multi.close();
@@ -59,9 +74,9 @@ void(async()=>{
   const recovered=await scanAudioJournal(killed);assert.equal(recovered.rows,12);assert.ok(recovered.ignoredTailBytes>0);
   const longRows=Number(process.env.LASECSIMUL_AUDIO_LONG_ROWS??0);let retainedBuffers=0;
   if(longRows){assert.ok(Number.isSafeInteger(longRows)&&longRows>16000000);const long=await AudioJournal.create(path.join(out,'long.lqaudio'));const started=Date.now();
-    for(let from=0,id=1;from<longRows;from+=1024,++id){await long.append(batch(id,from,Math.min(1024,longRows-from),48000,'long'));if(id%1024===0){global.gc?.();retainedBuffers=Math.max(retainedBuffers,process.memoryUsage().arrayBuffers);}}
+    for(let from=0,id=1;from<longRows;from+=4096,++id){await long.append(batch(id,from,Math.min(4096,longRows-from),48000,'long'));if(id%1024===0){global.gc?.();retainedBuffers=Math.max(retainedBuffers,process.memoryUsage().arrayBuffers);}}
     await long.close();const scanned=await scanAudioJournal(long.path);assert.equal(scanned.rows,longRows);assert.equal(scanned.epochs[0]!.lastNs,(origin+(BigInt(longRows-1)*1000000000n+47999n)/48000n).toString());assert.ok(retainedBuffers<8*1024*1024,'retained arrays should be bounded after GC');console.log(`AUDIO_LONG rows=${longRows} secondsVirtual=${longRows/48000} wallMs=${Date.now()-started} retainedBuffers=${retainedBuffers}`);
   }
-  const result={passed:true,rows:5000,tornPositions:cuts,failedSyncRetried:true,corruptionRejected:true,shortWrites:true,killSent,childExit,killedChildRecoveredRows:12,longRows,retainedBuffers};await fs.writeFile(path.join(out,'report.json'),JSON.stringify(result,null,2)+'\n');
+  const result={passed:true,rows:5000,tornPositions:cuts,failedSyncRetried:true,corruptionRejected:true,shortWrites:true,killSent,childExit,killedChildRecoveredRows:12,longRows,longPageRows:4096,retainedBuffers,journalVersion:2,legacyV1GoldenRead:true,largePageRows:4096,largeFailedSyncRetried:true};await fs.writeFile(path.join(out,'report.json'),JSON.stringify(result,null,2)+'\n');
   console.log('Audio journal: PASS '+JSON.stringify(result));
 })().catch(error=>{console.error(error);process.exitCode=1;});
