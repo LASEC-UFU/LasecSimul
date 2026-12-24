@@ -14,6 +14,11 @@ typedef struct LqChipCpuConfig {
  * Refusal preserves output. Old formats report priority_bits=0 (unspecified);
  * consumers must not silently invent that topology when constructing a CPU. */
 bool lq_chip_cpu_config(const void *, size_t, LqChipCpuConfig *);
+/* Finite LX6/LX7 CPU metadata, not a complete ESP32 board/memory profile.
+ * Requires v3, matching model/ISA, 26 native external inputs, no NVIC
+ * priority bits and 1..240 MHz. Copies output only after all validation.
+ */
+bool lq_chip_cpu_xtensa_config(const void *,size_t,LqChipCpuConfig *);
 #ifdef __cplusplus
 }
 #endif

@@ -5,6 +5,9 @@
 #include "hw/clock.h"
 #include "xtensa_core.h"
 #include "target/xtensa/cpu_esp32s3.h"
+#ifdef LQEMU_XTENSA_IMAGE_EXPERIMENT
+#include "xtensa_core_chip.h"
+#endif
 
 static LqTcgXtensaCore *owned[2];
 static MemoryRegion private_ram[2],shared_ram,shared_alias[2];
@@ -15,6 +18,20 @@ static void graph_init(MachineState *machine)
     bool s3=!strcmp(getenv("LQEMU_XTENSA_MODEL"),"esp32s3");
     graph_hz=strtoull(getenv("LQEMU_XTENSA_HZ"),NULL,10);
     LqTcgXtensaCoreConfig cfg={s3?"esp32s3-lx7":"esp32-lx6",graph_hz,0};
+#ifdef LQEMU_XTENSA_IMAGE_EXPERIMENT
+    uint8_t image[65536];size_t image_size=0;
+    FILE *descriptor=fopen(getenv("LQEMU_XTENSA_DESCRIPTOR"),"rb");CHECK(descriptor);
+    image_size=fread(image,1,sizeof(image),descriptor);CHECK(image_size && image_size<sizeof(image));fclose(descriptor);
+    LqTcgXtensaCoreConfig sentinel;memset(&sentinel,0x5a,sizeof(sentinel));
+    for(size_t prefix=0;prefix<image_size;++prefix) {
+        LqTcgXtensaCoreConfig refused=sentinel;
+        CHECK(lq_tcg_xtensa_core_config_image(image,prefix,0,&refused)<0 && !memcmp(&refused,&sentinel,sizeof(refused)));
+    }
+    LqTcgXtensaCoreConfig plan=sentinel;
+    CHECK(lq_tcg_xtensa_core_config_image(image,image_size,2,&plan)==-EINVAL && !memcmp(&plan,&sentinel,sizeof(plan)));
+    CHECK(lq_tcg_xtensa_core_config_image(image,image_size,0,&plan)==0);
+    CHECK(!strcmp(plan.model,cfg.model) && plan.clock_hz==cfg.clock_hz && plan.core_id==0 && !first_cpu);
+#endif
     Error *error=NULL;
     LqTcgXtensaCore *fresh=lq_tcg_xtensa_core_new(OBJECT(machine),"rejected",&error);
     CHECK(fresh && !error && !lq_tcg_xtensa_core_cpu(fresh));
@@ -57,11 +74,21 @@ static void graph_init(MachineState *machine)
             error_free(error);error=NULL;
             CHECK(!lq_tcg_xtensa_core_realization_started(owned[i]));
         }
+#ifdef LQEMU_XTENSA_IMAGE_EXPERIMENT
+        CHECK(lq_tcg_xtensa_core_realize_image(owned[i],image,image_size,i,&error)==0 && !error);
+        CPUState *native=lq_tcg_xtensa_core_cpu(owned[i]);
+        CHECK(XTENSA_CPU(native)->env.config->nextint==26 && XTENSA_CPU(native)->env.config->ninterrupt==32);
+#else
         CHECK(lq_tcg_xtensa_core_realize(owned[i],&cfg,&error)==0 && !error);
+#endif
         CHECK(lq_tcg_xtensa_core_realization_started(owned[i]));
         CHECK(lq_tcg_xtensa_core_discard_unrealized(owned[i])==-EBUSY);
         CHECK(lq_tcg_xtensa_core_realize(owned[i],&cfg,&error)==-EBUSY);
     }
+#ifdef LQEMU_XTENSA_IMAGE_EXPERIMENT
+    memset(image,0,image_size);
+    CHECK(!strcmp(plan.model,cfg.model) && plan.clock_hz==graph_hz);
+#endif
 }
 static void graph_machine_class(ObjectClass *klass,void *data)
 {

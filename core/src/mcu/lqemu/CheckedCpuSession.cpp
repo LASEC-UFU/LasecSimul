@@ -74,7 +74,8 @@ int CheckedCpuSession::start()
     {std::lock_guard lock(m_state->requests);m_state->module=module;}
     using Lookup=const LqCpuEngineChecked*(*)(const char*,uint32_t);
     const auto lookup=reinterpret_cast<Lookup>(GetProcAddress(module,"lq_cpu_engine_checked"));
-    const char* engine=m_state->unloadOnClose?"avr-experimental":"tcg-arm";
+    const bool xtensa=m_state->model=="esp32-lx6" || m_state->model=="esp32s3-lx7";
+    const char* engine=m_state->unloadOnClose?"avr-experimental":xtensa?"tcg-xtensa":"tcg-arm";
     const auto* api=lookup?lookup(engine,LQ_CPU_CHECKED_API_VERSION):nullptr;
     if(!api || api->api_version!=LQ_CPU_CHECKED_API_VERSION || !api->models ||
        !api->create || !api->start || !api->close || !api->reset || !api->map || !api->run || !api->request_exit ||

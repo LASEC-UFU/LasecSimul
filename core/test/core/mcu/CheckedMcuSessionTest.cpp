@@ -44,6 +44,11 @@ int wmain(int argc,wchar_t** argv){
         const auto chip=session.addComponent("checked",{}),voltage=session.addComponent("v",{}),resistor=session.addComponent("r",{}),ground=session.addComponent("g",{});
         session.connectWire(chip,"IN",voltage,"p");session.connectWire(chip,"OUT",resistor,"p");session.connectWire(resistor,"n",ground,"p");
         auto* component=session.mcuComponentForTesting(chip);CHECK(component);
+        {
+            auto invalid=image;invalid.entryPoint=0x101;bool refused=false;
+            try{component->validateCheckedFirmware(invalid);}catch(const std::invalid_argument&){refused=true;}
+            CHECK(refused && !component->firmwareRunning() && !state->reads && !state->writes);
+        }
         session.scheduler().setRealTimeRate(std::stod(argv[3]));
         if(origin)session.scheduler().runUntil(origin);
         session.scheduler().pause();session.scheduler().start();

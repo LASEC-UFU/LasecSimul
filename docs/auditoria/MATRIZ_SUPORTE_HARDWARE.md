@@ -2,6 +2,11 @@
 
 “Referência legada” e “motor Light checked” são colunas separadas. Ausência de evidência abaixo não afirma impossibilidade nem ausência em todos os forks externos; impede certificar suporte no artefato auditado.
 
+Avanço LX6/LX7: o [loader ELF direto do Core](XTENSA_ELF_CORE_R06.md) valida
+metadados CPU v3 e preserva PC par/ímpar; seus quatro planos passaram em
+oito execuções TCG reais. Isso ainda não fornece o provedor checked Xtensa,
+uma placa completa ou boot ESP-IDF. Os gates dessas linhas continuam abertos.
+
 | Alvo solicitado | Evidência atual | Backend/modelo novo | Lacunas e critério de aceite |
 |---|---|---|---|
 | Black Pill STM32F411 | [fatia CE](FATIA_F411_R03.md), [HAL/clock](HAL_F411_R03.md), [TIM2/USART2/DMA1](IO_DMA_F411_R03.md) e [serviço de um core](CLOCK_SERVICO_R01.md) com firmware/circuito próprios | parcial: boot/GPIO/EXTI, HAL 100 MHz, FLASH/VOS/SysTick e recorte IO/DMA direto/FIFO; clock variável/Stop-Start no serviço de um core | fixar revisão da placa; HSE físico, demais AF/IPs/modos/canais, programação de Flash, USB, clock multicore e bancada física |

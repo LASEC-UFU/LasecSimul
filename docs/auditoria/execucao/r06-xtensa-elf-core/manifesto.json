@@ -1,0 +1,63 @@
+{
+  "passed": true,
+  "scope": "R06: direct static Xtensa ELF Core loader and native plan execution; checked provider pending",
+  "roots": {
+    "cold": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c",
+    "native": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-firmware-cffe3f755cd845a6abb8c9065c9b6689",
+    "portable": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-avr-regression-9c1fc3a9b47444039584e4ba25d8ff10",
+    "core": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-entry-core-72a68e3acd034cc19098c8bb92d7f74e",
+    "bridge": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-core-bridge-11b015383aa74632a7fc8e8b91496560",
+    "retire": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-elf-retire-regression-4cf5d8c8afab45ae81121b67c02abfb6",
+    "legacy": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-elf-legacy-regression-88b2eeb794854cb3903a1218178b56b9"
+  },
+  "compilers": [
+    "gcc",
+    "msvc"
+  ],
+  "coldCasesPerCompiler": 87,
+  "coldValidPerCompiler": 12,
+  "coldRefusedPerCompiler": 75,
+  "identicalPlans": 4,
+  "nativeFirmwareProcesses": 8,
+  "fullCoreEpochs": {
+    "avrEpochs": 60,
+    "ipcEpochs": 32,
+    "timerEpochs": 264,
+    "clockEpochs": 60,
+    "logicEpochs": 60,
+    "audioEpochs": 56
+  },
+  "fullCoreArmCases": 12,
+  "armRuntimeCases": 1,
+  "xtensaHostRefusalCases": 2,
+  "regressionRetireProcesses": 12,
+  "regressionLegacyProcesses": 4,
+  "nativeRegressionNegativeControls": 12,
+  "additionalClientCorrection": {
+    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\mcu\\CheckedMcuSessionTest.cpp": {
+      "previous": "525ffa269e8f451245016d966dd413b609b8674117d4c6460c3d05e51d10e105",
+      "current": "6076095643cc872c73bfa1ec0cd33a27364be90f1703301dfc2f28c248843bd9",
+      "normalizationOnly": "CRLF to LF"
+    },
+    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\mcu\\CheckedXtensaRefusalTest.cpp": {
+      "previous": "752df54ec828543dc70e37f1a8e65eeba65f81513dbbca94f8243558f2415c19",
+      "current": "90d6eba0542d86dc363743eee8abef2c9c1ab8c09faf84cc697a5484972d8507"
+    }
+  },
+  "checkedXtensaProvider": false,
+  "espIdfBoot": false,
+  "simultaneousGuestExecution": false,
+  "physicalCyclesExact": false,
+  "performanceAcceptance": false,
+  "files": {
+    "docs\\auditoria\\execucao\\r06-xtensa-elf-core\\cold-report.json": "e46f4f5b469674cc41b4b9abae1e18d7a553ef8b23163424576983027e13064b",
+    "docs\\auditoria\\execucao\\r06-xtensa-elf-core\\native-report.json": "f9f77656f4d544d441b1ddfdf30267c0d7c09ed42351012d6169bd06f581b7a9",
+    "docs\\auditoria\\execucao\\r06-xtensa-elf-core\\portable-report.json": "1ae13a17f588ca019a95e9c0f09bb49efec20bcbc99ca85116a492ce1791be8e",
+    "docs\\auditoria\\execucao\\r06-xtensa-elf-core\\core-report.json": "251b8b1db845a9f15ecec0b2f66e03d1181c8758d41103e70ad70608d86467ff",
+    "docs\\auditoria\\execucao\\r06-xtensa-elf-core\\bridge-report.json": "664b1202dc0235919bc87ea35d56aaa5bd094df687ad010f14c97fd9d38f6d1e",
+    "docs\\auditoria\\execucao\\r06-xtensa-elf-core\\retire-report.json": "dcc76f777132682a6a41c4c158bc3ae909a0147df225208917b72240a0aebe33",
+    "docs\\auditoria\\execucao\\r06-xtensa-elf-core\\legacy-report.json": "9d40573a7ac815b3276d1e8d6137ac39622cddc73ea7490c0f3387f92738ec8e",
+    "docs\\auditoria\\execucao\\r06-xtensa-elf-core\\evidencia-texto.zip": "49be699a57fc40bbda16418ee2b3f12eb86ec8150b4375d215d96f272e5bcf81",
+    "docs\\auditoria\\execucao\\r06-xtensa-elf-core\\archive-index.json": "f4aed96c4c97d4f51f5c9e2b66a0a72962d77fcbbf00c3d42c8304f137b13544"
+  }
+}

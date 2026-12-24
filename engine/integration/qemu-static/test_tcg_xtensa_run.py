@@ -33,9 +33,12 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--owned-core', action='store_true', help='construct private Xtensa graphs without the legacy board')
     parser.add_argument('--retire', action='store_true', help='compose terminal RR/AS/TB retirement for owned graphs')
+    parser.add_argument('--firmware-manifest',type=Path,help='verified Core cold-loader report for direct ELF execution')
     args = parser.parse_args()
     if args.retire and not args.owned_core:
         parser.error('--retire requires --owned-core')
+    if args.firmware_manifest and (not args.owned_core or args.retire):
+        parser.error('direct firmware requires --owned-core without --retire')
     root = Path(__file__).resolve().parents[3]
     own = root / 'engine/cpu/tcg'
     here = Path(__file__).resolve().parent
@@ -68,6 +71,17 @@ def main():
     if args.owned_core:
         for path in (own/'xtensa_core.c', own/'xtensa_core.h', here/'xtensa-core-fixture.inc'):
             inputs[str(path)] = sha(path)
+    firmware=None
+    if args.firmware_manifest:
+        firmware=json.loads(args.firmware_manifest.read_text())
+        assert firmware['passed'] and firmware['compilers']==['gcc','msvc'] and len(firmware['nativeCases'])==4
+        for group in ('inputs','artifacts'):
+            for path,digest in firmware[group].items():assert sha(path)==digest,path
+        for path in [args.firmware_manifest.resolve(),here/'xtensa-firmware-fixture.inc',
+                     own/'xtensa_core_chip.c',own/'xtensa_core_chip.h',
+                     root/'engine/chips/src/chip.c',root/'engine/chips/src/chip_cpu.c',
+                     root/'engine/chips/include/lqemu/chip.h',root/'engine/chips/include/lqemu/chip_cpu.h']:
+            inputs[str(path)]=sha(path)
     if args.retire:
         for path in [here/'cpu-address-space-retire.inc',here/'xtensa-retire-fixture.inc', *[own/name for name in (
                 'xtensa_retire.h','xtensa_core_retire.inc','xtensa_address_space.inc',
@@ -99,6 +113,8 @@ def main():
         command = list(template.get('arguments') or shlex.split(template['command']))
         command[0] = str(compiler)
         command[1:1] = ['-I'+str(own), '-I'+str(root/'engine/cpu/include')]
+        if args.firmware_manifest:
+            command[1:1]=['-DLQEMU_XTENSA_IMAGE_EXPERIMENT=1','-I'+str(root/'engine/chips/include')]
         if name.startswith('compile-native-'):
             native_path = (Path(template['directory'])/template['file']).resolve()
             command.insert(1, '-I'+str(native_path.parent))
@@ -122,6 +138,8 @@ def main():
     units = [here/'tcg-xtensa-run-test.c', own/'xtensa_run.c', own/'prepared_run.c', own/'host_io.c', own/'exit_gate.c']
     if args.owned_core:
         units.append(own/'xtensa_core.c')
+    if args.firmware_manifest:
+        units += [own/'xtensa_core_chip.c',root/'engine/chips/src/chip.c',root/'engine/chips/src/chip_cpu.c']
     for i, source in enumerate(units):
         obj = output/('own-%d.obj' % i)
         compile_unit(source,obj,row,'compile-%d' % i)
@@ -171,6 +189,32 @@ def main():
     wrappers = ['-Wl,--wrap=qemu_vfree'] if args.retire else []
     run([compiler, '-m64', '@'+str(rsp), *flags, '-Wl,--wrap=tcg_cpu_exec',
          '-Wl,--wrap=lq_tcg_xtensa_run_prepared', *wrappers, '-o', exe], 'link')
+    if firmware:
+        runs=[]
+        for case in firmware['nativeCases']:
+            assert sha(case['plan'])==case['planSha256'] and sha(case['descriptor'])==case['descriptorSha256']
+            for path,digest in [(case['plan'],case['planSha256']),(case['descriptor'],case['descriptorSha256'])]:inputs[path]=digest
+            for core in (0,1):
+                name=case['name']+'-core-'+str(core)
+                data=run([exe,'-M','lqemu-xtensa-core-probe','-S','-nodefaults','-display','none','-monitor','none',
+                    '-serial','null','-nic','none','-icount','shift=0,align=off,sleep=off'],name,
+                    extra=dict(LQEMU_XTENSA_MODEL=case['model'],LQEMU_XTENSA_CORE=str(core),LQEMU_XTENSA_HZ=str(case['hz']),
+                        LQEMU_XTENSA_PLAN=case['plan'],LQEMU_XTENSA_DESCRIPTOR=case['descriptor'],
+                        LQEMU_XTENSA_ENTRY=str(case['entry']),LQEMU_XTENSA_AFTER_WAITI=str(case['afterWaiti']),
+                        LQEMU_XTENSA_SIGNATURE=str(case['signature']),LQEMU_XTENSA_ZERO=str(case['zeroWord']),LQEMU_XTENSA_CONTROL='normal'),timeout=30)
+                assert 'XTENSA FIRMWARE PASS' in data
+                match=re.search(r'XTENSA FIRMWARE entry=(\d+) pc=(\d+) signature=(\d+) bss=(\d+) cycles=(\d+)',data)
+                assert match and [int(x) for x in match.groups()]==[case['entry'],case['afterWaiti'],0x11223345,42,16 if case['model']=='esp32s3' else 15]
+                runs.append(dict(name=name,model=case['model'],core=core,entry=case['entry'],passed=True,log=name+'.log',logSha256=sha(output/(name+'.log'))))
+        for group in (inputs,protected,dependencies):
+            for path,digest in group.items():assert sha(path)==digest,path
+        report=dict(passed=True,scope='Core cold-loaded direct ELF executed by native Xtensa; no checked provider/ROM boot',
+            nativeObjectReuse=True,checkedProvider=False,simultaneousCores=False,inputs=inputs,protected=protected,
+            dependencyHashes=dependencies,commands=commands,runs=runs,exe=str(exe),exeSha256=sha(exe),
+            coldManifest=str(args.firmware_manifest.resolve()),coldManifestSha256=sha(args.firmware_manifest))
+        (output/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+        print(json.dumps(dict(passed=True,firmwareRuns=len(runs),output=str(output))))
+        return
     runs, controls = [], []
     for model in ('esp32', 'esp32s3'):
         prefix = args.toolchain.resolve()/('xtensa-'+model+'-elf-')

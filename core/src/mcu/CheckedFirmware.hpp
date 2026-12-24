@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -24,6 +25,9 @@ struct CheckedFirmware {
     std::vector<Mapping> memory;
     // Assigned by the owner's shared-service group loader, never by a file.
     std::shared_ptr<const lqemu::CheckedServiceBinding> serviceBinding;
+    // Direct static Xtensa ELF entry after CPU reset, preserving every PC bit.
+    // This does not provision ROM/Flash boot or imply ESP-IDF board support.
+    std::optional<uint32_t> entryPoint;
 };
 struct CheckedMcuLaunch {uint32_t componentIndex;CheckedFirmware image;};
 /** Core-only lifetime boundary; public component headers need no CPU/QEMU ABI. */

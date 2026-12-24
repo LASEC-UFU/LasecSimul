@@ -37,3 +37,8 @@ o build portátil padrão mantém apenas a CPU sintética v1. Há ensaios reais 
 integração no Core, incluindo o [serviço/clock F411](../../docs/auditoria/CLOCK_SERVICO_R01.md).
 Cobertura de produtores, demais arquiteturas e aceite de desempenho seguem
 pendentes; a v2 experimental não promove os binários de produção.
+
+Para LX6/LX7, há também [carregamento ELF direto pelo Core](../../docs/auditoria/XTENSA_ELF_CORE_R06.md),
+com metadados CPU v3 e execução dos planos no TCG nativo. O host seleciona
+`tcg-xtensa`, mas esse provedor checked ainda não é oferecido; uma DLL
+somente ARM é recusada. ELF direto não certifica boot ROM/Flash/ESP-IDF.

@@ -173,7 +173,9 @@ public:
                 if(region.end<region.start || region.end>UINT32_MAX || region.end-region.start>=UINT32_MAX)return -EINVAL;
                 const int s=cpu.mapMmio(static_cast<uint32_t>(region.start),static_cast<uint32_t>(region.end-region.start+1),3);if(s)return s;
             }
-            return cpu.reset(LQ_RESET_POWER);
+            const int reset=cpu.reset(LQ_RESET_POWER);if(reset)return reset;
+            // Xtensa GDB register zero is PC; bit zero is an address bit.
+            return m_image.entryPoint?cpu.setReg(0,*m_image.entryPoint):0;
         });}catch(...){m_failed.store(true,std::memory_order_release);stop();throw;}
         m_image.memory.clear();
         if(status){m_failed.store(true,std::memory_order_release);stop();return status;}
@@ -249,18 +251,25 @@ bool McuComponent::validateCheckedFirmware(const CheckedFirmware& image,bool sha
     LqChipCpuConfig config{};
     if(image.library.empty() || image.model.empty() || !lq_chip_cpu_config(image.descriptor.data(),image.descriptor.size(),&config) || image.model!=config.model || image.memory.empty())
         throw std::invalid_argument("invalid checked firmware profile/memory");
+    const bool xtensa=image.model=="esp32-lx6" || image.model=="esp32s3-lx7";
+    if(xtensa && (!image.entryPoint || !lq_chip_cpu_xtensa_config(image.descriptor.data(),image.descriptor.size(),&config)))
+        throw std::invalid_argument("checked Xtensa requires a validated direct ELF entry/profile");
+    if(!xtensa && image.entryPoint)throw std::invalid_argument("explicit checked PC is restricted to the Xtensa direct ELF profile");
     if(const auto* profile=dynamic_cast<const lqemu::CheckedFirmwareProfile*>(m_adapter.get())){
         if(!profile->acceptsCheckedDescriptor(image.descriptor))throw std::invalid_argument("checked firmware descriptor does not match its adapter");
         if(service && profile->independentCheckedSessions())throw std::invalid_argument("checked adapter requires independent CPU sessions");
     }
-    std::vector<std::pair<uint64_t,uint64_t>> ranges;
+    std::vector<std::pair<uint64_t,uint64_t>> ranges;bool entryMapped=false;
     for(const auto& map:image.memory){
         const uint64_t size=map.bytes?map.bytes->size():map.size;
         if(!size || size>UINT32_MAX || static_cast<uint64_t>(map.base)+size>0x100000000ULL || !map.access || (map.access&~7u) ||
            (map.bytes?(map.owner || map.host || map.size):(!map.owner || !map.host)))throw std::invalid_argument("invalid checked firmware memory mapping");
         for(const auto& range:ranges)if(map.base<range.second && range.first<static_cast<uint64_t>(map.base)+size)throw std::invalid_argument("overlapping checked firmware memory");
         ranges.emplace_back(map.base,static_cast<uint64_t>(map.base)+size);
+        if(image.entryPoint && (map.access&4u) && *image.entryPoint>=map.base &&
+           uint64_t(*image.entryPoint)<uint64_t(map.base)+size)entryMapped=true;
     }
+    if(xtensa && !entryMapped)throw std::invalid_argument("checked Xtensa entry is outside executable mapped memory");
     const bool requiresClock=checkedClockSource(m_adapter.get())!=nullptr;
     const bool sharedClock=image.serviceBinding?image.serviceBinding->epoch->supportsClock():allowSharedClock;
     if(service && requiresClock && !sharedClock)throw std::runtime_error("checked shared service does not support this adapter's clock changes");

@@ -16,3 +16,12 @@ bool lq_chip_cpu_config(const void *image, size_t size, LqChipCpuConfig *out)
     config.priority_bits=view.version>=3 ? lq_chip_word(record,4) : 0;
     *out=config;return true;
 }
+bool lq_chip_cpu_xtensa_config(const void *image,size_t size,LqChipCpuConfig *out)
+{
+    LqChipCpuConfig config;
+    if(!out || !lq_chip_cpu_config(image,size,&config) || config.format!=3 ||
+       !config.reset_hz || config.reset_hz>240000000 || config.external_irqs!=26 || config.priority_bits)return false;
+    if(!((!strcmp(config.model,"esp32-lx6") && !strcmp(config.architecture,"xtensa-lx6")) ||
+         (!strcmp(config.model,"esp32s3-lx7") && !strcmp(config.architecture,"xtensa-lx7"))))return false;
+    *out=config;return true;
+}

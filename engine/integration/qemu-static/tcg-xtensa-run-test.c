@@ -31,6 +31,9 @@ int __wrap_tcg_cpu_exec(CPUState *);
 #ifdef LQEMU_XTENSA_CORE_PROBE
 #include "xtensa-core-fixture.inc"
 #endif
+#ifdef LQEMU_XTENSA_IMAGE_EXPERIMENT
+#include "xtensa-firmware-fixture.inc"
+#endif
 #ifdef LQEMU_XTENSA_RETIRE_EXPERIMENT
 #include "xtensa-retire-fixture.inc"
 #endif
@@ -103,6 +106,9 @@ static void retire(void)
 }
 int __wrap_tcg_cpu_exec(CPUState *cpu)
 {
+#ifdef LQEMU_XTENSA_IMAGE_EXPERIMENT
+    if(firmware_mode)return firmware_execute(cpu);
+#endif
     if(done)return EXCP_INTERRUPT;
     if(cpu!=selected) {
         CHECK(cpu->halted && XTENSA_CPU(cpu)->env.runstall);
@@ -260,6 +266,9 @@ int qemu_default_main(void)
     retire_fixture_host();
 #endif
     qemu_cleanup(status);
+#ifdef LQEMU_XTENSA_IMAGE_EXPERIMENT
+    if(firmware_mode){CHECK(firmware_done);puts("XTENSA FIRMWARE PASS");return status;}
+#endif
     CHECK(done && contexts && pending && clamped && debugged && mapped && tied && slept &&
           io_exit_phase==2 && stage==ARRAY_SIZE(budgets));
     CHECK(maximum_granted>=65536 && maximum_slots>=65536);
@@ -282,6 +291,9 @@ int main(int argc,char **argv)
     selected=wanted?CPU_NEXT(first_cpu):first_cpu;
     base=!strcmp(getenv("LQEMU_XTENSA_MODEL"),"esp32")?0x40080000u:0x40378000u;
     expected_pc=base;
+#ifdef LQEMU_XTENSA_IMAGE_EXPERIMENT
+    if(getenv("LQEMU_XTENSA_PLAN")){firmware_setup();vm_start();return qemu_default_main();}
+#endif
     FILE *file=fopen(getenv("LQEMU_XTENSA_CODE"),"rb");CHECK(file);
     uint8_t code[1024];size_t size=fread(code,1,sizeof(code),file);CHECK(size>0x303 && size<sizeof(code));fclose(file);
     CHECK(address_space_write(selected->as,base,MEMTXATTRS_UNSPECIFIED,code,size)==MEMTX_OK);

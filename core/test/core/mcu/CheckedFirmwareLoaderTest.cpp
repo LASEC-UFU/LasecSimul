@@ -25,6 +25,8 @@ int main(int argc,char** argv){
             bool refused=false;std::string error;
             try{auto image=loadCheckedFirmwareFile(options);
                 CHECK(test["valid"].get<bool>());
+                if(test.contains("entry"))CHECK(image.entryPoint && *image.entryPoint==test["entry"].get<uint32_t>());
+                else CHECK(!image.entryPoint);
                 if(test.contains("model")){
                     CHECK(image.model==test["model"].get<std::string>() && image.memory.size()==2);
                     for(const auto& probe:test["probes"]){
@@ -43,10 +45,22 @@ int main(int argc,char** argv){
                 }
                 if(test.value("directRam",false))CHECK(at(image,0x20000000,8)[0]==0xde && at(image,0x20000000,8)[7]==0);
                 }
+                if(test.contains("dump")){
+                    std::ofstream output{std::filesystem::u8path(test["dump"].get<std::string>()),std::ios::binary};CHECK(output);
+                    output.write("LQXP1\0\0\0",8);
+                    auto u32=[&](uint32_t value){for(unsigned i=0;i<4;++i)output.put(static_cast<char>(value>>(8*i)));};
+                    CHECK(image.entryPoint);u32(*image.entryPoint);u32(static_cast<uint32_t>(image.memory.size()));
+                    u32(image.model=="esp32-lx6"?1:image.model=="esp32s3-lx7"?2:0);
+                    for(const auto& map:image.memory){const uint32_t size=map.bytes?static_cast<uint32_t>(map.bytes->size()):map.size;
+                        u32(map.base);u32(size);u32(map.access);output.write(reinterpret_cast<const char*>(at(image,map.base,size)),size);}
+                    CHECK(output.good());
+                }
                 const std::weak_ptr<void> lease=image.memory.front().owner;CHECK(!lease.expired());image.memory.clear();CHECK(lease.expired());++good;
             }catch(const std::runtime_error& e){refused=true;error=e.what();}
             if(refused==test["valid"].get<bool>())throw std::runtime_error(test["file"].get<std::string>()+": "+(refused?error:"unexpectedly accepted"));
-            if(refused){CHECK(error.find("checked firmware:")!=std::string::npos);++bad;}
+            if(refused){CHECK(error.find("checked firmware:")!=std::string::npos);
+                if(test.contains("error"))CHECK(error.find(test["error"].get<std::string>())!=std::string::npos);
+                ++bad;}
         }
         std::cout<<"Checked firmware files: valid="<<good<<" refused="<<bad<<" aliases=shared splitLma=preserved ram=zero leases=retired dll=not-loaded\n";return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
