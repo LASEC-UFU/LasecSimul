@@ -11,7 +11,7 @@
 
 namespace lasecsimul::plugins {
 
-#if defined(_WIN32)
+#if defined(_WIN32) && defined(_MSC_VER)
 
 static bool callGuardedWindows(const std::string& typeId, const std::function<void()>& fn) {
     __try {
@@ -28,6 +28,42 @@ bool CrashGuard::call(const std::string& typeId, const std::function<void()>& fn
     return callGuardedWindows(typeId, fn);
 }
 
+#elif defined(_WIN32)
+#if !defined(__MINGW32__) || !defined(__x86_64__)
+#error Windows CrashGuard requires MSVC SEH or MinGW-w64 x64 SEH
+#endif
+namespace detail {
+namespace {
+thread_local unsigned long* currentCode=nullptr;
+}
+// The scope table references this symbol in assembler, invisible to LTO's
+// C++ reference graph. Retain it even when no C++ call points to the filter.
+extern "C" __attribute__((used,externally_visible)) int lasecsimul_seh_filter(EXCEPTION_POINTERS* info,void*) {
+    if(info->ExceptionRecord->ExceptionCode==EXCEPTION_STACK_OVERFLOW)
+        return EXCEPTION_CONTINUE_SEARCH;
+    if(currentCode)*currentCode=info->ExceptionRecord->ExceptionCode;
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+// __try1/__except1 are provided by the installed MinGW-w64 excpt.h. Their
+// x64 scope table belongs to this one non-inlined frame. Keep C++ cleanup and
+// try/catch out of it. Volatile completion must survive the OS landing jump.
+__attribute__((noinline,noclone)) bool callWindowsSeh(void (*invoke)(void*),void* context,unsigned long* code) {
+    auto* previous=currentCode;currentCode=code;
+    volatile bool completed=false;
+    __try1(lasecsimul_seh_filter)
+    __asm__ __volatile__("" ::: "memory");
+    invoke(context);
+    completed=true;
+    __asm__ __volatile__("" ::: "memory");
+    __except1
+    __asm__ __volatile__("" ::: "memory"); // restoration must follow the landing label
+    currentCode=previous;
+    return completed;
+}
+}
+bool CrashGuard::call(const std::string& typeId,const std::function<void()>& fn) {
+    return call(typeId,[&fn]{fn();});
+}
 #else
 
 namespace {

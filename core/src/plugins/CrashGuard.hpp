@@ -4,6 +4,8 @@
 #include <functional>
 #include <string>
 #include <utility>
+#include <type_traits>
+#include <memory>
 
 #if defined(_WIN32)
 // NOMINMAX: sem isto, windows.h define macros `max`/`min` que quebram TODA chamada `std::max`/
@@ -21,6 +23,14 @@
 #endif
 
 namespace lasecsimul::plugins {
+
+#if defined(_WIN32) && !defined(_MSC_VER)
+namespace detail {
+// A separate Win64 frame supplies SEH without placing handwritten handler
+// metadata inside a C++ function that also needs an exception personality.
+bool callWindowsSeh(void (*invoke)(void*), void* context, unsigned long* code);
+}
+#endif
 
 /**
  * Contencao de falha best-effort para chamadas a plugins nativos sem sandbox.
@@ -66,7 +76,7 @@ public:
      * apagamento de tipo -- mesma proteção SEH, só sem a indireção. */
     template <class Fn>
     static bool call(const std::string& typeId, Fn&& fn) {
-#if defined(_WIN32)
+#if defined(_WIN32) && defined(_MSC_VER)
         __try {
             std::forward<Fn>(fn)();
             return true;
@@ -75,6 +85,21 @@ public:
                          typeId.c_str(), static_cast<unsigned long>(GetExceptionCode()));
             return false;
         }
+#elif defined(_WIN32)
+        struct Context { std::remove_reference_t<Fn>* fn; bool cppFailed; } context{std::addressof(fn),false};
+        unsigned long code=0;
+        const bool completed=detail::callWindowsSeh([](void* opaque) {
+            auto& call=*static_cast<Context*>(opaque);
+            // C++ exceptions are handled in the C++ frame; the SEH bridge
+            // does not mix a language personality with its native scope table.
+            try { std::forward<Fn>(*call.fn)(); } catch (...) { call.cppFailed=true; }
+        },&context,&code);
+        if(!completed || context.cppFailed) {
+            std::fprintf(stderr,"[CrashGuard] plugin '%s' faulted (SEH 0x%08lX, C++ %u)\n",
+                         typeId.c_str(),code,unsigned(context.cppFailed));
+            return false;
+        }
+        return true;
 #else
         detail::CrashFrame frame;
         // Sem salvar a mascara de sinais (o tratador nao bloqueia nenhum): custa poucos ns por chamada.

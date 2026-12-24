@@ -3,6 +3,7 @@
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <cwchar>
 #include <mutex>
 #include <sstream>
@@ -14,6 +15,7 @@
 #if defined(_WIN32)
 #include <windows.h>
 #include "InprocWakeTarget.hpp"
+#include "platform/WindowsThreadHandle.hpp"
 #else
 #include <cerrno>
 #include <csignal>
@@ -865,7 +867,7 @@ public:
             const auto remaining = (std::max)(std::chrono::milliseconds::zero(),
                 std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()));
             const DWORD waitMs = static_cast<DWORD>(std::min<int64_t>(remaining.count(), INFINITE - 1u));
-            if (WaitForSingleObject(m_mainThread.native_handle(), waitMs) != WAIT_OBJECT_0) return false;
+            if (WaitForSingleObject(platform::windowsThreadHandle(m_mainThread), waitMs) != WAIT_OBJECT_0) return false;
             m_mainThread.join();
             trace("main thread joined", this);
         }

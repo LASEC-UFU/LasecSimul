@@ -1,4 +1,5 @@
 #include "GhdlProcessManager.hpp"
+#include "platform/WindowsThreadHandle.hpp"
 #include <algorithm>
 #include <atomic>
 #include <cctype>
@@ -367,7 +368,7 @@ private:
                 }
                 std::fprintf(stderr, "[GhdlProcessManager] processo GHDL resistiu ao encerramento forcado.\n");
                 m_running = false;
-                if (m_reader.joinable()) CancelSynchronousIo(static_cast<HANDLE>(m_reader.native_handle()));
+                if (m_reader.joinable()) CancelSynchronousIo(platform::windowsThreadHandle(m_reader));
                 joinReader();
                 closeProcessHandles();
                 return;

@@ -344,6 +344,7 @@ public:
             closeHandles();
             throw std::runtime_error("failed to contain Python worker in Job Object");
         }
+        m_stopStderr.store(false,std::memory_order_relaxed);
         m_stderrThread = std::thread([this] { readStderrLoop(); });
 #else
         int inputPipe[2] = {-1, -1};
@@ -427,6 +428,7 @@ public:
 
     void kill() {
 #if defined(_WIN32)
+        m_stopStderr.store(true,std::memory_order_relaxed);
         if (m_processInfo.hProcess && WaitForSingleObject(m_processInfo.hProcess, 0) == WAIT_TIMEOUT) {
             TerminateProcess(m_processInfo.hProcess, 1);
             WaitForSingleObject(m_processInfo.hProcess, 2000);
@@ -434,12 +436,9 @@ public:
         if (m_stdinWrite) { CloseHandle(m_stdinWrite); m_stdinWrite = nullptr; }
         if (m_stdoutRead) { CloseHandle(m_stdoutRead); m_stdoutRead = nullptr; }
         if (m_stderrThread.joinable()) {
-            // A morte anormal do interpretador nem sempre sinaliza EOF no pipe de stderr antes de
-            // o último handle do processo ser fechado. Nesse caso ReadFile() pode permanecer
-            // bloqueado e o watchdog ficava preso no join(), impedindo justamente o restart que
-            // deveria recuperar a sessão. Cancele a I/O síncrona na thread proprietária antes de
-            // aguardá-la; ela continua sendo a única thread que fecha m_stderrRead.
-            CancelSynchronousIo(m_stderrThread.native_handle());
+            // The reader checks m_stopStderr between bounded available-byte reads.
+            // It remains the only thread that closes m_stderrRead. No dependency
+            // on the compiler-specific std::thread native_handle representation.
             m_stderrThread.join();
         }
         closeHandles();
@@ -470,7 +469,14 @@ private:
     void readStderrLoop() {
         char buffer[512];
         DWORD count = 0;
-        while (m_stderrRead && ReadFile(m_stderrRead, buffer, sizeof(buffer), &count, nullptr) && count > 0) {
+        // This is the sole reader of this anonymous byte pipe. Never issue a
+        // blocking read for bytes not yet present: cancellation can race the
+        // next ReadFile, and std::thread::native_handle is pthread_t in MinGW.
+        while (!m_stopStderr.load(std::memory_order_relaxed) && m_stderrRead) {
+            DWORD available=0;
+            if(!PeekNamedPipe(m_stderrRead,nullptr,0,nullptr,&available,nullptr))break;
+            if(!available){std::this_thread::sleep_for(std::chrono::milliseconds(5));continue;}
+            if(!ReadFile(m_stderrRead,buffer,std::min<DWORD>(available,sizeof(buffer)),&count,nullptr) || !count)break;
             appendLog(buffer, static_cast<size_t>(count));
         }
         if (m_stderrRead) { CloseHandle(m_stderrRead); m_stderrRead = nullptr; }
@@ -528,6 +534,7 @@ private:
     }
 
     HANDLE m_stdinWrite = nullptr;
+    std::atomic<bool> m_stopStderr{false};
     HANDLE m_stdoutRead = nullptr;
     HANDLE m_stderrRead = nullptr;
     HANDLE m_job = nullptr;

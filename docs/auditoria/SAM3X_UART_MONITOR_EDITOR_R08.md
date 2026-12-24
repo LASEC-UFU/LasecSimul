@@ -1,6 +1,6 @@
 # Monitor UART do SAM3X no editor — R08/R09
 
-Atualiza??o R09: a fila SAM3X de 8.192 bytes descrita nesta campanha hist?rica foi substitu?da por [armazenamento tempor?rio com drenagem transacional](SAM3X_MONITOR_ARMAZENAMENTO_R09.md). Os resultados abaixo continuam sendo os do checkpoint R08; observa??o sem perdas ponta a ponta permanece pendente.
+Atualização R09: a fila SAM3X de 8.192 bytes descrita nesta campanha histórica foi substituída por [armazenamento temporário com drenagem transacional](SAM3X_MONITOR_ARMAZENAMENTO_R09.md). Os resultados abaixo continuam sendo os do checkpoint R08; observação sem perdas ponta a ponta permanece pendente.
 
 Esta etapa liga a [UART já implementada](SAM3X_UART_ARDUINO_R08.md) ao fluxo público do editor. A consulta fria `inspectCheckedMcu` informa as portas efetivamente presentes no descritor checked. O perfil com UART anuncia `UART0`, índice zero, com envio pelo monitor indisponível; os perfis SAM anteriores e AVR GPIO anunciam uma lista vazia. A criação conserva somente os dois campos de protocolo `profile` e `chipDescriptor`.
 

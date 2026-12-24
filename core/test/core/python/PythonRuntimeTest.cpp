@@ -154,6 +154,18 @@ void stepTimeoutSettingIsValidated() {
     try { runtime.setStepTimeoutMs(60'001); } catch (const std::invalid_argument&) { tooLarge = true; }
     CHECK(tooSmall && tooLarge, "Python timeout setting accepts only 10..60000 ms");
 }
+
+void stderrBurstAndQuietShutdown() {
+    for(unsigned epoch=0;epoch<8;++epoch) {
+        python::PythonRuntime runtime(testBudget(),interpreter());
+        runtime.configure({{"stderr", "import sys\ndef step(inputs, state, time_ns):\n    sys.stderr.write('x' * 65536)\n    sys.stderr.flush()\n    return {'value': 7.0}\n"}});
+        const auto result=runtime.stepBatch(epoch,"stderr",{{"stderr",{}}});
+        CHECK(result.size()==1 && result[0].outputs.at("value")==7.0,
+              "stderr exceeding pipe capacity must drain without blocking STEP_BATCH");
+        runtime.shutdown();
+        CHECK(!runtime.workerRunning(),"quiet stderr reader must join when worker stops");
+    }
+}
 } // namespace
 
 int main() {
@@ -167,6 +179,7 @@ int main() {
     crashAndLimits();
     interpreterSelectionChangesOnlyBetweenWorkers();
     stepTimeoutSettingIsValidated();
+    stderrBurstAndQuietShutdown();
     if (failures == 0) std::printf("Python runtime STEP_BATCH/watchdog/restart: OK\n");
     return failures == 0 ? 0 : 1;
 }

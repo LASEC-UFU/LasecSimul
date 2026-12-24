@@ -13,6 +13,12 @@ set_source_files_properties(
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+if(WIN32)
+    # GCC does not implement MSVC's #pragma comment(lib, ...). All Windows
+    # targets may use Core socket/multimedia units through shared objects.
+    link_libraries(ws2_32 winmm)
+endif()
+
 if(MSVC)
     add_compile_options(/EHsc)
     # Restrito à unidade grande: aplicar globalmente forçaria recompilação/crescimento de todos
@@ -1822,6 +1828,13 @@ if(NOT WIN32)
 endif()
 add_test(NAME mcu_crash_resilience COMMAND mcu_crash_resilience_test)
 
+if(WIN32)
+    add_executable(crash_guard_windows_test test/core/plugins/CrashGuardWindowsTest.cpp src/plugins/CrashGuard.cpp)
+    target_include_directories(crash_guard_windows_test PRIVATE include src)
+    add_test(NAME crash_guard_windows COMMAND crash_guard_windows_test)
+    set_tests_properties(crash_guard_windows PROPERTIES TIMEOUT 20)
+endif()
+
 # Testes da ponte QEMU generica (Agente 11)
 add_executable(qemu_process_manager_test
     test/core/mcu/QemuProcessManagerTest.cpp
@@ -1845,6 +1858,11 @@ if(WIN32)
         INPROC_QUIESCENT_FAKE_DIR="$<TARGET_FILE_DIR:inproc_quiescent_fake>")
 endif()
 add_test(NAME qemu_process_manager COMMAND qemu_process_manager_test)
+if(MSVC)
+    target_compile_options(qemu_process_manager_test PRIVATE /UNDEBUG)
+else()
+    target_compile_options(qemu_process_manager_test PRIVATE -UNDEBUG)
+endif()
 
 add_executable(mcu_debug_launch_test
     test/core/mcu/McuDebugLaunchTest.cpp
@@ -3164,6 +3182,9 @@ set(LASECSIMUL_HERMETIC_TESTS
     plc_scan_session plc_runtime plc_session_integration industrial_protocols
     control_block_subcircuit dual_domain_tunnel electrical_signal_bridge_live adc_dac_bus python_program_block
 )
+if(WIN32)
+    list(APPEND LASECSIMUL_HERMETIC_TESTS crash_guard_windows)
+endif()
 if(NOT WIN32)
     list(APPEND LASECSIMUL_HERMETIC_TESTS virtual_serial_port)
 endif()
