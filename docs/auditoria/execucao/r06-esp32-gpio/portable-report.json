@@ -1,0 +1,164 @@
+{
+  "passed": true,
+  "scope": "fresh GCC/MSVC CMake builds; GPIO/IO_MUX, IRQ model and default CPU registry",
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\.gitattributes": "84ab1d4decc0cc6417efc8d1b5cfd3d436ccd1542ee136523807229616d2ff87",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu.h": "05b276fc579315fa40269e7fb1e22f63a2d55b20abd81035f2d5b097d22cf69c",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_checked.h": "eb59a535c3a6e07a0b7f9ccf1f0d03ec2262c05ea736144e67912c50aad44cda",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_clock.h": "3d1867dac23e1cdcd2493f378994888dd35d8d2f2b85c880be757d10ea75de23",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_idle.h": "813c74ee3ea44d373e6f0005b0cc4146d7ae37ba8354a6a35ee8ca175c664642",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_service.h": "c0a569725ca0b9a4bb0898cd07437354467a1239a4e266916c1e8125fcfda5e4",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_service_time.h": "006971667c2c6d2f24bb6d3dad98fcc0d528b9d45016695c8b8843633f11ba59",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_step.h": "a409471623cd31691d0366d23e6d448dfaf493c7f6b4f27a0b8c45e93599fb3a",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\include\\lqemu\\cpu_step_events.h": "b642e4657c97e21f4b0176a5d719bac0e571e59ee72bbda27b8fa0a4f1eb358c",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\src\\engines.c": "8f2e9c9665f250204045e2b771eefddc26e4adb370151f7c8f9c53046fc317d0",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\test\\lqemu_test_cpu.c": "1c7ebc4cbe72fe00fb81e107ea5ddad894d387646fd948e6f9b0c011ecf812a7",
+    "C:\\SourceCode\\LasecSimul\\engine\\cpu\\test\\lqemu_test_cpu.h": "d7af270f82ca985339db82cd0a790f99e45b0681fac37312a0a9499db35edb3f",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\cpu_api_test.c": "c589e30ddd47be00ae334fd04b2119ac7e50ae4914f59f1d9a7db441ba7e7298",
+    "C:\\SourceCode\\LasecSimul\\engine\\CMakeLists.txt": "de60dae7438d575f468acf6e96bd8f87055b1475fcac61d109f758d32447078a",
+    "C:\\SourceCode\\LasecSimul\\engine\\ip\\src\\esp_irq.c": "a00eb618619aeb5d0f42b849f3c6b47021d445cbea34ba9ce089ef90cb8d8f7c",
+    "C:\\SourceCode\\LasecSimul\\engine\\ip\\include\\lqemu\\esp_irq.h": "fb5c332d928be86458fdbfd4291dae93a10955353d952e926f719625efebdacb",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\esp_irq_test.c": "07a4e2fd1738539a719a550e026d2bc94ce6edf383730c0c1e306e299d4466b1",
+    "C:\\SourceCode\\LasecSimul\\engine\\ip\\src\\esp_gpio.c": "08ff434efd72fe66476103ae0f8cf3457d86364914d98f40aae3783940ecff11",
+    "C:\\SourceCode\\LasecSimul\\engine\\ip\\include\\lqemu\\esp_gpio.h": "c2f8a4a34d77dd50847d420aa2650f85655bc01cc490ab5973482b195e9ca5bd",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\esp_gpio_test.c": "3c7aa4d7ba5937928b6c465e030021b7c2e3783e3d6dbdbbc4713f393a2c3631",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_esp_gpio_portable.py": "3147c75c64b7719a2f76355de6b6a0bcd24480ffbf1b03d8fd0137f818b8a239",
+    "C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE": "75e87953e9d04e8a5d81225397292e9f8ae599a0ed85f70ed175767577aaa9f6",
+    "C:/Program Files/CMake/bin\\cmake.EXE": "ab8247ca4554871e5d75c0ee118ee8663727bd6fdf37ad76b17e9cc8d5f286a8",
+    "C:/Program Files/CMake/bin\\ctest.EXE": "083f482c8656c86932c28906445cb3c10c0c5ee649a90ff3e0080ee4447d3dfc",
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE": "88c8344236a27a6e727e0a8edc49aaa2690bdc7a9464b9d18cc7abe70a9f1c0d"
+  },
+  "artifacts": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-gpio-portable-13411a5944da4306bbc0df5652a26203\\gcc\\esp_gpio_test.exe": "195e59464b16acaf0783cdf56d78e0276043da59a060640bee4462c590e5e678",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-gpio-portable-13411a5944da4306bbc0df5652a26203\\gcc\\esp_irq_test.exe": "b6adc9b57eb0eea88031278eabd362f842f7a85629cbb94156046e1a5e9bbc4a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-gpio-portable-13411a5944da4306bbc0df5652a26203\\gcc\\cpu_api_test.exe": "2442148062f92887402da0effada6e255ae02248313add894e733796f3508fd1",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-gpio-portable-13411a5944da4306bbc0df5652a26203\\msvc\\esp_gpio_test.exe": "0a9172fa9fecd9515dd133f0a676c11b1ec72d3cfe961a7f9cca3e624dddc412",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-gpio-portable-13411a5944da4306bbc0df5652a26203\\msvc\\esp_irq_test.exe": "e42675d47f1b9d9fc171169a687295e56148934f3996af465017e8e28520ec50",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-gpio-portable-13411a5944da4306bbc0df5652a26203\\msvc\\cpu_api_test.exe": "fd768698b97f1746cfc2f77afae62a92b958b2fea5dd2082d77c9465fbc6948a"
+  },
+  "commands": [
+    {
+      "name": "gcc-configure",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "-S",
+        "C:\\SourceCode\\LasecSimul\\engine",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-gpio-portable-13411a5944da4306bbc0df5652a26203\\gcc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE"
+      ],
+      "returncode": 0,
+      "seconds": 2.985000000000582,
+      "log": "gcc-configure.log",
+      "logSha256": "0062d930f95c2dcec14d533a3be3e0f72f50f281eeb936d9736d7e579668e811"
+    },
+    {
+      "name": "gcc-build",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-gpio-portable-13411a5944da4306bbc0df5652a26203\\gcc",
+        "--target",
+        "esp_gpio_test",
+        "esp_irq_test",
+        "cpu_api_test",
+        "--parallel",
+        "2"
+      ],
+      "returncode": 0,
+      "seconds": 1.1559999999954016,
+      "log": "gcc-build.log",
+      "logSha256": "cbec5e624c55f16e442d4f07a475a563a88f31cb03695aaa9f55e3967c39e9fb"
+    },
+    {
+      "name": "gcc-ctest",
+      "command": [
+        "C:/Program Files/CMake/bin\\ctest.EXE",
+        "--test-dir",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-gpio-portable-13411a5944da4306bbc0df5652a26203\\gcc",
+        "-R",
+        "^(esp_gpio_test|esp_irq_test|cpu_api_test)$",
+        "--output-on-failure",
+        "-V"
+      ],
+      "returncode": 0,
+      "seconds": 0.0940000000045984,
+      "log": "gcc-ctest.log",
+      "logSha256": "a41046c184e1497ecd32f81edecc071421f78928e258201cfdbcfc326195cdd6"
+    },
+    {
+      "name": "msvc-configure",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "-S",
+        "C:\\SourceCode\\LasecSimul\\engine",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-gpio-portable-13411a5944da4306bbc0df5652a26203\\msvc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+      ],
+      "returncode": 0,
+      "seconds": 2.938000000001921,
+      "log": "msvc-configure.log",
+      "logSha256": "4db0c3bba9ea8b837b66d580f60978194f184ae6fadc6dd86e63eb4e78d48e04"
+    },
+    {
+      "name": "msvc-build",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-gpio-portable-13411a5944da4306bbc0df5652a26203\\msvc",
+        "--target",
+        "esp_gpio_test",
+        "esp_irq_test",
+        "cpu_api_test",
+        "--parallel",
+        "2"
+      ],
+      "returncode": 0,
+      "seconds": 0.7030000000013388,
+      "log": "msvc-build.log",
+      "logSha256": "1b7d87b158bbad46c173df12dcef490a8a99917ec834b514e15413089d3ce9ed"
+    },
+    {
+      "name": "msvc-ctest",
+      "command": [
+        "C:/Program Files/CMake/bin\\ctest.EXE",
+        "--test-dir",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-esp-gpio-portable-13411a5944da4306bbc0df5652a26203\\msvc",
+        "-R",
+        "^(esp_gpio_test|esp_irq_test|cpu_api_test)$",
+        "--output-on-failure",
+        "-V"
+      ],
+      "returncode": 0,
+      "seconds": 0.18699999999807915,
+      "log": "msvc-ctest.log",
+      "logSha256": "a356467a0f2a99bde37571aca4a1d18c1142cb91e633487e3a91d3e9bd6491a1"
+    }
+  ],
+  "testsPerCompiler": 3,
+  "casesPerCompiler": 10752,
+  "gpioDriveCasesPerCompiler": 20224,
+  "gpioIrqCasesPerCompiler": 7584,
+  "specification": {
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32\\register\\soc\\gpio_reg.h": "e680ad6cbad61cb6f4098c137eef5d54e6957c7776b7f56ea7e37c21ae6c94d6",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32\\register\\soc\\io_mux_reg.h": "8e3fbee49da4c07a3d70277f01383bf4cd7d9be39d4e711e8099269cd9d973c4",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32\\register\\soc\\reg_base.h": "3b0c3f09ec427dad74b4b7c9d3474eee59f414ef9e6bda7d58d84aeaed7d13d5",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32\\include\\soc\\interrupts.h": "0e406219fef6bda50d10d29da9cc4ea8badc2061f15cc8ebc86ade43bccbf491",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32\\include\\soc\\soc_caps.h": "903ce3301c96f0d79825e55c833dfda5a5d1dc358f6e0f8d5c37f809326fb4ca",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32\\gpio_periph.c": "ae85b1dac640f5c71a8262684e1021fb7f6dee2036f5c433635b98156dc8e6e0",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32s3\\register\\soc\\gpio_reg.h": "401f3e1c4312522b00e8363a290bca77307e8e7c1baec671e25a6cf83aa0f4f7",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32s3\\register\\soc\\io_mux_reg.h": "4756ed57f395418d46207a94c85f8e76006e97b26002cb3e3679a490b13efc82",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32s3\\register\\soc\\reg_base.h": "53d8fb1aa3642515c8d2294545dc36247ce4731e8ed8f2fb25518937612c2a4c",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32s3\\include\\soc\\interrupts.h": "ca755bd24de8bc8a94f51912892c639e75717b1d2211e8b6c27e246ad2c9cf9a",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32s3\\include\\soc\\soc_caps.h": "f01d8b245e9cade49b11c98002ebeb823ccb2ec224a6a38a827c6ed3625049fb",
+    "C:\\SourceCode\\esp-idf\\components\\soc\\esp32s3\\gpio_periph.c": "d0c2719054efc6f4c15e8e422bbebed8074d7966c96a6a2f58ead5063f506e31"
+  },
+  "idfCommit": "735507283d5b2f9fb363a1901172dbd9e847945d"
+}

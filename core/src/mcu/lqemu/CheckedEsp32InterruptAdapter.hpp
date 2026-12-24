@@ -4,15 +4,16 @@
 #include <array>
 #include <functional>
 namespace lasecsimul::mcu::lqemu {
-// Owner-serialized IRQ-only SoC slice. Four software sources and interrupt
-// matrix/status registers; no GPIO/clock/reset/Flash/boot device implied.
+// Owner-serialized SoC slice. Software/matrix interrupts, with an optional
+// simple GPIO/IO_MUX domain. No clock/reset/Flash/boot device implied.
 // Both adapters in a retained two-core group share this peripheral domain.
 class CheckedEsp32InterruptGroup final {
 public:
     struct State;
     struct Access {uint64_t atNs;uint32_t address,value;unsigned cpu;bool write;std::array<uint32_t,2> outputs;};
     struct Snapshot {uint32_t software;std::array<uint32_t,2> outputs;unsigned boundMask;};
-    explicit CheckedEsp32InterruptGroup(std::span<const uint8_t> descriptor);
+    enum class Peripherals {Interrupts,InterruptsAndGpio};
+    explicit CheckedEsp32InterruptGroup(std::span<const uint8_t> descriptor,Peripherals=Peripherals::Interrupts);
     // Optional owner-only diagnostics; callback must not invoke a native CPU
     // or mutate the peripheral. Empty by default, no per-access log storage.
     void observe(std::function<void(const Access&)>);

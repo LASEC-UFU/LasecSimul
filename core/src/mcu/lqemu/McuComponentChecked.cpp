@@ -195,9 +195,9 @@ public:
                 if(m_owner.refreshPinStatesLocked())
                     m_owner.m_scheduler.dirtySet().insert(m_owner.m_componentIndex);
                 m_owner.scheduleWakeupsForAllModules(at,true);
-                if(m_driver->defersIdleIrq())m_driver->wakeForInput();
+                if(m_driver->defersInputIrq())m_driver->wakeForInput();
             }
-            if(std::exchange(m_idleInputChanged,false) && m_driver->defersIdleIrq())m_driver->wakeForInput();
+            if(std::exchange(m_idleInputChanged,false) && m_driver->defersInputIrq())m_driver->wakeForInput();
             m_owner.m_hasAcceptedCheckedInputs.store(usesAcceptedInputs(),std::memory_order_release);
         }catch(...){
             m_inputFailure=std::current_exception();m_failed.store(true,std::memory_order_release);
@@ -208,7 +208,7 @@ public:
     }
     bool failed() const override {return m_failed.load(std::memory_order_acquire);}
     void noteInputVoltages(QemuModule* module,std::span<const uint32_t> bits,std::span<const double> volts) override {
-        if(!m_driver->defersIdleIrq())return;
+        if(!m_driver->defersInputIrq())return;
         bool changed=false;auto& saved=m_idleVoltages[module];
         for(size_t i=0;i<bits.size();++i){const auto old=saved.find(bits[i]);
             if(old==saved.end() || old->second!=volts[i]){saved[bits[i]]=volts[i];changed=true;}}
@@ -216,11 +216,11 @@ public:
         // Request its CPU wake only from Session's accepted-input callback.
         if(changed){m_idleInputChanged=true;m_owner.m_hasAcceptedCheckedInputs.store(true,std::memory_order_release);}
     }
-    void noteModuleChange() override {if(m_driver->defersIdleIrq())m_driver->wakeForInput();}
+    void noteModuleChange() override {if(m_driver->defersInputIrq())m_driver->wakeForInput();}
     uint64_t positionNs() const override {return m_driver->positionNs();}
     int irq(unsigned line,bool level) override {
         if(m_reading){m_readIrqs.emplace_back(line,level);return 0;}
-        if(m_driver->defersIdleIrq()){m_sleepIrqs.emplace_back(line,level);m_driver->wakeForInput();return 0;}
+        if(m_driver->defersInputIrq()){m_sleepIrqs.emplace_back(line,level);m_driver->wakeForInput();return 0;}
         return m_driver->session().setIrq(line,level);
     }
     int stop() override {

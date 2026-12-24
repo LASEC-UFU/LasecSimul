@@ -80,7 +80,8 @@ public:
     // prepare maps/resets but must execute no guest instructions.
     int start(const std::function<int(CheckedCpuSession&)>& prepare);
     bool requestStop(); // thread-safe; retirement remains on the worker
-    bool defersIdleIrq() const { return m_idlePlanning && m_sleeping; } // owner-only
+    bool defersIdleIrq() const { return m_idlePlanning && m_sleeping; } // owner-only; planned idle is active
+    bool defersInputIrq() const { return m_sleeping && (m_idlePlanning || m_epoch); } // owner-only; native call must wait for admission
     void wakeForInput(); // queues an owner boundary; safe while Core/component locks are held
     uint64_t positionNs() const { return m_position.load(std::memory_order_acquire); }
     int close(); // only once stopped, on the worker; retryable
@@ -106,6 +107,7 @@ private:
     LqTime m_originPs=0;
     uint64_t m_hz=0,m_maximum=0,m_version=0;
     uint64_t m_armedNs=0; // owner-only; preserves cohort FIFO at a shared idle boundary
+    uint64_t m_inputReadyNs=UINT64_MAX; // first guest unit after a cohort input publication
     bool m_started=false,m_active=false,m_sleeping=false,m_terminal=false;
     bool m_wakeJoin=false;
     bool m_idlePlanning=false;

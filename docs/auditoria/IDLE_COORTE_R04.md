@@ -24,6 +24,17 @@ Uma primeira tentativa preservou valores, mas trocou os timestamps de IRQ entre 
 
 O caminho anterior continua selecionável por `LASECSIMUL_LQEMU_IDLE_HORIZON=0`. Provedores sem consulta compatível mantêm o fallback; o teste estrito exige a consulta e a ativação efetiva para não aprovar esse fallback como idle planejado.
 
+Atualização posterior: o [GPIO elétrico Xtensa](ESP32_GPIO_CORE_R06.md)
+acrescenta uma rodada de publicação para entradas externas pendentes da
+coorte e define admissão por índice somente para a primeira unidade guest
+de despertares externos simultâneos. A regra numérica não é aplicada aos
+timers nativos discutidos nesta campanha. A regressão atual passou em
+288 processos ARM, com igualdade entre idle comum/planejado e fatores.
+Uma comparação privada com o commit anterior também passou em 12 cenários.
+Há duas diferenças de atribuição do primeiro IRQ SysTick em relação a
+este histórico antigo, já presentes naquele commit; sua reconciliação
+continua no gate R04 e não recebe aceite de preservação histórica.
+
 ## Evidência final
 
 - GCC/MSVC, 16/12 MHz, seis fatores e seis modos: 144 pares, 288 processos e 1.728 sessões lógicas, comparando os traces completos entre caminhos, fatores e compiladores.

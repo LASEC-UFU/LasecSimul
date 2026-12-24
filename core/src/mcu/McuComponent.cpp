@@ -3,6 +3,7 @@
 #define NOMINMAX
 #endif
 #include "McuComponent.hpp"
+#include "lqemu/CheckedPinChanges.hpp"
 #include "ConsumerTrace.hpp"
 #include "lasecsimul/CausalTrace.hpp"
 #include "lasecsimul/mcu_abi.h"
@@ -545,6 +546,22 @@ McuComponent::McuComponent(std::unique_ptr<IMcuAdapter> adapter, simulation::Sch
     for (PinBatch& batch : m_pinBatches) batch.freshStates.assign(batch.bitsOrLines.size(), 0);
     m_wakeupDelayNs.assign(m_modules.size(), QemuModule::kNoWakeup);
     m_wakeupHardDueNs.assign(m_modules.size(), QemuModule::kNoWakeup);
+    if(auto* changes=dynamic_cast<lqemu::CheckedPinChanges*>(m_adapter.get());changes && changes->ownsCheckedPins()){
+        const std::weak_ptr<CallbackState> weak=m_callbackState;
+        auto queued=std::make_shared<std::atomic<bool>>(false);
+        auto* scheduler=&m_scheduler;
+        changes->setCheckedPinChanges([weak,queued,scheduler]{
+            if(queued->exchange(true,std::memory_order_acq_rel))return;
+            try{(void)scheduler->submitOwnerTask([weak,queued,scheduler]{
+                queued->store(false,std::memory_order_release);
+                auto state=weak.lock();if(!state)return;
+                bool dirty=false;uint32_t index=0;
+                {std::lock_guard lock(state->mutex);if(!state->owner)return;
+                    dirty=state->owner->refreshPinStatesLocked();index=state->owner->m_componentIndex;}
+                if(dirty)scheduler->markDirty(index);
+            });}catch(...){queued->store(false,std::memory_order_release);throw;}
+        });
+    }
     // m_controller jÃ¡ chamou setMemoryRegions(m_adapter->memoryRegions()) no prÃ³prio construtor.
 }
 
@@ -552,6 +569,7 @@ McuComponent::~McuComponent() {
     stopPolling();
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
     m_callbackState->owner = nullptr;
+    if(auto* changes=dynamic_cast<lqemu::CheckedPinChanges*>(m_adapter.get());changes && changes->ownsCheckedPins())changes->setCheckedPinChanges({});
     if(m_checkedRuntime)m_checkedRuntime->stop();
     m_controller.stop();
 }

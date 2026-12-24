@@ -147,7 +147,14 @@ void CheckedCpuScheduler::wakeForInput()
     const std::weak_ptr<std::atomic<bool>> live=m_live;
     try{(void)m_scheduler.submitOwnerTask([this,live]{
         const auto state=live.lock();if(!state || !state->load(std::memory_order_acquire))return;
-        m_wakeTaskPending.store(false,std::memory_order_release);if(m_active){arm(m_scheduler.nowNs());wakePeers();}
+        m_wakeTaskPending.store(false,std::memory_order_release);if(m_active){
+            // An accepted input must not move an already due settled timer
+            // behind another core. Rearming equal-time timers here changes
+            // cohort FIFO according to component enumeration, rather than
+            // the IRQ admission order retained by ordinary stepping.
+            if(m_armedNs>m_scheduler.nowNs())arm(m_scheduler.nowNs());
+            wakePeers();
+        }
     });}catch(...){m_wakeTaskPending.store(false,std::memory_order_release);throw;}
 }
 void CheckedCpuScheduler::wakePeers()
@@ -157,6 +164,7 @@ void CheckedCpuScheduler::wakePeers()
 }
 void CheckedCpuScheduler::sleeping(bool value)
 {
+    if(value)m_inputReadyNs=UINT64_MAX;
     const bool woke=m_sleeping && !value;m_sleeping=value;
     if(woke){if(m_epoch && m_epoch->participants.size()>1)m_wakeJoin=true;wakePeers();}
 }
@@ -387,6 +395,19 @@ void CheckedCpuScheduler::step()
     }
     if(m_board.afterAdvance && m_board.boundaryPending && m_board.boundaryPending() && edgeNs(0)==now)
         m_board.afterAdvance(now);
+    if(m_epoch && m_epoch->participants.size()>1 && m_sleeping &&
+       m_inputWakePending.load(std::memory_order_acquire) &&
+       lq_clock_budget(&m_clock,static_cast<LqTime>(now*1000))){
+        // Publish accepted input wakes for the cohort before executing the
+        // first awakened core. Otherwise that core can advance native global
+        // time while a peer with a queued IRQ is still considered halted;
+        // the peer then rejoins one instruction late. Catch-up above precedes
+        // publication, and this same-time FIFO turn executes no guest cycle.
+        if(m_board.beforeRun)m_board.beforeRun(now);
+        m_inputWakePending.store(false,std::memory_order_release);
+        m_inputReadyNs=now;
+        arm(now);return;
+    }
     if(plannedIdle){
         const uint64_t remaining=lq_clock_budget(&m_clock,static_cast<LqTime>(now*1000));
         if(remaining){
@@ -426,6 +447,15 @@ void CheckedCpuScheduler::step()
             std::min(m_maximum,lq_clock_budget_before(&m_clock,deadline));
         if(!budget){arm(horizon);return;}
     }
+    if(m_epoch && m_inputReadyNs==now){
+        // A simultaneous external wake admits the first guest unit in core
+        // index order, after every due peer published its inputs. Keep that
+        // order through zero-unit native exits as well as idle on/off.
+        for(const auto* peer:m_epoch->participants)if(peer && peer!=this && peer->m_active){
+            const bool pending=peer->m_sleeping && peer->m_inputWakePending.load(std::memory_order_acquire) && peer->edgeNs(1)<=now;
+            if(pending || (peer->m_core<m_core && peer->m_inputReadyNs==now)){arm(now);return;}
+        }
+    }
     if(m_wakeJoin) {
         joinServiceWake();
         budget=std::min<uint64_t>(1,lq_clock_budget(&m_clock,static_cast<LqTime>(now*1000)));
@@ -434,6 +464,7 @@ void CheckedCpuScheduler::step()
     LqCpuCheckedRun run{};const int status=m_cpu.run(budget,run);
     if(status<0){fail(status);complete();return;}
     account(run.result.cycles,run.result.instructions,budget);
+    if(run.result.cycles)m_inputReadyNs=UINT64_MAX;
     m_wakeJoin=false;
     m_result.hasStop=run.has_stop;m_result.nativeService=run.native_service;
     if(run.has_stop)m_result.stop=run.result.stop;

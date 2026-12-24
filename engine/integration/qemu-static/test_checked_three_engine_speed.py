@@ -25,6 +25,7 @@ def main():
     a = p.parse_args(); out = a.output.resolve(); out.mkdir(parents=True, exist_ok=False)
     core = json.loads(a.core_manifest.read_text()); native = json.loads(a.native_manifest.read_text())
     assert core['passed'] and native['passed']; verify_native(native)
+    assert all(group in core for group in ('inputs', 'protected', 'artifacts'))
     library = Path(native['provider']); assert sha(library) == native['providerSha256']
     source = ROOT / 'core/test/core/fpga/FpgaComponentRealGhdlTest.cpp'
     # These clients are outside the 80 common objects checked below. The idle
@@ -34,13 +35,19 @@ def main():
 
     def verify_core():
         for group in ['inputs', 'external', 'protected', 'tools', 'artifacts']:
-            for f, h in core[group].items():
+            for f, h in core.get(group, {}).items():
                 if group == 'inputs' and Path(f) in test_sources: continue
                 assert sha(f) == h, f
 
     verify_core(); build = Path(core['build'])
     objects = sorted((build / 'CMakeFiles/lasecsimul_test_common.dir').rglob('*.obj'))
-    ninja = (build / 'build.ninja').read_text(); section = ninja.split('build checked_mcu_group_test.exe:')[1].split('\nbuild ')[0]
+    ninja = (build / 'build.ninja').read_text()
+    # Finite campaign builds retain the same common object library while
+    # emitting only their selected executables. Verify the actual linked
+    # object set instead of requiring an unrelated group-test executable.
+    target = next(name for name in ('checked_mcu_group_test', 'checked_xtensa_gpio_test', 'checked_xtensa_dual_mcu_test')
+                  if 'build '+name+'.exe:' in ninja)
+    section = ninja.split('build '+target+'.exe:')[1].split('\nbuild ')[0]
     expected = re.findall(r'CMakeFiles\\lasecsimul_test_common.dir\\[^ ]+\.obj', section.splitlines()[0])
     assert len(objects) == 80 and {str(f.relative_to(build)) for f in objects} == set(expected)
     archive = build / 'lqemu_checked_host.lib'

@@ -126,3 +126,7 @@ Também permanecem abertos rollback parcial, restart/unload do runtime,
 soak/RSS, distribuição/fontes/licenças, IRQ 100 kHz e desempenho sustentado
 com gráficos/áudio/FPGA/CLP. Não há ganho de throughput medido nesta etapa.
 A meta integral da auditoria continua ativa.
+
+Atualização posterior: a [fatia GPIO/IOMUX elétrica](ESP32_GPIO_CORE_R06.md)
+substitui o GPIO de laboratório em sua própria fixture e acrescenta
+despertar por pad, preservando esta campanha original como regressão.

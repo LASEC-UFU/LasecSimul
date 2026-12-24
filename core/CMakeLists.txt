@@ -170,7 +170,7 @@ add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp src/mc
     src/mcu/lqemu/CheckedCpuScheduler.cpp src/mcu/lqemu/McuComponentChecked.cpp
     src/mcu/lqemu/SessionChecked.cpp src/mcu/lqemu/CheckedFirmwareLoader.cpp src/app/CheckedMcuGroupIpc.cpp
     src/mcu/lqemu/CheckedMemoryBus.cpp
-    src/mcu/lqemu/CheckedEsp32InterruptAdapter.cpp ../engine/ip/src/esp_irq.c
+    src/mcu/lqemu/CheckedEsp32InterruptAdapter.cpp ../engine/ip/src/esp_irq.c ../engine/ip/src/esp_gpio.c
     src/mcu/lqemu/CheckedAvrGpioAdapter.cpp ../engine/cpu/avr/gpio.c ../engine/cpu/avr/timer0.c
     src/mcu/lqemu/CheckedMcuFactory.cpp
     src/mcu/lqemu/CheckedStm32GpioAdapter.cpp ../engine/ip/src/st_gpio.c ../engine/ip/src/st_exti.c ../engine/ip/src/st_rcc.c ../engine/ip/src/st_rcc_clock.c
@@ -391,6 +391,11 @@ endif()
 set(TEST_COMMON_SOURCES $<TARGET_OBJECTS:lasecsimul_test_common>)
 if(WIN32)
     add_executable(checked_xtensa_interrupt_test test/core/mcu/CheckedXtensaInterruptTest.cpp ${TEST_COMMON_SOURCES})
+    add_executable(checked_xtensa_gpio_test test/core/mcu/CheckedXtensaGpioTest.cpp ${TEST_COMMON_SOURCES})
+    target_link_libraries(checked_xtensa_gpio_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
+    if(MINGW)
+        target_link_options(checked_xtensa_gpio_test PRIVATE -municode)
+    endif()
     target_link_libraries(checked_xtensa_interrupt_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     if(MINGW)
         target_link_options(checked_xtensa_interrupt_test PRIVATE -municode)

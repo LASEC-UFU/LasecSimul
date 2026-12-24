@@ -32,6 +32,13 @@ Core, com 144 pares de épocas. Os timestamps coincidem nos seis fatores e
 com idle ligado/desligado. GPIO da fixture, boot ESP-IDF, demais fontes/IPs
 e interrupções aninhadas permanecem fora desse aceite.
 
+A atualização de [GPIO/IOMUX no Core](ESP32_GPIO_CORE_R06.md) oferece
+OUT/ENABLE/IN/STATUS nos dois bancos, entradas elétricas aceitas, IRQ de
+GPIO e uma única ponte de pads compartilhada entre os núcleos. Há 34 pads
+no perfil LX6 sem GPIO20/PICO e 45 no LX7. O domínio pode continuar sendo
+escrito pelo segundo firmware após fechar o primeiro. São perfis digitais
+parciais; RTC/boot/placa completa e demais recursos continuam abertos.
+
 | Alvo solicitado | Evidência atual | Backend/modelo novo | Lacunas e critério de aceite |
 |---|---|---|---|
 | Black Pill STM32F411 | [fatia CE](FATIA_F411_R03.md), [HAL/clock](HAL_F411_R03.md), [TIM2/USART2/DMA1](IO_DMA_F411_R03.md) e [serviço de um core](CLOCK_SERVICO_R01.md) com firmware/circuito próprios | parcial: boot/GPIO/EXTI, HAL 100 MHz, FLASH/VOS/SysTick e recorte IO/DMA direto/FIFO; clock variável/Stop-Start no serviço de um core | fixar revisão da placa; HSE físico, demais AF/IPs/modos/canais, programação de Flash, USB, clock multicore e bancada física |
