@@ -7,6 +7,11 @@ metadados CPU v3 e preserva PC par/ímpar; seus quatro planos passaram em
 oito execuções TCG reais. Isso ainda não fornece o provedor checked Xtensa,
 uma placa completa ou boot ESP-IDF. Os gates dessas linhas continuam abertos.
 
+O [dono direto LX6/LX7](XTENSA_DONO_DIRETO_R06.md) também executa o TCG e
+MMIO na thread chamadora, com retirada após retorno do callback/TLS. São
+pré-requisitos nativos ensaiados; bootstrap e sessões checked no Core
+continuam pendentes, assim como os demais critérios abaixo.
+
 | Alvo solicitado | Evidência atual | Backend/modelo novo | Lacunas e critério de aceite |
 |---|---|---|---|
 | Black Pill STM32F411 | [fatia CE](FATIA_F411_R03.md), [HAL/clock](HAL_F411_R03.md), [TIM2/USART2/DMA1](IO_DMA_F411_R03.md) e [serviço de um core](CLOCK_SERVICO_R01.md) com firmware/circuito próprios | parcial: boot/GPIO/EXTI, HAL 100 MHz, FLASH/VOS/SysTick e recorte IO/DMA direto/FIFO; clock variável/Stop-Start no serviço de um core | fixar revisão da placa; HSE físico, demais AF/IPs/modos/canais, programação de Flash, USB, clock multicore e bancada física |

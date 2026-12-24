@@ -40,9 +40,10 @@ typedef struct LqTcgXtensaRunner LqTcgXtensaRunner;
 /* Opt-in native retirement composition. Owner/BQL, between slices, all
  * external producers/users excluded; closed/drained matching exit gate.
  * Quiesce invalidates runner IO and destroys native CPU timers/callbacks.
- * Retire AS on that owner, then request/join the terminal shared RR owner.
- * Poll receipts outside BQL. Host retirement/free methods require BQL and
- * a joined owner. None admits native-runtime restart or module unload. */
+ * Retire AS on that owner, then establish its terminal retirement fence:
+ * actual join for shared RR, callback/TLS return for an explicit direct
+ * owner. Poll receipts outside BQL. Host retirement/free methods require
+ * BQL and that fence. No native-runtime restart or module unload. */
 int lq_tcg_xtensa_core_quiesce(LqTcgXtensaCore *,LqTcgXtensaRunner *);
 int lq_tcg_xtensa_core_retire_as(LqTcgXtensaCore *);
 bool lq_tcg_xtensa_core_as_reclaimed(const LqTcgXtensaCore *);

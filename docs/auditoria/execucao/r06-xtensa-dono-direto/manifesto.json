@@ -1,0 +1,65 @@
+{
+  "passed": true,
+  "scope": "R06: direct Xtensa native owner and terminal retirement, before public checked bootstrap",
+  "roots": {
+    "direct": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6",
+    "rr": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9",
+    "elf": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346",
+    "legacy": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a"
+  },
+  "normalProcesses": 48,
+  "negativeControls": 18,
+  "directProcesses": 24,
+  "directRetiredCpuObjects": 48,
+  "directRetiredGraphs": 48,
+  "directRetiredAddressSpaces": 96,
+  "directRetiredJumpCaches": 48,
+  "directRetiredS3Extensions": 24,
+  "directRrThreads": 0,
+  "directOwnerFibers": 0,
+  "directDriverThreads": [
+    "main",
+    "worker"
+  ],
+  "directSelectedCoreIds": [
+    0,
+    1
+  ],
+  "directFrequencyHz": [
+    12000000,
+    160000000,
+    240000000
+  ],
+  "directCycles": {
+    "esp32": 201378,
+    "esp32s3": 201379
+  },
+  "directMmioCycles": [
+    201371,
+    201373
+  ],
+  "directCompiledUnits": 11,
+  "directProtectedReferenceFiles": 698,
+  "directDiscoveredDependencies": 587,
+  "rrRegressionProcesses": 12,
+  "elfRegressionProcesses": 8,
+  "legacyRegressionProcesses": 4,
+  "checkedProvider": false,
+  "nativeRuntimeRestart": false,
+  "moduleUnload": false,
+  "physicalCyclesExact": false,
+  "simultaneousGuestExecution": false,
+  "performanceAcceptance": false,
+  "diagnosticRejectedLogs": [
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-1d38dcd15e424c399cdc92c384933f34\\esp32-12000000-core-0-main.log",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-b3510f7b28194e9194fce0cdbafba13d\\esp32-12000000-core-0-main.log"
+  ],
+  "files": {
+    "docs\\auditoria\\execucao\\r06-xtensa-dono-direto\\direct-report.json": "98ae9d62709218ce1dc0f6a76784e977fec8a131a757203f396c77c555ba4d7a",
+    "docs\\auditoria\\execucao\\r06-xtensa-dono-direto\\rr-report.json": "035310ea99385bf469e3f3a02bd700378256bb9afda92a7a8ce2cf93c7ff2d94",
+    "docs\\auditoria\\execucao\\r06-xtensa-dono-direto\\elf-report.json": "08a5c9424a248b77fdcee3d5d98ff7577dfe2edae4a11eb513a88563429f19bf",
+    "docs\\auditoria\\execucao\\r06-xtensa-dono-direto\\legacy-report.json": "7af9489e7631debc480c347b8d2441b82033003509a7efc8eb39680c9d904ef6",
+    "docs\\auditoria\\execucao\\r06-xtensa-dono-direto\\evidencia-texto.zip": "d94a8ed08031731d400a47f532029f0d2d1dff582572fa3e37760f39b0a9dcae",
+    "docs\\auditoria\\execucao\\r06-xtensa-dono-direto\\archive-index.json": "28fca1672e89b8f08d2416248287979a11701d12391bf3c873e7dfbf07d222c6"
+  }
+}

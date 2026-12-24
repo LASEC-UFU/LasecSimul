@@ -1,0 +1,926 @@
+[
+  {
+    "path": "direct/compile-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\compile-0.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/compile-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\compile-1.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/compile-2.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\compile-2.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/compile-3.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\compile-3.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/compile-4.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\compile-4.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/compile-5.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\compile-5.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/compile-6.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\compile-6.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/compile-native-loop-trace.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\compile-native-loop-trace.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/compile-native-physmem.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\compile-native-physmem.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/compile-native-tb-maint.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\compile-native-tb-maint.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/compile-native-tcg-accel-ops-rr.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\compile-native-tcg-accel-ops-rr.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-12000000-core-0-main.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-12000000-core-0-main.log",
+    "sha256": "9ae73924ddbbfb7497794837296ece4e7764fbc188d083189f7b5e33e3f055ad",
+    "bytes": 1102,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-12000000-core-0-worker.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-12000000-core-0-worker.log",
+    "sha256": "649a383b2df33b64dd051152a705205449089027e456c5be84dde0a08d6c7c66",
+    "bytes": 1104,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-12000000-core-1-main.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-12000000-core-1-main.log",
+    "sha256": "ac8105a69ae2ce8cc44d79727e5c372676fcbc38cf95d5a3bfbcd9995f79f53b",
+    "bytes": 1102,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-12000000-core-1-worker.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-12000000-core-1-worker.log",
+    "sha256": "db6211581141b6c1bbb06d73e04ad0c7adb77eb15be1a1effb6b8d4472dfff4c",
+    "bytes": 1104,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-160000000-core-0-main.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-160000000-core-0-main.log",
+    "sha256": "73ca1d0083572ad7cd384d9b7486355a082245cac63ad65f41683f40c31a5f3b",
+    "bytes": 1103,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-160000000-core-0-worker.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-160000000-core-0-worker.log",
+    "sha256": "8c8784e0e00636a39fbfa48841dd1507045d0afe6fd07b9d7400294fe7c8294b",
+    "bytes": 1105,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-160000000-core-1-main.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-160000000-core-1-main.log",
+    "sha256": "90410c7ffca87c2c5fe6c47319ab8acabe7bcf9d240e031bdc2c3b1960e29c91",
+    "bytes": 1103,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-160000000-core-1-worker.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-160000000-core-1-worker.log",
+    "sha256": "ae1aeeaa7a77b282393d684256f1e643775bf7b14ee2178cf486e0c1c650b0ae",
+    "bytes": 1105,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-240000000-core-0-main.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-240000000-core-0-main.log",
+    "sha256": "5ef627004724acb1dcff5aed2a2a5b0abd32d41c96e765257e47adef62aee5ca",
+    "bytes": 1103,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-240000000-core-0-worker.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-240000000-core-0-worker.log",
+    "sha256": "973ad0f084172d58c7fd12e3bd1a94d9021c69212129b05bd39712099a088f91",
+    "bytes": 1105,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-240000000-core-1-main.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-240000000-core-1-main.log",
+    "sha256": "6363939b1ef0180a5b903460e6e4577a65bdf618956c6cd0b3b5fdd4dce862b0",
+    "bytes": 1103,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-240000000-core-1-worker.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-240000000-core-1-worker.log",
+    "sha256": "4c9fc9a626083f64b5cf5d8a2c88c05301af682cb329f60b6e3ce8af42a4a74c",
+    "bytes": 1105,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-assemble.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-assemble.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-negative-overshoot.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-negative-overshoot.log",
+    "sha256": "2163e64384d54695624d6ad5cdc76ae68451c7df8988584c350b0cce89851773",
+    "bytes": 150,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-negative-sleep-as-budget.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-negative-sleep-as-budget.log",
+    "sha256": "f01fae896a6749d1a72142e39e6c562e090e54254a9623b6fff1907a068a1dfe",
+    "bytes": 576,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-negative-step-as-breakpoint.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-negative-step-as-breakpoint.log",
+    "sha256": "948c4651dc3f589f6a66197e32640c88f55878bf9b9f264b3ede87bad2e1250f",
+    "bytes": 575,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32-objcopy.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32-objcopy.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-12000000-core-0-main.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-12000000-core-0-main.log",
+    "sha256": "300ef8ce63a5220e539a23522bf8e768836512083e00855e78e4c2cb25114a4a",
+    "bytes": 1104,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-12000000-core-0-worker.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-12000000-core-0-worker.log",
+    "sha256": "a7a71d28133a02e3a58b9ef758256f8cdf5cad48013dd3b2fc7ec84739d143f2",
+    "bytes": 1106,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-12000000-core-1-main.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-12000000-core-1-main.log",
+    "sha256": "526432e32fbcc3bcd1d15334ed188c39c19d8bef293596173570871672510056",
+    "bytes": 1104,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-12000000-core-1-worker.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-12000000-core-1-worker.log",
+    "sha256": "6dc5d5fe7e34626aa11b760dbe345264ffda80de9354f13e013b048ee9e85f65",
+    "bytes": 1106,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-160000000-core-0-main.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-160000000-core-0-main.log",
+    "sha256": "dec59bb8c61e46a57b0b0661d4620041fc1c23955e861a6a6903934a052a38d1",
+    "bytes": 1105,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-160000000-core-0-worker.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-160000000-core-0-worker.log",
+    "sha256": "da1fa367d741966482eebeb801448b62349a455ed8b61b6dc765450c5976d086",
+    "bytes": 1107,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-160000000-core-1-main.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-160000000-core-1-main.log",
+    "sha256": "79887f9f14a449b96a18f17a1336555d51901044f9cb445b64a126b4c0433100",
+    "bytes": 1105,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-160000000-core-1-worker.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-160000000-core-1-worker.log",
+    "sha256": "7a44760285e18fc9929a1394d38b068b102cca425f8ebeac1f176a36fc23b50c",
+    "bytes": 1107,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-240000000-core-0-main.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-240000000-core-0-main.log",
+    "sha256": "0d8692b7ff70c8bdf7c5d3c571125ee89715329bb93d5e7d1d6fcbb3e5353157",
+    "bytes": 1105,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-240000000-core-0-worker.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-240000000-core-0-worker.log",
+    "sha256": "39be523d819ee4584b79490f79fd905f5b9f4af61f7735c7d19443884654022c",
+    "bytes": 1107,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-240000000-core-1-main.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-240000000-core-1-main.log",
+    "sha256": "f3f3127450724357557b0cdaf196b8c7a7b56ba8c806e3d3c5e9757f69086e4e",
+    "bytes": 1105,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-240000000-core-1-worker.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-240000000-core-1-worker.log",
+    "sha256": "ffa6ae3fdc0d9f3840a0aab507b2c8fac97e11a9faf44059871d8bc01f2756bb",
+    "bytes": 1107,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-assemble.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-assemble.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-negative-overshoot.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-negative-overshoot.log",
+    "sha256": "c5adab0d21680ee140caa3e88bb145acd544d65a9ae545744dabad77f2fe1b26",
+    "bytes": 150,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-negative-sleep-as-budget.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-negative-sleep-as-budget.log",
+    "sha256": "a058286352151163a06aca4bb723fbfdeda19f92a03fa5597a525678ba65bb1a",
+    "bytes": 576,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-negative-step-as-breakpoint.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-negative-step-as-breakpoint.log",
+    "sha256": "753720cfba542550f6faae5f4925a48c8b99e9a3a42e6664ad3b65b425442e0f",
+    "bytes": 575,
+    "accepted": true
+  },
+  {
+    "path": "direct/esp32s3-objcopy.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\esp32s3-objcopy.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/link.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\link.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "direct/probe.rsp",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\probe.rsp",
+    "sha256": "7e3ba3b9d9374011cbb930e405deea4042163f6fb0f51fe64b3d88a1c9061a26",
+    "bytes": 29444,
+    "accepted": true
+  },
+  {
+    "path": "direct/report.json",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-4c7c89869e2941eb841e3be05f9349d6\\report.json",
+    "sha256": "98ae9d62709218ce1dc0f6a76784e977fec8a131a757203f396c77c555ba4d7a",
+    "bytes": 295403,
+    "accepted": true
+  },
+  {
+    "path": "rr/compile-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\compile-0.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "rr/compile-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\compile-1.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "rr/compile-2.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\compile-2.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "rr/compile-3.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\compile-3.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "rr/compile-4.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\compile-4.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "rr/compile-5.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\compile-5.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "rr/compile-native-loop-trace.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\compile-native-loop-trace.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "rr/compile-native-physmem.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\compile-native-physmem.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "rr/compile-native-tb-maint.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\compile-native-tb-maint.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "rr/compile-native-tcg-accel-ops-rr.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\compile-native-tcg-accel-ops-rr.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32-12000000-core-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32-12000000-core-0.log",
+    "sha256": "36a654a44bf2c50959179d98fee560f4ac3a2e35a909300a693fb296f6342781",
+    "bytes": 1294,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32-12000000-core-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32-12000000-core-1.log",
+    "sha256": "8cb1bff33cd8a1466cba5572c3c0f36d20bbc93753e743f5951c0afb3f487f6b",
+    "bytes": 1294,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32-160000000-core-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32-160000000-core-0.log",
+    "sha256": "7ff9c80bab2d107c32c1387caa005851b297f02127e0f260644ecc32bdf639f7",
+    "bytes": 1295,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32-160000000-core-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32-160000000-core-1.log",
+    "sha256": "a6279f6b03486d2db29304778080dcf46c01605c8207f436d1e64bd2b2dde9e2",
+    "bytes": 1295,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32-240000000-core-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32-240000000-core-0.log",
+    "sha256": "2f1ce1a98707ce4a24351c9db5a479a098015145355f52ba0e8592cc6bacc354",
+    "bytes": 1295,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32-240000000-core-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32-240000000-core-1.log",
+    "sha256": "6c2a7fda76b6357bd90e2302a979ca9af219394208039b59b06956fd910ba139",
+    "bytes": 1295,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32-assemble.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32-assemble.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32-disassembly.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32-disassembly.log",
+    "sha256": "d032e68266538ec7c077314f730661928aafaad0908bfdb7576ba66205275ed9",
+    "bytes": 720,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32-negative-overshoot.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32-negative-overshoot.log",
+    "sha256": "68f8cba0d2b7352a5e0102474ce663760c8eb51c6bcce6185d93888501d832cc",
+    "bytes": 210,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32-negative-sleep-as-budget.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32-negative-sleep-as-budget.log",
+    "sha256": "f2cd2bdad4e1a582421364b3f6ebeea1ee5667a568727aa07a0160e969bd06c7",
+    "bytes": 622,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32-negative-step-as-breakpoint.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32-negative-step-as-breakpoint.log",
+    "sha256": "32003d1f16089a9caccb3b0a83e0453a24cbe1c4f0d0fdb98a41bad87263eb63",
+    "bytes": 621,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32-objcopy.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32-objcopy.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32s3-12000000-core-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32s3-12000000-core-0.log",
+    "sha256": "a43ca777da70c84e83ae49e1f7fa1b34a25fe4aa0650bb74a0ae390419af5494",
+    "bytes": 1342,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32s3-12000000-core-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32s3-12000000-core-1.log",
+    "sha256": "bff3bdda0a7aff31b3ee603641c7b671f584fa62e08d835c05f967ce40e1f140",
+    "bytes": 1342,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32s3-160000000-core-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32s3-160000000-core-0.log",
+    "sha256": "526da92b4864b6df4ca205078b4592d60cdc53f836d04a8a3c8f91abad8af1f0",
+    "bytes": 1343,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32s3-160000000-core-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32s3-160000000-core-1.log",
+    "sha256": "1c5eb9b5f7e9b46fdf48585f6ea28e93a083b843b1685e242b63fe6e4aa2b399",
+    "bytes": 1343,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32s3-240000000-core-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32s3-240000000-core-0.log",
+    "sha256": "c3e7d62801387a9005ab04654b946ed750ebf342c44c004a88dcc96e9627e2b4",
+    "bytes": 1343,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32s3-240000000-core-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32s3-240000000-core-1.log",
+    "sha256": "03831a4d3d790b13276824d4d0d22f6e17f72bf8444f5c08880fedffc5c8cd78",
+    "bytes": 1343,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32s3-assemble.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32s3-assemble.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32s3-disassembly.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32s3-disassembly.log",
+    "sha256": "f9d351e4d80a3626d5307f473db3217f13c773a72e0cc99fdaa4f9876e2a8573",
+    "bytes": 815,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32s3-negative-overshoot.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32s3-negative-overshoot.log",
+    "sha256": "1e46c5b3ff8851d406cd0d980a97df1b5fae70701d1e57ff2616420aaa0185e7",
+    "bytes": 210,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32s3-negative-sleep-as-budget.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32s3-negative-sleep-as-budget.log",
+    "sha256": "ddeb10bbd2725b5d7451bd67de89e342d56ba430b9631e0fd4673387c7ccfb4e",
+    "bytes": 668,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32s3-negative-step-as-breakpoint.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32s3-negative-step-as-breakpoint.log",
+    "sha256": "8c45c88497b2e821ce1aaacb6fde39811ab03a0b95ab1ea993150e81d4b0a6f7",
+    "bytes": 621,
+    "accepted": true
+  },
+  {
+    "path": "rr/esp32s3-objcopy.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\esp32s3-objcopy.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "rr/link.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\link.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "rr/probe.rsp",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\probe.rsp",
+    "sha256": "9372550aa9db343439e7d7f62e5799059d4e9ffda0fd084c3cf20a3e5b3f7eb8",
+    "bytes": 29477,
+    "accepted": true
+  },
+  {
+    "path": "rr/report.json",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-rr-regression-af75b1650fb44c43b0a364ea8a67e6d9\\report.json",
+    "sha256": "035310ea99385bf469e3f3a02bd700378256bb9afda92a7a8ce2cf93c7ff2d94",
+    "bytes": 283039,
+    "accepted": true
+  },
+  {
+    "path": "elf/compile-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\compile-0.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "elf/compile-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\compile-1.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "elf/compile-2.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\compile-2.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "elf/compile-3.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\compile-3.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "elf/compile-4.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\compile-4.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "elf/compile-5.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\compile-5.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "elf/compile-6.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\compile-6.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "elf/compile-7.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\compile-7.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "elf/compile-8.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\compile-8.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "elf/esp32-even-core-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\esp32-even-core-0.log",
+    "sha256": "268851db9619408f4b6503da74a822c54b2398527c8f0787c9875a0bf87f5ca6",
+    "bytes": 374,
+    "accepted": true
+  },
+  {
+    "path": "elf/esp32-even-core-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\esp32-even-core-1.log",
+    "sha256": "268851db9619408f4b6503da74a822c54b2398527c8f0787c9875a0bf87f5ca6",
+    "bytes": 374,
+    "accepted": true
+  },
+  {
+    "path": "elf/esp32-odd-core-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\esp32-odd-core-0.log",
+    "sha256": "f9bee58719b2b64e5eca66c35deb662c37fc8b2cc3c3d0165d0baae7abd258d4",
+    "bytes": 374,
+    "accepted": true
+  },
+  {
+    "path": "elf/esp32-odd-core-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\esp32-odd-core-1.log",
+    "sha256": "f9bee58719b2b64e5eca66c35deb662c37fc8b2cc3c3d0165d0baae7abd258d4",
+    "bytes": 374,
+    "accepted": true
+  },
+  {
+    "path": "elf/esp32s3-even-core-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\esp32s3-even-core-0.log",
+    "sha256": "b010346d65053165246e060e540941bfb834bc0982c493ae16c5e11eb1136cd9",
+    "bytes": 374,
+    "accepted": true
+  },
+  {
+    "path": "elf/esp32s3-even-core-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\esp32s3-even-core-1.log",
+    "sha256": "b010346d65053165246e060e540941bfb834bc0982c493ae16c5e11eb1136cd9",
+    "bytes": 374,
+    "accepted": true
+  },
+  {
+    "path": "elf/esp32s3-odd-core-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\esp32s3-odd-core-0.log",
+    "sha256": "1a78c32a4a58fec3e13352950ccc7d9c059fabbc4ac5beedc08feb7321b306ef",
+    "bytes": 374,
+    "accepted": true
+  },
+  {
+    "path": "elf/esp32s3-odd-core-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\esp32s3-odd-core-1.log",
+    "sha256": "1a78c32a4a58fec3e13352950ccc7d9c059fabbc4ac5beedc08feb7321b306ef",
+    "bytes": 374,
+    "accepted": true
+  },
+  {
+    "path": "elf/link.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\link.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "elf/probe.rsp",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\probe.rsp",
+    "sha256": "5ca38c97b653d863ec5693c33623e19e7f42b3f9331c2dabc4d9c16f6a990a63",
+    "bytes": 29530,
+    "accepted": true
+  },
+  {
+    "path": "elf/report.json",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-elf-regression-b846200557e74be284e45107a7931346\\report.json",
+    "sha256": "08a5c9424a248b77fdcee3d5d98ff7577dfe2edae4a11eb513a88563429f19bf",
+    "bytes": 244273,
+    "accepted": true
+  },
+  {
+    "path": "legacy/compile-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\compile-0.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "legacy/compile-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\compile-1.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "legacy/compile-2.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\compile-2.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "legacy/compile-3.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\compile-3.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "legacy/compile-4.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\compile-4.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32-160000000-core-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32-160000000-core-0.log",
+    "sha256": "09d67f7737002aa8e9f3a08196516d81ef4bdbc9d6ab28150dfb816ec87a312b",
+    "bytes": 1298,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32-160000000-core-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32-160000000-core-1.log",
+    "sha256": "86ad84b82632465182d9b29fca52868d09037585abeddc362834890eda79f0dc",
+    "bytes": 1299,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32-assemble.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32-assemble.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32-disassembly.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32-disassembly.log",
+    "sha256": "46f13d3b4833fa1eb1f9bb28f1f6519902d3693a0610692ff79dc38c38465152",
+    "bytes": 724,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32-negative-overshoot.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32-negative-overshoot.log",
+    "sha256": "8af78da831ddc039d98b88aa34d37c3200d4f1216ed390afddc89eaa5e491120",
+    "bytes": 610,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32-negative-sleep-as-budget.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32-negative-sleep-as-budget.log",
+    "sha256": "46cebac5dd606dc243a6d76e971712b05365107a9a855b4dc9f3424c6897772f",
+    "bytes": 1022,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32-negative-step-as-breakpoint.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32-negative-step-as-breakpoint.log",
+    "sha256": "34a7593d2eec809d63dc9d9df9d5abff5080be130f0d84676c6c19281f9cf3b0",
+    "bytes": 1022,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32-objcopy.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32-objcopy.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32s3-160000000-core-0.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32s3-160000000-core-0.log",
+    "sha256": "d1c86f6e497fed00fc5b57e71ea8d6996c4ca3d17eda43d5bada17f40794ba54",
+    "bytes": 891,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32s3-160000000-core-1.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32s3-160000000-core-1.log",
+    "sha256": "7f4dcc8bb7684e839a8acd0a8d578ab734b4f6283edbaa95e996e8851b9f1ac7",
+    "bytes": 891,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32s3-assemble.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32s3-assemble.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32s3-disassembly.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32s3-disassembly.log",
+    "sha256": "8d136cc7c099667780b97d447a3dacde465098bedac3f7cd62cab3349a145c6d",
+    "bytes": 819,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32s3-negative-overshoot.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32s3-negative-overshoot.log",
+    "sha256": "687adb67f078c31d5e720e6e85e041dbfbe7021c38cbb4b7f23ac493a2658b5b",
+    "bytes": 155,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32s3-negative-sleep-as-budget.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32s3-negative-sleep-as-budget.log",
+    "sha256": "a67bb56dc25b0e748e5e0c12ff5822332e06050cd0ff8f6fc181be3a1d859acb",
+    "bytes": 613,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32s3-negative-step-as-breakpoint.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32s3-negative-step-as-breakpoint.log",
+    "sha256": "a36c1e79af948bbf7a8b8f1f47b7df99b48fb12eaa6a848a3546099e9351b99c",
+    "bytes": 566,
+    "accepted": true
+  },
+  {
+    "path": "legacy/esp32s3-objcopy.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\esp32s3-objcopy.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "legacy/link.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\link.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0,
+    "accepted": true
+  },
+  {
+    "path": "legacy/probe.rsp",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\probe.rsp",
+    "sha256": "168fd32f7299954e1c9d41d4aebb9571020669af7ba528ca1d66828908866aa9",
+    "bytes": 29057,
+    "accepted": true
+  },
+  {
+    "path": "legacy/report.json",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-legacy-regression-2ab34ce6badd4abea25d298d6d3e4f4a\\report.json",
+    "sha256": "7af9489e7631debc480c347b8d2441b82033003509a7efc8eb39680c9d904ef6",
+    "bytes": 230202,
+    "accepted": true
+  },
+  {
+    "path": "cold-reference/report.json",
+    "source": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\report.json",
+    "sha256": "e46f4f5b469674cc41b4b9abae1e18d7a553ef8b23163424576983027e13064b",
+    "bytes": 47509,
+    "accepted": true
+  },
+  {
+    "path": "diagnostic-rejected/lqemu-xtensa-direct-1d38dcd15e424c399cdc92c384933f34/esp32-12000000-core-0-main.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-1d38dcd15e424c399cdc92c384933f34\\esp32-12000000-core-0-main.log",
+    "sha256": "d6a1e77b325dd8f88b5c13d403475a2789dc1b4a897de3ea8dcc2a58725588d1",
+    "bytes": 151,
+    "accepted": false
+  },
+  {
+    "path": "diagnostic-rejected/lqemu-xtensa-direct-b3510f7b28194e9194fce0cdbafba13d/esp32-12000000-core-0-main.log",
+    "source": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-direct-b3510f7b28194e9194fce0cdbafba13d\\esp32-12000000-core-0-main.log",
+    "sha256": "5d5f29c2f7f1d817185663de6aefc3c8b4171d5c0d34319d523d28468b289efb",
+    "bytes": 741,
+    "accepted": false
+  }
+]

@@ -60,11 +60,15 @@ static void retire_fixture_begin(void)
     qemu_thread_create(&old_reader,"xtensa-old-views",hold_old_views,NULL,QEMU_THREAD_JOINABLE);
     qemu_sem_wait(&reader_ready);
     CHECK(lq_tcg_xtensa_owner_request_stop()==-EPERM);
+#ifdef LQEMU_XTENSA_DIRECT_EXPERIMENT
+    CHECK(lq_tcg_xtensa_owner_join()==-ENOTSUP);
+#else
     CHECK(lq_tcg_xtensa_owner_join()==-EPERM); /* main still holds BQL */
+#endif
 }
-static void retire_fixture_owner(void)
+static void retire_fixture_owner_locked(void)
 {
-    bql_lock();CPUState *original=current_cpu;
+    CHECK(bql_locked());CPUState *original=current_cpu;
     CHECK(lq_tcg_xtensa_owner_request_stop()==-EBUSY);
     /* Include the parked peer in owner retirement, on the same native RR
      * thread. Its IO was never exposed to guest execution. */
@@ -115,14 +119,23 @@ static void retire_fixture_owner(void)
     current_cpu=original;
     CHECK(lq_tcg_xtensa_owner_request_stop()==0);
     CHECK(lq_tcg_xtensa_owner_request_stop()==0);
-    bql_unlock();
 }
+#ifndef LQEMU_XTENSA_DIRECT_EXPERIMENT
+static void retire_fixture_owner(void)
+{
+    bql_lock();retire_fixture_owner_locked();bql_unlock();
+}
+#endif
 static void retire_fixture_host(void)
 {
     CHECK(bql_locked());bql_unlock();
+#ifdef LQEMU_XTENSA_DIRECT_EXPERIMENT
+    CHECK(lq_tcg_xtensa_owner_join()==-ENOTSUP && !lq_tcg_xtensa_owner_joined());
+#else
     CHECK(lq_tcg_xtensa_owner_join()==0);CHECK(lq_tcg_xtensa_owner_join()==0);
+#endif
     bql_lock();
-    CHECK(lq_tcg_xtensa_owner_joined() && !current_cpu && !cpu_freed && !core_freed);
+    CHECK(lq_tcg_xtensa_owner_retired() && !current_cpu && !cpu_freed && !core_freed);
     unsigned selected_index=tracked_cpu[0]==selected?0:1;
     CHECK(lq_tcg_xtensa_core_quiesce(owned[selected_index],&runner)==-EPERM);
     for(unsigned i=0;i<2;++i) {
@@ -130,7 +143,11 @@ static void retire_fixture_host(void)
         CHECK(lq_tcg_xtensa_core_retire_cpu(owned[i])==-EBUSY);
         CHECK(lq_tcg_xtensa_core_release_cpu(owned[i])==-EBUSY);
     }
+#ifdef LQEMU_XTENSA_DIRECT_EXPERIMENT
+    puts("XTENSA RETIRE old-reader=held early-release=refused owner=direct-drained");
+#else
     puts("XTENSA RETIRE old-reader=held early-release=refused owner=joined");
+#endif
     qemu_sem_post(&reader_release);bql_unlock();qemu_thread_join(&old_reader);bql_lock();
     for(unsigned retry=0;retry<1000;++retry) {
         retire_poll();

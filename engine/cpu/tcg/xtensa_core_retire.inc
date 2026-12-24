@@ -79,7 +79,7 @@ bool lq_tcg_xtensa_core_cpu_reclaimed(const LqTcgXtensaCore *core)
 int lq_tcg_xtensa_core_retire_cpu(LqTcgXtensaCore *core)
 {
     if(!core || !bql_locked())return -EINVAL;
-    if(current_cpu || !lq_tcg_xtensa_owner_joined())return -EBUSY;
+    if(current_cpu || !lq_tcg_xtensa_owner_retired())return -EBUSY;
     if(core->state==XT_CPU_RETIRED || core->state==XT_CPU_RELEASED)return 0;
     if(core->state!=XT_AS_RETIRED || !lq_tcg_xtensa_core_as_reclaimed(core))return -EBUSY;
     CPUState *cpu=CPU(core->cpu);
@@ -104,7 +104,7 @@ int lq_tcg_xtensa_core_release_cpu(LqTcgXtensaCore *core)
 {
     if(!core || !bql_locked())return -EINVAL;
     if(core->state==XT_CPU_RELEASED)return 0;
-    if(current_cpu || !lq_tcg_xtensa_owner_joined() || core->state!=XT_CPU_RETIRED ||
+    if(current_cpu || !lq_tcg_xtensa_owner_retired() || core->state!=XT_CPU_RETIRED ||
        !lq_tcg_xtensa_core_cpu_reclaimed(core))return -EBUSY;
     CPUState *cpu=CPU(core->cpu);CPUXtensaState *env=&core->cpu->env;
     if(qatomic_read(&OBJECT(cpu)->ref)!=1 || cpu->created || cpu->running || !cpu->stopped ||
@@ -135,7 +135,7 @@ int lq_tcg_xtensa_core_dispose(LqTcgXtensaCore **slot)
     if(!slot || !bql_locked())return -EINVAL;
     LqTcgXtensaCore *core=*slot;if(!core)return 0;
     if((uintptr_t)slot>=(uintptr_t)core && (uintptr_t)slot-(uintptr_t)core<sizeof(*core))return -EINVAL;
-    if(current_cpu || !lq_tcg_xtensa_owner_joined() || core->state!=XT_CPU_RELEASED || core->cpu ||
+    if(current_cpu || !lq_tcg_xtensa_owner_retired() || core->state!=XT_CPU_RELEASED || core->cpu ||
        core->memory.container || !QTAILQ_EMPTY(&core->memory.subregions) ||
        qatomic_read(&OBJECT(core)->ref)!=(OBJECT(core)->parent?2:1) ||
        qatomic_read(&OBJECT(&core->memory)->ref)!=1 || qatomic_read(&OBJECT(core->clock)->ref)!=1 ||

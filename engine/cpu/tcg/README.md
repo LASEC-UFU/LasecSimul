@@ -1156,3 +1156,11 @@ com fechamento de IRQ/timers, espaços principal/ER, join real da thread RR,
 invalidação de TBs e liberação de CPU/grafo após recibos RCU. O runtime global
 continua sem restart/unload; provider checked/Core e sessões reutilizáveis
 permanecem pendentes. O modo padrão não liga essa composição de retirada.
+
+O [dono direto experimental](../../../docs/auditoria/XTENSA_DONO_DIRETO_R06.md)
+substitui os hooks RR por criação e execução na própria thread chamadora,
+com prepare/process explícitos e serviço de trabalho nativo entre fatias.
+Passaram 24 processos nas threads principal/secundária, incluindo MMIO,
+debug/WAITI/IRQ e retirada protegida por RCU. A barreira comum exige join
+no RR ou retorno do callback/TLS no modo direto; este não cria thread RR
+ou fibra. Não registra tabela checked nem resolve o runtime global.

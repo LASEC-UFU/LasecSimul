@@ -7,6 +7,8 @@ bool lq_tcg_xtensa_owner_stopping(void)
 {return qatomic_load_acquire(&xtensa_stop_requested)!=0;}
 bool lq_tcg_xtensa_owner_joined(void)
 {return qatomic_load_acquire(&xtensa_thread_joined)!=0;}
+bool lq_tcg_xtensa_owner_retired(void)
+{return lq_tcg_xtensa_owner_joined();}
 int lq_tcg_xtensa_owner_request_stop(void)
 {
     if(!bql_locked() || !current_cpu || !qemu_cpu_is_self(current_cpu))return -EPERM;

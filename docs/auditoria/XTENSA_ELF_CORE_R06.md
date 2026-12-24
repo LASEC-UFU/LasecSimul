@@ -92,6 +92,10 @@ ELFs, binários de planos, DLLs e logs privados do computador não são publicad
 
 ## Limites e próximo gate
 
+Etapa posterior: o [dono direto](XTENSA_DONO_DIRETO_R06.md) já ensaia o TCG
+e MMIO na thread chamadora, sem RR próprio. Ainda falta compor esse dono
+com o bootstrap, mapas e a tabela checked usados pelo Core.
+
 Falta o provedor checked Xtensa com runtime proprietário compatível com
 callbacks MMIO na thread do Core. Ainda faltam sessão/Scheduler completos,
 boot ESP-IDF/ROM/Flash, periféricos, execução simultânea dos dois núcleos,

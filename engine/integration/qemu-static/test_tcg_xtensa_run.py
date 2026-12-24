@@ -33,10 +33,13 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--owned-core', action='store_true', help='construct private Xtensa graphs without the legacy board')
     parser.add_argument('--retire', action='store_true', help='compose terminal RR/AS/TB retirement for owned graphs')
+    parser.add_argument('--direct-owner',action='store_true',help='replace RR CPU hooks with an explicit caller-thread owner; requires owned/retire')
     parser.add_argument('--firmware-manifest',type=Path,help='verified Core cold-loader report for direct ELF execution')
     args = parser.parse_args()
     if args.retire and not args.owned_core:
         parser.error('--retire requires --owned-core')
+    if args.direct_owner and not (args.retire and args.owned_core):
+        parser.error('--direct-owner requires --owned-core --retire')
     if args.firmware_manifest and (not args.owned_core or args.retire):
         parser.error('direct firmware requires --owned-core without --retire')
     root = Path(__file__).resolve().parents[3]
@@ -71,6 +74,9 @@ def main():
     if args.owned_core:
         for path in (own/'xtensa_core.c', own/'xtensa_core.h', here/'xtensa-core-fixture.inc'):
             inputs[str(path)] = sha(path)
+    if args.direct_owner:
+        for path in [here/'tcg-xtensa-direct-test.c',*[own/n for n in ('xtensa_direct.c','xtensa_direct.h','xtensa_direct_rr.c')]]:
+            inputs[str(path)]=sha(path)
     firmware=None
     if args.firmware_manifest:
         firmware=json.loads(args.firmware_manifest.read_text())
@@ -122,6 +128,8 @@ def main():
             command.insert(1, '-DLQEMU_XTENSA_CORE_PROBE=1')
         if args.retire:
             command.insert(1, '-DLQEMU_XTENSA_RETIRE_EXPERIMENT=1')
+        if args.direct_owner:
+            command[1:1]=['-DLQEMU_XTENSA_DIRECT_EXPERIMENT=1','-Werror']
         for flag, value in (('-c', str(source)), ('-o', str(obj)), ('-MF', str(obj)+'.d'), ('-MQ', str(obj))):
             if flag in command:
                 command[command.index(flag)+1] = value
@@ -136,6 +144,8 @@ def main():
             dependencies[str(path)] = sha(path)
     extras = []
     units = [here/'tcg-xtensa-run-test.c', own/'xtensa_run.c', own/'prepared_run.c', own/'host_io.c', own/'exit_gate.c']
+    if args.direct_owner:
+        units[0]=here/'tcg-xtensa-direct-test.c';units.append(own/'xtensa_direct.c')
     if args.owned_core:
         units.append(own/'xtensa_core.c')
     if args.firmware_manifest:
@@ -156,7 +166,9 @@ def main():
             original = (Path(template['directory'])/template['file']).resolve()
             inputs[str(original)] = sha(original)
             source = output/('native-'+Path(suffix).name)
-            if suffix=='system/physmem.c':
+            if args.direct_owner and suffix.endswith('tcg-accel-ops-rr.c'):
+                text='#include "'+(own/'xtensa_direct_rr.c').as_posix()+'"\n'
+            elif suffix=='system/physmem.c':
                 text = original.read_text()
                 before = 'void cpu_address_space_destroy(CPUState *cpu, int asidx)'
                 assert text.count(before)==1
@@ -175,7 +187,8 @@ def main():
                 text = '#include "qemu/osdep.h"\n#include "qemu/notify.h"\n#include "xtensa_retire.h"\nstatic void xtensa_rr_finish(Notifier *);\n'+text
             else:
                 text = '#include "'+original.as_posix()+'"\n'
-            text += '\n#include "'+(own/addition).as_posix()+'"\n'
+            if not (args.direct_owner and suffix.endswith('tcg-accel-ops-rr.c')):
+                text += '\n#include "'+(own/addition).as_posix()+'"\n'
             source.write_text(text,encoding='utf-8',newline='\n');generated[str(source)]=sha(source)
             obj = source.with_suffix('.obj')
             compile_unit(source,obj,template,'compile-native-'+Path(suffix).stem)
@@ -187,8 +200,55 @@ def main():
     rsp.write_text(' '.join(shlex.quote(p) for p in objects), encoding='utf-8')
     exe = output/'xtensa-run-test.exe'
     wrappers = ['-Wl,--wrap=qemu_vfree'] if args.retire else []
-    run([compiler, '-m64', '@'+str(rsp), *flags, '-Wl,--wrap=tcg_cpu_exec',
-         '-Wl,--wrap=lq_tcg_xtensa_run_prepared', *wrappers, '-o', exe], 'link')
+    runner_wrappers=[] if args.direct_owner else ['-Wl,--wrap=tcg_cpu_exec','-Wl,--wrap=lq_tcg_xtensa_run_prepared']
+    run([compiler, '-m64', '@'+str(rsp), *flags, *runner_wrappers, *wrappers, '-o', exe], 'link')
+    if args.direct_owner:
+        runs=[];controls=[]
+        for model in ('esp32','esp32s3'):
+            prefix=args.toolchain.resolve()/('xtensa-'+model+'-elf-')
+            assembler=Path(str(prefix)+'as.exe');objcopy=Path(str(prefix)+'objcopy.exe')
+            for tool in (assembler,objcopy):inputs[str(tool)]=sha(tool)
+            guest=output/(model+'.obj');code=output/(model+'.bin')
+            defines=['--defsym','LQEMU_S3=1'] if model=='esp32s3' else []
+            run([assembler,'--no-transform',*defines,'-o',guest,here/'xtensa-slice.S'],model+'-assemble')
+            run([objcopy,'-O','binary','-j','.text',guest,code],model+'-objcopy')
+            command=[exe,'-M','lqemu-xtensa-core-probe','-S','-nodefaults','-display','none','-monitor','none','-serial','null','-nic','none','-icount','shift=0,align=off,sleep=off']
+            def execute(name,hz=160000000,core=0,driver='main',control='normal',failure=None):
+                return run(command,name,extra=dict(LQEMU_XTENSA_MODEL=model,LQEMU_XTENSA_CORE=str(core),
+                    LQEMU_XTENSA_HZ=str(hz),LQEMU_XTENSA_CODE=str(code),LQEMU_XTENSA_DRIVER_THREAD=driver,
+                    LQEMU_XTENSA_CONTROL=control),timeout=30,failure=failure)
+            for hz,core,driver in itertools.product((12000000,160000000,240000000),(0,1),('main','worker')):
+                name=model+'-'+str(hz)+'-core-'+str(core)+'-'+driver;data=execute(name,hz,core,driver)
+                assert 'XTENSA DIRECT END driver='+driver+' rrThreads=0 callbacksOnCaller=2' in data
+                expected=201378+(model=='esp32s3')
+                assert re.search(r'XTENSA DIRECT PASS model='+model+r' cycles='+str(expected)+r' read=201371 write=201373 callbacks=2 zeroExits=\d+',data)
+                assert 'XTENSA RETIRE old-reader=held early-release=refused owner=direct-drained' in data
+                assert 'XTENSA RETIRE cpus=0 cpuFreed=2 graphsFreed=2 timers=0 er=0 nativeRestart=refused' in data
+                assert 'XTENSA STORAGE jumpCachesFreed=2 extensionsFreed='+('2' if model=='esp32s3' else '0') in data
+                assert 'XTENSA AS storageFreed=4' in data
+                assert 'XTENSA IRQ wake=1 handler=1 epc=preserved level=cleared' in data
+                observed=[int(x) for x in re.findall(r'XTENSA row budget=(\d+)',data)]
+                assert observed==[0,1,2,3,7,31,255,65535,65536,70001]
+                pc=0x40378000 if model=='esp32s3' else 0x40080000;start=pc;a2=0xdeadbeef
+                for budget,actual_pc,actual_a2 in re.findall(r'XTENSA row budget=(\d+) pc=(\d+) a2=(\d+)',data):
+                    for _ in range(int(budget)):
+                        if pc==start:pc,a2=start+3,0
+                        elif pc==start+3:pc,a2=start+6,a2+1
+                        else:assert pc==start+6;pc=start+3
+                    assert (int(actual_pc),int(actual_a2))==(pc,a2)
+                runs.append(dict(model=model,hz=hz,core=core,driver=driver,cycles=expected,passed=True,log=name+'.log',logSha256=sha(output/(name+'.log'))))
+            for control,failure in [('overshoot','result.result.instructions==result.result.cycles'),('sleep-as-budget','result.result.stop==LQ_STOP_SLEEP'),('step-as-breakpoint','result.result.stop==LQ_STOP_STEP')]:
+                name=model+'-negative-'+control;execute(name,control=control,failure=failure)
+                controls.append(dict(model=model,control=control,detected=True,log=name+'.log',logSha256=sha(output/(name+'.log'))))
+        for group in (inputs,protected,dependencies,generated):
+            for path,digest in group.items():assert sha(path)==digest,('input/reference changed',path)
+        report=dict(passed=True,scope='explicit direct Xtensa owner; same caller execution/MMIO and terminal graph retirement',
+            directOwner=True,rrThreadCreated=False,ownerFiberCreated=False,checkedProvider=False,nativeRuntimeRestart=False,
+            moduleUnload=False,physicalCyclesExact=False,simultaneousCores=False,nativeObjectReuse=True,
+            inputs=inputs,protected=protected,dependencyHashes=dependencies,generated=generated,commands=commands,
+            runs=runs,controls=controls,exe=str(exe),exeSha256=sha(exe))
+        (output/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+        print(json.dumps(dict(passed=True,runs=len(runs),controls=len(controls),output=str(output))));return
     if firmware:
         runs=[]
         for case in firmware['nativeCases']:

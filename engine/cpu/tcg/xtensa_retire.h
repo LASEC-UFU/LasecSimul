@@ -23,6 +23,10 @@ bool lq_tcg_xtensa_owner_stopping(void);
 int lq_tcg_xtensa_owner_request_stop(void);
 int lq_tcg_xtensa_owner_join(void);
 bool lq_tcg_xtensa_owner_joined(void);
+/* Retirement fence: RR requires its actual join; a direct owner requires
+ * all CPU callbacks returned, producer notifier removed and TLS cleared.
+ * Neither fence implies native-runtime restart or module unload. */
+bool lq_tcg_xtensa_owner_retired(void);
 int lq_tcg_xtensa_retired_tb_flush(CPUState *);
 int lq_tcg_xtensa_retired_trace_free(CPUState *);
 #endif

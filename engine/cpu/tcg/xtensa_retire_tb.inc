@@ -7,7 +7,7 @@ static void xtensa_count_tb(void *pointer,uint32_t hash,void *opaque)
 int lq_tcg_xtensa_retired_tb_flush(CPUState *cpu)
 {
     if(!cpu || !bql_locked())return -EINVAL;
-    if(current_cpu || !lq_tcg_xtensa_owner_joined() || !lq_tcg_xtensa_core_owned(cpu) ||
+    if(current_cpu || !lq_tcg_xtensa_owner_retired() || !lq_tcg_xtensa_core_owned(cpu) ||
        cpu->running || !cpu->stopped || !cpu_work_list_empty(cpu) || cpu->as ||
        cpu->cpu_ases || cpu->cpu_ases_count)return -EBUSY;
     unsigned before=0,after=0;qht_iter(&tb_ctx.htable,xtensa_count_tb,&before);
