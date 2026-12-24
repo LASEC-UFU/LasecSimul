@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "command": [
+    "C:\\Program Files\\nodejs\\node.EXE",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-ipc-encoding-extension-edc2503c952e4707b56d18f08616f7a3\\instrument-cli-adapter.cjs",
+    "@REPO@\\extension\\out-test\\src\\ipc\\electricalPanelRetention.realCore.test.js"
+  ],
+  "seconds": 5.59400000000096,
+  "returncode": 0,
+  "compiledModuleSha256": "faedde1c01f529a913d82497878a817688aaee6efd4db0691a53d399ed219254",
+  "coreExecutableSha256": "86d5b4338aca2509aaa4f6fd7bf2672be34760ace310d07774b3b5f77cb9dd29",
+  "adapterSourceSha256": "98efe2350ac7ae1949a50d17e0be18383f83dc9b8f589b438eb82e811bfbd233",
+  "adapterSource": "// Test launcher adapter only; original compiled assertion body is preserved.\nconst fs=require('fs'),path=require('path'),assert=require('assert/strict'),Module=require('module');\nconst target=path.resolve(process.argv[2]);let source=fs.readFileSync(target,'utf8');\nfor(const [before,after] of [ ['[\"--serve-core\", pipe, \"--resource-profile\", profile]','[\"--pipe\", pipe]'], ['process.env.LASECSIMUL_TEST_RESOURCE_PROFILE ?? \"desktop\"','\"audio-helper-default\"'] ]){\n  assert.equal(source.split(before).length,2,before);source=source.replace(before,after);\n}\nconst m=new Module(target,module);m.filename=target;m.paths=Module._nodeModulePaths(path.dirname(target));m._compile(source,target);\n",
+  "scope": "Original scope/logic retention assertions, adapting only launcher CLI/profile label for the accepted CoreApplication helper"
+}

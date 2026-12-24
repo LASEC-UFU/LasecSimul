@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "rows": 5000,
+  "tornPositions": 222,
+  "failedSyncRetried": true,
+  "corruptionRejected": true,
+  "shortWrites": true,
+  "killSent": true,
+  "childExit": {
+    "code": null,
+    "signal": "SIGTERM"
+  },
+  "killedChildRecoveredRows": 12,
+  "longRows": 17000000,
+  "longPageRows": 4096,
+  "retainedBuffers": 1358326,
+  "journalVersion": 2,
+  "legacyV1GoldenRead": true,
+  "largePageRows": 4096,
+  "largeFailedSyncRetried": true
+}

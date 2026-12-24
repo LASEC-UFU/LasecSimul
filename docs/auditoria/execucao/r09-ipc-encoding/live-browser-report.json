@@ -1,0 +1,169 @@
+{
+  "passed": true,
+  "browser": "149.0.7827.55",
+  "coreExecutable": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-ipc-encoding-core-36628fb2e30d4103a9d0855a48c70780\\build\\audio_capture_test.exe",
+  "sourceHz": 40,
+  "cases": [
+    {
+      "rate": 1,
+      "frequencyHz": 37.68310546875,
+      "simulatedNs": 819500000,
+      "achievedRate": 1.0003568695309437,
+      "achievedRateLowerBound": 0.9997297695482696,
+      "achievedRateUpperBound": 1.0009847567287864,
+      "wallMs": 650.51785,
+      "start": {
+        "simulatedNs": 168750000,
+        "wallBeforeMs": 1113.1032,
+        "wallAfterMs": 1113.7805
+      },
+      "end": {
+        "simulatedNs": 819500000,
+        "wallBeforeMs": 1763.8903,
+        "wallAfterMs": 1764.0291
+      },
+      "achievedRateWithAnalysis": 0.9945507939212812,
+      "analysisMs": 3.977300000000014,
+      "continuous": false,
+      "starvations": 2,
+      "status": "Reproduzindo · 1,00x solicitado · 38136 amostras recebidas · fila 1793/8192 · 2 falta(s) de dados · 0 limitada(s) pela escala",
+      "completed": 21,
+      "receipts": 22
+    },
+    {
+      "rate": 1.5,
+      "frequencyHz": 59.21630859375,
+      "simulatedNs": 2052145834,
+      "achievedRate": 1.498886244251605,
+      "achievedRateLowerBound": 1.4985868710528638,
+      "achievedRateUpperBound": 1.4991857370860133,
+      "wallMs": 650.2466999999999,
+      "start": {
+        "simulatedNs": 1077500000,
+        "wallBeforeMs": 2058.524,
+        "wallAfterMs": 2058.654
+      },
+      "end": {
+        "simulatedNs": 2052145834,
+        "wallBeforeMs": 2708.7708,
+        "wallAfterMs": 2708.9006
+      },
+      "achievedRateWithAnalysis": 1.4927919947471386,
+      "analysisMs": 2.6435999999998785,
+      "continuous": true,
+      "starvations": 0,
+      "status": "Reproduzindo · 1,50x solicitado · 97469 amostras recebidas · fila 3984/8192 · 3 falta(s) de dados · 0 limitada(s) pela escala",
+      "completed": 50,
+      "receipts": 52
+    },
+    {
+      "rate": 2,
+      "frequencyHz": 80.74951171875,
+      "simulatedNs": 3681483333,
+      "achievedRate": 1.9972876643329698,
+      "achievedRateLowerBound": 1.9924369407172742,
+      "achievedRateUpperBound": 2.0021620644255833,
+      "wallMs": 651.9842000000001,
+      "start": {
+        "simulatedNs": 2379283333,
+        "wallBeforeMs": 2982.9586,
+        "wallAfterMs": 2983.1162
+      },
+      "end": {
+        "simulatedNs": 3681483333,
+        "wallBeforeMs": 3633.5131,
+        "wallAfterMs": 3636.5301
+      },
+      "achievedRateWithAnalysis": 1.970394750778806,
+      "analysisMs": 7.455399999999827,
+      "continuous": true,
+      "starvations": 0,
+      "status": "Reproduzindo · 2,00x solicitado · 172256 amostras recebidas · fila 7607/8192 · 4 falta(s) de dados · 0 limitada(s) pela escala",
+      "completed": 72,
+      "receipts": 74
+    },
+    {
+      "rate": 2.5,
+      "frequencyHz": 102.28271484375,
+      "simulatedNs": 5817412500,
+      "achievedRate": 2.5106859122410707,
+      "achievedRateLowerBound": 2.503784826601847,
+      "achievedRateUpperBound": 2.5176251454177376,
+      "wallMs": 651.73425,
+      "start": {
+        "simulatedNs": 4181112500,
+        "wallBeforeMs": 3964.8515,
+        "wallAfterMs": 3965.006
+      },
+      "end": {
+        "simulatedNs": 5817412500,
+        "wallBeforeMs": 4614.9439,
+        "wallAfterMs": 4618.3821
+      },
+      "achievedRateWithAnalysis": 2.4622380589805553,
+      "analysisMs": 10.422700000000077,
+      "continuous": true,
+      "starvations": 0,
+      "status": "Reproduzindo · 2,50x solicitado · 274619 amostras recebidas · fila 1719/8192 · 4 falta(s) de dados · 0 limitada(s) pela escala",
+      "completed": 115,
+      "receipts": 116
+    },
+    {
+      "rate": 3,
+      "frequencyHz": 118.4326171875,
+      "simulatedNs": 8293375000,
+      "achievedRate": 2.9676963671502965,
+      "achievedRateLowerBound": 2.9670961466856625,
+      "achievedRateUpperBound": 2.9682968305039252,
+      "wallMs": 649.8025500000003,
+      "start": {
+        "simulatedNs": 6364958333,
+        "wallBeforeMs": 4912.5502,
+        "wallAfterMs": 4912.6807
+      },
+      "end": {
+        "simulatedNs": 8293375000,
+        "wallBeforeMs": 5562.3518,
+        "wallAfterMs": 5562.4842
+      },
+      "achievedRateWithAnalysis": 2.9531707597580206,
+      "analysisMs": 3.189300000000003,
+      "continuous": false,
+      "starvations": 1,
+      "status": "Reproduzindo · 3,00x solicitado · 395380 amostras recebidas · fila 7751/8192 · 7 falta(s) de dados · 0 limitada(s) pela escala",
+      "completed": 149,
+      "receipts": 151
+    },
+    {
+      "rate": 0,
+      "frequencyHz": 1200.47607421875,
+      "simulatedNs": 12142720833,
+      "achievedRate": 4.577722059106495,
+      "achievedRateLowerBound": 4.560106031527389,
+      "achievedRateUpperBound": 4.595474718544955,
+      "wallMs": 654.0516499999999,
+      "start": {
+        "simulatedNs": 9148654167,
+        "wallBeforeMs": 5870.0123,
+        "wallAfterMs": 5872.716
+      },
+      "end": {
+        "simulatedNs": 12142720833,
+        "wallBeforeMs": 6524.241,
+        "wallAfterMs": 6526.5906
+      },
+      "achievedRateWithAnalysis": 4.406087838717822,
+      "analysisMs": 25.90889999999945,
+      "continuous": false,
+      "starvations": 37,
+      "status": "Reproduzindo · Livre · 579554 amostras recebidas · fila 0/8192 · 53 falta(s) de dados · 0 limitada(s) pela escala",
+      "completed": 195,
+      "receipts": 196
+    }
+  ],
+  "pauseClockFrozen": true,
+  "closed": true,
+  "maxQueued": 8191,
+  "shortWindowCadenceGatePassed": false,
+  "errors": []
+}

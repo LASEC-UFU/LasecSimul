@@ -26,6 +26,7 @@ def main():
     parser.add_argument('--clock-c',action='store_true',help='Also execute the own C fractional clock with avr-libc startup')
     parser.add_argument('--logic-c',action='store_true',help='Execute own C byte logic through the Core circuit and GPIO')
     parser.add_argument('--audio',action='store_true',help='Also verify native rational audio capture and retention')
+    parser.add_argument('--ipc-encoding',action='store_true',help='Verify typed IPC serialization and wire-byte equivalence')
     parser.add_argument('--legacy-avr-provider',type=Path,help='Old provider without IRQ receipts; must be refused for Timer0')
     parser.add_argument('--reuse-build',type=Path,help='Reuse an isolated Core build; CMake/Ninja rebuild changed dependencies')
     parser.add_argument('--protected-manifest',type=Path)
@@ -66,6 +67,7 @@ def main():
     if args.clock_c:targets.append('checked_avr_clock_c_test')
     if args.logic_c:targets.append('checked_avr_logic_c_test')
     if args.audio:targets+=['audio_out_test','audio_capture_test']
+    if args.ipc_encoding:targets.append('ipc_response_encoding_test')
     if args.ipc:targets.append('checked_avr_ipc_test')
     build=args.reuse_build.resolve() if args.reuse_build else out/'build'
     reused_objects={}
@@ -77,6 +79,9 @@ def main():
         '-DCMAKE_C_COMPILER='+cc,'-DCMAKE_CXX_COMPILER='+cxx,'-DFETCHCONTENT_SOURCE_DIR_EIGEN='+str(args.eigen.resolve()),
         '-DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON='+str(args.json.resolve()),'-DLASECSIMUL_CHECKED_CAMPAIGN_TARGETS='+';'.join(targets)])
     run('build',['cmake','--build',str(build),'--target','checked_mcu_campaign','--parallel',str(args.jobs)],1800)
+    if args.ipc_encoding:
+        run('ipc-response-encoding',[str(build/'ipc_response_encoding_test.exe')])
+        artifacts[str(build/'ipc_response_encoding_test.exe')]=sha(build/'ipc_response_encoding_test.exe')
     for model in ('atmega328p','atmega32u4'):
         descriptor=out/(model+'.lqchip');elf=out/(model+'.elf')
         run(model+'-descriptor',[sys.executable,str(ROOT/'engine/tools/compile_chip.py'),str(ROOT/('engine/chips/'+model+'-16mhz-cpu.xml')),'--format','3','--output',str(descriptor)])

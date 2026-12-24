@@ -568,6 +568,10 @@ add_test(NAME signal_recorder COMMAND signal_recorder_test)
 add_executable(instrument_history_filter_test test/core/app/InstrumentHistoryFilterTest.cpp)
 target_include_directories(instrument_history_filter_test PRIVATE include src)
 add_test(NAME instrument_history_filter COMMAND instrument_history_filter_test)
+add_executable(ipc_response_encoding_test test/core/ipc/ResponseEncodingTest.cpp)
+target_include_directories(ipc_response_encoding_test PRIVATE include src)
+target_link_libraries(ipc_response_encoding_test PRIVATE nlohmann_json::nlohmann_json)
+add_test(NAME ipc_response_encoding COMMAND ipc_response_encoding_test)
 add_executable(audio_out_test test/core/components/AudioOutTest.cpp src/simulation/Scheduler.cpp)
 target_include_directories(audio_out_test PRIVATE include src)
 add_test(NAME audio_out COMMAND audio_out_test)
@@ -3076,6 +3080,7 @@ add_test(NAME plugin_watchdog COMMAND plugin_watchdog_test)
 # estes labels, sem duplicar listas de testes em JavaScript ou no workflow de CI.
 set(LASECSIMUL_HERMETIC_TESTS
     audio_out
+    ipc_response_encoding
     pause_expression logic_analyzer_vector resource_governor resource_worker_pool resource_queues shared_host_capacity simulation_plan signal_engine param_expr kernel_engine library_block_session library_continuous_discrete library_pid library_discontinuity_logic_lookup library_sources_math library_routing_attributes signal_dynamics signal_recorder instrument_history_filter signal_bridge signal_graph_wiring signal_graph_subcircuit_boundary process_subcircuit simulation_plan_session dense_hot_path voltage_divider circuit_group_reuse independent_pins independent_pins_ground_in_matrix diode zener_led
     inert_components_fix probe_pause_on_change subcircuit simulide_sources_meters voltmeter
     component_removal netlist union_find scheduler scheduler_owner_retention sparse_set circuit_group circuit_gauge_equivalence opamp_group_conditioning logic_value

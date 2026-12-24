@@ -1,0 +1,72 @@
+{
+  "passed": true,
+  "initialBuildCommands": [
+    {
+      "name": "configure",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "-S",
+        "@REPO@\\core",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-ipc-encoding-core-36628fb2e30d4103a9d0855a48c70780\\build",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "-DFETCHCONTENT_SOURCE_DIR_EIGEN=@REPO@\\core\\build\\_deps\\eigen-src",
+        "-DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON=@REPO@\\core\\build\\_deps\\nlohmann_json-src",
+        "-DLASECSIMUL_CHECKED_CAMPAIGN_TARGETS=checked_avr_gpio_test;checked_f411_test;checked_avr_timer_test;checked_avr_clock_c_test;checked_avr_logic_c_test;audio_out_test;audio_capture_test;ipc_response_encoding_test;checked_avr_ipc_test"
+      ],
+      "returncode": 0,
+      "seconds": 10.625
+    },
+    {
+      "name": "build",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-ipc-encoding-core-36628fb2e30d4103a9d0855a48c70780\\build",
+        "--target",
+        "checked_mcu_campaign",
+        "--parallel",
+        "2"
+      ],
+      "returncode": 0,
+      "seconds": 405.1409999999996
+    }
+  ],
+  "initialFailure": {
+    "name": "audio-48000-0-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-ipc-encoding-core-36628fb2e30d4103a9d0855a48c70780\\build\\audio_capture_test.exe",
+      "0",
+      "48000",
+      "0"
+    ],
+    "returncode": 1,
+    "seconds": 0.07800000000133878
+  },
+  "initialFailureLog": "line 71: used<=components::AudioOut::kHistoryCapacity\n",
+  "initialInputManifestSha256": "b964d694f20dd1231f5801c4843bf614013b4d27e0b456e73f302066339fe92a",
+  "finalInputManifestSha256": "debc1aa0d1141baed9106600f75472e775d42d026ed1e9bc4e46c9b66922073c",
+  "changedInputs": [
+    "@REPO@\\core\\test\\core\\session\\AudioCaptureTest.cpp"
+  ],
+  "unchangedCommonObjects": 80,
+  "investigation": [
+    {
+      "name": "accepted-old",
+      "executable": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-audio-ui-core-d87e1cca30454763a925d92de60705ef\\build\\audio_capture_test.exe",
+      "runs": 12,
+      "failures": []
+    },
+    {
+      "name": "candidate",
+      "executable": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-ipc-encoding-core-36628fb2e30d4103a9d0855a48c70780\\build\\audio_capture_test.exe",
+      "runs": 12,
+      "failures": []
+    }
+  ],
+  "scope": "Fresh isolated Core compilation, then recompilation of only the test helper after correcting retention occupancy to use acknowledged rows; no accepted reference artifacts modified"
+}

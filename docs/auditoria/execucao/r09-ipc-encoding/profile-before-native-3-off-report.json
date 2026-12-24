@@ -1,0 +1,1980 @@
+{
+  "passed": true,
+  "vscode": "1.128.0",
+  "realCore": true,
+  "realWebview": true,
+  "realWorklet": true,
+  "recordingRows": 4096,
+  "recordingExperiment": "production",
+  "pumpMode": "production",
+  "nativeProfile": false,
+  "windowMs": 1500,
+  "fixtureHtmlSha256": "5f591accdacde7d07d7b7f7436a1793f6978437f6447d6fc9402a6b0055b76f7",
+  "profileOnly": true,
+  "productionRecording": true,
+  "cases": [],
+  "cadence": [
+    {
+      "enabled": false,
+      "rate": 3,
+      "achievedRate": 2.9224893173211286,
+      "achievedRateLowerBound": 2.9220906077952358,
+      "achievedRateUpperBound": 2.922888135667042,
+      "wallMs": 1543.09375,
+      "start": {
+        "simulatedNs": 820500000,
+        "wallBeforeMs": 2105.0607,
+        "wallAfterMs": 2105.2843
+      },
+      "end": {
+        "simulatedNs": 5330175000,
+        "wallBeforeMs": 3648.1675,
+        "wallAfterMs": 3648.365
+      },
+      "controllerElapsedMs": 1527.4177,
+      "profileStart": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 837700000,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 234097200,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 46912,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 22,
+            "completed": 22,
+            "failed": 0,
+            "totalMs": 82.14440000000013,
+            "maxMs": 7.207100000000082,
+            "rows": 39490,
+            "empty": 0,
+            "notReady": 6,
+            "more": 1,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 37217,
+              "toSeq": 39490,
+              "availableToSeq": 39490,
+              "sealedToSeq": 39490,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 143
+          },
+          "live.readInstrumentHistory": {
+            "calls": 2,
+            "completed": 2,
+            "failed": 0,
+            "totalMs": 0.5735000000001946,
+            "maxMs": 0.3186000000000604,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 2,
+            "more": 0
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 15,
+            "completed": 15,
+            "failed": 0,
+            "totalMs": 10.90609999999947,
+            "maxMs": 2.1745999999998276,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 37217,
+              "accepted": true
+            }
+          }
+        }
+      },
+      "profileEnd": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 5330175000,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 1496444400,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 298492,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 117,
+            "completed": 117,
+            "failed": 0,
+            "totalMs": 548.6030000000014,
+            "maxMs": 7.955600000000231,
+            "rows": 254884,
+            "empty": 0,
+            "notReady": 6,
+            "more": 6,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 252825,
+              "toSeq": 254884,
+              "availableToSeq": 254884,
+              "sealedToSeq": 254884,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 2090
+          },
+          "live.readInstrumentHistory": {
+            "calls": 2,
+            "completed": 2,
+            "failed": 0,
+            "totalMs": 0.5735000000001946,
+            "maxMs": 0.3186000000000604,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 2,
+            "more": 0
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 110,
+            "completed": 110,
+            "failed": 0,
+            "totalMs": 102.77739999999926,
+            "maxMs": 3.2284999999997126,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 252825,
+              "accepted": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "enabled": false,
+      "rate": 0,
+      "achievedRate": 7.198876954268168,
+      "achievedRateLowerBound": 7.18559903600176,
+      "achievedRateUpperBound": 7.212204034614912,
+      "wallMs": 1529.1273999999996,
+      "start": {
+        "simulatedNs": 7358520833,
+        "wallBeforeMs": 3954.3207,
+        "wallAfterMs": 3959.8775
+      },
+      "end": {
+        "simulatedNs": 18366520833,
+        "wallBeforeMs": 5486.1793,
+        "wallAfterMs": 5486.2737
+      },
+      "controllerElapsedMs": 1527.0914000000002,
+      "profileStart": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 7358520833,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 1518670700,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 413292,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 141,
+            "completed": 141,
+            "failed": 0,
+            "totalMs": 676.4377000000013,
+            "maxMs": 7.955600000000231,
+            "rows": 349114,
+            "empty": 0,
+            "notReady": 6,
+            "more": 28,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 345018,
+              "toSeq": 349114,
+              "availableToSeq": 349219,
+              "sealedToSeq": 349219,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 2090
+          },
+          "live.readInstrumentHistory": {
+            "calls": 2,
+            "completed": 2,
+            "failed": 0,
+            "totalMs": 0.5735000000001946,
+            "maxMs": 0.3186000000000604,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 2,
+            "more": 0
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 134,
+            "completed": 134,
+            "failed": 0,
+            "totalMs": 110.87920000000099,
+            "maxMs": 3.2284999999997126,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 345018,
+              "accepted": true
+            }
+          }
+        }
+      },
+      "profileEnd": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 18366520833,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 1518670700,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 1037179,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 270,
+            "completed": 270,
+            "failed": 0,
+            "totalMs": 1339.6107999999986,
+            "maxMs": 7.955600000000231,
+            "rows": 877498,
+            "empty": 0,
+            "notReady": 6,
+            "more": 157,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 873402,
+              "toSeq": 877498,
+              "availableToSeq": 877574,
+              "sealedToSeq": 877573,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 2090
+          },
+          "live.readInstrumentHistory": {
+            "calls": 2,
+            "completed": 2,
+            "failed": 0,
+            "totalMs": 0.5735000000001946,
+            "maxMs": 0.3186000000000604,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 2,
+            "more": 0
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 263,
+            "completed": 263,
+            "failed": 0,
+            "totalMs": 135.84139999999866,
+            "maxMs": 3.2284999999997126,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 873402,
+              "accepted": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "enabled": true,
+      "rate": 3,
+      "achievedRate": 2.69603936305646,
+      "achievedRateLowerBound": 2.684644977874606,
+      "achievedRateUpperBound": 2.7075308824269513,
+      "wallMs": 1540.4850500000002,
+      "start": {
+        "simulatedNs": 19501729167,
+        "wallBeforeMs": 5955.3415,
+        "wallAfterMs": 5962.7382
+      },
+      "end": {
+        "simulatedNs": 23654937500,
+        "wallBeforeMs": 7496.685,
+        "wallAfterMs": 7502.3648
+      },
+      "controllerElapsedMs": 1527.7095000000008,
+      "profileStart": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 19514479167,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 1765904600,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 1103224,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 291,
+            "completed": 291,
+            "failed": 0,
+            "totalMs": 1438.1321000000025,
+            "maxMs": 8.635400000000118,
+            "rows": 935260,
+            "empty": 3,
+            "notReady": 6,
+            "more": 163,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 931915,
+              "toSeq": 935260,
+              "availableToSeq": 935260,
+              "sealedToSeq": 935260,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 2090
+          },
+          "live.readInstrumentHistory": {
+            "calls": 18,
+            "completed": 17,
+            "failed": 0,
+            "totalMs": 94.58889999999951,
+            "maxMs": 17.039299999999457,
+            "rows": 47803,
+            "empty": 0,
+            "notReady": 2,
+            "more": 5,
+            "lastPage": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "fromSeq": 929397,
+              "toSeq": 933493,
+              "availableToSeq": 933758,
+              "sealedToSeq": 933758,
+              "requiredUntilNs": 0,
+              "closed": false
+            },
+            "maxUnreadRows": 4095
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 281,
+            "completed": 281,
+            "failed": 0,
+            "totalMs": 173.46800000000098,
+            "maxMs": 7.147200000000339,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 931915,
+              "accepted": true
+            }
+          },
+          "live.acknowledgeInstrumentHistory": {
+            "calls": 15,
+            "completed": 15,
+            "failed": 0,
+            "totalMs": 30.744700000001103,
+            "maxMs": 9.700299999999515,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "toSeq": 933493,
+              "accepted": true
+            }
+          }
+        }
+      },
+      "profileEnd": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 23655333334,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 2921017800,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 1335432,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 356,
+            "completed": 356,
+            "failed": 0,
+            "totalMs": 1820.1840000000047,
+            "maxMs": 24.439500000000407,
+            "rows": 1133172,
+            "empty": 3,
+            "notReady": 6,
+            "more": 178,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 1129274,
+              "toSeq": 1133172,
+              "availableToSeq": 1133172,
+              "sealedToSeq": 1133172,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 2897
+          },
+          "live.readInstrumentHistory": {
+            "calls": 84,
+            "completed": 84,
+            "failed": 0,
+            "totalMs": 526.5696000000023,
+            "maxMs": 20.568699999999808,
+            "rows": 248736,
+            "empty": 0,
+            "notReady": 2,
+            "more": 22,
+            "lastPage": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "fromSeq": 1130330,
+              "toSeq": 1134426,
+              "availableToSeq": 1134545,
+              "sealedToSeq": 1134545,
+              "requiredUntilNs": 0,
+              "closed": false
+            },
+            "maxUnreadRows": 4095
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 347,
+            "completed": 347,
+            "failed": 0,
+            "totalMs": 449.71739999999886,
+            "maxMs": 39.327800000000025,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 1133172,
+              "accepted": true
+            }
+          },
+          "live.acknowledgeInstrumentHistory": {
+            "calls": 82,
+            "completed": 81,
+            "failed": 0,
+            "totalMs": 164.06129999999848,
+            "maxMs": 9.700299999999515,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "toSeq": 1130330,
+              "accepted": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "enabled": true,
+      "rate": 0,
+      "achievedRate": 6.308484403455496,
+      "achievedRateLowerBound": 6.298931236619076,
+      "achievedRateUpperBound": 6.318066591602318,
+      "wallMs": 1551.9575499999996,
+      "start": {
+        "simulatedNs": 25165208334,
+        "wallBeforeMs": 7807.7693,
+        "wallAfterMs": 7812.363
+      },
+      "end": {
+        "simulatedNs": 34955708333,
+        "wallBeforeMs": 9361.9668,
+        "wallAfterMs": 9362.0806
+      },
+      "controllerElapsedMs": 1526.6304,
+      "profileStart": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 25227729167,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 2940967500,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 1424598,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 374,
+            "completed": 374,
+            "failed": 0,
+            "totalMs": 1907.3875000000053,
+            "maxMs": 24.439500000000407,
+            "rows": 1206836,
+            "empty": 3,
+            "notReady": 6,
+            "more": 195,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 1202740,
+              "toSeq": 1206836,
+              "availableToSeq": 1206975,
+              "sealedToSeq": 1206975,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 3534
+          },
+          "live.readInstrumentHistory": {
+            "calls": 103,
+            "completed": 103,
+            "failed": 0,
+            "totalMs": 664.330800000004,
+            "maxMs": 34.52970000000005,
+            "rows": 322226,
+            "empty": 0,
+            "notReady": 2,
+            "more": 39,
+            "lastPage": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "fromSeq": 1203820,
+              "toSeq": 1207916,
+              "availableToSeq": 1210932,
+              "sealedToSeq": 1210931,
+              "requiredUntilNs": 0,
+              "closed": false
+            },
+            "maxUnreadRows": 4095
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 365,
+            "completed": 364,
+            "failed": 0,
+            "totalMs": 485.8583999999985,
+            "maxMs": 39.327800000000025,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 1202740,
+              "accepted": true
+            }
+          },
+          "live.acknowledgeInstrumentHistory": {
+            "calls": 100,
+            "completed": 100,
+            "failed": 0,
+            "totalMs": 250.84049999999843,
+            "maxMs": 9.700299999999515,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "toSeq": 1203820,
+              "accepted": true
+            }
+          }
+        }
+      },
+      "profileEnd": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 34955708333,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 2940967500,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 1976205,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 488,
+            "completed": 488,
+            "failed": 0,
+            "totalMs": 2413.8616000000047,
+            "maxMs": 24.439500000000407,
+            "rows": 1673779,
+            "empty": 3,
+            "notReady": 6,
+            "more": 308,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 1669683,
+              "toSeq": 1673779,
+              "availableToSeq": 1673873,
+              "sealedToSeq": 1673872,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 3534
+          },
+          "live.readInstrumentHistory": {
+            "calls": 217,
+            "completed": 216,
+            "failed": 0,
+            "totalMs": 1216.1221999999987,
+            "maxMs": 34.52970000000005,
+            "rows": 785074,
+            "empty": 0,
+            "notReady": 2,
+            "more": 152,
+            "lastPage": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "fromSeq": 1666668,
+              "toSeq": 1670764,
+              "availableToSeq": 1673779,
+              "sealedToSeq": 1673778,
+              "requiredUntilNs": 0,
+              "closed": false
+            },
+            "maxUnreadRows": 4095
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 478,
+            "completed": 478,
+            "failed": 0,
+            "totalMs": 564.3134999999968,
+            "maxMs": 39.327800000000025,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 1669683,
+              "accepted": true
+            }
+          },
+          "live.acknowledgeInstrumentHistory": {
+            "calls": 214,
+            "completed": 214,
+            "failed": 0,
+            "totalMs": 903.4338000000007,
+            "maxMs": 9.700299999999515,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "toSeq": 1670764,
+              "accepted": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "enabled": false,
+      "rate": 3,
+      "achievedRate": 2.986153023412771,
+      "achievedRateLowerBound": 2.982571427396922,
+      "achievedRateUpperBound": 2.989743231629901,
+      "wallMs": 1530.7180499999995,
+      "start": {
+        "simulatedNs": 35956575000,
+        "wallBeforeMs": 9739.1329,
+        "wallAfterMs": 9739.2417
+      },
+      "end": {
+        "simulatedNs": 40527533333,
+        "wallBeforeMs": 11268.1216,
+        "wallAfterMs": 11271.6891
+      },
+      "controllerElapsedMs": 1526.3737999999994,
+      "profileStart": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 35956575000,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 3176939700,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 2032302,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 511,
+            "completed": 511,
+            "failed": 0,
+            "totalMs": 2512.3251000000064,
+            "maxMs": 24.439500000000407,
+            "rows": 1724927,
+            "empty": 4,
+            "notReady": 6,
+            "more": 310,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 1722426,
+              "toSeq": 1724927,
+              "availableToSeq": 1724928,
+              "sealedToSeq": 1724927,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 3534
+          },
+          "live.readInstrumentHistory": {
+            "calls": 221,
+            "completed": 221,
+            "failed": 0,
+            "totalMs": 1231.9633000000001,
+            "maxMs": 34.52970000000005,
+            "rows": 800376,
+            "empty": 1,
+            "notReady": 2,
+            "more": 155,
+            "lastPage": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "fromSeq": 1686066,
+              "toSeq": 1686066,
+              "availableToSeq": 1686067,
+              "sealedToSeq": 1686066,
+              "requiredUntilNs": 0,
+              "closed": false
+            },
+            "maxUnreadRows": 4095
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 500,
+            "completed": 500,
+            "failed": 0,
+            "totalMs": 581.6044999999942,
+            "maxMs": 39.327800000000025,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 1722426,
+              "accepted": true
+            }
+          },
+          "live.acknowledgeInstrumentHistory": {
+            "calls": 218,
+            "completed": 218,
+            "failed": 0,
+            "totalMs": 922.4593999999997,
+            "maxMs": 9.700299999999515,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "toSeq": 1686066,
+              "accepted": true
+            }
+          }
+        }
+      },
+      "profileEnd": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 40527533333,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 4475238300,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 2295924,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 614,
+            "completed": 614,
+            "failed": 0,
+            "totalMs": 3018.0205000000087,
+            "maxMs": 24.439500000000407,
+            "rows": 1944607,
+            "empty": 4,
+            "notReady": 6,
+            "more": 311,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 1942519,
+              "toSeq": 1944607,
+              "availableToSeq": 1944607,
+              "sealedToSeq": 1944607,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 3534
+          },
+          "live.readInstrumentHistory": {
+            "calls": 221,
+            "completed": 221,
+            "failed": 0,
+            "totalMs": 1231.9633000000001,
+            "maxMs": 34.52970000000005,
+            "rows": 800376,
+            "empty": 1,
+            "notReady": 2,
+            "more": 155,
+            "lastPage": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "fromSeq": 1686066,
+              "toSeq": 1686066,
+              "availableToSeq": 1686067,
+              "sealedToSeq": 1686066,
+              "requiredUntilNs": 0,
+              "closed": false
+            },
+            "maxUnreadRows": 4095
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 603,
+            "completed": 603,
+            "failed": 0,
+            "totalMs": 681.2326999999952,
+            "maxMs": 39.327800000000025,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 1942519,
+              "accepted": true
+            }
+          },
+          "live.acknowledgeInstrumentHistory": {
+            "calls": 218,
+            "completed": 218,
+            "failed": 0,
+            "totalMs": 922.4593999999997,
+            "maxMs": 9.700299999999515,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "toSeq": 1686066,
+              "accepted": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "enabled": false,
+      "rate": 0,
+      "achievedRate": 6.597025451177503,
+      "achievedRateLowerBound": 6.596438557451915,
+      "achievedRateUpperBound": 6.59761244934578,
+      "wallMs": 1513.40935,
+      "start": {
+        "simulatedNs": 42391937500,
+        "wallBeforeMs": 11582.8259,
+        "wallAfterMs": 11582.9401
+      },
+      "end": {
+        "simulatedNs": 52375937500,
+        "wallBeforeMs": 13096.2148,
+        "wallAfterMs": 13096.3699
+      },
+      "controllerElapsedMs": 1527.6128999999983,
+      "profileStart": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 42391937500,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 4495918300,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 2401793,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 636,
+            "completed": 636,
+            "failed": 0,
+            "totalMs": 3124.4866000000065,
+            "maxMs": 24.439500000000407,
+            "rows": 2030718,
+            "empty": 4,
+            "notReady": 6,
+            "more": 330,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 2026622,
+              "toSeq": 2030718,
+              "availableToSeq": 2030832,
+              "sealedToSeq": 2030831,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 3757
+          },
+          "live.readInstrumentHistory": {
+            "calls": 221,
+            "completed": 221,
+            "failed": 0,
+            "totalMs": 1231.9633000000001,
+            "maxMs": 34.52970000000005,
+            "rows": 800376,
+            "empty": 1,
+            "notReady": 2,
+            "more": 155,
+            "lastPage": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "fromSeq": 1686066,
+              "toSeq": 1686066,
+              "availableToSeq": 1686067,
+              "sealedToSeq": 1686066,
+              "requiredUntilNs": 0,
+              "closed": false
+            },
+            "maxUnreadRows": 4095
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 625,
+            "completed": 625,
+            "failed": 0,
+            "totalMs": 687.4395000000006,
+            "maxMs": 39.327800000000025,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 2026622,
+              "accepted": true
+            }
+          },
+          "live.acknowledgeInstrumentHistory": {
+            "calls": 218,
+            "completed": 218,
+            "failed": 0,
+            "totalMs": 922.4593999999997,
+            "maxMs": 9.700299999999515,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "toSeq": 1686066,
+              "accepted": true
+            }
+          }
+        }
+      },
+      "profileEnd": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 52375937500,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 4495918300,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 2967644,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 753,
+            "completed": 753,
+            "failed": 0,
+            "totalMs": 3734.472300000013,
+            "maxMs": 24.439500000000407,
+            "rows": 2509950,
+            "empty": 4,
+            "notReady": 6,
+            "more": 447,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 2505854,
+              "toSeq": 2509950,
+              "availableToSeq": 2510161,
+              "sealedToSeq": 2510161,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 4096
+          },
+          "live.readInstrumentHistory": {
+            "calls": 221,
+            "completed": 221,
+            "failed": 0,
+            "totalMs": 1231.9633000000001,
+            "maxMs": 34.52970000000005,
+            "rows": 800376,
+            "empty": 1,
+            "notReady": 2,
+            "more": 155,
+            "lastPage": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "fromSeq": 1686066,
+              "toSeq": 1686066,
+              "availableToSeq": 1686067,
+              "sealedToSeq": 1686066,
+              "requiredUntilNs": 0,
+              "closed": false
+            },
+            "maxUnreadRows": 4095
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 743,
+            "completed": 742,
+            "failed": 0,
+            "totalMs": 725.5424999999925,
+            "maxMs": 39.327800000000025,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 2505854,
+              "accepted": true
+            }
+          },
+          "live.acknowledgeInstrumentHistory": {
+            "calls": 218,
+            "completed": 218,
+            "failed": 0,
+            "totalMs": 922.4593999999997,
+            "maxMs": 9.700299999999515,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 3,
+              "generation": 2,
+              "toSeq": 1686066,
+              "accepted": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "enabled": true,
+      "rate": 3,
+      "achievedRate": 2.9162534282237798,
+      "achievedRateLowerBound": 2.912613177581974,
+      "achievedRateUpperBound": 2.9199027895895884,
+      "wallMs": 1564.4216499999993,
+      "start": {
+        "simulatedNs": 53388604167,
+        "wallBeforeMs": 13501.7522,
+        "wallAfterMs": 13505.4904
+      },
+      "end": {
+        "simulatedNs": 57950854167,
+        "wallBeforeMs": 15067.9568,
+        "wallAfterMs": 15068.1291
+      },
+      "controllerElapsedMs": 1569.4055000000008,
+      "profileStart": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 53402404167,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 4735025200,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 3025300,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 776,
+            "completed": 776,
+            "failed": 0,
+            "totalMs": 3833.6815000000124,
+            "maxMs": 24.439500000000407,
+            "rows": 2561941,
+            "empty": 7,
+            "notReady": 6,
+            "more": 450,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 2559749,
+              "toSeq": 2561941,
+              "availableToSeq": 2561942,
+              "sealedToSeq": 2561941,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 4096
+          },
+          "live.readInstrumentHistory": {
+            "calls": 239,
+            "completed": 239,
+            "failed": 0,
+            "totalMs": 1320.6711999999995,
+            "maxMs": 34.52970000000005,
+            "rows": 849252,
+            "empty": 1,
+            "notReady": 2,
+            "more": 157,
+            "lastPage": {
+              "subscriptionId": 4,
+              "generation": 2,
+              "fromSeq": 2560719,
+              "toSeq": 2562923,
+              "availableToSeq": 2562924,
+              "sealedToSeq": 2562923,
+              "requiredUntilNs": 0,
+              "closed": false
+            },
+            "maxUnreadRows": 4095
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 763,
+            "completed": 762,
+            "failed": 0,
+            "totalMs": 778.0492999999972,
+            "maxMs": 39.327800000000025,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 2559749,
+              "accepted": true
+            }
+          },
+          "live.acknowledgeInstrumentHistory": {
+            "calls": 235,
+            "completed": 235,
+            "failed": 0,
+            "totalMs": 949.4622999999992,
+            "maxMs": 9.700299999999515,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 4,
+              "generation": 2,
+              "toSeq": 2560719,
+              "accepted": true
+            }
+          }
+        }
+      },
+      "profileEnd": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 57950854167,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 6021085100,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 3280015,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 864,
+            "completed": 864,
+            "failed": 0,
+            "totalMs": 4297.050100000014,
+            "maxMs": 29.425999999999476,
+            "rows": 2776554,
+            "empty": 7,
+            "notReady": 6,
+            "more": 460,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 2774259,
+              "toSeq": 2776554,
+              "availableToSeq": 2776554,
+              "sealedToSeq": 2776554,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 4096
+          },
+          "live.readInstrumentHistory": {
+            "calls": 319,
+            "completed": 319,
+            "failed": 0,
+            "totalMs": 1782.4932999999917,
+            "maxMs": 34.52970000000005,
+            "rows": 1063875,
+            "empty": 1,
+            "notReady": 2,
+            "more": 172,
+            "lastPage": {
+              "subscriptionId": 4,
+              "generation": 2,
+              "fromSeq": 2773450,
+              "toSeq": 2777546,
+              "availableToSeq": 2781152,
+              "sealedToSeq": 2781152,
+              "requiredUntilNs": 0,
+              "closed": false
+            },
+            "maxUnreadRows": 4095
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 851,
+            "completed": 851,
+            "failed": 0,
+            "totalMs": 1054.5269999999948,
+            "maxMs": 39.327800000000025,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 2776554,
+              "accepted": true
+            }
+          },
+          "live.acknowledgeInstrumentHistory": {
+            "calls": 316,
+            "completed": 315,
+            "failed": 0,
+            "totalMs": 1116.0215999999982,
+            "maxMs": 21.620100000000093,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 4,
+              "generation": 2,
+              "toSeq": 2773450,
+              "accepted": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "enabled": true,
+      "rate": 0,
+      "achievedRate": 5.675305455168974,
+      "achievedRateLowerBound": 5.67461792107962,
+      "achievedRateUpperBound": 5.675993155881142,
+      "wallMs": 1528.5631000000003,
+      "start": {
+        "simulatedNs": 59636854167,
+        "wallBeforeMs": 15386.9657,
+        "wallAfterMs": 15387.2309
+      },
+      "end": {
+        "simulatedNs": 68311916667,
+        "wallBeforeMs": 16915.6088,
+        "wallAfterMs": 16915.714
+      },
+      "controllerElapsedMs": 1527.284300000003,
+      "profileStart": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 59639104167,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 6042657200,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 3375774,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 885,
+            "completed": 884,
+            "failed": 0,
+            "totalMs": 4400.390200000012,
+            "maxMs": 29.425999999999476,
+            "rows": 2858474,
+            "empty": 7,
+            "notReady": 6,
+            "more": 480,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 2854378,
+              "toSeq": 2858474,
+              "availableToSeq": 2858586,
+              "sealedToSeq": 2858585,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 4096
+          },
+          "live.readInstrumentHistory": {
+            "calls": 340,
+            "completed": 340,
+            "failed": 0,
+            "totalMs": 1882.8460999999922,
+            "maxMs": 34.52970000000005,
+            "rows": 1148898,
+            "empty": 1,
+            "notReady": 2,
+            "more": 173,
+            "lastPage": {
+              "subscriptionId": 4,
+              "generation": 2,
+              "fromSeq": 2858473,
+              "toSeq": 2862569,
+              "availableToSeq": 2862570,
+              "sealedToSeq": 2862569,
+              "requiredUntilNs": 0,
+              "closed": false
+            },
+            "maxUnreadRows": 4095
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 871,
+            "completed": 871,
+            "failed": 0,
+            "totalMs": 1082.7256999999938,
+            "maxMs": 39.327800000000025,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 2858474,
+              "accepted": true
+            }
+          },
+          "live.acknowledgeInstrumentHistory": {
+            "calls": 337,
+            "completed": 336,
+            "failed": 0,
+            "totalMs": 1257.5183000000015,
+            "maxMs": 28.41989999999896,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 4,
+              "generation": 2,
+              "toSeq": 2858473,
+              "accepted": true
+            }
+          }
+        }
+      },
+      "profileEnd": {
+        "core": {
+          "enabled": false,
+          "simulatedNanoseconds": 68315000000,
+          "advanceLimitWaitCount": 0,
+          "advanceLimitWaitNanoseconds": 0,
+          "pacingSleepNanoseconds": 6042657200,
+          "timeSteps": 0,
+          "eventsProcessed": 0,
+          "settleIterations": 0,
+          "settleNanoseconds": 0,
+          "deviceStampNanoseconds": 0,
+          "componentStamps": 0,
+          "solverCalls": 0,
+          "solverNanoseconds": 0,
+          "acceptedTransientSteps": 3867532,
+          "rejectedTransientSteps": 0,
+          "ipc": {
+            "coalescedTelemetryBytes": 0,
+            "coalescedTelemetryFrames": 0,
+            "controlQueueDepth": 0,
+            "droppedTelemetryBytes": 0,
+            "droppedTelemetryFrames": 0,
+            "handlerNanoseconds": 0,
+            "maxNotificationQueueDepth": 0,
+            "notificationQueueBytes": 0,
+            "notificationQueueDepth": 0,
+            "notificationWorkerStarted": false,
+            "notifications": 0,
+            "parseNanoseconds": 0,
+            "receivedBytes": 0,
+            "rejectedControlNotifications": 0,
+            "rejectedNotifications": 0,
+            "requests": 0,
+            "sentBytes": 0,
+            "serializationNanoseconds": 0,
+            "telemetryQueueDepth": 0
+          }
+        },
+        "history": {
+          "recording.readInstrumentHistory": {
+            "calls": 986,
+            "completed": 985,
+            "failed": 0,
+            "totalMs": 4887.220200000008,
+            "maxMs": 29.425999999999476,
+            "rows": 3272169,
+            "empty": 7,
+            "notReady": 6,
+            "more": 580,
+            "lastPage": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "fromSeq": 3268073,
+              "toSeq": 3272169,
+              "availableToSeq": 3272291,
+              "sealedToSeq": 3272290,
+              "requiredUntilNs": 20833,
+              "closed": false
+            },
+            "maxUnreadRows": 4096
+          },
+          "live.readInstrumentHistory": {
+            "calls": 441,
+            "completed": 441,
+            "failed": 0,
+            "totalMs": 2403.4712999999892,
+            "maxMs": 34.52970000000005,
+            "rows": 1562593,
+            "empty": 1,
+            "notReady": 2,
+            "more": 173,
+            "lastPage": {
+              "subscriptionId": 4,
+              "generation": 2,
+              "fromSeq": 3272168,
+              "toSeq": 3276264,
+              "availableToSeq": 3276265,
+              "sealedToSeq": 3276264,
+              "requiredUntilNs": 0,
+              "closed": false
+            },
+            "maxUnreadRows": 4095
+          },
+          "recording.acknowledgeInstrumentHistory": {
+            "calls": 972,
+            "completed": 972,
+            "failed": 0,
+            "totalMs": 1218.4450000000163,
+            "maxMs": 39.327800000000025,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 1,
+              "generation": 2,
+              "toSeq": 3272169,
+              "accepted": true
+            }
+          },
+          "live.acknowledgeInstrumentHistory": {
+            "calls": 437,
+            "completed": 437,
+            "failed": 0,
+            "totalMs": 1875.1111000000183,
+            "maxMs": 28.41989999999896,
+            "rows": 0,
+            "empty": 0,
+            "notReady": 0,
+            "more": 0,
+            "lastAck": {
+              "subscriptionId": 4,
+              "generation": 2,
+              "toSeq": 3272168,
+              "accepted": true
+            }
+          }
+        }
+      }
+    }
+  ],
+  "pauseClockFrozen": false,
+  "closed": true
+}

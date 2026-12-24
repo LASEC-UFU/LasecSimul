@@ -1,4 +1,5 @@
 #include "IpcServer.hpp"
+#include "ResponseEncoding.hpp"
 #include <nlohmann/json.hpp>
 #include <chrono>
 #include <cstdio>
@@ -137,18 +138,7 @@ void IpcServer::notificationLoop() {
 // ── serialização ──────────────────────────────────────────────────────────────
 
 std::string IpcServer::buildResponse(const OutgoingResponse& resp) {
-    nlohmann::json j;
-    j["id"] = resp.id;
-    j["ok"] = resp.ok;
-    if (!resp.payloadJson.empty()) {
-        j["payload"] = nlohmann::json::parse(resp.payloadJson);
-    } else if (resp.ok) {
-        j["payload"] = nlohmann::json::object();
-    }
-    if (!resp.ok) {
-        j["error"] = resp.error;
-    }
-    return j.dump();
+    return encodeResponse(resp);
 }
 
 bool IpcServer::parseMessage(const std::string& line, IncomingMessage& out) {

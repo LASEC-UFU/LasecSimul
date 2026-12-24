@@ -7,6 +7,7 @@
 #include "../ipc/IpcServer.hpp"
 #include "InstrumentHistoryFilter.hpp"
 #include "../ipc/Protocol.hpp"
+#include "../ipc/ResponseEncoding.hpp"
 #include "../plugins/GlobalPluginCache.hpp"
 #include "../registry/PropertyJson.hpp"
 #include "../registry/SubcircuitRegistry.hpp"
@@ -2552,11 +2553,11 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
                 result["subscriptionId"]=lease.subscriptionId;result["ready"]=true;result["closed"]=lease.closed;
                 result["reset"]=captureReset;result["requiredUntilNs"]=lease.requiredUntilNs;
             }
-            auto encoded=result.dump();
-            if(encoded.size()>session.resourceGovernor().budget().telemetryQueueBytes)
+            auto encoded=ipc::JsonPayloadEncoder::encode(result);
+            if(encoded.text().size()>session.resourceGovernor().budget().telemetryQueueBytes)
                 throw std::runtime_error("historico serializado excede ResourceBudget");
             if(capture) session.noteInstrumentHistoryDelivered(lease.subscriptionId,s.generation,from,to);
-            resp.ok=true;resp.payloadJson=std::move(encoded);
+            resp.ok=true;resp.encodedPayload=std::move(encoded);
         } catch(const std::exception& error) {
             resp.ok=false;resp.error=std::string("getInstrumentHistory falhou: ")+error.what();
         }

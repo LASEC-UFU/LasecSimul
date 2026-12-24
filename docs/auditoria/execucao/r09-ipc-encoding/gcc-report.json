@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "inputs": {
+    "@REPO@\\core\\src\\ipc\\Protocol.hpp": "1bce7f9ec1e7992d18d066f0895799b61caffb544eb6eaf998ea1354d4d96f1d",
+    "@REPO@\\core\\src\\ipc\\ResponseEncoding.hpp": "976de96602da0708d04fda395523ea6c9eee21766e5d05b9947d7a28aa9ccdde",
+    "@REPO@\\core\\test\\core\\ipc\\ResponseEncodingTest.cpp": "2d636a25be31b5ce6258973f06de92edeacb739ee680ecadc19ac8240d44e485"
+  },
+  "tools": {
+    "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\g++.exe": "86b38efdcf0dc4e6eea36d677a23b662af7b3800afa97bfff0205b5d28180b68",
+    "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\libstdc++-6.dll": "69200d6d96b903dac4c873031813485a0455828be8101479efc56008862420cc",
+    "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\libgcc_s_seh-1.dll": "80940372431cc76224dfda06e2d33f01e49af3b4e7c499c535be856ebcadd273",
+    "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\libwinpthread-1.dll": "cd5fc7573f1ecf9a157bb62fbc35f8b97862dde6057ffabd6cebb3fc9fe6ff1d"
+  },
+  "command": [
+    "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\g++.exe",
+    "-std=c++17",
+    "-O2",
+    "-DNDEBUG",
+    "-I",
+    "@REPO@\\core\\src",
+    "-I",
+    "@REPO@\\core\\build\\_deps\\nlohmann_json-src\\include",
+    "@REPO@\\core\\test\\core\\ipc\\ResponseEncodingTest.cpp",
+    "-o",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-ipc-encoding-gcc-7d73f1dc6a714cd08e49fcd852f6b0a8\\response_test.exe"
+  ],
+  "artifact": {
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-ipc-encoding-gcc-7d73f1dc6a714cd08e49fcd852f6b0a8\\response_test.exe": "6d277095877ce130e3c3d80a31ea079325d03ded6390ca3e3c2a3b047df48c9c"
+  },
+  "seconds": 10.140999999999622,
+  "scope": "GCC Release standalone response encoding byte-equivalence and isolated envelope benchmark; no full GCC Core board acceptance"
+}

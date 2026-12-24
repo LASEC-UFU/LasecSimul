@@ -68,9 +68,12 @@ int main(int argc,char** argv){try{
                 if(!admitted.ready || !admitted.snapshot || admitted.snapshot->stats.bufferedSamples+1<components::AudioOut::kHistoryCapacity){std::this_thread::sleep_for(std::chrono::milliseconds(1));continue;}
                 const auto other=session.getInstrumentCapture(slow);if(!other.ready || !other.snapshot)continue;
                 const auto& stats=other.snapshot->stats;
-                const auto used=stats.toSeq-std::min(admitted.startSeq,other.startSeq);CHECK(used<=components::AudioOut::kHistoryCapacity);
+                const auto acknowledged=std::min(admitted.acknowledgedToSeq,other.acknowledgedToSeq);
+                CHECK(acknowledged<=stats.toSeq);const auto used=stats.toSeq-acknowledged;
+                if(used>components::AudioOut::kHistoryCapacity)std::cerr<<"audio occupancy to="<<stats.toSeq<<" ack="<<acknowledged<<" first="<<admitted.startSeq<<" second="<<other.startSeq<<'\n';
+                CHECK(used<=components::AudioOut::kHistoryCapacity);
                 const auto fence=stats.latestNs+(components::AudioOut::kHistoryCapacity-used)*stats.sampleIntervalNs;
-                const auto next=base+(uint64_t(stats.bufferedSamples)*1000000000+rate-1)/rate;
+                const auto next=base+((stats.toSeq-std::min(admitted.startSeq,other.startSeq))*1000000000+rate-1)/rate;
                 const auto at=session.scheduler().nowNs();
                 // flowControlWaiting can still describe the preceding loop.
                 // Wait for the computed retention fence and finish any sample
@@ -85,7 +88,17 @@ int main(int argc,char** argv){try{
                 session.scheduler().setRealTimeRate(old);++holds;session.scheduler().resume();
             }else std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
-        CHECK(holds && session.scheduler().nowNs()==base+250000001);session.stopSimulation();
+        CHECK(holds && session.scheduler().nowNs()==base+250000001);
+        // Lifetime production exceeds one ring, but already acknowledged rows
+        // no longer occupy retention credit. The old startSeq formula would
+        // reject this valid state deterministically after the first hold.
+        const auto finalFast=session.getInstrumentCapture(fast),finalSlow=session.getInstrumentCapture(slow);
+        CHECK(finalFast.ready && finalSlow.ready && finalFast.snapshot && finalSlow.snapshot);
+        const auto finalAck=std::min(finalFast.acknowledgedToSeq,finalSlow.acknowledgedToSeq);
+        CHECK(finalAck>std::min(finalFast.startSeq,finalSlow.startSeq));
+        CHECK(finalSlow.snapshot->stats.toSeq-std::min(finalFast.startSeq,finalSlow.startSeq)>components::AudioOut::kHistoryCapacity);
+        CHECK(finalSlow.snapshot->stats.toSeq-finalAck<=components::AudioOut::kHistoryCapacity);
+        session.stopSimulation();
         CHECK(session.getInstrumentCapture(fast).closed && session.getInstrumentCapture(slow).closed);drain(fast,a);drain(slow,b);
         CHECK(a.rows==rate/4+1 && b.rows==a.rows && a.generation>lastGeneration);lastGeneration=a.generation;
         const auto hash=a.hash.finalizeHex();CHECK(hash==b.hash.finalizeHex());
