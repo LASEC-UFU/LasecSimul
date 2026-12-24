@@ -16,6 +16,7 @@
 #include "NativeAdmissionTest.hpp"
 
 #include <chrono>
+#include <array>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -81,6 +82,7 @@ struct FpgaPacedSample {
     bool plcOutput = false;
     bool plcAcknowledged = false;
     bool mcuOutput = false;
+    bool peerOutput = false;
     bool operator==(const FpgaPacedSample&) const = default;
 };
 
@@ -120,12 +122,21 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
         checkedCycles=static_cast<unsigned>(std::stoul(cycles));
         TEST_CHECK(checked && std::string(checkedMode)=="service" && checkedCycles>=1 && checkedCycles<=16);
     }
+    unsigned checkedPeers=1;
+    if(const char* peers=std::getenv("LASECSIMUL_TEST_MIXED_CHECKED_PEERS")){
+        checkedPeers=static_cast<unsigned>(std::stoul(peers));
+        TEST_CHECK(checked && std::string(checkedMode)=="service" && checkedPeers==2);
+    }
     const char* mcuInput = checked ? "PA0" : "PB0";
     const char* mcuOutput = checked ? "PC13" : "PB1";
     std::optional<mcu::CheckedFirmware> checkedImage;
+    std::optional<mcu::CheckedFirmware> peerImage;
     std::vector<uint8_t> checkedDescriptor;
     uint8_t* checkedRam = nullptr;
     std::weak_ptr<void> checkedRamLease;
+    uint8_t* peerRam=nullptr;
+    std::weak_ptr<void> peerRamLease;
+    uint64_t peerGeneration=0,previousPeerGeneration=0;
     uint64_t checkedGeneration = 0;
     uint64_t previousExecution=0,previousGeneration=0;
     std::thread::id checkedOwner;
@@ -140,6 +151,16 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
         for (const auto& map:checkedImage->memory) if(map.base==0x20000000){checkedRam=static_cast<uint8_t*>(map.host);checkedRamLease=map.owner;}
         TEST_CHECK(checkedRam && checkedImage->model=="cortex-m4f");
     }
+    const auto loadPeer=[&]{
+        if(checkedPeers==1)return;
+        mcu::CheckedFirmwareFile file;file.library=std::getenv("LASECSIMUL_TEST_CHECKED_LIBRARY");
+        file.descriptor=std::getenv("LASECSIMUL_TEST_CHECKED_DESCRIPTOR");
+        const char* firmware=std::getenv("LASECSIMUL_TEST_MIXED_PEER_FIRMWARE");TEST_CHECK(firmware);file.firmware=firmware;
+        peerImage=mcu::loadCheckedFirmwareFile(file);peerRam=nullptr;
+        for(const auto& map:peerImage->memory)if(map.base==0x20000000){peerRam=static_cast<uint8_t*>(map.host);peerRamLease=map.owner;}
+        TEST_CHECK(peerRam && peerRam!=checkedRam && peerImage->descriptor==checkedDescriptor);
+    };
+    loadPeer();
     const fs::path workDir = fs::temp_directory_path() / ("lasecsimul-fpga-component-" + uniqueSuffix());
     const fs::path cacheDir = workDir / "cache";
     const fs::path vhdlFile = workDir / "component_test.vhd";
@@ -242,7 +263,9 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
     session.connectWire(sw1, "out", fpga, "sw1");
     std::optional<uint32_t> plcIndex;
     std::optional<uint32_t> mcuIndex;
+    std::optional<uint32_t> peerIndex;
     mcu::McuComponent* mcuPtr = nullptr;
+    mcu::McuComponent* peerPtr = nullptr;
     if (mixedPlc) {
         plcIndex = session.addComponent("plc.instance", {});
         session.loadPlcArtifact(*plcIndex, pacingPlcModule());
@@ -254,12 +277,16 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                 auto component = std::make_unique<mcu::McuComponent>(
                     checked ? mcu::lqemu::makeCheckedStm32RccAdapter(checkedDescriptor) :
                               session.mcus().create("st.stm32f405"), session.scheduler());
-                mcuPtr = component.get();
+                if(!mcuPtr)mcuPtr = component.get();else peerPtr=component.get();
                 return component;
             });
             mcuIndex = session.addComponent("mcu.mixed-stm32", {});
             session.connectWire(*plcIndex, "do0", *mcuIndex, mcuInput);
-            session.connectWire(*mcuIndex, mcuOutput, fpga, "plc_ack");
+            if(checkedPeers==2){
+                peerIndex=session.addComponent("mcu.mixed-stm32",{});TEST_CHECK(peerPtr && peerPtr!=mcuPtr);
+                session.connectWire(*mcuIndex,mcuOutput,*peerIndex,mcuInput);
+                session.connectWire(*peerIndex,mcuOutput,fpga,"plc_ack");
+            }else session.connectWire(*mcuIndex, mcuOutput, fpga, "plc_ack");
         } else session.connectWire(*plcIndex, "do0", fpga, "plc_ack");
     } else {
         const uint32_t low = session.addComponent("sources.rail", {});
@@ -294,6 +321,7 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
         if (hostRate >= 0) {
           for(unsigned epoch=0;epoch<checkedCycles;++epoch){
             samples.clear();
+            std::array<uint32_t,4> peerWords{};
             if(epoch){
                 TEST_CHECK(session.scheduler().hasOwnerWorker() && !session.scheduler().isRunning() && session.scheduler().nowNs()==0);
                 session.loadPlcArtifact(*plcIndex,pacingPlcModule());session.runFpga(fpga);
@@ -302,6 +330,7 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                 checkedImage=mcu::loadCheckedFirmwareFile(file);checkedRam=nullptr;
                 for(const auto& map:checkedImage->memory)if(map.base==0x20000000){checkedRam=static_cast<uint8_t*>(map.host);checkedRamLease=map.owner;}
                 TEST_CHECK(checkedRam && checkedImage->descriptor==checkedDescriptor);
+                loadPeer();
             }
             auto& scheduler = session.scheduler();
             const auto mcuPosition = [&]() -> std::optional<uint64_t> {
@@ -326,13 +355,15 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
             struct StopWorker {
                 session::SimulationSession& session;
                 std::optional<uint32_t> mcuIndex;
+                std::optional<uint32_t> peerIndex;
                 bool checked;
                 ~StopWorker() {
-                    try { if (mcuIndex) session.stopMcuFirmware(*mcuIndex); } catch (...) {}
                     if (checked) session.scheduler().pause();
-                    else session.scheduler().stop();
+                    try { if (mcuIndex) session.stopMcuFirmware(*mcuIndex); } catch (...) {}
+                    try { if (peerIndex) session.stopMcuFirmware(*peerIndex); } catch (...) {}
+                    if (!checked) session.scheduler().stop();
                 }
-            } stopWorker{session, mcuIndex, checked};
+            } stopWorker{session, mcuIndex, peerIndex, checked};
             static constexpr double rates[] = {1, 1.5, 2, 2.5, 3, 0, 1.5, 1};
             for (unsigned i = 0; i < 8; ++i) {
                 const uint64_t offset = mixedMcu ? 5'000'001 : 1'000'001;
@@ -351,6 +382,7 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                         samples.back().plcOutput = session.nodeVoltageOfPin(*plcIndex, "do0") > 2.5;
                         samples.back().plcAcknowledged = session.nodeVoltageOfPin(fpga, "ack_echo") > 1.65;
                         if (mcuIndex) samples.back().mcuOutput = session.nodeVoltageOfPin(*mcuIndex, mcuOutput) > 1.65;
+                        if (peerIndex) samples.back().peerOutput = session.nodeVoltageOfPin(*peerIndex, mcuOutput) > 1.65;
                     }
                     if (changeRate && i < 7) scheduler.setRealTimeRate(rates[i + 1]);
                     if (i == 3 || i == 7) scheduler.pause();
@@ -366,10 +398,15 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                 McuDebugOptions debug;debug.startPaused = false;
                 if (checked) {
                     if (std::string(checkedMode)=="service") {
-                        auto ids=session.loadCheckedMcuFirmwareGroup({{*mcuIndex,std::move(*checkedImage)}});
-                        TEST_CHECK(ids.size()==1);checkedGeneration=ids[0].launchGeneration;
+                        std::vector<mcu::CheckedMcuLaunch> launches;
+                        launches.push_back({*mcuIndex,std::move(*checkedImage)});
+                        if(peerIndex)launches.push_back({*peerIndex,std::move(*peerImage)});
+                        auto ids=session.loadCheckedMcuFirmwareGroup(std::move(launches));
+                        TEST_CHECK(ids.size()==checkedPeers);checkedGeneration=ids[0].launchGeneration;
+                        if(peerIndex){peerGeneration=ids[1].launchGeneration;TEST_CHECK(peerGeneration>previousPeerGeneration);previousPeerGeneration=peerGeneration;}
                     } else checkedGeneration=session.loadCheckedMcuFirmware(*mcuIndex,std::move(*checkedImage)).launchGeneration;
                     TEST_CHECK(checkedGeneration && !mcuPtr->arenaBridge().isOpen());
+                    if(peerPtr)TEST_CHECK(peerPtr->firmwareRunning() && !peerPtr->arenaBridge().isOpen());
                     if(checkedCycles>1){
                         TEST_CHECK(checkedGeneration>previousGeneration && session.runtimeState().sessionExecutionId &&
                                    session.runtimeState().sessionExecutionId!=previousExecution);
@@ -397,11 +434,19 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                     while(!(scheduler.flowControlWaiting() && scheduler.nowNs()==limit) &&
                           std::chrono::steady_clock::now()<deadline)
                         std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                    if(!(scheduler.flowControlWaiting() && scheduler.nowNs()==limit))
+                        std::fprintf(stderr,"MIXED_FENCE_TIMEOUT limit=%llu now=%llu first=%llu second=%llu running=%d paused=%d waiting=%d firstLive=%d secondLive=%d\n",
+                            static_cast<unsigned long long>(limit),static_cast<unsigned long long>(scheduler.nowNs()),
+                            static_cast<unsigned long long>(mcuPosition().value_or(0)),
+                            static_cast<unsigned long long>(peerPtr?peerPtr->latestVirtualTimeNs():0),
+                            scheduler.isRunning(),scheduler.isPaused(),scheduler.flowControlWaiting(),
+                            mcuPtr && mcuPtr->firmwareRunning(),peerPtr && peerPtr->firmwareRunning());
                     TEST_CHECK(scheduler.flowControlWaiting() && scheduler.nowNs()==limit);
                     TEST_CHECK(mcuPtr && mcuPosition().has_value());
                     const uint64_t guest=mcuPosition().value();
                     const auto grant=mcuPtr->lockstepGrantedUntilNs();
                     TEST_CHECK(guest<=limit);
+                    if(peerPtr)TEST_CHECK(peerPtr->latestVirtualTimeNs()<=limit && peerPtr->firmwareRunning());
                     if (!checked) TEST_CHECK(grant && *grant<=limit);
                     else TEST_CHECK(!grant && !mcuPtr->arenaBridge().isOpen() && mcuPtr->firmwareRunning());
                     const auto commandStart=std::chrono::steady_clock::now();
@@ -412,6 +457,12 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                     scheduler.notifyAdvanceLimitChanged();
                     std::this_thread::sleep_for(std::chrono::milliseconds(10));
                     TEST_CHECK(scheduler.nowNs()==limit && scheduler.isPaused() && mcuPosition().value()<=limit);
+                    if(peerPtr){
+                        TEST_CHECK(peerPtr->latestVirtualTimeNs()<=limit);
+                        std::printf("CHECKED_PEER_FENCE limit=%llu core=%llu position=%llu paused=1\n",
+                            static_cast<unsigned long long>(limit),static_cast<unsigned long long>(scheduler.nowNs()),
+                            static_cast<unsigned long long>(peerPtr->latestVirtualTimeNs()));
+                    }
                     if (checked) std::printf("CHECKED_CONSUMER_FENCE limit=%llu core=%llu position=%llu commands=1 paused=1\n",
                         static_cast<unsigned long long>(limit),static_cast<unsigned long long>(scheduler.nowNs()),
                         static_cast<unsigned long long>(guest));
@@ -424,12 +475,15 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
             TEST_CHECK(waitFor(4));
             const auto paused = scheduler.nowNs();
             const auto pausedMcu = mcuPosition();
+            const auto pausedPeer=peerPtr?peerPtr->latestVirtualTimeNs():0;
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
             TEST_CHECK(scheduler.isPaused() && scheduler.nowNs() == paused &&
                        completed.load(std::memory_order_acquire) == 4);
             if (mixedMcu) TEST_CHECK(mcuPosition() == pausedMcu);
+            if(peerPtr)TEST_CHECK(peerPtr->latestVirtualTimeNs()==pausedPeer);
             scheduler.resume();
             TEST_CHECK(waitFor(8));
+            if(peerPtr)std::memcpy(peerWords.data(),peerRam,sizeof(peerWords));
             if (mixedMcu) {
                 TEST_CHECK(mcuPtr && mcuPosition().value_or(0) >= 800'000'000);
                 const auto logs = mcuPtr->qemuLogs();
@@ -458,6 +512,13 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                     session.stopMcuFirmware(*mcuIndex);
                     TEST_CHECK(std::chrono::steady_clock::now()-stopStart<std::chrono::seconds(2));
                     TEST_CHECK(!mcuPtr->firmwareRunning() && scheduler.nowNs()==held);
+                    if(peerPtr){
+                        TEST_CHECK(peerPtr->firmwareRunning() && peerPtr->latestVirtualTimeNs()<=held);
+                        session.stopMcuFirmware(*peerIndex);
+                        TEST_CHECK(!peerPtr->firmwareRunning() && scheduler.nowNs()==held);
+                        std::printf("CHECKED_PEER_STOP first=retired second=independent both=retired time=%llu\n",
+                            static_cast<unsigned long long>(held));
+                    }
                     std::printf("MCU_CONSUMER_STOP t=%llu now=%llu stopped=1\n",
                         static_cast<unsigned long long>(held),static_cast<unsigned long long>(scheduler.nowNs()));
                 } else
@@ -475,6 +536,7 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                     TEST_CHECK(samples[i].plcOutput == (i >= 5));
                     TEST_CHECK(samples[i].plcAcknowledged == samples[i].plcOutput);
                     if (mixedMcu) TEST_CHECK(samples[i].mcuOutput == samples[i].plcOutput);
+                    if(peerPtr)TEST_CHECK(samples[i].peerOutput == samples[i].plcOutput);
                 }
                 std::printf("%s rate=%.2f dynamic=%d mixed=%d t=%llu count=%u comb=%d scan=%lld plc=%d ack=%d mcu=%d\n",
                             mixedMcu ? "MCU_MIXED_SAMPLE" : "FPGA_SAMPLE", hostRate, changeRate, mixedPlc,
@@ -482,6 +544,13 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                             samples[i].count, samples[i].combinational,
                             static_cast<long long>(samples[i].plcScanTimestamp),
                             samples[i].plcOutput, samples[i].plcAcknowledged, samples[i].mcuOutput);
+                if(peerPtr)std::printf("CHECKED_PEER_SAMPLE t=%llu output=%d\n",
+                    static_cast<unsigned long long>(samples[i].timestamp),samples[i].peerOutput);
+            }
+            if(peerPtr){
+                TEST_CHECK(peerWords[0]==1 && peerWords[1]==22 && peerWords[2]==1 && peerWords[3]==0x411cf);
+                std::printf("CHECKED_PEER_RAM generation=%llu exti0=1 input=1 signature=411cf independent=1\n",
+                    static_cast<unsigned long long>(peerGeneration));
             }
             std::printf("%s rate=%.2f dynamic=%d samples=%zu pause=1\n",
                         mixedMcu ? "MCU_MIXED_PACING" : mixedPlc ? "FPGA_PLC_PACING" : "FPGA_PACING",
@@ -491,6 +560,7 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                 session.stopSimulation();
                 TEST_CHECK(!scheduler.isRunning() && scheduler.hasOwnerWorker() && scheduler.nowNs()==0 &&
                            scheduler.pendingEventCount()==0 && checkedRamLease.expired() && !fpgaComponent.controller().isRunning());
+                if(peerPtr)TEST_CHECK(peerRamLease.expired() && !peerPtr->firmwareRunning());
                 scheduler.submitOwnerTask([&]{TEST_CHECK(std::this_thread::get_id()==checkedOwner);}).get();
                 std::printf("CHECKED_MIXED_RESTART epoch=%u execution=%llu generation=%llu owner=stable leases=retired origin=zero\n",
                     epoch+1,static_cast<unsigned long long>(previousExecution),static_cast<unsigned long long>(checkedGeneration));

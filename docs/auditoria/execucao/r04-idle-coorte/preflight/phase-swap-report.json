@@ -1,0 +1,454 @@
+{
+  "passed": true,
+  "smoke": true,
+  "planned": true,
+  "build": [
+    {
+      "label": "configure-gcc",
+      "command": [
+        "cmake",
+        "-S",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\project",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+        "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin/gcc.exe",
+        "-DCMAKE_CXX_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin/g++.exe"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "configure-gcc.log",
+      "logSha256": "d8a95864d2f6954f9043d9f281d04ed4cdce0ea9fac24ef40566f50d636c02a9"
+    },
+    {
+      "label": "build-gcc",
+      "command": [
+        "cmake",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc",
+        "--parallel",
+        "2"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "build-gcc.log",
+      "logSha256": "58c3042263fcfa08176c3a3176293e054ec6e9b7218b7cd5bbdccac0303aabca"
+    },
+    {
+      "label": "configure-msvc",
+      "command": [
+        "cmake",
+        "-S",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\project",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+        "-DCMAKE_C_COMPILER=cl",
+        "-DCMAKE_CXX_COMPILER=cl"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "configure-msvc.log",
+      "logSha256": "7dbb0883741eedb98355ff6c76221caa6767f5c62aadf29bcab684c19e3091f4"
+    },
+    {
+      "label": "build-msvc",
+      "command": [
+        "cmake",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc",
+        "--parallel",
+        "2"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "build-msvc.log",
+      "logSha256": "4739ec99d1298b4f4c1585d528c828c2e9033682513e8aa689cedcafc9fa6136"
+    }
+  ],
+  "runs": [
+    {
+      "label": "idle-gcc-integer-0-systick",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "0",
+        "systick"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-gcc-integer-0-systick.log",
+      "logSha256": "f9f5142c621733a57b3b68a2ac716f9cdcac38aadca2c8abbd60bf268995f5b0"
+    },
+    {
+      "label": "idle-gcc-integer-0-peer-systick",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "0",
+        "peer-systick"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-gcc-integer-0-peer-systick.log",
+      "logSha256": "1309cadd7fcae35aaabff9fd66cf79ba02457200bc84fba2a22e5e0eefbfebcf"
+    },
+    {
+      "label": "idle-gcc-integer-0-external",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "0",
+        "external"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-gcc-integer-0-external.log",
+      "logSha256": "3b95e59419c40dc8080454563dc506e5397f6a88b3f784ed3e69c614ea5b34d5"
+    },
+    {
+      "label": "idle-gcc-integer-0-peer-external",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "0",
+        "peer-external"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-gcc-integer-0-peer-external.log",
+      "logSha256": "f39e647efdfa343adf9bd4aecbab0737c272bfcd509c0b606b5c12751a3ccbd3"
+    },
+    {
+      "label": "idle-gcc-integer-0-cancel",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "0",
+        "cancel"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-gcc-integer-0-cancel.log",
+      "logSha256": "7c1474e98b49932a74c5897c43d16bfc93f59d537f28e48d0f9f4904adc53e36"
+    },
+    {
+      "label": "idle-gcc-integer-0-timer-cancel",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "0",
+        "timer-cancel"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-gcc-integer-0-timer-cancel.log",
+      "logSha256": "e210175a6744675f268bf58be08ccf592e3c2c3879c223913f79380cca419d88"
+    },
+    {
+      "label": "idle-gcc-fractional-0-systick",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+        "0",
+        "systick"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-gcc-fractional-0-systick.log",
+      "logSha256": "e46b476a9451cf3449b6687410ff9adee03a3af3dfeb3a9c6a5108b8b1a2f587"
+    },
+    {
+      "label": "idle-gcc-fractional-0-peer-systick",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+        "0",
+        "peer-systick"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-gcc-fractional-0-peer-systick.log",
+      "logSha256": "0f67caa814cfca2f332556b01ccde53a2e188e3ed50341dc8f61b134c4d9b10c"
+    },
+    {
+      "label": "idle-gcc-fractional-0-external",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+        "0",
+        "external"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-gcc-fractional-0-external.log",
+      "logSha256": "184f3a1eacdab3a3f04dcbcb689d50cf387559d05a90263738e6783d84b74a40"
+    },
+    {
+      "label": "idle-gcc-fractional-0-peer-external",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+        "0",
+        "peer-external"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-gcc-fractional-0-peer-external.log",
+      "logSha256": "f92e02e751f4d6428b6a62f24ca10499308db7c4e466119bfbfa4b14f8daa91c"
+    },
+    {
+      "label": "idle-gcc-fractional-0-cancel",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+        "0",
+        "cancel"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-gcc-fractional-0-cancel.log",
+      "logSha256": "885ccbe3b77f89bbabaf4000733b7ffd26e94a6d8f0ab5af9fe2086c5faa5747"
+    },
+    {
+      "label": "idle-gcc-fractional-0-timer-cancel",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+        "0",
+        "timer-cancel"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-gcc-fractional-0-timer-cancel.log",
+      "logSha256": "9fbf4afef4eb2fe48549a9a1cd180111449e3a32cc6cdc28704e01afb84ed3e2"
+    },
+    {
+      "label": "idle-msvc-integer-0-systick",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "0",
+        "systick"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-msvc-integer-0-systick.log",
+      "logSha256": "f9f5142c621733a57b3b68a2ac716f9cdcac38aadca2c8abbd60bf268995f5b0"
+    },
+    {
+      "label": "idle-msvc-integer-0-peer-systick",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "0",
+        "peer-systick"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-msvc-integer-0-peer-systick.log",
+      "logSha256": "1309cadd7fcae35aaabff9fd66cf79ba02457200bc84fba2a22e5e0eefbfebcf"
+    },
+    {
+      "label": "idle-msvc-integer-0-external",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "0",
+        "external"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-msvc-integer-0-external.log",
+      "logSha256": "3b95e59419c40dc8080454563dc506e5397f6a88b3f784ed3e69c614ea5b34d5"
+    },
+    {
+      "label": "idle-msvc-integer-0-peer-external",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "0",
+        "peer-external"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-msvc-integer-0-peer-external.log",
+      "logSha256": "f39e647efdfa343adf9bd4aecbab0737c272bfcd509c0b606b5c12751a3ccbd3"
+    },
+    {
+      "label": "idle-msvc-integer-0-cancel",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "0",
+        "cancel"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-msvc-integer-0-cancel.log",
+      "logSha256": "7c1474e98b49932a74c5897c43d16bfc93f59d537f28e48d0f9f4904adc53e36"
+    },
+    {
+      "label": "idle-msvc-integer-0-timer-cancel",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "0",
+        "timer-cancel"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-msvc-integer-0-timer-cancel.log",
+      "logSha256": "e210175a6744675f268bf58be08ccf592e3c2c3879c223913f79380cca419d88"
+    },
+    {
+      "label": "idle-msvc-fractional-0-systick",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+        "0",
+        "systick"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-msvc-fractional-0-systick.log",
+      "logSha256": "e46b476a9451cf3449b6687410ff9adee03a3af3dfeb3a9c6a5108b8b1a2f587"
+    },
+    {
+      "label": "idle-msvc-fractional-0-peer-systick",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+        "0",
+        "peer-systick"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-msvc-fractional-0-peer-systick.log",
+      "logSha256": "0f67caa814cfca2f332556b01ccde53a2e188e3ed50341dc8f61b134c4d9b10c"
+    },
+    {
+      "label": "idle-msvc-fractional-0-external",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+        "0",
+        "external"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-msvc-fractional-0-external.log",
+      "logSha256": "184f3a1eacdab3a3f04dcbcb689d50cf387559d05a90263738e6783d84b74a40"
+    },
+    {
+      "label": "idle-msvc-fractional-0-peer-external",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+        "0",
+        "peer-external"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-msvc-fractional-0-peer-external.log",
+      "logSha256": "f92e02e751f4d6428b6a62f24ca10499308db7c4e466119bfbfa4b14f8daa91c"
+    },
+    {
+      "label": "idle-msvc-fractional-0-cancel",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+        "0",
+        "cancel"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-msvc-fractional-0-cancel.log",
+      "logSha256": "885ccbe3b77f89bbabaf4000733b7ffd26e94a6d8f0ab5af9fe2086c5faa5747"
+    },
+    {
+      "label": "idle-msvc-fractional-0-timer-cancel",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+        "0",
+        "timer-cancel"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "idle-msvc-fractional-0-timer-cancel.log",
+      "logSha256": "9fbf4afef4eb2fe48549a9a1cd180111449e3a32cc6cdc28704e01afb84ed3e2"
+    }
+  ],
+  "buildState": {
+    "gcc": {
+      "compileCommandsSha256": "d65e13e98bb4fddebaf12c164f53136db35ba75e6aec14e8401bac884a5e348f",
+      "buildNinjaSha256": "8cfc8cc051a0f8110fa84b2822c42345df303a9baefa45372c4fe9de233a54ca",
+      "objects": {
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\core\\src\\simulation\\Scheduler.cpp.obj": "d65b747042dfb15deef6ad715f885d27c0a172cf66f47454215c69e85052fdcc",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuScheduler.cpp.obj": "d7eb1ae538777564b54a474a0a9c48973238f8c9c8db0607f534ac641df761ab",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp.obj": "d9cb244317fc039af286f182fccc09fcc7bda15d91cd9c08827adae50172c0a3",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp.obj": "e215c057761be7b08197a3dd90900d1c0871150868ae92ff6defa59ed064384b",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\core\\test\\core\\mcu\\CheckedCpuServiceIdleTest.cpp.obj": "255af5929530a70858742d8421017307006dd089d9e395ce2a5fd4e98d205912",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\engine\\chips\\src\\chip.c.obj": "891b517e12a3db4c05bbfff0320ee4784c1f035f6b8b16eb7146286f977eeb0e",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\engine\\chips\\src\\chip_cpu.c.obj": "9785dda7c5e34be3d56e4a1570c523fbfa0dc6b04a055e2b0197b66c822ac57f",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\engine\\core\\src\\time.c.obj": "f57d5a95300e2922d1ef993dee49a777a2f1dfbe471f407ccd995c92b8f04b8a"
+      }
+    },
+    "msvc": {
+      "compileCommandsSha256": "cf223be95bcb3d784de8b0697f259d34ad003a73dd079f615e5f6e95ad8f161d",
+      "buildNinjaSha256": "92b524e1a39a86e0564e2ac34b39354b208ab74546a7bb266612516fb87eb8fe",
+      "objects": {
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\CMakeFiles\\ShowIncludes\\main.obj": "70b8d8aee3e67eb1c03d75782b54dfa099b9fc3f1883cccae0c8c98cf90d1745",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\CMakeFiles\\4.4.3\\CompilerIdC\\CMakeCCompilerId.obj": "23fdb88e9e762ba0ad7eb0dac33fe24e3767da7948e1bade027f7cf615127b38",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\CMakeFiles\\4.4.3\\CompilerIdCXX\\CMakeCXXCompilerId.obj": "d56e1dc120058f1ca686d4fa72cf9fffeedf42ffaf494203b2db4a4e53ee73ec",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\core\\src\\simulation\\Scheduler.cpp.obj": "21cc1c37db8ebd237ed9d3e61e8f3a55406372ac50ebfccf40a68ae91e94ac76",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuScheduler.cpp.obj": "138bb4fe94935d7595a469c987eb42e5fd8d3d97d28fe2d4bfba51ee0447b865",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp.obj": "b3b2a722e7ad05295edc03ef60a44a8f68006582178161da7dd86f3063780f9f",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp.obj": "62f8b1a420bd91138b5c6a1265644b5ea42573f84fa4c14da28b67e5a12c77ce",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\core\\test\\core\\mcu\\CheckedCpuServiceIdleTest.cpp.obj": "4743f217e18f2a306302bb0bf7cb954ab1635bb28df3d2d27487701af41d6fc0",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\engine\\chips\\src\\chip.c.obj": "27e29a24d4c45f681302dddcf454fe4ab68e9a92ba00674e27ec66988d1edba3",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\engine\\chips\\src\\chip_cpu.c.obj": "5c5e9f7b52269f753a39d2b54597ffc06fe8c5121b037e2d0044fb6344ff224e",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\CMakeFiles\\idle.dir\\C_\\SourceCode\\LasecSimul\\engine\\core\\src\\time.c.obj": "5d5e03a524333b93a33866664ed626fb907e008115e6150aaf8ad778870525c7"
+      }
+    }
+  },
+  "executables": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-gcc\\idle.exe": "d6962d7a9bc6f5912200ed67dc3a4db803b2bf1fb42e0a167d33cd4566bb3c38",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-cohort-final-2166bf8586174785b0e8739d92758670\\build-msvc\\idle.exe": "8831ee31f991c2f0bdd16b1429d7d0f9ec8c66e61f5336859055fdef29f461c6"
+  },
+  "epochSha256": "74ec698ebdeb116aaf49c675e86b9038579eb9fe8eae7b77e5db824a6d9369c7",
+  "cmakeSourceSha256": "35fc979079f0dc25961bc547bec5008fbfb6e32a19f3f33740055e339c5961f4",
+  "providerSha256": "1187b510e381bc7914c102b2ee45bb4d5bd7a2bf48fdb2965b7d6a6933496166",
+  "scope": "Real Core/native two-core WFI, idle accounting, native SysTick firmware and NVIC external IRQ, cancellation/reuse. No hardware cycle accuracy, complete producer migration, app circuit, independent clocks/new hardware/full R01/R04 acceptance."
+}

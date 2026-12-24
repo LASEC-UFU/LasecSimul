@@ -1,0 +1,112 @@
+[
+  {
+    "name": "configure",
+    "command": [
+      "cmake",
+      "-S",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-mixed-two-diagnostic-7414aedc63144a71944361cbfa44b645\\project",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-mixed-two-diagnostic-7414aedc63144a71944361cbfa44b645\\build",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "build",
+    "command": [
+      "cmake",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-mixed-two-diagnostic-7414aedc63144a71944361cbfa44b645\\build",
+      "--parallel",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "descriptor",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+      "C:\\SourceCode\\LasecSimul\\engine\\chips\\stm32f411ce.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-mixed-two-diagnostic-7414aedc63144a71944361cbfa44b645\\stm32f411ce.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "firmware-normal",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.EXE",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,--build-id=none,-Ttext=0x08000000,-e,reset",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\st_f411_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-mixed-two-diagnostic-7414aedc63144a71944361cbfa44b645\\normal.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "firmware-broken",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.EXE",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,--build-id=none,-Ttext=0x08000000,-e,reset",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-mixed-two-diagnostic-7414aedc63144a71944361cbfa44b645\\broken-echo.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-mixed-two-diagnostic-7414aedc63144a71944361cbfa44b645\\broken.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "firmware-peer",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.EXE",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,--build-id=none,-Ttext=0x08000000,-e,reset",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-mixed-two-diagnostic-7414aedc63144a71944361cbfa44b645\\peer-echo.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-mixed-two-diagnostic-7414aedc63144a71944361cbfa44b645\\peer.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "firmware-broken-peer",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.EXE",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,--build-id=none,-Ttext=0x08000000,-e,reset",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-mixed-two-diagnostic-7414aedc63144a71944361cbfa44b645\\broken-peer-echo.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-mixed-two-diagnostic-7414aedc63144a71944361cbfa44b645\\broken-peer.elf"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "service-0-negative",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-mixed-two-diagnostic-7414aedc63144a71944361cbfa44b645\\build\\mixed.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  }
+]

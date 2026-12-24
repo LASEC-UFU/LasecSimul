@@ -26,6 +26,7 @@ std::shared_ptr<const CheckedCpuScheduler::ServiceEpoch> CheckedCpuScheduler::se
         epoch->initial.push_back(sample);
     }
     if(epoch->initial.empty())throw std::invalid_argument("service epoch has no cores");
+    epoch->participants.resize(epoch->initial.size());
     epoch->offsetPs=static_cast<LqTime>(epoch->originNs*1000)-epoch->initial[0].global.now_ps;
     return epoch;
 }
@@ -51,8 +52,10 @@ CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,std::s
 {
     if(!m_epoch || m_epoch->scheduler!=&scheduler || core>=m_epoch->initial.size())throw std::invalid_argument("invalid checked service epoch/core");
     const char* retained=std::getenv("LASECSIMUL_LQEMU_IDLE_HORIZON");
-    m_idlePlanning=idlePlanning && m_epoch->initial.size()==1 && (!retained || std::string_view(retained)!="0");
+    m_idlePlanning=idlePlanning && (!retained || std::string_view(retained)!="0");
     m_hz=m_epoch->initial[core].own.frequency_hz;initializeTimer();
+    if(m_epoch->participants[core])throw std::invalid_argument("service epoch core already has a driver");
+    m_epoch->participants[core]=this;
 }
 CheckedCpuSession::Callbacks CheckedCpuScheduler::callbacks()
 {
@@ -88,6 +91,7 @@ LqClock CheckedCpuScheduler::serviceClock(const LqCpuClockState& sample) const
 CheckedCpuScheduler::~CheckedCpuScheduler()
 {
     m_live->store(false,std::memory_order_release);
+    if(m_epoch && m_epoch->participants[m_core]==this)m_epoch->participants[m_core]=nullptr;
     // No Scheduler lock here: teardown also runs inside its command lock.
     // Queued timers/commits retain only an invalidated weak token. Callers
     // still exclude a callback already executing before destruction.
@@ -102,6 +106,10 @@ void CheckedCpuScheduler::joinServiceWake()
        (lq_clock_compare(&m_clock,&own)>0 && lq_clock_compare(&m_clock,&global)>0))
         throw std::runtime_error("checked service wake clock diverged");
     const auto target=lq_clock_compare(&own,&global)>0?own:global;
+    LqTime acceptedEdge=0;
+    if(!lq_clock_edge(&target,0,&acceptedEdge) || acceptedEdge<0 ||
+       static_cast<uint64_t>(acceptedEdge)/1000+(acceptedEdge%1000!=0)>m_scheduler.nowNs())
+        throw std::runtime_error("checked service wake exceeded accepted Core time");
     if(lq_clock_compare(&target,&m_clock)>0){m_clock=target;++m_result.rejoins;m_position.store(edgeNs(0),std::memory_order_release);if(m_progress)m_progress(edgeNs(0));}
 }
 int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& prepare)
@@ -139,8 +147,28 @@ void CheckedCpuScheduler::wakeForInput()
     const std::weak_ptr<std::atomic<bool>> live=m_live;
     try{(void)m_scheduler.submitOwnerTask([this,live]{
         const auto state=live.lock();if(!state || !state->load(std::memory_order_acquire))return;
-        m_wakeTaskPending.store(false,std::memory_order_release);if(m_active)arm(m_scheduler.nowNs());
+        m_wakeTaskPending.store(false,std::memory_order_release);if(m_active){arm(m_scheduler.nowNs());wakePeers();}
     });}catch(...){m_wakeTaskPending.store(false,std::memory_order_release);throw;}
+}
+void CheckedCpuScheduler::wakePeers()
+{
+    if(m_idlePlanning && m_epoch)for(auto* peer:m_epoch->participants)
+        if(peer && peer!=this && peer->m_active && peer->m_sleeping && peer->m_idleWaiting)peer->arm(m_scheduler.nowNs());
+}
+void CheckedCpuScheduler::sleeping(bool value)
+{
+    const bool woke=m_sleeping && !value;m_sleeping=value;
+    if(woke){if(m_epoch && m_epoch->participants.size()>1)m_wakeJoin=true;wakePeers();}
+}
+bool CheckedCpuScheduler::cohortCanSkip() const
+{
+    if(!m_epoch || m_epoch->participants.size()==1)return true;
+    for(const auto* peer:m_epoch->participants)
+        if(!peer || !peer->m_active || !peer->m_idlePlanning || !peer->m_sleeping || peer->m_terminal ||
+           peer->m_cancel.load(std::memory_order_acquire) || peer->m_inputWakePending.load(std::memory_order_acquire) ||
+           (peer->m_board.boundaryPending && peer->m_board.boundaryPending()) ||
+           lq_clock_budget(&peer->m_clock,static_cast<LqTime>(m_scheduler.nowNs()*1000)))return false;
+    return true;
 }
 bool CheckedCpuScheduler::planIdle(uint64_t now,uint64_t horizon)
 {
@@ -150,7 +178,12 @@ bool CheckedCpuScheduler::planIdle(uint64_t now,uint64_t horizon)
     if(own.now_ps<0 || own.now_ps>LQ_TIME_NEVER-1-m_originPs)throw std::overflow_error("idle query clock range");
     if(m_epoch)own=serviceClock(sample.own);else own.now_ps+=m_originPs;
     if(sample.own.frequency_hz!=m_hz || lq_clock_compare(&own,&m_clock))throw std::runtime_error("idle query clock diverged");
-    if(!sample.sleeping){m_sleeping=false;return false;}
+    if(!sample.sleeping){sleeping(false);return false;}
+    if(m_epoch && m_epoch->participants.size()>1 && lq_clock_budget(&m_clock,static_cast<LqTime>(now*1000))){
+        // A native timer can consume zero cycles. Finish the accepted edge
+        // behind the existing FIFO tail before considering a cohort skip.
+        arm(now);return true;
+    }
     // This is only a maximum bookkeeping interval, never a timer rounding or
     // input latency. Native/Core deadlines and external wakes take precedence.
     uint64_t next=std::min(horizon,now+std::min<uint64_t>(1000000,maximumNs-now));
@@ -161,10 +194,34 @@ bool CheckedCpuScheduler::planIdle(uint64_t now,uint64_t horizon)
         if(sample.deadline_ps<0 || (offset>0 && sample.deadline_ps>LQ_TIME_NEVER-1-offset) ||
            (offset<0 && sample.deadline_ps< -offset))throw std::overflow_error("idle deadline range");
         const auto due=sample.deadline_ps+offset;
+        if(due<0)throw std::overflow_error("idle deadline precedes Core origin");
+        if(m_epoch && m_epoch->participants.size()>1)horizon=std::min(horizon,static_cast<uint64_t>(due)/1000);
         next=std::min(next,edgeNs(std::max<uint64_t>(1,lq_clock_cycles_to(&m_clock,due))));
     }
+    if(m_epoch && m_epoch->participants.size()>1){
+        // A skipped interval cannot contain peer firmware or a producer/timer
+        // boundary. Bring every halted clock close to that boundary first;
+        // ordinary one-cycle stepping retains each core's IRQ admission phase.
+        uint64_t margin=1;
+        for(const auto* peer:m_epoch->participants)if(peer)
+            margin=std::max(margin,peer->edgeNs(2)-peer->edgeNs(0)+1);
+        if(!cohortCanSkip() || horizon<=now || horizon-now<=margin){arm(edgeNs(1));return true;}
+        next=std::min(next,horizon-margin);
+    }
     if(next<=now && horizon>now)throw std::overflow_error("checked idle timeline exhausted");
-    arm(next);return true;
+    if(m_epoch && m_epoch->participants.size()>1){
+        const bool peerStillDue=std::any_of(m_epoch->participants.begin(),m_epoch->participants.end(),[&](const auto* peer){
+            return peer && peer!=this && peer->m_active && peer->m_armedNs<=now;
+        });
+        if(!peerStillDue){
+            // Peers already armed the next ordinary edge before this last
+            // callback. Preserve that FIFO, including zero-cycle native work.
+            for(auto* peer:m_epoch->participants)if(peer!=this){peer->arm(next);peer->m_idleWaiting=next>peer->edgeNs(1);}
+            arm(next);m_idleWaiting=next>edgeNs(1);
+            return true;
+        }
+    }
+    arm(next);m_idleWaiting=next>edgeNs(1);return true;
 }
 int CheckedCpuScheduler::close()
 {
@@ -227,7 +284,7 @@ uint64_t CheckedCpuScheduler::edgeNs(uint64_t cycles) const
     return static_cast<uint64_t>(ps)/1000+(ps%1000!=0);
 }
 void CheckedCpuScheduler::arm(uint64_t ns)
-{m_scheduler.setTimer(m_timer,std::max(ns,m_scheduler.nowNs()),LockstepSync::Quiet,++m_version);}
+{m_idleWaiting=false;m_armedNs=std::max(ns,m_scheduler.nowNs());m_scheduler.setTimer(m_timer,m_armedNs,LockstepSync::Quiet,++m_version);}
 void CheckedCpuScheduler::fail(int status,std::exception_ptr error)
 {
     m_result.status=status;m_result.exception=error;m_terminal=true;
@@ -304,6 +361,7 @@ void CheckedCpuScheduler::step()
     if(m_cancel.load(std::memory_order_acquire)){m_result.cancelled=true;m_terminal=true;}
     if(m_terminal){complete();return;}
     const bool plannedIdle=m_idlePlanning && m_sleeping;
+    const bool plannedCohort=plannedIdle && m_epoch && m_epoch->participants.size()>1;
     if(plannedIdle){
         if(now>maximumNs)throw std::overflow_error("checked idle timeline exhausted");
         // Catch up sleeping time BEFORE publishing inputs that arrived at
@@ -313,8 +371,16 @@ void CheckedCpuScheduler::step()
         const uint64_t elapsed=atGrid && available?available-1:available;
         if(elapsed){LqCpuIdleResult idle{};const int status=m_cpu.idle(elapsed,idle);
             if(status)throw std::runtime_error("checked idle catch-up refused: "+std::to_string(status));
-            account(idle.cycles,0,elapsed);m_sleeping=!idle.wakeup;
-            if(idle.wakeup && edgeNs(0)<now)throw std::runtime_error("idle wake preceded its accepted boundary");}
+            account(idle.cycles,0,elapsed,plannedCohort && idle.wakeup);sleeping(!idle.wakeup);
+            m_wakeJoin=plannedCohort && idle.wakeup;
+            // A peer can dispatch a shared native timer while this halted
+            // core still has an older own clock. Rejoin completed global time
+            // before exposing the wake; no guest cycles/instructions are added.
+            if(idle.wakeup && edgeNs(0)<now){
+                if(plannedCohort)joinServiceWake();
+                if(edgeNs(0)<now && (!plannedCohort || edgeNs(1)<=now))throw std::runtime_error("idle wake preceded its accepted boundary: own="+
+                    std::to_string(edgeNs(0))+" accepted="+std::to_string(now)+" core="+std::to_string(m_core));
+            }}
         // Preserve the existing IRQ admission grid. A producer deadline
         // between CPU edges is observed at the next completed CPU edge.
         if(!atGrid){arm(edgeNs(1));return;}
@@ -329,9 +395,9 @@ void CheckedCpuScheduler::step()
             // The final cycle belongs to an external IRQ's first guest
             // instruction when work is pending; otherwise it is still idle.
             if(m_sleeping){LqCpuIdleResult idle{};const int status=m_cpu.idle(remaining,idle);
-                if(status==-EAGAIN)m_sleeping=false;
+                if(status==-EAGAIN){sleeping(false);m_wakeJoin=plannedCohort;}
                 else {if(status)throw std::runtime_error("checked final idle cycle refused: "+std::to_string(status));
-                    account(idle.cycles,0,remaining);m_sleeping=!idle.wakeup;}}
+                    account(idle.cycles,0,remaining,plannedCohort && idle.wakeup);sleeping(!idle.wakeup);m_wakeJoin=plannedCohort && idle.wakeup;}}
         }
         if(m_sleeping && planIdle(now,m_scheduler.nextLoudEventSnapshotNs()))return;
     }
@@ -350,11 +416,11 @@ void CheckedCpuScheduler::step()
     if(!plannedIdle){if(m_board.beforeRun)m_board.beforeRun(now);m_inputWakePending.store(false,std::memory_order_release);}
     if(m_sleeping){
         LqCpuIdleResult idle{};const int status=m_cpu.idle(budget,idle);
-        if(!status){account(idle.cycles,0,budget,m_epoch && idle.wakeup);m_sleeping=!idle.wakeup;m_wakeJoin=m_epoch && idle.wakeup;arm(edgeNs(0));return;}
+        if(!status){account(idle.cycles,0,budget,m_epoch && idle.wakeup);sleeping(!idle.wakeup);m_wakeJoin=m_epoch && idle.wakeup;arm(edgeNs(0));return;}
         if(status!=-EAGAIN){fail(status);complete();return;}
         // An IRQ or a pending host/internal exit can invalidate the idle
         // precondition. Let run consume it without inventing idle cycles.
-        m_sleeping=false;
+        sleeping(false);
         m_wakeJoin=static_cast<bool>(m_epoch);
         budget=m_continuous?std::min<uint64_t>(1,lq_clock_budget(&m_clock,static_cast<LqTime>(now*1000))):
             std::min(m_maximum,lq_clock_budget_before(&m_clock,deadline));
@@ -375,7 +441,7 @@ void CheckedCpuScheduler::step()
     else if(m_epoch && status==LQ_CPU_RUN_SERVICE && run.native_service==LQ_CPU_SERVICE_FRONTIER && !run.has_stop &&
             !run.result.cycles && !run.result.instructions && !run.time_status){arm(now);return;}
     else if(status || !run.has_stop || run.time_status)fail(run.time_status?run.time_status:status?status:-EPROTO);
-    else if(run.result.stop==LQ_STOP_SLEEP)m_sleeping=true;
+    else if(run.result.stop==LQ_STOP_SLEEP)sleeping(true);
     else if(run.result.stop!=LQ_STOP_EXIT && run.result.stop!=LQ_STOP_BUDGET)m_terminal=true;
     // The retained same-time pump normally observes no available cycle and
     // rearms at the next edge. Do not elide it when it can drain a commit,

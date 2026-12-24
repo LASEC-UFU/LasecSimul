@@ -58,6 +58,7 @@ public:
         uint64_t originNs=0;
         LqTime offsetPs=0;
         std::vector<LqCpuServiceTimeSample> initial;
+        mutable std::vector<CheckedCpuScheduler*> participants; // owner or after worker join
     };
     // On the worker, after service start and before opening any CPU binding.
     // All drivers in this cohort start at this same accepted Core instant.
@@ -104,9 +105,11 @@ private:
     LqClock m_clock{};
     LqTime m_originPs=0;
     uint64_t m_hz=0,m_maximum=0,m_version=0;
+    uint64_t m_armedNs=0; // owner-only; preserves cohort FIFO at a shared idle boundary
     bool m_started=false,m_active=false,m_sleeping=false,m_terminal=false;
     bool m_wakeJoin=false;
     bool m_idlePlanning=false;
+    bool m_idleWaiting=false;
     bool m_skipEmptyPump=false; // explicit experiment; exclusive continuous ARM only
     bool m_stepPlanning=false,m_planPending=false;
     LqCpuStepPlan m_plan{};
@@ -116,6 +119,9 @@ private:
     std::function<void(uint64_t)> m_progress;
     unsigned m_stalls=0;
     bool planIdle(uint64_t now,uint64_t horizon);
+    void sleeping(bool value);
+    void wakePeers();
+    bool cohortCanSkip() const;
     std::atomic<bool> m_cancel{false};
     std::atomic<uint64_t> m_position{0};
     Result m_result;

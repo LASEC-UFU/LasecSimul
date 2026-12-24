@@ -1,0 +1,1154 @@
+[
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "1",
+    "mode": "systick",
+    "trace": "1:irq0@2186;irq1@2188;|2:irq0@2187;irq1@2188;|3:irq0@2186;irq1@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "1",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2188;|2:irq0@2188;|3:irq0@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "1",
+    "mode": "external",
+    "trace": "1:input@2500;irq0@2563;irq1@2563;|2:input@2500;irq0@2563;irq1@2563;|3:input@2500;irq0@2563;irq1@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "1",
+    "mode": "peer-external",
+    "trace": "1:input@2500;irq0@2563;|2:input@2500;irq0@2563;|3:input@2500;irq0@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "1",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "1",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "1.5",
+    "mode": "systick",
+    "trace": "1:irq0@2186;irq1@2188;|2:irq0@2187;irq1@2188;|3:irq0@2186;irq1@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "1.5",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2188;|2:irq0@2188;|3:irq0@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "1.5",
+    "mode": "external",
+    "trace": "1:input@2500;irq0@2563;irq1@2563;|2:input@2500;irq0@2563;irq1@2563;|3:input@2500;irq0@2563;irq1@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "1.5",
+    "mode": "peer-external",
+    "trace": "1:input@2500;irq0@2563;|2:input@2500;irq0@2563;|3:input@2500;irq0@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "1.5",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "1.5",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "2",
+    "mode": "systick",
+    "trace": "1:irq0@2186;irq1@2188;|2:irq0@2187;irq1@2188;|3:irq0@2186;irq1@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "2",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2188;|2:irq0@2188;|3:irq0@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "2",
+    "mode": "external",
+    "trace": "1:input@2500;irq0@2563;irq1@2563;|2:input@2500;irq0@2563;irq1@2563;|3:input@2500;irq0@2563;irq1@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "2",
+    "mode": "peer-external",
+    "trace": "1:input@2500;irq0@2563;|2:input@2500;irq0@2563;|3:input@2500;irq0@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "2",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "2",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "2.5",
+    "mode": "systick",
+    "trace": "1:irq0@2186;irq1@2188;|2:irq0@2187;irq1@2188;|3:irq0@2186;irq1@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "2.5",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2188;|2:irq0@2188;|3:irq0@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "2.5",
+    "mode": "external",
+    "trace": "1:input@2500;irq0@2563;irq1@2563;|2:input@2500;irq0@2563;irq1@2563;|3:input@2500;irq0@2563;irq1@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "2.5",
+    "mode": "peer-external",
+    "trace": "1:input@2500;irq0@2563;|2:input@2500;irq0@2563;|3:input@2500;irq0@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "2.5",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "2.5",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "3",
+    "mode": "systick",
+    "trace": "1:irq0@2186;irq1@2188;|2:irq0@2187;irq1@2188;|3:irq0@2186;irq1@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "3",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2188;|2:irq0@2188;|3:irq0@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "3",
+    "mode": "external",
+    "trace": "1:input@2500;irq0@2563;irq1@2563;|2:input@2500;irq0@2563;irq1@2563;|3:input@2500;irq0@2563;irq1@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "3",
+    "mode": "peer-external",
+    "trace": "1:input@2500;irq0@2563;|2:input@2500;irq0@2563;|3:input@2500;irq0@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "3",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "3",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "0",
+    "mode": "systick",
+    "trace": "1:irq0@2186;irq1@2188;|2:irq0@2187;irq1@2188;|3:irq0@2186;irq1@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "0",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2188;|2:irq0@2188;|3:irq0@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "0",
+    "mode": "external",
+    "trace": "1:input@2500;irq0@2563;irq1@2563;|2:input@2500;irq0@2563;irq1@2563;|3:input@2500;irq0@2563;irq1@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "0",
+    "mode": "peer-external",
+    "trace": "1:input@2500;irq0@2563;|2:input@2500;irq0@2563;|3:input@2500;irq0@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "0",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "integer",
+    "factor": "0",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "1",
+    "mode": "systick",
+    "trace": "1:irq0@2916;irq1@2917;|2:irq0@2916;irq1@2917;|3:irq0@2916;irq1@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "1",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2917;|2:irq0@2917;|3:irq0@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "1",
+    "mode": "external",
+    "trace": "1:input@3334;irq0@3417;irq1@3417;|2:input@3334;irq0@3417;irq1@3417;|3:input@3334;irq0@3417;irq1@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "1",
+    "mode": "peer-external",
+    "trace": "1:input@3334;irq0@3417;|2:input@3334;irq0@3417;|3:input@3334;irq0@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "1",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "1",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "1.5",
+    "mode": "systick",
+    "trace": "1:irq0@2916;irq1@2917;|2:irq0@2916;irq1@2917;|3:irq0@2916;irq1@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "1.5",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2917;|2:irq0@2917;|3:irq0@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "1.5",
+    "mode": "external",
+    "trace": "1:input@3334;irq0@3417;irq1@3417;|2:input@3334;irq0@3417;irq1@3417;|3:input@3334;irq0@3417;irq1@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "1.5",
+    "mode": "peer-external",
+    "trace": "1:input@3334;irq0@3417;|2:input@3334;irq0@3417;|3:input@3334;irq0@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "1.5",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "1.5",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "2",
+    "mode": "systick",
+    "trace": "1:irq0@2916;irq1@2917;|2:irq0@2916;irq1@2917;|3:irq0@2916;irq1@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "2",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2917;|2:irq0@2917;|3:irq0@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "2",
+    "mode": "external",
+    "trace": "1:input@3334;irq0@3417;irq1@3417;|2:input@3334;irq0@3417;irq1@3417;|3:input@3334;irq0@3417;irq1@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "2",
+    "mode": "peer-external",
+    "trace": "1:input@3334;irq0@3417;|2:input@3334;irq0@3417;|3:input@3334;irq0@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "2",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "2",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "2.5",
+    "mode": "systick",
+    "trace": "1:irq0@2916;irq1@2917;|2:irq0@2916;irq1@2917;|3:irq0@2916;irq1@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "2.5",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2917;|2:irq0@2917;|3:irq0@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "2.5",
+    "mode": "external",
+    "trace": "1:input@3334;irq0@3417;irq1@3417;|2:input@3334;irq0@3417;irq1@3417;|3:input@3334;irq0@3417;irq1@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "2.5",
+    "mode": "peer-external",
+    "trace": "1:input@3334;irq0@3417;|2:input@3334;irq0@3417;|3:input@3334;irq0@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "2.5",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "2.5",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "3",
+    "mode": "systick",
+    "trace": "1:irq0@2916;irq1@2917;|2:irq0@2916;irq1@2917;|3:irq0@2916;irq1@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "3",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2917;|2:irq0@2917;|3:irq0@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "3",
+    "mode": "external",
+    "trace": "1:input@3334;irq0@3417;irq1@3417;|2:input@3334;irq0@3417;irq1@3417;|3:input@3334;irq0@3417;irq1@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "3",
+    "mode": "peer-external",
+    "trace": "1:input@3334;irq0@3417;|2:input@3334;irq0@3417;|3:input@3334;irq0@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "3",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "3",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "0",
+    "mode": "systick",
+    "trace": "1:irq0@2916;irq1@2917;|2:irq0@2916;irq1@2917;|3:irq0@2916;irq1@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "0",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2917;|2:irq0@2917;|3:irq0@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "0",
+    "mode": "external",
+    "trace": "1:input@3334;irq0@3417;irq1@3417;|2:input@3334;irq0@3417;irq1@3417;|3:input@3334;irq0@3417;irq1@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "0",
+    "mode": "peer-external",
+    "trace": "1:input@3334;irq0@3417;|2:input@3334;irq0@3417;|3:input@3334;irq0@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "0",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "gcc",
+    "chip": "fractional",
+    "factor": "0",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "1",
+    "mode": "systick",
+    "trace": "1:irq0@2186;irq1@2188;|2:irq0@2187;irq1@2188;|3:irq0@2186;irq1@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "1",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2188;|2:irq0@2188;|3:irq0@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "1",
+    "mode": "external",
+    "trace": "1:input@2500;irq0@2563;irq1@2563;|2:input@2500;irq0@2563;irq1@2563;|3:input@2500;irq0@2563;irq1@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "1",
+    "mode": "peer-external",
+    "trace": "1:input@2500;irq0@2563;|2:input@2500;irq0@2563;|3:input@2500;irq0@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "1",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "1",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "1.5",
+    "mode": "systick",
+    "trace": "1:irq0@2186;irq1@2188;|2:irq0@2187;irq1@2188;|3:irq0@2186;irq1@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "1.5",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2188;|2:irq0@2188;|3:irq0@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "1.5",
+    "mode": "external",
+    "trace": "1:input@2500;irq0@2563;irq1@2563;|2:input@2500;irq0@2563;irq1@2563;|3:input@2500;irq0@2563;irq1@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "1.5",
+    "mode": "peer-external",
+    "trace": "1:input@2500;irq0@2563;|2:input@2500;irq0@2563;|3:input@2500;irq0@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "1.5",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "1.5",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "2",
+    "mode": "systick",
+    "trace": "1:irq0@2186;irq1@2188;|2:irq0@2187;irq1@2188;|3:irq0@2186;irq1@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "2",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2188;|2:irq0@2188;|3:irq0@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "2",
+    "mode": "external",
+    "trace": "1:input@2500;irq0@2563;irq1@2563;|2:input@2500;irq0@2563;irq1@2563;|3:input@2500;irq0@2563;irq1@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "2",
+    "mode": "peer-external",
+    "trace": "1:input@2500;irq0@2563;|2:input@2500;irq0@2563;|3:input@2500;irq0@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "2",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "2",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "2.5",
+    "mode": "systick",
+    "trace": "1:irq0@2186;irq1@2188;|2:irq0@2187;irq1@2188;|3:irq0@2186;irq1@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "2.5",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2188;|2:irq0@2188;|3:irq0@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "2.5",
+    "mode": "external",
+    "trace": "1:input@2500;irq0@2563;irq1@2563;|2:input@2500;irq0@2563;irq1@2563;|3:input@2500;irq0@2563;irq1@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "2.5",
+    "mode": "peer-external",
+    "trace": "1:input@2500;irq0@2563;|2:input@2500;irq0@2563;|3:input@2500;irq0@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "2.5",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "2.5",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "3",
+    "mode": "systick",
+    "trace": "1:irq0@2186;irq1@2188;|2:irq0@2187;irq1@2188;|3:irq0@2186;irq1@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "3",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2188;|2:irq0@2188;|3:irq0@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "3",
+    "mode": "external",
+    "trace": "1:input@2500;irq0@2563;irq1@2563;|2:input@2500;irq0@2563;irq1@2563;|3:input@2500;irq0@2563;irq1@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "3",
+    "mode": "peer-external",
+    "trace": "1:input@2500;irq0@2563;|2:input@2500;irq0@2563;|3:input@2500;irq0@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "3",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "3",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "0",
+    "mode": "systick",
+    "trace": "1:irq0@2186;irq1@2188;|2:irq0@2187;irq1@2188;|3:irq0@2186;irq1@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "0",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2188;|2:irq0@2188;|3:irq0@2188;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "0",
+    "mode": "external",
+    "trace": "1:input@2500;irq0@2563;irq1@2563;|2:input@2500;irq0@2563;irq1@2563;|3:input@2500;irq0@2563;irq1@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "0",
+    "mode": "peer-external",
+    "trace": "1:input@2500;irq0@2563;|2:input@2500;irq0@2563;|3:input@2500;irq0@2563;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "0",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "integer",
+    "factor": "0",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "1",
+    "mode": "systick",
+    "trace": "1:irq0@2916;irq1@2917;|2:irq0@2916;irq1@2917;|3:irq0@2916;irq1@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "1",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2917;|2:irq0@2917;|3:irq0@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "1",
+    "mode": "external",
+    "trace": "1:input@3334;irq0@3417;irq1@3417;|2:input@3334;irq0@3417;irq1@3417;|3:input@3334;irq0@3417;irq1@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "1",
+    "mode": "peer-external",
+    "trace": "1:input@3334;irq0@3417;|2:input@3334;irq0@3417;|3:input@3334;irq0@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "1",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "1",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "1.5",
+    "mode": "systick",
+    "trace": "1:irq0@2916;irq1@2917;|2:irq0@2916;irq1@2917;|3:irq0@2916;irq1@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "1.5",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2917;|2:irq0@2917;|3:irq0@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "1.5",
+    "mode": "external",
+    "trace": "1:input@3334;irq0@3417;irq1@3417;|2:input@3334;irq0@3417;irq1@3417;|3:input@3334;irq0@3417;irq1@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "1.5",
+    "mode": "peer-external",
+    "trace": "1:input@3334;irq0@3417;|2:input@3334;irq0@3417;|3:input@3334;irq0@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "1.5",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "1.5",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "2",
+    "mode": "systick",
+    "trace": "1:irq0@2916;irq1@2917;|2:irq0@2916;irq1@2917;|3:irq0@2916;irq1@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "2",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2917;|2:irq0@2917;|3:irq0@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "2",
+    "mode": "external",
+    "trace": "1:input@3334;irq0@3417;irq1@3417;|2:input@3334;irq0@3417;irq1@3417;|3:input@3334;irq0@3417;irq1@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "2",
+    "mode": "peer-external",
+    "trace": "1:input@3334;irq0@3417;|2:input@3334;irq0@3417;|3:input@3334;irq0@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "2",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "2",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "2.5",
+    "mode": "systick",
+    "trace": "1:irq0@2916;irq1@2917;|2:irq0@2916;irq1@2917;|3:irq0@2916;irq1@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "2.5",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2917;|2:irq0@2917;|3:irq0@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "2.5",
+    "mode": "external",
+    "trace": "1:input@3334;irq0@3417;irq1@3417;|2:input@3334;irq0@3417;irq1@3417;|3:input@3334;irq0@3417;irq1@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "2.5",
+    "mode": "peer-external",
+    "trace": "1:input@3334;irq0@3417;|2:input@3334;irq0@3417;|3:input@3334;irq0@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "2.5",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "2.5",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "3",
+    "mode": "systick",
+    "trace": "1:irq0@2916;irq1@2917;|2:irq0@2916;irq1@2917;|3:irq0@2916;irq1@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "3",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2917;|2:irq0@2917;|3:irq0@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "3",
+    "mode": "external",
+    "trace": "1:input@3334;irq0@3417;irq1@3417;|2:input@3334;irq0@3417;irq1@3417;|3:input@3334;irq0@3417;irq1@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "3",
+    "mode": "peer-external",
+    "trace": "1:input@3334;irq0@3417;|2:input@3334;irq0@3417;|3:input@3334;irq0@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "3",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "3",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "0",
+    "mode": "systick",
+    "trace": "1:irq0@2916;irq1@2917;|2:irq0@2916;irq1@2917;|3:irq0@2916;irq1@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "0",
+    "mode": "peer-systick",
+    "trace": "1:irq0@2917;|2:irq0@2917;|3:irq0@2917;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "0",
+    "mode": "external",
+    "trace": "1:input@3334;irq0@3417;irq1@3417;|2:input@3334;irq0@3417;irq1@3417;|3:input@3334;irq0@3417;irq1@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "0",
+    "mode": "peer-external",
+    "trace": "1:input@3334;irq0@3417;|2:input@3334;irq0@3417;|3:input@3334;irq0@3417;|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "0",
+    "mode": "cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  },
+  {
+    "compiler": "msvc",
+    "chip": "fractional",
+    "factor": "0",
+    "mode": "timer-cancel",
+    "trace": "1:|2:|3:|",
+    "equal": true
+  }
+]

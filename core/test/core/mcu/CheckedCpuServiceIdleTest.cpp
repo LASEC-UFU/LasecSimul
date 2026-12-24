@@ -5,6 +5,7 @@
 #include <array>
 #include <cerrno>
 #include <chrono>
+#include <cstdlib>
 #include <fstream>
 #include <future>
 #include <iostream>
@@ -34,7 +35,8 @@ int wmain(int argc,wchar_t** argv)
         Scheduler *self=nullptr;Scheduler scheduler(8,[&]{self->dirtySet().clear();return false;});self=&scheduler;scheduler.setRealTimeRate(std::stod(argv[3]));
         auto service=std::make_shared<CheckedCpuService>(argv[1],std::vector<CheckedCpuService::Core>{{"cortex-m4f",descriptor},{"cortex-m4f",descriptor}});
         std::array<std::unique_ptr<CheckedCpuScheduler>,2> drivers;std::array<std::weak_ptr<std::vector<uint8_t>>,4> leases;
-        std::array<unsigned,2> writes{};std::array<uint64_t,2> cycles{};unsigned stopped=0,round=0,sessions=0;uint64_t origin=0,rejoins=0,globalSamples=0;LqClock lastGlobal{};LqTime nativeOriginPs=0;bool finished=false;
+        const bool planned=std::getenv("LASECSIMUL_TEST_PLANNED_IDLE")!=nullptr;
+        std::array<unsigned,2> writes{};std::array<uint64_t,2> cycles{};unsigned stopped=0,round=0,sessions=0,plannedQueries=0;uint64_t origin=0,rejoins=0,globalSamples=0,plannedSamples=0;LqClock lastGlobal{};LqTime nativeOriginPs=0;bool finished=false;
         std::string trace,all;std::promise<void> done;auto future=done.get_future();std::exception_ptr failure;
         auto finish=[&]{if(finished)return;finished=true;scheduler.pause();done.set_value();};
         auto guard=[&](auto action){return [&,action]{if(finished)return;try{action();}catch(...){failure=std::current_exception();finish();}};};
@@ -83,7 +85,8 @@ int wmain(int argc,wchar_t** argv)
                         const auto ps=static_cast<uint64_t>(value.now_ps-nativeOriginPs);
                         const auto at=origin+ps/1000+(ps%1000!=0 || value.phase!=0);
                         CHECK(at<=scheduler.nowNs());++globalSamples;
-                    });
+                        if(drivers[i]->defersIdleIrq())++plannedSamples;
+                    },planned);
                 auto rom=std::make_shared<std::vector<uint8_t>>(4096),ram=std::make_shared<std::vector<uint8_t>>(4096);
                 leases[i*2]=rom;leases[i*2+1]=ram;put32(*rom,0,0x20001000);put32(*rom,4,0x101);put32(*rom,15*4,0x201);put32(*rom,16*4,0x221);
                 unsigned breakpoint=0;
@@ -101,6 +104,19 @@ int wmain(int argc,wchar_t** argv)
                     CHECK(!cpu.map(0,rom,5) && !cpu.map(0x20000000,ram,3) && !cpu.mapMmio(0x40000000,12,3));
                     CHECK(!cpu.reset(LQ_RESET_POWER) && !cpu.setReg(3,0x40000004) && !cpu.setReg(7,0x40000008) && !cpu.breakpoint(breakpoint,true));return 0;
                 }));
+                if(planned){
+                    LqCpuServiceTimeSample before{},after{};CHECK(!service->sampleTime(i,before));
+                    LqCpuIdleState idle{};const int queryStatus=drivers[i]->session().queryIdle(idle);
+                    if(queryStatus){
+                        for(unsigned j=0;j<=i;++j)complete([&]{return drivers[j]->abort();});
+                        complete([&]{return service->close();});
+                    }
+                    CHECK(queryStatus==0);CHECK(!service->sampleTime(i,after));
+                    CHECK(before.session_cycles==after.session_cycles && before.generation==after.generation &&
+                        before.own.now_ps==after.own.now_ps && before.own.phase==after.own.phase &&
+                        before.global.now_ps==after.global.now_ps && before.global.phase==after.global.phase);
+                    ++plannedQueries;
+                }
             }
             if(external)scheduler.scheduleAt(origin+duration(40),guard([&]{
                 trace+="input@"+std::to_string(scheduler.nowNs()-origin)+";";
@@ -116,6 +132,8 @@ int wmain(int argc,wchar_t** argv)
         if(future.wait_for(std::chrono::seconds(25))!=std::future_status::ready){std::cerr<<"service idle timeout\n";std::_Exit(2);}
         scheduler.stop();if(failure)std::rethrow_exception(failure);CHECK(sessions==6 && round==3);
         CHECK(globalSamples>0);
+        CHECK(planned ? plannedQueries==6 && (cancel || timerCancel || plannedSamples>0) : !plannedQueries && !plannedSamples);
+        std::cout<<"PLANNED_IDLE enabled="<<planned<<" queries="<<plannedQueries<<" sleepingSamples="<<plannedSamples<<'\n';
         std::cout<<"SERVICE_IDLE cohorts=3 sessions=6 cyclesAccounted=1 mappingsReleased=1 terminalClosed=1 hz="<<config.reset_hz<<" rejoins="<<rejoins<<" globalSamples="<<globalSamples<<" globalMonotonic=1 coreHorizon=1 trace="<<all<<'\n';return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
 }

@@ -1,0 +1,103 @@
+[
+  {
+    "compiler": "gcc",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\g++.exe",
+      "-std=c++20",
+      "-O2",
+      "-static",
+      "-municode",
+      "-IC:\\SourceCode\\LasecSimul\\core\\src",
+      "-IC:\\SourceCode\\LasecSimul\\core\\include",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\include",
+      "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp",
+      "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp",
+      "C:\\SourceCode\\LasecSimul\\core\\test\\core\\mcu\\CheckedCpuServiceTest.cpp",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\host-gcc\\service.exe"
+    ],
+    "returncode": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\host-gcc\\build.log"
+  },
+  {
+    "compiler": "gcc-abi",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\gcc.exe",
+      "-std=c11",
+      "-O2",
+      "-municode",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\include",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\cpu_service_dll_client.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\host-gcc\\abi.exe"
+    ],
+    "returncode": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\host-gcc\\abi-build.log"
+  },
+  {
+    "compiler": "gcc-idle",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\gcc.exe",
+      "-std=c11",
+      "-O2",
+      "-municode",
+      "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\include",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\cpu_checked_dll_client.c",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\host-gcc\\idle-client.exe"
+    ],
+    "returncode": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\host-gcc\\idle-build.log"
+  },
+  {
+    "compiler": "msvc",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c++20",
+      "/EHsc",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\core\\src",
+      "/IC:\\SourceCode\\LasecSimul\\core\\include",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\include",
+      "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp",
+      "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp",
+      "C:\\SourceCode\\LasecSimul\\core\\test\\core\\mcu\\CheckedCpuServiceTest.cpp",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\host-msvc\\service.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\host-msvc/"
+    ],
+    "returncode": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\host-msvc\\build.log"
+  },
+  {
+    "compiler": "msvc-abi",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/D_CRT_SECURE_NO_WARNINGS",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\include",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\cpu_service_dll_client.c",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\host-msvc\\abi.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\host-msvc/"
+    ],
+    "returncode": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\host-msvc\\abi-build.log"
+  },
+  {
+    "compiler": "msvc-idle",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c11",
+      "/O2",
+      "/IC:\\SourceCode\\LasecSimul\\engine\\cpu\\include",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\cpu_checked_dll_client.c",
+      "/FeC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\host-msvc\\idle-client.exe",
+      "/FoC:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\host-msvc/"
+    ],
+    "returncode": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\host-msvc\\idle-build.log"
+  }
+]

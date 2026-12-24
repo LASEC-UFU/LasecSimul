@@ -1,0 +1,68 @@
+{
+  "passed": true,
+  "scope": "Finite two-MCU/Core/FPGA/PLC temporal and lifecycle evidence; full audit, sustained rates/IRQ100k, audio, hardware and distribution remain open",
+  "nativeProviderSha256": "be3598352ef7d8d2fe109854e96cfcd4257724586a3286cb0f4652e7880197b2",
+  "nativeSourceUnits": 916,
+  "nativeObjectReuse": false,
+  "coreCommonObjects": 80,
+  "unchangedCoreCommonObjects": 79,
+  "idlePairs": 144,
+  "idleRuns": 288,
+  "idleSessions": 1728,
+  "halCases": 67,
+  "mixed": {
+    "mixed-two": {
+      "peers": 2,
+      "cycles": 3,
+      "samples": 168,
+      "fences": 42,
+      "peerSamples": 168,
+      "peerFences": 42,
+      "cases": 7,
+      "negativeControls": 2,
+      "fpgaRegressionSamples": 112,
+      "fpgaTraces": 7,
+      "plcTraces": 7
+    },
+    "mixed-one-restart": {
+      "peers": 1,
+      "cycles": 3,
+      "samples": 168,
+      "fences": 42,
+      "peerSamples": 0,
+      "peerFences": 0,
+      "cases": 7,
+      "negativeControls": 1,
+      "fpgaRegressionSamples": 112,
+      "fpgaTraces": 7,
+      "plcTraces": 7
+    },
+    "mixed-one-cold": {
+      "peers": 1,
+      "cycles": 1,
+      "samples": 112,
+      "fences": 28,
+      "peerSamples": 0,
+      "peerFences": 0,
+      "cases": 14,
+      "negativeControls": 2,
+      "fpgaRegressionSamples": 112,
+      "fpgaTraces": 7,
+      "plcTraces": 7
+    }
+  },
+  "preflights": {
+    "slow-two": "Rejected: before planned idle, only 581125 ns Core progress in the 20 s fence wait; not a valid broken-firmware detection.",
+    "fallback-matrix": "Not accepted for planned idle: the old harness allowed unsupported-query fallback; no activation proof.",
+    "query-refused": "Rejected by strict query: the Core host still hid the two-core idle table.",
+    "wake-before-boundary": "Rejected after actual activation: a peer-dispatched timer found a sleeping own clock behind the accepted boundary.",
+    "wake-phase-diagnostic": "Rejected; explicit own/Core times identify the remaining phase gap.",
+    "phase-swap": "Rejected for exact temporal equivalence even though broad functional bounds passed; IRQ order/timestamps swapped.",
+    "phase-trace": "Diagnostic-only private instrumented copy; captures the zero-cycle timer and FIFO difference."
+  },
+  "phaseSwap": {
+    "baseline": "1:irq0@2186;irq1@2188;|2:irq0@2187;irq1@2188;|3:irq0@2186;irq1@2188;|",
+    "rejected": "1:irq1@2186;irq0@2188;|2:irq1@2187;irq0@2188;|3:irq1@2186;irq0@2188;|"
+  },
+  "logs": 2968
+}

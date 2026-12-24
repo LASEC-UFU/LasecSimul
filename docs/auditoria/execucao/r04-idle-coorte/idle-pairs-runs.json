@@ -1,0 +1,3746 @@
+[
+  {
+    "label": "gcc-integer-1-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "013ab009a0a7694b844d8ddba78ed70cdc814aee1481f4c4a6b23210edbc7bed"
+  },
+  {
+    "label": "gcc-integer-1-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "90056ef12713d2853838b05f109f59ae5e78b4e490b8a1c53e56b37cfb032ec1"
+  },
+  {
+    "label": "gcc-integer-1-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "671decdfb230993f604bada8cfa36e340146b570f06a72984fa90a000cf84f2c"
+  },
+  {
+    "label": "gcc-integer-1-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "1309cadd7fcae35aaabff9fd66cf79ba02457200bc84fba2a22e5e0eefbfebcf"
+  },
+  {
+    "label": "gcc-integer-1-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "a4669e3607b0fc8801ff4c5f4b4d575fc53ff3ea605dff1301b755cd48ccf686"
+  },
+  {
+    "label": "gcc-integer-1-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "3b95e59419c40dc8080454563dc506e5397f6a88b3f784ed3e69c614ea5b34d5"
+  },
+  {
+    "label": "gcc-integer-1-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "dbec9355f36c13acd3069ac22d4c39e35b5f0e66464f922e683960c80d15af37"
+  },
+  {
+    "label": "gcc-integer-1-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f39e647efdfa343adf9bd4aecbab0737c272bfcd509c0b606b5c12751a3ccbd3"
+  },
+  {
+    "label": "gcc-integer-1-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "287dd8ee60a7756f79aa28c9eddfd2b3f551103aa4e2e70738f15d73f0bdd628"
+  },
+  {
+    "label": "gcc-integer-1-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "7c1474e98b49932a74c5897c43d16bfc93f59d537f28e48d0f9f4904adc53e36"
+  },
+  {
+    "label": "gcc-integer-1-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "373ee928c68d9ee21d93a28f108f39122dae4092e86ed18f02f49b43879fc9ce"
+  },
+  {
+    "label": "gcc-integer-1-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "e210175a6744675f268bf58be08ccf592e3c2c3879c223913f79380cca419d88"
+  },
+  {
+    "label": "gcc-integer-1.5-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "013ab009a0a7694b844d8ddba78ed70cdc814aee1481f4c4a6b23210edbc7bed"
+  },
+  {
+    "label": "gcc-integer-1.5-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "90056ef12713d2853838b05f109f59ae5e78b4e490b8a1c53e56b37cfb032ec1"
+  },
+  {
+    "label": "gcc-integer-1.5-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "671decdfb230993f604bada8cfa36e340146b570f06a72984fa90a000cf84f2c"
+  },
+  {
+    "label": "gcc-integer-1.5-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "1309cadd7fcae35aaabff9fd66cf79ba02457200bc84fba2a22e5e0eefbfebcf"
+  },
+  {
+    "label": "gcc-integer-1.5-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "a4669e3607b0fc8801ff4c5f4b4d575fc53ff3ea605dff1301b755cd48ccf686"
+  },
+  {
+    "label": "gcc-integer-1.5-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "3b95e59419c40dc8080454563dc506e5397f6a88b3f784ed3e69c614ea5b34d5"
+  },
+  {
+    "label": "gcc-integer-1.5-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "dbec9355f36c13acd3069ac22d4c39e35b5f0e66464f922e683960c80d15af37"
+  },
+  {
+    "label": "gcc-integer-1.5-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f39e647efdfa343adf9bd4aecbab0737c272bfcd509c0b606b5c12751a3ccbd3"
+  },
+  {
+    "label": "gcc-integer-1.5-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "287dd8ee60a7756f79aa28c9eddfd2b3f551103aa4e2e70738f15d73f0bdd628"
+  },
+  {
+    "label": "gcc-integer-1.5-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "7c1474e98b49932a74c5897c43d16bfc93f59d537f28e48d0f9f4904adc53e36"
+  },
+  {
+    "label": "gcc-integer-1.5-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "373ee928c68d9ee21d93a28f108f39122dae4092e86ed18f02f49b43879fc9ce"
+  },
+  {
+    "label": "gcc-integer-1.5-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "e210175a6744675f268bf58be08ccf592e3c2c3879c223913f79380cca419d88"
+  },
+  {
+    "label": "gcc-integer-2-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "013ab009a0a7694b844d8ddba78ed70cdc814aee1481f4c4a6b23210edbc7bed"
+  },
+  {
+    "label": "gcc-integer-2-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "90056ef12713d2853838b05f109f59ae5e78b4e490b8a1c53e56b37cfb032ec1"
+  },
+  {
+    "label": "gcc-integer-2-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "671decdfb230993f604bada8cfa36e340146b570f06a72984fa90a000cf84f2c"
+  },
+  {
+    "label": "gcc-integer-2-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "1309cadd7fcae35aaabff9fd66cf79ba02457200bc84fba2a22e5e0eefbfebcf"
+  },
+  {
+    "label": "gcc-integer-2-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "a4669e3607b0fc8801ff4c5f4b4d575fc53ff3ea605dff1301b755cd48ccf686"
+  },
+  {
+    "label": "gcc-integer-2-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "3b95e59419c40dc8080454563dc506e5397f6a88b3f784ed3e69c614ea5b34d5"
+  },
+  {
+    "label": "gcc-integer-2-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "dbec9355f36c13acd3069ac22d4c39e35b5f0e66464f922e683960c80d15af37"
+  },
+  {
+    "label": "gcc-integer-2-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f39e647efdfa343adf9bd4aecbab0737c272bfcd509c0b606b5c12751a3ccbd3"
+  },
+  {
+    "label": "gcc-integer-2-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "287dd8ee60a7756f79aa28c9eddfd2b3f551103aa4e2e70738f15d73f0bdd628"
+  },
+  {
+    "label": "gcc-integer-2-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "7c1474e98b49932a74c5897c43d16bfc93f59d537f28e48d0f9f4904adc53e36"
+  },
+  {
+    "label": "gcc-integer-2-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "373ee928c68d9ee21d93a28f108f39122dae4092e86ed18f02f49b43879fc9ce"
+  },
+  {
+    "label": "gcc-integer-2-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "e210175a6744675f268bf58be08ccf592e3c2c3879c223913f79380cca419d88"
+  },
+  {
+    "label": "gcc-integer-2.5-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "013ab009a0a7694b844d8ddba78ed70cdc814aee1481f4c4a6b23210edbc7bed"
+  },
+  {
+    "label": "gcc-integer-2.5-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "90056ef12713d2853838b05f109f59ae5e78b4e490b8a1c53e56b37cfb032ec1"
+  },
+  {
+    "label": "gcc-integer-2.5-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "671decdfb230993f604bada8cfa36e340146b570f06a72984fa90a000cf84f2c"
+  },
+  {
+    "label": "gcc-integer-2.5-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "1309cadd7fcae35aaabff9fd66cf79ba02457200bc84fba2a22e5e0eefbfebcf"
+  },
+  {
+    "label": "gcc-integer-2.5-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "a4669e3607b0fc8801ff4c5f4b4d575fc53ff3ea605dff1301b755cd48ccf686"
+  },
+  {
+    "label": "gcc-integer-2.5-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "3b95e59419c40dc8080454563dc506e5397f6a88b3f784ed3e69c614ea5b34d5"
+  },
+  {
+    "label": "gcc-integer-2.5-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "dbec9355f36c13acd3069ac22d4c39e35b5f0e66464f922e683960c80d15af37"
+  },
+  {
+    "label": "gcc-integer-2.5-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f39e647efdfa343adf9bd4aecbab0737c272bfcd509c0b606b5c12751a3ccbd3"
+  },
+  {
+    "label": "gcc-integer-2.5-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "287dd8ee60a7756f79aa28c9eddfd2b3f551103aa4e2e70738f15d73f0bdd628"
+  },
+  {
+    "label": "gcc-integer-2.5-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "7c1474e98b49932a74c5897c43d16bfc93f59d537f28e48d0f9f4904adc53e36"
+  },
+  {
+    "label": "gcc-integer-2.5-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "373ee928c68d9ee21d93a28f108f39122dae4092e86ed18f02f49b43879fc9ce"
+  },
+  {
+    "label": "gcc-integer-2.5-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "e210175a6744675f268bf58be08ccf592e3c2c3879c223913f79380cca419d88"
+  },
+  {
+    "label": "gcc-integer-3-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "013ab009a0a7694b844d8ddba78ed70cdc814aee1481f4c4a6b23210edbc7bed"
+  },
+  {
+    "label": "gcc-integer-3-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "90056ef12713d2853838b05f109f59ae5e78b4e490b8a1c53e56b37cfb032ec1"
+  },
+  {
+    "label": "gcc-integer-3-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "671decdfb230993f604bada8cfa36e340146b570f06a72984fa90a000cf84f2c"
+  },
+  {
+    "label": "gcc-integer-3-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "1309cadd7fcae35aaabff9fd66cf79ba02457200bc84fba2a22e5e0eefbfebcf"
+  },
+  {
+    "label": "gcc-integer-3-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "a4669e3607b0fc8801ff4c5f4b4d575fc53ff3ea605dff1301b755cd48ccf686"
+  },
+  {
+    "label": "gcc-integer-3-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "3b95e59419c40dc8080454563dc506e5397f6a88b3f784ed3e69c614ea5b34d5"
+  },
+  {
+    "label": "gcc-integer-3-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "dbec9355f36c13acd3069ac22d4c39e35b5f0e66464f922e683960c80d15af37"
+  },
+  {
+    "label": "gcc-integer-3-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f39e647efdfa343adf9bd4aecbab0737c272bfcd509c0b606b5c12751a3ccbd3"
+  },
+  {
+    "label": "gcc-integer-3-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "287dd8ee60a7756f79aa28c9eddfd2b3f551103aa4e2e70738f15d73f0bdd628"
+  },
+  {
+    "label": "gcc-integer-3-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "7c1474e98b49932a74c5897c43d16bfc93f59d537f28e48d0f9f4904adc53e36"
+  },
+  {
+    "label": "gcc-integer-3-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "373ee928c68d9ee21d93a28f108f39122dae4092e86ed18f02f49b43879fc9ce"
+  },
+  {
+    "label": "gcc-integer-3-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "e210175a6744675f268bf58be08ccf592e3c2c3879c223913f79380cca419d88"
+  },
+  {
+    "label": "gcc-integer-0-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "013ab009a0a7694b844d8ddba78ed70cdc814aee1481f4c4a6b23210edbc7bed"
+  },
+  {
+    "label": "gcc-integer-0-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "90056ef12713d2853838b05f109f59ae5e78b4e490b8a1c53e56b37cfb032ec1"
+  },
+  {
+    "label": "gcc-integer-0-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "671decdfb230993f604bada8cfa36e340146b570f06a72984fa90a000cf84f2c"
+  },
+  {
+    "label": "gcc-integer-0-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "1309cadd7fcae35aaabff9fd66cf79ba02457200bc84fba2a22e5e0eefbfebcf"
+  },
+  {
+    "label": "gcc-integer-0-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "a4669e3607b0fc8801ff4c5f4b4d575fc53ff3ea605dff1301b755cd48ccf686"
+  },
+  {
+    "label": "gcc-integer-0-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "3b95e59419c40dc8080454563dc506e5397f6a88b3f784ed3e69c614ea5b34d5"
+  },
+  {
+    "label": "gcc-integer-0-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "dbec9355f36c13acd3069ac22d4c39e35b5f0e66464f922e683960c80d15af37"
+  },
+  {
+    "label": "gcc-integer-0-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f39e647efdfa343adf9bd4aecbab0737c272bfcd509c0b606b5c12751a3ccbd3"
+  },
+  {
+    "label": "gcc-integer-0-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "287dd8ee60a7756f79aa28c9eddfd2b3f551103aa4e2e70738f15d73f0bdd628"
+  },
+  {
+    "label": "gcc-integer-0-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "7c1474e98b49932a74c5897c43d16bfc93f59d537f28e48d0f9f4904adc53e36"
+  },
+  {
+    "label": "gcc-integer-0-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "373ee928c68d9ee21d93a28f108f39122dae4092e86ed18f02f49b43879fc9ce"
+  },
+  {
+    "label": "gcc-integer-0-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "e210175a6744675f268bf58be08ccf592e3c2c3879c223913f79380cca419d88"
+  },
+  {
+    "label": "gcc-fractional-1-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "bc508fab450432ea216bfba7d38735603ff29112db98018c0b15f5cefa88fe86"
+  },
+  {
+    "label": "gcc-fractional-1-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "4cb68ff93e50677ce20aa983b9c7f8a8e3ff3edeeafba11de3c78dc574aaa536"
+  },
+  {
+    "label": "gcc-fractional-1-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "d4b024c2a249469733f26450ba3c213602002ad2bf79fdf1d0da092f0ea68bf3"
+  },
+  {
+    "label": "gcc-fractional-1-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "0f67caa814cfca2f332556b01ccde53a2e188e3ed50341dc8f61b134c4d9b10c"
+  },
+  {
+    "label": "gcc-fractional-1-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "321e34ddfd68e3b8963b7d141784b1288a800fcc8234a0b4f841d31266b0a3d4"
+  },
+  {
+    "label": "gcc-fractional-1-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "184f3a1eacdab3a3f04dcbcb689d50cf387559d05a90263738e6783d84b74a40"
+  },
+  {
+    "label": "gcc-fractional-1-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "0ab3c54296ea3b5aaa9decc125ae33274e35c4a8d707154922113c1fa2246fed"
+  },
+  {
+    "label": "gcc-fractional-1-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f92e02e751f4d6428b6a62f24ca10499308db7c4e466119bfbfa4b14f8daa91c"
+  },
+  {
+    "label": "gcc-fractional-1-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "31e8c7a5eb11e787fa5fe4965423f6e591db9b78e0e821c26a65e1d1713dcc1d"
+  },
+  {
+    "label": "gcc-fractional-1-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "885ccbe3b77f89bbabaf4000733b7ffd26e94a6d8f0ab5af9fe2086c5faa5747"
+  },
+  {
+    "label": "gcc-fractional-1-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "7d1149a40a44f7c6cf27422f99ec3a7435e157ecfeada73fa30dbca00459fb4e"
+  },
+  {
+    "label": "gcc-fractional-1-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "9fbf4afef4eb2fe48549a9a1cd180111449e3a32cc6cdc28704e01afb84ed3e2"
+  },
+  {
+    "label": "gcc-fractional-1.5-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "bc508fab450432ea216bfba7d38735603ff29112db98018c0b15f5cefa88fe86"
+  },
+  {
+    "label": "gcc-fractional-1.5-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "4cb68ff93e50677ce20aa983b9c7f8a8e3ff3edeeafba11de3c78dc574aaa536"
+  },
+  {
+    "label": "gcc-fractional-1.5-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "d4b024c2a249469733f26450ba3c213602002ad2bf79fdf1d0da092f0ea68bf3"
+  },
+  {
+    "label": "gcc-fractional-1.5-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "0f67caa814cfca2f332556b01ccde53a2e188e3ed50341dc8f61b134c4d9b10c"
+  },
+  {
+    "label": "gcc-fractional-1.5-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "321e34ddfd68e3b8963b7d141784b1288a800fcc8234a0b4f841d31266b0a3d4"
+  },
+  {
+    "label": "gcc-fractional-1.5-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "184f3a1eacdab3a3f04dcbcb689d50cf387559d05a90263738e6783d84b74a40"
+  },
+  {
+    "label": "gcc-fractional-1.5-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "0ab3c54296ea3b5aaa9decc125ae33274e35c4a8d707154922113c1fa2246fed"
+  },
+  {
+    "label": "gcc-fractional-1.5-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f92e02e751f4d6428b6a62f24ca10499308db7c4e466119bfbfa4b14f8daa91c"
+  },
+  {
+    "label": "gcc-fractional-1.5-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "31e8c7a5eb11e787fa5fe4965423f6e591db9b78e0e821c26a65e1d1713dcc1d"
+  },
+  {
+    "label": "gcc-fractional-1.5-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "885ccbe3b77f89bbabaf4000733b7ffd26e94a6d8f0ab5af9fe2086c5faa5747"
+  },
+  {
+    "label": "gcc-fractional-1.5-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "7d1149a40a44f7c6cf27422f99ec3a7435e157ecfeada73fa30dbca00459fb4e"
+  },
+  {
+    "label": "gcc-fractional-1.5-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "9fbf4afef4eb2fe48549a9a1cd180111449e3a32cc6cdc28704e01afb84ed3e2"
+  },
+  {
+    "label": "gcc-fractional-2-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "bc508fab450432ea216bfba7d38735603ff29112db98018c0b15f5cefa88fe86"
+  },
+  {
+    "label": "gcc-fractional-2-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "4cb68ff93e50677ce20aa983b9c7f8a8e3ff3edeeafba11de3c78dc574aaa536"
+  },
+  {
+    "label": "gcc-fractional-2-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "d4b024c2a249469733f26450ba3c213602002ad2bf79fdf1d0da092f0ea68bf3"
+  },
+  {
+    "label": "gcc-fractional-2-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "0f67caa814cfca2f332556b01ccde53a2e188e3ed50341dc8f61b134c4d9b10c"
+  },
+  {
+    "label": "gcc-fractional-2-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "321e34ddfd68e3b8963b7d141784b1288a800fcc8234a0b4f841d31266b0a3d4"
+  },
+  {
+    "label": "gcc-fractional-2-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "184f3a1eacdab3a3f04dcbcb689d50cf387559d05a90263738e6783d84b74a40"
+  },
+  {
+    "label": "gcc-fractional-2-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "0ab3c54296ea3b5aaa9decc125ae33274e35c4a8d707154922113c1fa2246fed"
+  },
+  {
+    "label": "gcc-fractional-2-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f92e02e751f4d6428b6a62f24ca10499308db7c4e466119bfbfa4b14f8daa91c"
+  },
+  {
+    "label": "gcc-fractional-2-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "31e8c7a5eb11e787fa5fe4965423f6e591db9b78e0e821c26a65e1d1713dcc1d"
+  },
+  {
+    "label": "gcc-fractional-2-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "885ccbe3b77f89bbabaf4000733b7ffd26e94a6d8f0ab5af9fe2086c5faa5747"
+  },
+  {
+    "label": "gcc-fractional-2-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "7d1149a40a44f7c6cf27422f99ec3a7435e157ecfeada73fa30dbca00459fb4e"
+  },
+  {
+    "label": "gcc-fractional-2-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "9fbf4afef4eb2fe48549a9a1cd180111449e3a32cc6cdc28704e01afb84ed3e2"
+  },
+  {
+    "label": "gcc-fractional-2.5-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "bc508fab450432ea216bfba7d38735603ff29112db98018c0b15f5cefa88fe86"
+  },
+  {
+    "label": "gcc-fractional-2.5-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "4cb68ff93e50677ce20aa983b9c7f8a8e3ff3edeeafba11de3c78dc574aaa536"
+  },
+  {
+    "label": "gcc-fractional-2.5-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "d4b024c2a249469733f26450ba3c213602002ad2bf79fdf1d0da092f0ea68bf3"
+  },
+  {
+    "label": "gcc-fractional-2.5-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "0f67caa814cfca2f332556b01ccde53a2e188e3ed50341dc8f61b134c4d9b10c"
+  },
+  {
+    "label": "gcc-fractional-2.5-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "321e34ddfd68e3b8963b7d141784b1288a800fcc8234a0b4f841d31266b0a3d4"
+  },
+  {
+    "label": "gcc-fractional-2.5-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "184f3a1eacdab3a3f04dcbcb689d50cf387559d05a90263738e6783d84b74a40"
+  },
+  {
+    "label": "gcc-fractional-2.5-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "0ab3c54296ea3b5aaa9decc125ae33274e35c4a8d707154922113c1fa2246fed"
+  },
+  {
+    "label": "gcc-fractional-2.5-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f92e02e751f4d6428b6a62f24ca10499308db7c4e466119bfbfa4b14f8daa91c"
+  },
+  {
+    "label": "gcc-fractional-2.5-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "31e8c7a5eb11e787fa5fe4965423f6e591db9b78e0e821c26a65e1d1713dcc1d"
+  },
+  {
+    "label": "gcc-fractional-2.5-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "885ccbe3b77f89bbabaf4000733b7ffd26e94a6d8f0ab5af9fe2086c5faa5747"
+  },
+  {
+    "label": "gcc-fractional-2.5-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "7d1149a40a44f7c6cf27422f99ec3a7435e157ecfeada73fa30dbca00459fb4e"
+  },
+  {
+    "label": "gcc-fractional-2.5-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "9fbf4afef4eb2fe48549a9a1cd180111449e3a32cc6cdc28704e01afb84ed3e2"
+  },
+  {
+    "label": "gcc-fractional-3-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "bc508fab450432ea216bfba7d38735603ff29112db98018c0b15f5cefa88fe86"
+  },
+  {
+    "label": "gcc-fractional-3-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "4cb68ff93e50677ce20aa983b9c7f8a8e3ff3edeeafba11de3c78dc574aaa536"
+  },
+  {
+    "label": "gcc-fractional-3-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "d4b024c2a249469733f26450ba3c213602002ad2bf79fdf1d0da092f0ea68bf3"
+  },
+  {
+    "label": "gcc-fractional-3-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "0f67caa814cfca2f332556b01ccde53a2e188e3ed50341dc8f61b134c4d9b10c"
+  },
+  {
+    "label": "gcc-fractional-3-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "321e34ddfd68e3b8963b7d141784b1288a800fcc8234a0b4f841d31266b0a3d4"
+  },
+  {
+    "label": "gcc-fractional-3-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "184f3a1eacdab3a3f04dcbcb689d50cf387559d05a90263738e6783d84b74a40"
+  },
+  {
+    "label": "gcc-fractional-3-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "0ab3c54296ea3b5aaa9decc125ae33274e35c4a8d707154922113c1fa2246fed"
+  },
+  {
+    "label": "gcc-fractional-3-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f92e02e751f4d6428b6a62f24ca10499308db7c4e466119bfbfa4b14f8daa91c"
+  },
+  {
+    "label": "gcc-fractional-3-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "31e8c7a5eb11e787fa5fe4965423f6e591db9b78e0e821c26a65e1d1713dcc1d"
+  },
+  {
+    "label": "gcc-fractional-3-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "885ccbe3b77f89bbabaf4000733b7ffd26e94a6d8f0ab5af9fe2086c5faa5747"
+  },
+  {
+    "label": "gcc-fractional-3-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "7d1149a40a44f7c6cf27422f99ec3a7435e157ecfeada73fa30dbca00459fb4e"
+  },
+  {
+    "label": "gcc-fractional-3-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "9fbf4afef4eb2fe48549a9a1cd180111449e3a32cc6cdc28704e01afb84ed3e2"
+  },
+  {
+    "label": "gcc-fractional-0-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "bc508fab450432ea216bfba7d38735603ff29112db98018c0b15f5cefa88fe86"
+  },
+  {
+    "label": "gcc-fractional-0-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "4cb68ff93e50677ce20aa983b9c7f8a8e3ff3edeeafba11de3c78dc574aaa536"
+  },
+  {
+    "label": "gcc-fractional-0-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "d4b024c2a249469733f26450ba3c213602002ad2bf79fdf1d0da092f0ea68bf3"
+  },
+  {
+    "label": "gcc-fractional-0-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "0f67caa814cfca2f332556b01ccde53a2e188e3ed50341dc8f61b134c4d9b10c"
+  },
+  {
+    "label": "gcc-fractional-0-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "321e34ddfd68e3b8963b7d141784b1288a800fcc8234a0b4f841d31266b0a3d4"
+  },
+  {
+    "label": "gcc-fractional-0-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "184f3a1eacdab3a3f04dcbcb689d50cf387559d05a90263738e6783d84b74a40"
+  },
+  {
+    "label": "gcc-fractional-0-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "0ab3c54296ea3b5aaa9decc125ae33274e35c4a8d707154922113c1fa2246fed"
+  },
+  {
+    "label": "gcc-fractional-0-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f92e02e751f4d6428b6a62f24ca10499308db7c4e466119bfbfa4b14f8daa91c"
+  },
+  {
+    "label": "gcc-fractional-0-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "31e8c7a5eb11e787fa5fe4965423f6e591db9b78e0e821c26a65e1d1713dcc1d"
+  },
+  {
+    "label": "gcc-fractional-0-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "885ccbe3b77f89bbabaf4000733b7ffd26e94a6d8f0ab5af9fe2086c5faa5747"
+  },
+  {
+    "label": "gcc-fractional-0-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "7d1149a40a44f7c6cf27422f99ec3a7435e157ecfeada73fa30dbca00459fb4e"
+  },
+  {
+    "label": "gcc-fractional-0-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "9fbf4afef4eb2fe48549a9a1cd180111449e3a32cc6cdc28704e01afb84ed3e2"
+  },
+  {
+    "label": "msvc-integer-1-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "013ab009a0a7694b844d8ddba78ed70cdc814aee1481f4c4a6b23210edbc7bed"
+  },
+  {
+    "label": "msvc-integer-1-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "90056ef12713d2853838b05f109f59ae5e78b4e490b8a1c53e56b37cfb032ec1"
+  },
+  {
+    "label": "msvc-integer-1-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "671decdfb230993f604bada8cfa36e340146b570f06a72984fa90a000cf84f2c"
+  },
+  {
+    "label": "msvc-integer-1-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "1309cadd7fcae35aaabff9fd66cf79ba02457200bc84fba2a22e5e0eefbfebcf"
+  },
+  {
+    "label": "msvc-integer-1-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "a4669e3607b0fc8801ff4c5f4b4d575fc53ff3ea605dff1301b755cd48ccf686"
+  },
+  {
+    "label": "msvc-integer-1-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "3b95e59419c40dc8080454563dc506e5397f6a88b3f784ed3e69c614ea5b34d5"
+  },
+  {
+    "label": "msvc-integer-1-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "dbec9355f36c13acd3069ac22d4c39e35b5f0e66464f922e683960c80d15af37"
+  },
+  {
+    "label": "msvc-integer-1-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f39e647efdfa343adf9bd4aecbab0737c272bfcd509c0b606b5c12751a3ccbd3"
+  },
+  {
+    "label": "msvc-integer-1-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "287dd8ee60a7756f79aa28c9eddfd2b3f551103aa4e2e70738f15d73f0bdd628"
+  },
+  {
+    "label": "msvc-integer-1-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "7c1474e98b49932a74c5897c43d16bfc93f59d537f28e48d0f9f4904adc53e36"
+  },
+  {
+    "label": "msvc-integer-1-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "373ee928c68d9ee21d93a28f108f39122dae4092e86ed18f02f49b43879fc9ce"
+  },
+  {
+    "label": "msvc-integer-1-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "e210175a6744675f268bf58be08ccf592e3c2c3879c223913f79380cca419d88"
+  },
+  {
+    "label": "msvc-integer-1.5-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "013ab009a0a7694b844d8ddba78ed70cdc814aee1481f4c4a6b23210edbc7bed"
+  },
+  {
+    "label": "msvc-integer-1.5-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "90056ef12713d2853838b05f109f59ae5e78b4e490b8a1c53e56b37cfb032ec1"
+  },
+  {
+    "label": "msvc-integer-1.5-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "671decdfb230993f604bada8cfa36e340146b570f06a72984fa90a000cf84f2c"
+  },
+  {
+    "label": "msvc-integer-1.5-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "1309cadd7fcae35aaabff9fd66cf79ba02457200bc84fba2a22e5e0eefbfebcf"
+  },
+  {
+    "label": "msvc-integer-1.5-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "a4669e3607b0fc8801ff4c5f4b4d575fc53ff3ea605dff1301b755cd48ccf686"
+  },
+  {
+    "label": "msvc-integer-1.5-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "3b95e59419c40dc8080454563dc506e5397f6a88b3f784ed3e69c614ea5b34d5"
+  },
+  {
+    "label": "msvc-integer-1.5-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "dbec9355f36c13acd3069ac22d4c39e35b5f0e66464f922e683960c80d15af37"
+  },
+  {
+    "label": "msvc-integer-1.5-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f39e647efdfa343adf9bd4aecbab0737c272bfcd509c0b606b5c12751a3ccbd3"
+  },
+  {
+    "label": "msvc-integer-1.5-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "287dd8ee60a7756f79aa28c9eddfd2b3f551103aa4e2e70738f15d73f0bdd628"
+  },
+  {
+    "label": "msvc-integer-1.5-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "7c1474e98b49932a74c5897c43d16bfc93f59d537f28e48d0f9f4904adc53e36"
+  },
+  {
+    "label": "msvc-integer-1.5-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "373ee928c68d9ee21d93a28f108f39122dae4092e86ed18f02f49b43879fc9ce"
+  },
+  {
+    "label": "msvc-integer-1.5-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "1.5",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "e210175a6744675f268bf58be08ccf592e3c2c3879c223913f79380cca419d88"
+  },
+  {
+    "label": "msvc-integer-2-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "013ab009a0a7694b844d8ddba78ed70cdc814aee1481f4c4a6b23210edbc7bed"
+  },
+  {
+    "label": "msvc-integer-2-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "90056ef12713d2853838b05f109f59ae5e78b4e490b8a1c53e56b37cfb032ec1"
+  },
+  {
+    "label": "msvc-integer-2-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "671decdfb230993f604bada8cfa36e340146b570f06a72984fa90a000cf84f2c"
+  },
+  {
+    "label": "msvc-integer-2-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "1309cadd7fcae35aaabff9fd66cf79ba02457200bc84fba2a22e5e0eefbfebcf"
+  },
+  {
+    "label": "msvc-integer-2-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "a4669e3607b0fc8801ff4c5f4b4d575fc53ff3ea605dff1301b755cd48ccf686"
+  },
+  {
+    "label": "msvc-integer-2-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "3b95e59419c40dc8080454563dc506e5397f6a88b3f784ed3e69c614ea5b34d5"
+  },
+  {
+    "label": "msvc-integer-2-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "dbec9355f36c13acd3069ac22d4c39e35b5f0e66464f922e683960c80d15af37"
+  },
+  {
+    "label": "msvc-integer-2-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f39e647efdfa343adf9bd4aecbab0737c272bfcd509c0b606b5c12751a3ccbd3"
+  },
+  {
+    "label": "msvc-integer-2-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "287dd8ee60a7756f79aa28c9eddfd2b3f551103aa4e2e70738f15d73f0bdd628"
+  },
+  {
+    "label": "msvc-integer-2-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "7c1474e98b49932a74c5897c43d16bfc93f59d537f28e48d0f9f4904adc53e36"
+  },
+  {
+    "label": "msvc-integer-2-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "373ee928c68d9ee21d93a28f108f39122dae4092e86ed18f02f49b43879fc9ce"
+  },
+  {
+    "label": "msvc-integer-2-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "e210175a6744675f268bf58be08ccf592e3c2c3879c223913f79380cca419d88"
+  },
+  {
+    "label": "msvc-integer-2.5-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "013ab009a0a7694b844d8ddba78ed70cdc814aee1481f4c4a6b23210edbc7bed"
+  },
+  {
+    "label": "msvc-integer-2.5-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "90056ef12713d2853838b05f109f59ae5e78b4e490b8a1c53e56b37cfb032ec1"
+  },
+  {
+    "label": "msvc-integer-2.5-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "671decdfb230993f604bada8cfa36e340146b570f06a72984fa90a000cf84f2c"
+  },
+  {
+    "label": "msvc-integer-2.5-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "1309cadd7fcae35aaabff9fd66cf79ba02457200bc84fba2a22e5e0eefbfebcf"
+  },
+  {
+    "label": "msvc-integer-2.5-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "a4669e3607b0fc8801ff4c5f4b4d575fc53ff3ea605dff1301b755cd48ccf686"
+  },
+  {
+    "label": "msvc-integer-2.5-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "3b95e59419c40dc8080454563dc506e5397f6a88b3f784ed3e69c614ea5b34d5"
+  },
+  {
+    "label": "msvc-integer-2.5-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "dbec9355f36c13acd3069ac22d4c39e35b5f0e66464f922e683960c80d15af37"
+  },
+  {
+    "label": "msvc-integer-2.5-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f39e647efdfa343adf9bd4aecbab0737c272bfcd509c0b606b5c12751a3ccbd3"
+  },
+  {
+    "label": "msvc-integer-2.5-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "287dd8ee60a7756f79aa28c9eddfd2b3f551103aa4e2e70738f15d73f0bdd628"
+  },
+  {
+    "label": "msvc-integer-2.5-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "7c1474e98b49932a74c5897c43d16bfc93f59d537f28e48d0f9f4904adc53e36"
+  },
+  {
+    "label": "msvc-integer-2.5-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "373ee928c68d9ee21d93a28f108f39122dae4092e86ed18f02f49b43879fc9ce"
+  },
+  {
+    "label": "msvc-integer-2.5-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "2.5",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "e210175a6744675f268bf58be08ccf592e3c2c3879c223913f79380cca419d88"
+  },
+  {
+    "label": "msvc-integer-3-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "013ab009a0a7694b844d8ddba78ed70cdc814aee1481f4c4a6b23210edbc7bed"
+  },
+  {
+    "label": "msvc-integer-3-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "90056ef12713d2853838b05f109f59ae5e78b4e490b8a1c53e56b37cfb032ec1"
+  },
+  {
+    "label": "msvc-integer-3-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "671decdfb230993f604bada8cfa36e340146b570f06a72984fa90a000cf84f2c"
+  },
+  {
+    "label": "msvc-integer-3-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "1309cadd7fcae35aaabff9fd66cf79ba02457200bc84fba2a22e5e0eefbfebcf"
+  },
+  {
+    "label": "msvc-integer-3-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "a4669e3607b0fc8801ff4c5f4b4d575fc53ff3ea605dff1301b755cd48ccf686"
+  },
+  {
+    "label": "msvc-integer-3-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "3b95e59419c40dc8080454563dc506e5397f6a88b3f784ed3e69c614ea5b34d5"
+  },
+  {
+    "label": "msvc-integer-3-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "dbec9355f36c13acd3069ac22d4c39e35b5f0e66464f922e683960c80d15af37"
+  },
+  {
+    "label": "msvc-integer-3-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f39e647efdfa343adf9bd4aecbab0737c272bfcd509c0b606b5c12751a3ccbd3"
+  },
+  {
+    "label": "msvc-integer-3-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "287dd8ee60a7756f79aa28c9eddfd2b3f551103aa4e2e70738f15d73f0bdd628"
+  },
+  {
+    "label": "msvc-integer-3-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "7c1474e98b49932a74c5897c43d16bfc93f59d537f28e48d0f9f4904adc53e36"
+  },
+  {
+    "label": "msvc-integer-3-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "373ee928c68d9ee21d93a28f108f39122dae4092e86ed18f02f49b43879fc9ce"
+  },
+  {
+    "label": "msvc-integer-3-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "3",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "e210175a6744675f268bf58be08ccf592e3c2c3879c223913f79380cca419d88"
+  },
+  {
+    "label": "msvc-integer-0-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "013ab009a0a7694b844d8ddba78ed70cdc814aee1481f4c4a6b23210edbc7bed"
+  },
+  {
+    "label": "msvc-integer-0-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "90056ef12713d2853838b05f109f59ae5e78b4e490b8a1c53e56b37cfb032ec1"
+  },
+  {
+    "label": "msvc-integer-0-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "671decdfb230993f604bada8cfa36e340146b570f06a72984fa90a000cf84f2c"
+  },
+  {
+    "label": "msvc-integer-0-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "1309cadd7fcae35aaabff9fd66cf79ba02457200bc84fba2a22e5e0eefbfebcf"
+  },
+  {
+    "label": "msvc-integer-0-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "a4669e3607b0fc8801ff4c5f4b4d575fc53ff3ea605dff1301b755cd48ccf686"
+  },
+  {
+    "label": "msvc-integer-0-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "3b95e59419c40dc8080454563dc506e5397f6a88b3f784ed3e69c614ea5b34d5"
+  },
+  {
+    "label": "msvc-integer-0-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "dbec9355f36c13acd3069ac22d4c39e35b5f0e66464f922e683960c80d15af37"
+  },
+  {
+    "label": "msvc-integer-0-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f39e647efdfa343adf9bd4aecbab0737c272bfcd509c0b606b5c12751a3ccbd3"
+  },
+  {
+    "label": "msvc-integer-0-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "287dd8ee60a7756f79aa28c9eddfd2b3f551103aa4e2e70738f15d73f0bdd628"
+  },
+  {
+    "label": "msvc-integer-0-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "7c1474e98b49932a74c5897c43d16bfc93f59d537f28e48d0f9f4904adc53e36"
+  },
+  {
+    "label": "msvc-integer-0-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "373ee928c68d9ee21d93a28f108f39122dae4092e86ed18f02f49b43879fc9ce"
+  },
+  {
+    "label": "msvc-integer-0-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+      "0",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "e210175a6744675f268bf58be08ccf592e3c2c3879c223913f79380cca419d88"
+  },
+  {
+    "label": "msvc-fractional-1-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "bc508fab450432ea216bfba7d38735603ff29112db98018c0b15f5cefa88fe86"
+  },
+  {
+    "label": "msvc-fractional-1-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "4cb68ff93e50677ce20aa983b9c7f8a8e3ff3edeeafba11de3c78dc574aaa536"
+  },
+  {
+    "label": "msvc-fractional-1-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "d4b024c2a249469733f26450ba3c213602002ad2bf79fdf1d0da092f0ea68bf3"
+  },
+  {
+    "label": "msvc-fractional-1-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "0f67caa814cfca2f332556b01ccde53a2e188e3ed50341dc8f61b134c4d9b10c"
+  },
+  {
+    "label": "msvc-fractional-1-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "321e34ddfd68e3b8963b7d141784b1288a800fcc8234a0b4f841d31266b0a3d4"
+  },
+  {
+    "label": "msvc-fractional-1-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "184f3a1eacdab3a3f04dcbcb689d50cf387559d05a90263738e6783d84b74a40"
+  },
+  {
+    "label": "msvc-fractional-1-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "0ab3c54296ea3b5aaa9decc125ae33274e35c4a8d707154922113c1fa2246fed"
+  },
+  {
+    "label": "msvc-fractional-1-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f92e02e751f4d6428b6a62f24ca10499308db7c4e466119bfbfa4b14f8daa91c"
+  },
+  {
+    "label": "msvc-fractional-1-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "31e8c7a5eb11e787fa5fe4965423f6e591db9b78e0e821c26a65e1d1713dcc1d"
+  },
+  {
+    "label": "msvc-fractional-1-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "885ccbe3b77f89bbabaf4000733b7ffd26e94a6d8f0ab5af9fe2086c5faa5747"
+  },
+  {
+    "label": "msvc-fractional-1-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "7d1149a40a44f7c6cf27422f99ec3a7435e157ecfeada73fa30dbca00459fb4e"
+  },
+  {
+    "label": "msvc-fractional-1-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "9fbf4afef4eb2fe48549a9a1cd180111449e3a32cc6cdc28704e01afb84ed3e2"
+  },
+  {
+    "label": "msvc-fractional-1.5-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "bc508fab450432ea216bfba7d38735603ff29112db98018c0b15f5cefa88fe86"
+  },
+  {
+    "label": "msvc-fractional-1.5-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "4cb68ff93e50677ce20aa983b9c7f8a8e3ff3edeeafba11de3c78dc574aaa536"
+  },
+  {
+    "label": "msvc-fractional-1.5-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "d4b024c2a249469733f26450ba3c213602002ad2bf79fdf1d0da092f0ea68bf3"
+  },
+  {
+    "label": "msvc-fractional-1.5-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "0f67caa814cfca2f332556b01ccde53a2e188e3ed50341dc8f61b134c4d9b10c"
+  },
+  {
+    "label": "msvc-fractional-1.5-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "321e34ddfd68e3b8963b7d141784b1288a800fcc8234a0b4f841d31266b0a3d4"
+  },
+  {
+    "label": "msvc-fractional-1.5-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "184f3a1eacdab3a3f04dcbcb689d50cf387559d05a90263738e6783d84b74a40"
+  },
+  {
+    "label": "msvc-fractional-1.5-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "0ab3c54296ea3b5aaa9decc125ae33274e35c4a8d707154922113c1fa2246fed"
+  },
+  {
+    "label": "msvc-fractional-1.5-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f92e02e751f4d6428b6a62f24ca10499308db7c4e466119bfbfa4b14f8daa91c"
+  },
+  {
+    "label": "msvc-fractional-1.5-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "31e8c7a5eb11e787fa5fe4965423f6e591db9b78e0e821c26a65e1d1713dcc1d"
+  },
+  {
+    "label": "msvc-fractional-1.5-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "885ccbe3b77f89bbabaf4000733b7ffd26e94a6d8f0ab5af9fe2086c5faa5747"
+  },
+  {
+    "label": "msvc-fractional-1.5-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "7d1149a40a44f7c6cf27422f99ec3a7435e157ecfeada73fa30dbca00459fb4e"
+  },
+  {
+    "label": "msvc-fractional-1.5-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "1.5",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "9fbf4afef4eb2fe48549a9a1cd180111449e3a32cc6cdc28704e01afb84ed3e2"
+  },
+  {
+    "label": "msvc-fractional-2-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "bc508fab450432ea216bfba7d38735603ff29112db98018c0b15f5cefa88fe86"
+  },
+  {
+    "label": "msvc-fractional-2-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "4cb68ff93e50677ce20aa983b9c7f8a8e3ff3edeeafba11de3c78dc574aaa536"
+  },
+  {
+    "label": "msvc-fractional-2-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "d4b024c2a249469733f26450ba3c213602002ad2bf79fdf1d0da092f0ea68bf3"
+  },
+  {
+    "label": "msvc-fractional-2-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "0f67caa814cfca2f332556b01ccde53a2e188e3ed50341dc8f61b134c4d9b10c"
+  },
+  {
+    "label": "msvc-fractional-2-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "321e34ddfd68e3b8963b7d141784b1288a800fcc8234a0b4f841d31266b0a3d4"
+  },
+  {
+    "label": "msvc-fractional-2-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "184f3a1eacdab3a3f04dcbcb689d50cf387559d05a90263738e6783d84b74a40"
+  },
+  {
+    "label": "msvc-fractional-2-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "0ab3c54296ea3b5aaa9decc125ae33274e35c4a8d707154922113c1fa2246fed"
+  },
+  {
+    "label": "msvc-fractional-2-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f92e02e751f4d6428b6a62f24ca10499308db7c4e466119bfbfa4b14f8daa91c"
+  },
+  {
+    "label": "msvc-fractional-2-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "31e8c7a5eb11e787fa5fe4965423f6e591db9b78e0e821c26a65e1d1713dcc1d"
+  },
+  {
+    "label": "msvc-fractional-2-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "885ccbe3b77f89bbabaf4000733b7ffd26e94a6d8f0ab5af9fe2086c5faa5747"
+  },
+  {
+    "label": "msvc-fractional-2-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "7d1149a40a44f7c6cf27422f99ec3a7435e157ecfeada73fa30dbca00459fb4e"
+  },
+  {
+    "label": "msvc-fractional-2-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "9fbf4afef4eb2fe48549a9a1cd180111449e3a32cc6cdc28704e01afb84ed3e2"
+  },
+  {
+    "label": "msvc-fractional-2.5-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "bc508fab450432ea216bfba7d38735603ff29112db98018c0b15f5cefa88fe86"
+  },
+  {
+    "label": "msvc-fractional-2.5-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "4cb68ff93e50677ce20aa983b9c7f8a8e3ff3edeeafba11de3c78dc574aaa536"
+  },
+  {
+    "label": "msvc-fractional-2.5-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "d4b024c2a249469733f26450ba3c213602002ad2bf79fdf1d0da092f0ea68bf3"
+  },
+  {
+    "label": "msvc-fractional-2.5-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "0f67caa814cfca2f332556b01ccde53a2e188e3ed50341dc8f61b134c4d9b10c"
+  },
+  {
+    "label": "msvc-fractional-2.5-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "321e34ddfd68e3b8963b7d141784b1288a800fcc8234a0b4f841d31266b0a3d4"
+  },
+  {
+    "label": "msvc-fractional-2.5-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "184f3a1eacdab3a3f04dcbcb689d50cf387559d05a90263738e6783d84b74a40"
+  },
+  {
+    "label": "msvc-fractional-2.5-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "0ab3c54296ea3b5aaa9decc125ae33274e35c4a8d707154922113c1fa2246fed"
+  },
+  {
+    "label": "msvc-fractional-2.5-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f92e02e751f4d6428b6a62f24ca10499308db7c4e466119bfbfa4b14f8daa91c"
+  },
+  {
+    "label": "msvc-fractional-2.5-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "31e8c7a5eb11e787fa5fe4965423f6e591db9b78e0e821c26a65e1d1713dcc1d"
+  },
+  {
+    "label": "msvc-fractional-2.5-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "885ccbe3b77f89bbabaf4000733b7ffd26e94a6d8f0ab5af9fe2086c5faa5747"
+  },
+  {
+    "label": "msvc-fractional-2.5-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "7d1149a40a44f7c6cf27422f99ec3a7435e157ecfeada73fa30dbca00459fb4e"
+  },
+  {
+    "label": "msvc-fractional-2.5-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "2.5",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "9fbf4afef4eb2fe48549a9a1cd180111449e3a32cc6cdc28704e01afb84ed3e2"
+  },
+  {
+    "label": "msvc-fractional-3-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "bc508fab450432ea216bfba7d38735603ff29112db98018c0b15f5cefa88fe86"
+  },
+  {
+    "label": "msvc-fractional-3-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "4cb68ff93e50677ce20aa983b9c7f8a8e3ff3edeeafba11de3c78dc574aaa536"
+  },
+  {
+    "label": "msvc-fractional-3-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "d4b024c2a249469733f26450ba3c213602002ad2bf79fdf1d0da092f0ea68bf3"
+  },
+  {
+    "label": "msvc-fractional-3-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "0f67caa814cfca2f332556b01ccde53a2e188e3ed50341dc8f61b134c4d9b10c"
+  },
+  {
+    "label": "msvc-fractional-3-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "321e34ddfd68e3b8963b7d141784b1288a800fcc8234a0b4f841d31266b0a3d4"
+  },
+  {
+    "label": "msvc-fractional-3-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "184f3a1eacdab3a3f04dcbcb689d50cf387559d05a90263738e6783d84b74a40"
+  },
+  {
+    "label": "msvc-fractional-3-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "0ab3c54296ea3b5aaa9decc125ae33274e35c4a8d707154922113c1fa2246fed"
+  },
+  {
+    "label": "msvc-fractional-3-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f92e02e751f4d6428b6a62f24ca10499308db7c4e466119bfbfa4b14f8daa91c"
+  },
+  {
+    "label": "msvc-fractional-3-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "31e8c7a5eb11e787fa5fe4965423f6e591db9b78e0e821c26a65e1d1713dcc1d"
+  },
+  {
+    "label": "msvc-fractional-3-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "885ccbe3b77f89bbabaf4000733b7ffd26e94a6d8f0ab5af9fe2086c5faa5747"
+  },
+  {
+    "label": "msvc-fractional-3-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "7d1149a40a44f7c6cf27422f99ec3a7435e157ecfeada73fa30dbca00459fb4e"
+  },
+  {
+    "label": "msvc-fractional-3-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "3",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "9fbf4afef4eb2fe48549a9a1cd180111449e3a32cc6cdc28704e01afb84ed3e2"
+  },
+  {
+    "label": "msvc-fractional-0-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "bc508fab450432ea216bfba7d38735603ff29112db98018c0b15f5cefa88fe86"
+  },
+  {
+    "label": "msvc-fractional-0-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "4cb68ff93e50677ce20aa983b9c7f8a8e3ff3edeeafba11de3c78dc574aaa536"
+  },
+  {
+    "label": "msvc-fractional-0-peer-systick-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "peer-systick"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "d4b024c2a249469733f26450ba3c213602002ad2bf79fdf1d0da092f0ea68bf3"
+  },
+  {
+    "label": "msvc-fractional-0-peer-systick-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "peer-systick"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "0f67caa814cfca2f332556b01ccde53a2e188e3ed50341dc8f61b134c4d9b10c"
+  },
+  {
+    "label": "msvc-fractional-0-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "321e34ddfd68e3b8963b7d141784b1288a800fcc8234a0b4f841d31266b0a3d4"
+  },
+  {
+    "label": "msvc-fractional-0-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "184f3a1eacdab3a3f04dcbcb689d50cf387559d05a90263738e6783d84b74a40"
+  },
+  {
+    "label": "msvc-fractional-0-peer-external-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "peer-external"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "0ab3c54296ea3b5aaa9decc125ae33274e35c4a8d707154922113c1fa2246fed"
+  },
+  {
+    "label": "msvc-fractional-0-peer-external-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "peer-external"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "f92e02e751f4d6428b6a62f24ca10499308db7c4e466119bfbfa4b14f8daa91c"
+  },
+  {
+    "label": "msvc-fractional-0-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "31e8c7a5eb11e787fa5fe4965423f6e591db9b78e0e821c26a65e1d1713dcc1d"
+  },
+  {
+    "label": "msvc-fractional-0-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "885ccbe3b77f89bbabaf4000733b7ffd26e94a6d8f0ab5af9fe2086c5faa5747"
+  },
+  {
+    "label": "msvc-fractional-0-timer-cancel-baseline",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "timer-cancel"
+    ],
+    "planned": false,
+    "returncode": 0,
+    "logSha256": "7d1149a40a44f7c6cf27422f99ec3a7435e157ecfeada73fa30dbca00459fb4e"
+  },
+  {
+    "label": "msvc-fractional-0-timer-cancel-planned",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-full-6a2663612a2d4fdea2653efea5c3dd6f\\build\\lqemu-cpu-arm.dll",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+      "0",
+      "timer-cancel"
+    ],
+    "planned": true,
+    "returncode": 0,
+    "logSha256": "9fbf4afef4eb2fe48549a9a1cd180111449e3a32cc6cdc28704e01afb84ed3e2"
+  }
+]

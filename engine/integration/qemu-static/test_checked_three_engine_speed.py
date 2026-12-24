@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 from test_service_api import ROOT, save, sha, vc_environment
 from test_context_retirement import verify as verify_native
@@ -20,17 +21,21 @@ def main():
     for name in ['core-manifest', 'native-manifest', 'worker', 'output']:
         p.add_argument('--' + name, type=Path, required=True)
     p.add_argument('--cycles', type=int, choices=range(1,17), default=1)
+    p.add_argument('--peers',type=int,choices=[1,2],default=1)
     a = p.parse_args(); out = a.output.resolve(); out.mkdir(parents=True, exist_ok=False)
     core = json.loads(a.core_manifest.read_text()); native = json.loads(a.native_manifest.read_text())
     assert core['passed'] and native['passed']; verify_native(native)
     library = Path(native['provider']); assert sha(library) == native['providerSha256']
     source = ROOT / 'core/test/core/fpga/FpgaComponentRealGhdlTest.cpp'
-    delta = {str(source): {'acceptedSha256': core['inputs'][str(source)], 'currentSha256': sha(source)}}
+    # These clients are outside the 80 common objects checked below. The idle
+    # fixture has its own private GCC/MSVC build and strict query/activation gate.
+    test_sources={source,ROOT/'core/test/core/mcu/CheckedCpuServiceIdleTest.cpp'}
+    delta = {str(f): {'acceptedSha256': core['inputs'][str(f)], 'currentSha256': sha(f)} for f in test_sources}
 
     def verify_core():
         for group in ['inputs', 'external', 'protected', 'tools', 'artifacts']:
             for f, h in core[group].items():
-                if group == 'inputs' and Path(f) == source: continue
+                if group == 'inputs' and Path(f) in test_sources: continue
                 assert sha(f) == h, f
 
     verify_core(); build = Path(core['build'])
@@ -56,9 +61,10 @@ def main():
 
     def run(name, cmd, *, expected_code=0, local_env=env, timeout=180):
         cmd = list(map(str, cmd))
+        started=time.perf_counter()
         with (out / (name + '.log')).open('wb') as log:
             r = subprocess.run(cmd, env=local_env, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, timeout=timeout)
-        commands.append(dict(name=name, command=cmd, returncode=r.returncode, expected=expected_code))
+        commands.append(dict(name=name, command=cmd, returncode=r.returncode, expected=expected_code,elapsedSeconds=time.perf_counter()-started))
         save(out / 'commands.json', commands); assert r.returncode == expected_code, name
         return (out / (name + '.log')).read_text(encoding='utf-8', errors='replace')
 
@@ -79,24 +85,34 @@ def main():
     run('descriptor', [sys.executable, ROOT / 'engine/tools/compile_chip.py', ROOT / 'engine/chips/stm32f411ce.xml', '--format', '3', '--output', descriptor])
     broken = out / 'broken-echo.S'; text = fixture.read_text(); anchor = '    str r1, [r2, #24]'; assert text.count(anchor) == 1
     broken.write_bytes(text.replace(anchor, '    nop /* deliberate missing PC13 output */').encode())
-    for name, src in [('normal', fixture), ('broken', broken)]:
+    firmwares=[('normal',fixture),('broken',broken)]
+    if a.peers==2:
+        signature='    ldr r1, =0x411ce';assert text.count(signature)==1
+        peer=out/'peer-echo.S';peer.write_bytes(text.replace(signature,'    ldr r1, =0x411cf').encode())
+        broken_peer=out/'broken-peer-echo.S';broken_peer.write_bytes(peer.read_text().replace(anchor,'    nop /* deliberate missing peer PC13 output */').encode())
+        firmwares += [('peer',peer),('broken-peer',broken_peer)]
+        artifacts.update({str(peer):sha(peer),str(broken_peer):sha(broken_peer)})
+    for name, src in firmwares:
         firmware = out / (name + '.elf')
         run('firmware-' + name, [arm, '-mcpu=cortex-m4', '-mthumb', '-nostdlib', '-Wl,--build-id=none,-Ttext=0x08000000,-e,reset', src, '-o', firmware])
         artifacts[str(firmware)] = sha(firmware)
     artifacts[str(descriptor)] = sha(descriptor)
 
-    def case(mode, factor, dynamic=False, negative=False):
+    def case(mode, factor, dynamic=False, negative=False, broken_peer=False):
         current = dict(env, LASECSIMUL_TEST_MIXED_CHECKED=mode, LASECSIMUL_TEST_MIXED_MCU_RATE=str(factor),
                   LASECSIMUL_TEST_MIXED_MCU_DYNAMIC=str(int(dynamic)), LASECSIMUL_TEST_CONSUMER_FENCE='1',
                   LASECSIMUL_TEST_CHECKED_LIBRARY=str(library), LASECSIMUL_TEST_CHECKED_DESCRIPTOR=str(descriptor),
-                  LASECSIMUL_TEST_MIXED_MCU_FIRMWARE=str(out / ('broken.elf' if negative else 'normal.elf')))
+                  LASECSIMUL_TEST_MIXED_MCU_FIRMWARE=str(out / ('broken.elf' if negative and not broken_peer else 'normal.elf')))
         if a.cycles>1: current['LASECSIMUL_TEST_MIXED_CHECKED_CYCLES']=str(a.cycles)
-        name = mode + '-' + str(factor) + ('-switch' if dynamic else '') + ('-negative' if negative else '')
+        if a.peers==2:
+            current.update(LASECSIMUL_TEST_MIXED_CHECKED_PEERS='2',
+                LASECSIMUL_TEST_MIXED_PEER_FIRMWARE=str(out/('broken-peer.elf' if broken_peer else 'peer.elf')))
+        name = mode + '-' + str(factor) + ('-switch' if dynamic else '') + ('-negative' if negative else '') + ('-peer' if broken_peer else '')
         text = run(name, [exe], expected_code=1 if negative else 0, local_env=current, timeout=120)
         assert 'PULADO' not in text and 'quarantined' not in text and 'shutdown failed' not in text
         if negative:
             assert 'samples[i].plcAcknowledged == samples[i].plcOutput' in text, text[-2000:]
-            return dict(name=name, detected=True)
+            return dict(name=name, detected=True,brokenPeer=1 if broken_peer else 0)
         assert 'MCU_MIXED_DONE' in text and 'MCU_MIXED_CHECKED mode=' + mode in text
         samples = [dict(zip(['t', 'count', 'comb', 'scan', 'plc', 'ack', 'mcu'], map(int, values))) for values in re.findall(
                    r'MCU_MIXED_SAMPLE .*? t=(\d+) count=(\d+) comb=(\d) scan=(\d+) plc=(\d) ack=(\d) mcu=(\d)', text)]
@@ -114,10 +130,23 @@ def main():
             assert len({r['execution'] for r in restarts})==a.cycles and all(r['execution'] for r in restarts)
             assert all(x['generation']<y['generation'] for x,y in zip(restarts,restarts[1:]))
         else: assert not restarts
-        return dict(name=name, mode=mode, factor=factor, dynamic=dynamic, samples=samples, fences=fences, restarts=restarts, passed=True)
+        peer_samples=[dict(t=int(t),output=int(v)) for t,v in re.findall(r'CHECKED_PEER_SAMPLE t=(\d+) output=(\d)',text)]
+        peer_fences=[dict(limit=int(l),core=int(c),position=int(p)) for l,c,p in re.findall(
+            r'CHECKED_PEER_FENCE limit=(\d+) core=(\d+) position=(\d+) paused=1',text)]
+        if a.peers==2:
+            assert peer_samples==[dict(t=s['t'],output=s['plc']) for s in samples]
+            assert len(peer_fences)==2*a.cycles and [f['limit'] for f in peer_fences]==[50000000,250000000]*a.cycles
+            assert all(f['limit']==f['core'] and f['position']<=f['limit'] for f in peer_fences)
+            assert text.count('CHECKED_PEER_STOP first=retired second=independent both=retired time=805000001')==a.cycles
+            generations=list(map(int,re.findall(r'CHECKED_PEER_RAM generation=(\d+) exti0=1 input=1 signature=411cf independent=1',text)))
+            assert len(generations)==a.cycles and all(generations) and generations==sorted(set(generations))
+        else:assert not peer_samples and not peer_fences
+        return dict(name=name, mode=mode, factor=factor, dynamic=dynamic, samples=samples, fences=fences, restarts=restarts,
+                    peerSamples=peer_samples,peerFences=peer_fences,processWallSeconds=commands[-1]['elapsedSeconds'],passed=True)
 
-    modes=['service'] if a.cycles>1 else ['exclusive','service']
+    modes=['service'] if a.cycles>1 or a.peers==2 else ['exclusive','service']
     negatives = [case(mode, 0, negative=True) for mode in modes]
+    if a.peers==2:negatives.append(case('service',0,negative=True,broken_peer=True))
     for mode in modes:
         for factor, dynamic in [(r, False) for r in [1, 1.5, 2, 2.5, 3, 0]] + [(1, True)]:
             rows.append(case(mode, factor, dynamic)); save(out / 'runs.json', rows)
@@ -128,10 +157,11 @@ def main():
     verify_core(); verify_native(native)
     for f, h in {**inputs, **artifacts}.items(): assert sha(f) == h, f
     save(out / 'report.json', dict(passed=True, inputs=inputs, artifacts=artifacts, commands=commands, rows=rows,
-         negatives=negatives, coreTestOnlySourceDelta=delta, coreObjectsReused=80, cycles=a.cycles,
+         negatives=negatives, coreTestOnlySourceDelta=delta, coreObjectsReused=80, cycles=a.cycles,peers=a.peers,
          samples=8*len(rows)*a.cycles, fences=2*len(rows)*a.cycles,
-         workerReused=True, vpiReused=True, scope='Real GHDL/PLC and checked F411; selected resident mixed restarts when cycles>1; no audio, sustained throughput, hardware or long soak acceptance'))
-    print(json.dumps(dict(passed=True, output=str(out), cases=len(rows), cycles=a.cycles, samples=8*len(rows)*a.cycles, fences=2*len(rows)*a.cycles)))
+         peerSamples=8*len(rows)*a.cycles if a.peers==2 else 0,peerFences=2*len(rows)*a.cycles if a.peers==2 else 0,
+         workerReused=True, vpiReused=True, scope='Real GHDL/PLC and one/two checked F411; selected resident mixed restarts when cycles>1; no audio, sustained throughput, hardware or long soak acceptance'))
+    print(json.dumps(dict(passed=True, output=str(out), cases=len(rows), cycles=a.cycles,peers=a.peers, samples=8*len(rows)*a.cycles, fences=2*len(rows)*a.cycles)))
 
 
 if __name__ == '__main__': main()

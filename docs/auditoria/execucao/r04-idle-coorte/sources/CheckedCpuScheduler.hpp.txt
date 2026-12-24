@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "CheckedCpuSession.hpp"
+#include "CheckedCpuService.hpp"
+#include "simulation/Scheduler.hpp"
+#include "lqemu/time.h"
+#include <atomic>
+
+namespace lasecsimul::mcu::lqemu {
+struct CheckedServiceBinding;
+/** Experimental board driver. All external input scheduling
+ * and board mutation must be serialized on the Scheduler worker; external
+ * threads marshal commands there. Quiet events cannot reach CPU inputs.
+ * The board/driver outlive the worker and all queued MMIO commits. Native
+ * timers still belong to the provider. Reset while active and
+ * a foreign preloaded native module are unsupported. Wall pacing stays in
+ * Scheduler and never changes the physical clock or virtual timestamps. */
+class CheckedCpuScheduler final {
+public:
+    enum class Inputs { Discrete,Continuous };
+    struct Read {
+        uint32_t value;
+        std::function<void()> commit; // optional side effect, at the access time
+    };
+    struct Board {
+        // Lookahead/discrete reads sample without visible side effects. A
+        // continuous legacy read may consume state at the current accepted
+        // instant; its commit publishes pin/wakeup changes before resuming CPU.
+        std::function<Read(uint32_t,unsigned,uint64_t)> read;
+        std::function<void(uint32_t,uint32_t,unsigned,uint64_t)> write;
+        // Accepted input publication, outside native callbacks and Core lock.
+        std::function<void(uint64_t)> beforeRun;
+        // Optional clock transaction at an accounted completion boundary.
+        // Deferred after MMIO commits, outside native callbacks/Core locks.
+        std::function<void(uint64_t)> afterAdvance;
+        std::function<bool()> boundaryPending;
+        std::function<void(uint32_t,uint64_t)> acceptedInterrupt{};
+    };
+    struct Result {
+        int status=0;
+        bool cancelled=false;
+        bool hasStop=false;
+        LqStop stop=LQ_STOP_BUDGET;
+        int nativeService=0;
+        uint64_t cycles=0,instructions=0;
+        uint64_t rejoins=0; // completed global time adopted after native sleep
+        std::exception_ptr exception;
+    };
+    using Stopped=std::function<void(const Result&)>;
+    class ServiceEpoch {
+    public:
+        bool supportsClock() const {return service && service->supportsClock();}
+    private:
+        friend class CheckedCpuScheduler;
+        friend struct CheckedServiceBinding;
+        simulation::Scheduler *scheduler=nullptr;
+        std::shared_ptr<CheckedCpuService> service;
+        uint64_t originNs=0;
+        LqTime offsetPs=0;
+        std::vector<LqCpuServiceTimeSample> initial;
+        mutable std::vector<CheckedCpuScheduler*> participants; // owner or after worker join
+    };
+    // On the worker, after service start and before opening any CPU binding.
+    // All drivers in this cohort start at this same accepted Core instant.
+    // A new epoch requires every prior binding closed. Native origin and
+    // fractional phase are retained, including reuse of a stopped cohort.
+    static std::shared_ptr<const ServiceEpoch> serviceEpoch(simulation::Scheduler&,std::shared_ptr<CheckedCpuService>);
+    CheckedCpuScheduler(simulation::Scheduler&,const std::filesystem::path& library,
+                        const std::string& model,std::span<const uint8_t> descriptor,
+                        Board,Stopped,uint64_t maximumCycles=4096,Inputs inputs=Inputs::Discrete,
+                        std::function<void(uint64_t)> progress={},bool idlePlanning=false);
+    // Settled one-instruction grants: other MCU outputs can become inputs at
+    // every completion edge. Native idle/clock capabilities are still needed
+    // for WFI/clock changes; absence fails explicitly, never invents time.
+    CheckedCpuScheduler(simulation::Scheduler&,std::shared_ptr<const ServiceEpoch>,uint32_t core,
+                        Board,Stopped,std::function<void(uint64_t)> progress={},bool idlePlanning=false);
+    ~CheckedCpuScheduler();
+    CheckedCpuScheduler(const CheckedCpuScheduler&)=delete;
+    CheckedCpuScheduler& operator=(const CheckedCpuScheduler&)=delete;
+    // prepare maps/resets but must execute no guest instructions.
+    int start(const std::function<int(CheckedCpuSession&)>& prepare);
+    bool requestStop(); // thread-safe; retirement remains on the worker
+    bool defersIdleIrq() const { return m_idlePlanning && m_sleeping; } // owner-only
+    void wakeForInput(); // queues an owner boundary; safe while Core/component locks are held
+    uint64_t positionNs() const { return m_position.load(std::memory_order_acquire); }
+    int close(); // only once stopped, on the worker; retryable
+    // Owner-thread teardown, including while paused/holding the Core command
+    // lock. Cancels queued commits; does not execute Scheduler callbacks.
+    int abort();
+    // Owner outside Core/component locks, at an accounted completion edge.
+    // Rebase both clock representations without changing elapsed counters.
+    int setFrequency(uint64_t hz);
+    CheckedCpuSession& session() { return m_cpu; } // owner-only debug/IRQ; no active reset/run
+    const Result& result() const { return m_result; } // owner or after joining worker
+private:
+    simulation::Scheduler& m_scheduler;
+    Board m_board;
+    Stopped m_stopped;
+    std::shared_ptr<const ServiceEpoch> m_epoch;
+    uint32_t m_core=0;
+    uint64_t m_generation=0;
+    std::shared_ptr<std::atomic<bool>> m_live=std::make_shared<std::atomic<bool>>(true);
+    CheckedCpuSession m_cpu;
+    std::shared_ptr<simulation::Scheduler::Timer> m_timer;
+    LqClock m_clock{};
+    LqTime m_originPs=0;
+    uint64_t m_hz=0,m_maximum=0,m_version=0;
+    uint64_t m_armedNs=0; // owner-only; preserves cohort FIFO at a shared idle boundary
+    bool m_started=false,m_active=false,m_sleeping=false,m_terminal=false;
+    bool m_wakeJoin=false;
+    bool m_idlePlanning=false;
+    bool m_idleWaiting=false;
+    bool m_skipEmptyPump=false; // explicit experiment; exclusive continuous ARM only
+    bool m_stepPlanning=false,m_planPending=false;
+    LqCpuStepPlan m_plan{};
+    std::atomic<bool> m_wakeTaskPending{false};
+    std::atomic<bool> m_inputWakePending{false};
+    const bool m_continuous;
+    std::function<void(uint64_t)> m_progress;
+    unsigned m_stalls=0;
+    bool planIdle(uint64_t now,uint64_t horizon);
+    void sleeping(bool value);
+    void wakePeers();
+    bool cohortCanSkip() const;
+    std::atomic<bool> m_cancel{false};
+    std::atomic<uint64_t> m_position{0};
+    Result m_result;
+    uint64_t edgeNs(uint64_t cycles) const;
+    void arm(uint64_t ns);
+    void pump() noexcept;
+    void step();
+    void stepPlanned();
+    void account(uint64_t cycles,uint64_t instructions,uint64_t budget,bool wakeJoin=false);
+    void complete();
+    void fail(int status,std::exception_ptr error={});
+    void commit(uint64_t ns,std::function<void()> action);
+    CheckedCpuSession::Callbacks callbacks();
+    void initializeTimer();
+    LqClock serviceClock(const LqCpuClockState&) const;
+    void joinServiceWake();
+};
+struct CheckedServiceBinding {
+    std::shared_ptr<const CheckedCpuScheduler::ServiceEpoch> epoch;
+    uint32_t core;
+    bool accepts(const std::filesystem::path& library,const std::string& model,std::span<const uint8_t> descriptor) const {
+        return epoch && epoch->service && epoch->service->acceptsCore(core,library,model,descriptor);
+    }
+};
+}

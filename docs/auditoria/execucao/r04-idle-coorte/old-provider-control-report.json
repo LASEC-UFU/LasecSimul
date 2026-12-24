@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "inputs": {
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\report.json": "354ece3cacef51086afc8d4bc99a2c8c96184225022430103c1107b0be5e3b67",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll": "92959c25b003717e4045d48776643eb1431f0914b748240cd055ba93c92f7b87",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe": "40b61ee2bd097eb99378559dae17e3e50ac075b5573a62d63afa6c5938e75bdb",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip": "cb026003a5c8ae36b08b0cfaa5c0058e4520fead9b2605374de2f669e42647f8",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe": "5723665e639a70f764e402affb1910d28d536234f342c8b339428d566dc234d5"
+  },
+  "rows": [
+    {
+      "compiler": "gcc",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-gcc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "0",
+        "systick"
+      ],
+      "returncode": 1,
+      "expected": 1,
+      "detected": true,
+      "logSha256": "92586af992bc7fe0573925b528f28305605eac78d36fbf915bfbd5a7de83037f"
+    },
+    {
+      "compiler": "msvc",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-final-smoke-a64787a82f1a4a96b001355c51a95c64\\build-msvc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\lqemu-cpu-arm.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "0",
+        "systick"
+      ],
+      "returncode": 1,
+      "expected": 1,
+      "detected": true,
+      "logSha256": "92586af992bc7fe0573925b528f28305605eac78d36fbf915bfbd5a7de83037f"
+    }
+  ],
+  "scope": "Final compiled clients reject old provider at strict query; no timeout or cleanup failure accepted"
+}

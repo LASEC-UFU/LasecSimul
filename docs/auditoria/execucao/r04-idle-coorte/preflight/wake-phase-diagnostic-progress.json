@@ -1,0 +1,54 @@
+{
+  "build": [
+    {
+      "label": "configure-gcc",
+      "command": [
+        "cmake",
+        "-S",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-strict-diag-52f33e50be544f7db0429b172ce43bf8\\project",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-strict-diag-52f33e50be544f7db0429b172ce43bf8\\build-gcc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+        "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin/gcc.exe",
+        "-DCMAKE_CXX_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin/g++.exe"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "configure-gcc.log",
+      "logSha256": "7ab8b9e723b3026c8d1ee74d664aa70b15d31ef784ed0296bf23328a3a46d395"
+    },
+    {
+      "label": "build-gcc",
+      "command": [
+        "cmake",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-strict-diag-52f33e50be544f7db0429b172ce43bf8\\build-gcc",
+        "--parallel",
+        "2"
+      ],
+      "returncode": 0,
+      "passed": true,
+      "log": "build-gcc.log",
+      "logSha256": "58c3042263fcfa08176c3a3176293e054ec6e9b7218b7cd5bbdccac0303aabca"
+    }
+  ],
+  "runs": [
+    {
+      "label": "idle-gcc-integer-0-systick",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-planned-two-strict-diag-52f33e50be544f7db0429b172ce43bf8\\build-gcc\\idle.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-query-partial-7131e98a4b8943b780aedf3e428c77de\\service.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+        "0",
+        "systick"
+      ],
+      "returncode": 1,
+      "passed": false,
+      "log": "idle-gcc-integer-0-systick.log",
+      "logSha256": "ef1cc8a8b09392fe2bc57e3647a6c4697d3269038c7e6362139fd14bf9ecc7a1"
+    }
+  ]
+}

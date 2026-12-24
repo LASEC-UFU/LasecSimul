@@ -288,7 +288,9 @@ int lq_tcg_arm_instance_idle_query(LqTcgArmInstance *instance,LqCpuIdleState *ou
     if(!out)return -EINVAL;
     int status=operation_begin(instance);if(status)return status;
     CPUState *cpu=instance->cpu;LqTcgClockSample sample;LqCpuIdleState state={0};
-    if(first_cpu!=cpu || CPU_NEXT(cpu))status=-ENOTSUP;
+    /* A service query observes this owner's clock and the shared earliest
+     * deadline; it neither advances a peer nor dispatches native timers. */
+    if((first_cpu!=cpu || CPU_NEXT(cpu)) && !lq_tcg_arm_service_as_owner(cpu))status=-ENOTSUP;
     else status=lq_tcg_clock_capture(cpu,&sample);
     if(!status && sample.mode!=LQ_TCG_CLOCK_RATIONAL)status=-ENOTSUP;
     if(!status) {

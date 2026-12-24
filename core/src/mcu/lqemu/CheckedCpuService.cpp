@@ -83,7 +83,7 @@ int CheckedCpuService::start()
         }
         if(std::any_of(s.cores.begin(),s.cores.end(),[](const Core& core){return core.requiresClock;}) && !s.clockApi)
             throw std::runtime_error("checked service plan requires a supported single-core clock capability");
-        if(s.cores.size()==1 && (api->supported_cpu_ops&LQ_CPU_SERVICE_IDLE_OPS)) {
+        if(api->supported_cpu_ops&LQ_CPU_SERVICE_IDLE_OPS) {
             using IdleLookup=const LqCpuIdleApi*(*)(const char*,uint32_t);
             auto lookupIdle=reinterpret_cast<IdleLookup>(GetProcAddress(module,"lq_cpu_idle_api"));
             auto idle=lookupIdle?lookupIdle("tcg-arm-service",LQ_CPU_IDLE_API_VERSION):nullptr;

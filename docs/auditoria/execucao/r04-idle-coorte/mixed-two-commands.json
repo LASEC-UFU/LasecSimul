@@ -1,0 +1,201 @@
+[
+  {
+    "name": "configure",
+    "command": [
+      "cmake",
+      "-S",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\project",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\build",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "elapsedSeconds": 0.9750089000008302
+  },
+  {
+    "name": "build",
+    "command": [
+      "cmake",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\build",
+      "--parallel",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "elapsedSeconds": 35.020447000002605
+  },
+  {
+    "name": "descriptor",
+    "command": [
+      "C:\\Program Files\\Python312\\python.exe",
+      "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+      "C:\\SourceCode\\LasecSimul\\engine\\chips\\stm32f411ce.xml",
+      "--format",
+      "3",
+      "--output",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\stm32f411ce.lqchip"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "elapsedSeconds": 0.11368470000161324
+  },
+  {
+    "name": "firmware-normal",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.EXE",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,--build-id=none,-Ttext=0x08000000,-e,reset",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\st_f411_core.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\normal.elf"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "elapsedSeconds": 0.10282759999972768
+  },
+  {
+    "name": "firmware-broken",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.EXE",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,--build-id=none,-Ttext=0x08000000,-e,reset",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\broken-echo.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\broken.elf"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "elapsedSeconds": 0.1112719999946421
+  },
+  {
+    "name": "firmware-peer",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.EXE",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,--build-id=none,-Ttext=0x08000000,-e,reset",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\peer-echo.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\peer.elf"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "elapsedSeconds": 0.1071719999963534
+  },
+  {
+    "name": "firmware-broken-peer",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.EXE",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,--build-id=none,-Ttext=0x08000000,-e,reset",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\broken-peer-echo.S",
+      "-o",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\broken-peer.elf"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "elapsedSeconds": 0.08769260000553913
+  },
+  {
+    "name": "service-0-negative",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\build\\mixed.exe"
+    ],
+    "returncode": 1,
+    "expected": 1,
+    "elapsedSeconds": 3.785768099995039
+  },
+  {
+    "name": "service-0-negative-peer",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\build\\mixed.exe"
+    ],
+    "returncode": 1,
+    "expected": 1,
+    "elapsedSeconds": 4.118767900006787
+  },
+  {
+    "name": "service-1",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "elapsedSeconds": 11.587534999998752
+  },
+  {
+    "name": "service-1.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "elapsedSeconds": 11.556783599997289
+  },
+  {
+    "name": "service-2",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "elapsedSeconds": 12.018334799999138
+  },
+  {
+    "name": "service-2.5",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "elapsedSeconds": 11.613642000003892
+  },
+  {
+    "name": "service-3",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "elapsedSeconds": 11.557418100004725
+  },
+  {
+    "name": "service-0",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "elapsedSeconds": 11.75855180000508
+  },
+  {
+    "name": "service-1-switch",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "elapsedSeconds": 11.658592200001294
+  },
+  {
+    "name": "fpga-plc-regression",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-two-scope-mixed-a7f08cd5d27e4a65b8dc8b38921a0969\\build\\mixed.exe"
+    ],
+    "returncode": 0,
+    "expected": 0,
+    "elapsedSeconds": 18.832584000003408
+  }
+]

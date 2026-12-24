@@ -1,0 +1,1360 @@
+[
+  {
+    "name": "exclusive-1",
+    "mode": "exclusive",
+    "factor": 1,
+    "dynamic": false,
+    "samples": [
+      {
+        "t": 105000001,
+        "count": 1,
+        "comb": 1,
+        "scan": 100000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 205000001,
+        "count": 2,
+        "comb": 1,
+        "scan": 200000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 305000001,
+        "count": 3,
+        "comb": 1,
+        "scan": 300000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 405000001,
+        "count": 4,
+        "comb": 1,
+        "scan": 400000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 505000001,
+        "count": 5,
+        "comb": 1,
+        "scan": 500000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 605000001,
+        "count": 6,
+        "comb": 1,
+        "scan": 600000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 705000001,
+        "count": 7,
+        "comb": 1,
+        "scan": 700000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 805000001,
+        "count": 8,
+        "comb": 1,
+        "scan": 800000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      }
+    ],
+    "fences": [
+      {
+        "limit": 50000000,
+        "core": 50000000,
+        "position": 50000000
+      },
+      {
+        "limit": 250000000,
+        "core": 250000000,
+        "position": 250000000
+      }
+    ],
+    "restarts": [],
+    "peerSamples": [],
+    "peerFences": [],
+    "processWallSeconds": 3.492113699998299,
+    "passed": true
+  },
+  {
+    "name": "exclusive-1.5",
+    "mode": "exclusive",
+    "factor": 1.5,
+    "dynamic": false,
+    "samples": [
+      {
+        "t": 105000001,
+        "count": 1,
+        "comb": 1,
+        "scan": 100000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 205000001,
+        "count": 2,
+        "comb": 1,
+        "scan": 200000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 305000001,
+        "count": 3,
+        "comb": 1,
+        "scan": 300000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 405000001,
+        "count": 4,
+        "comb": 1,
+        "scan": 400000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 505000001,
+        "count": 5,
+        "comb": 1,
+        "scan": 500000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 605000001,
+        "count": 6,
+        "comb": 1,
+        "scan": 600000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 705000001,
+        "count": 7,
+        "comb": 1,
+        "scan": 700000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 805000001,
+        "count": 8,
+        "comb": 1,
+        "scan": 800000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      }
+    ],
+    "fences": [
+      {
+        "limit": 50000000,
+        "core": 50000000,
+        "position": 50000000
+      },
+      {
+        "limit": 250000000,
+        "core": 250000000,
+        "position": 250000000
+      }
+    ],
+    "restarts": [],
+    "peerSamples": [],
+    "peerFences": [],
+    "processWallSeconds": 3.290389800000412,
+    "passed": true
+  },
+  {
+    "name": "exclusive-2",
+    "mode": "exclusive",
+    "factor": 2,
+    "dynamic": false,
+    "samples": [
+      {
+        "t": 105000001,
+        "count": 1,
+        "comb": 1,
+        "scan": 100000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 205000001,
+        "count": 2,
+        "comb": 1,
+        "scan": 200000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 305000001,
+        "count": 3,
+        "comb": 1,
+        "scan": 300000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 405000001,
+        "count": 4,
+        "comb": 1,
+        "scan": 400000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 505000001,
+        "count": 5,
+        "comb": 1,
+        "scan": 500000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 605000001,
+        "count": 6,
+        "comb": 1,
+        "scan": 600000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 705000001,
+        "count": 7,
+        "comb": 1,
+        "scan": 700000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 805000001,
+        "count": 8,
+        "comb": 1,
+        "scan": 800000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      }
+    ],
+    "fences": [
+      {
+        "limit": 50000000,
+        "core": 50000000,
+        "position": 50000000
+      },
+      {
+        "limit": 250000000,
+        "core": 250000000,
+        "position": 250000000
+      }
+    ],
+    "restarts": [],
+    "peerSamples": [],
+    "peerFences": [],
+    "processWallSeconds": 3.4551273999968544,
+    "passed": true
+  },
+  {
+    "name": "exclusive-2.5",
+    "mode": "exclusive",
+    "factor": 2.5,
+    "dynamic": false,
+    "samples": [
+      {
+        "t": 105000001,
+        "count": 1,
+        "comb": 1,
+        "scan": 100000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 205000001,
+        "count": 2,
+        "comb": 1,
+        "scan": 200000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 305000001,
+        "count": 3,
+        "comb": 1,
+        "scan": 300000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 405000001,
+        "count": 4,
+        "comb": 1,
+        "scan": 400000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 505000001,
+        "count": 5,
+        "comb": 1,
+        "scan": 500000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 605000001,
+        "count": 6,
+        "comb": 1,
+        "scan": 600000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 705000001,
+        "count": 7,
+        "comb": 1,
+        "scan": 700000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 805000001,
+        "count": 8,
+        "comb": 1,
+        "scan": 800000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      }
+    ],
+    "fences": [
+      {
+        "limit": 50000000,
+        "core": 50000000,
+        "position": 50000000
+      },
+      {
+        "limit": 250000000,
+        "core": 250000000,
+        "position": 250000000
+      }
+    ],
+    "restarts": [],
+    "peerSamples": [],
+    "peerFences": [],
+    "processWallSeconds": 3.5388982000004034,
+    "passed": true
+  },
+  {
+    "name": "exclusive-3",
+    "mode": "exclusive",
+    "factor": 3,
+    "dynamic": false,
+    "samples": [
+      {
+        "t": 105000001,
+        "count": 1,
+        "comb": 1,
+        "scan": 100000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 205000001,
+        "count": 2,
+        "comb": 1,
+        "scan": 200000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 305000001,
+        "count": 3,
+        "comb": 1,
+        "scan": 300000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 405000001,
+        "count": 4,
+        "comb": 1,
+        "scan": 400000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 505000001,
+        "count": 5,
+        "comb": 1,
+        "scan": 500000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 605000001,
+        "count": 6,
+        "comb": 1,
+        "scan": 600000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 705000001,
+        "count": 7,
+        "comb": 1,
+        "scan": 700000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 805000001,
+        "count": 8,
+        "comb": 1,
+        "scan": 800000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      }
+    ],
+    "fences": [
+      {
+        "limit": 50000000,
+        "core": 50000000,
+        "position": 50000000
+      },
+      {
+        "limit": 250000000,
+        "core": 250000000,
+        "position": 250000000
+      }
+    ],
+    "restarts": [],
+    "peerSamples": [],
+    "peerFences": [],
+    "processWallSeconds": 3.279439400001138,
+    "passed": true
+  },
+  {
+    "name": "exclusive-0",
+    "mode": "exclusive",
+    "factor": 0,
+    "dynamic": false,
+    "samples": [
+      {
+        "t": 105000001,
+        "count": 1,
+        "comb": 1,
+        "scan": 100000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 205000001,
+        "count": 2,
+        "comb": 1,
+        "scan": 200000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 305000001,
+        "count": 3,
+        "comb": 1,
+        "scan": 300000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 405000001,
+        "count": 4,
+        "comb": 1,
+        "scan": 400000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 505000001,
+        "count": 5,
+        "comb": 1,
+        "scan": 500000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 605000001,
+        "count": 6,
+        "comb": 1,
+        "scan": 600000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 705000001,
+        "count": 7,
+        "comb": 1,
+        "scan": 700000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 805000001,
+        "count": 8,
+        "comb": 1,
+        "scan": 800000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      }
+    ],
+    "fences": [
+      {
+        "limit": 50000000,
+        "core": 50000000,
+        "position": 50000000
+      },
+      {
+        "limit": 250000000,
+        "core": 250000000,
+        "position": 250000000
+      }
+    ],
+    "restarts": [],
+    "peerSamples": [],
+    "peerFences": [],
+    "processWallSeconds": 3.541200299994671,
+    "passed": true
+  },
+  {
+    "name": "exclusive-1-switch",
+    "mode": "exclusive",
+    "factor": 1,
+    "dynamic": true,
+    "samples": [
+      {
+        "t": 105000001,
+        "count": 1,
+        "comb": 1,
+        "scan": 100000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 205000001,
+        "count": 2,
+        "comb": 1,
+        "scan": 200000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 305000001,
+        "count": 3,
+        "comb": 1,
+        "scan": 300000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 405000001,
+        "count": 4,
+        "comb": 1,
+        "scan": 400000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 505000001,
+        "count": 5,
+        "comb": 1,
+        "scan": 500000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 605000001,
+        "count": 6,
+        "comb": 1,
+        "scan": 600000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 705000001,
+        "count": 7,
+        "comb": 1,
+        "scan": 700000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 805000001,
+        "count": 8,
+        "comb": 1,
+        "scan": 800000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      }
+    ],
+    "fences": [
+      {
+        "limit": 50000000,
+        "core": 50000000,
+        "position": 50000000
+      },
+      {
+        "limit": 250000000,
+        "core": 250000000,
+        "position": 250000000
+      }
+    ],
+    "restarts": [],
+    "peerSamples": [],
+    "peerFences": [],
+    "processWallSeconds": 3.5262616999971215,
+    "passed": true
+  },
+  {
+    "name": "service-1",
+    "mode": "service",
+    "factor": 1,
+    "dynamic": false,
+    "samples": [
+      {
+        "t": 105000001,
+        "count": 1,
+        "comb": 1,
+        "scan": 100000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 205000001,
+        "count": 2,
+        "comb": 1,
+        "scan": 200000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 305000001,
+        "count": 3,
+        "comb": 1,
+        "scan": 300000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 405000001,
+        "count": 4,
+        "comb": 1,
+        "scan": 400000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 505000001,
+        "count": 5,
+        "comb": 1,
+        "scan": 500000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 605000001,
+        "count": 6,
+        "comb": 1,
+        "scan": 600000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 705000001,
+        "count": 7,
+        "comb": 1,
+        "scan": 700000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 805000001,
+        "count": 8,
+        "comb": 1,
+        "scan": 800000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      }
+    ],
+    "fences": [
+      {
+        "limit": 50000000,
+        "core": 50000000,
+        "position": 50000000
+      },
+      {
+        "limit": 250000000,
+        "core": 250000000,
+        "position": 250000000
+      }
+    ],
+    "restarts": [],
+    "peerSamples": [],
+    "peerFences": [],
+    "processWallSeconds": 3.571191799994267,
+    "passed": true
+  },
+  {
+    "name": "service-1.5",
+    "mode": "service",
+    "factor": 1.5,
+    "dynamic": false,
+    "samples": [
+      {
+        "t": 105000001,
+        "count": 1,
+        "comb": 1,
+        "scan": 100000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 205000001,
+        "count": 2,
+        "comb": 1,
+        "scan": 200000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 305000001,
+        "count": 3,
+        "comb": 1,
+        "scan": 300000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 405000001,
+        "count": 4,
+        "comb": 1,
+        "scan": 400000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 505000001,
+        "count": 5,
+        "comb": 1,
+        "scan": 500000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 605000001,
+        "count": 6,
+        "comb": 1,
+        "scan": 600000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 705000001,
+        "count": 7,
+        "comb": 1,
+        "scan": 700000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 805000001,
+        "count": 8,
+        "comb": 1,
+        "scan": 800000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      }
+    ],
+    "fences": [
+      {
+        "limit": 50000000,
+        "core": 50000000,
+        "position": 50000000
+      },
+      {
+        "limit": 250000000,
+        "core": 250000000,
+        "position": 250000000
+      }
+    ],
+    "restarts": [],
+    "peerSamples": [],
+    "peerFences": [],
+    "processWallSeconds": 3.5942978999955812,
+    "passed": true
+  },
+  {
+    "name": "service-2",
+    "mode": "service",
+    "factor": 2,
+    "dynamic": false,
+    "samples": [
+      {
+        "t": 105000001,
+        "count": 1,
+        "comb": 1,
+        "scan": 100000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 205000001,
+        "count": 2,
+        "comb": 1,
+        "scan": 200000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 305000001,
+        "count": 3,
+        "comb": 1,
+        "scan": 300000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 405000001,
+        "count": 4,
+        "comb": 1,
+        "scan": 400000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 505000001,
+        "count": 5,
+        "comb": 1,
+        "scan": 500000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 605000001,
+        "count": 6,
+        "comb": 1,
+        "scan": 600000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 705000001,
+        "count": 7,
+        "comb": 1,
+        "scan": 700000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 805000001,
+        "count": 8,
+        "comb": 1,
+        "scan": 800000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      }
+    ],
+    "fences": [
+      {
+        "limit": 50000000,
+        "core": 50000000,
+        "position": 50000000
+      },
+      {
+        "limit": 250000000,
+        "core": 250000000,
+        "position": 250000000
+      }
+    ],
+    "restarts": [],
+    "peerSamples": [],
+    "peerFences": [],
+    "processWallSeconds": 3.71103420000145,
+    "passed": true
+  },
+  {
+    "name": "service-2.5",
+    "mode": "service",
+    "factor": 2.5,
+    "dynamic": false,
+    "samples": [
+      {
+        "t": 105000001,
+        "count": 1,
+        "comb": 1,
+        "scan": 100000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 205000001,
+        "count": 2,
+        "comb": 1,
+        "scan": 200000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 305000001,
+        "count": 3,
+        "comb": 1,
+        "scan": 300000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 405000001,
+        "count": 4,
+        "comb": 1,
+        "scan": 400000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 505000001,
+        "count": 5,
+        "comb": 1,
+        "scan": 500000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 605000001,
+        "count": 6,
+        "comb": 1,
+        "scan": 600000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 705000001,
+        "count": 7,
+        "comb": 1,
+        "scan": 700000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 805000001,
+        "count": 8,
+        "comb": 1,
+        "scan": 800000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      }
+    ],
+    "fences": [
+      {
+        "limit": 50000000,
+        "core": 50000000,
+        "position": 50000000
+      },
+      {
+        "limit": 250000000,
+        "core": 250000000,
+        "position": 250000000
+      }
+    ],
+    "restarts": [],
+    "peerSamples": [],
+    "peerFences": [],
+    "processWallSeconds": 3.667593799997121,
+    "passed": true
+  },
+  {
+    "name": "service-3",
+    "mode": "service",
+    "factor": 3,
+    "dynamic": false,
+    "samples": [
+      {
+        "t": 105000001,
+        "count": 1,
+        "comb": 1,
+        "scan": 100000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 205000001,
+        "count": 2,
+        "comb": 1,
+        "scan": 200000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 305000001,
+        "count": 3,
+        "comb": 1,
+        "scan": 300000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 405000001,
+        "count": 4,
+        "comb": 1,
+        "scan": 400000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 505000001,
+        "count": 5,
+        "comb": 1,
+        "scan": 500000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 605000001,
+        "count": 6,
+        "comb": 1,
+        "scan": 600000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 705000001,
+        "count": 7,
+        "comb": 1,
+        "scan": 700000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 805000001,
+        "count": 8,
+        "comb": 1,
+        "scan": 800000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      }
+    ],
+    "fences": [
+      {
+        "limit": 50000000,
+        "core": 50000000,
+        "position": 50000000
+      },
+      {
+        "limit": 250000000,
+        "core": 250000000,
+        "position": 250000000
+      }
+    ],
+    "restarts": [],
+    "peerSamples": [],
+    "peerFences": [],
+    "processWallSeconds": 3.5710279999984778,
+    "passed": true
+  },
+  {
+    "name": "service-0",
+    "mode": "service",
+    "factor": 0,
+    "dynamic": false,
+    "samples": [
+      {
+        "t": 105000001,
+        "count": 1,
+        "comb": 1,
+        "scan": 100000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 205000001,
+        "count": 2,
+        "comb": 1,
+        "scan": 200000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 305000001,
+        "count": 3,
+        "comb": 1,
+        "scan": 300000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 405000001,
+        "count": 4,
+        "comb": 1,
+        "scan": 400000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 505000001,
+        "count": 5,
+        "comb": 1,
+        "scan": 500000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 605000001,
+        "count": 6,
+        "comb": 1,
+        "scan": 600000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 705000001,
+        "count": 7,
+        "comb": 1,
+        "scan": 700000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 805000001,
+        "count": 8,
+        "comb": 1,
+        "scan": 800000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      }
+    ],
+    "fences": [
+      {
+        "limit": 50000000,
+        "core": 50000000,
+        "position": 50000000
+      },
+      {
+        "limit": 250000000,
+        "core": 250000000,
+        "position": 250000000
+      }
+    ],
+    "restarts": [],
+    "peerSamples": [],
+    "peerFences": [],
+    "processWallSeconds": 3.598212099997909,
+    "passed": true
+  },
+  {
+    "name": "service-1-switch",
+    "mode": "service",
+    "factor": 1,
+    "dynamic": true,
+    "samples": [
+      {
+        "t": 105000001,
+        "count": 1,
+        "comb": 1,
+        "scan": 100000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 205000001,
+        "count": 2,
+        "comb": 1,
+        "scan": 200000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 305000001,
+        "count": 3,
+        "comb": 1,
+        "scan": 300000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 405000001,
+        "count": 4,
+        "comb": 1,
+        "scan": 400000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 505000001,
+        "count": 5,
+        "comb": 1,
+        "scan": 500000000,
+        "plc": 0,
+        "ack": 0,
+        "mcu": 0
+      },
+      {
+        "t": 605000001,
+        "count": 6,
+        "comb": 1,
+        "scan": 600000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 705000001,
+        "count": 7,
+        "comb": 1,
+        "scan": 700000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      },
+      {
+        "t": 805000001,
+        "count": 8,
+        "comb": 1,
+        "scan": 800000000,
+        "plc": 1,
+        "ack": 1,
+        "mcu": 1
+      }
+    ],
+    "fences": [
+      {
+        "limit": 50000000,
+        "core": 50000000,
+        "position": 50000000
+      },
+      {
+        "limit": 250000000,
+        "core": 250000000,
+        "position": 250000000
+      }
+    ],
+    "restarts": [],
+    "peerSamples": [],
+    "peerFences": [],
+    "processWallSeconds": 3.718161400000099,
+    "passed": true
+  }
+]
