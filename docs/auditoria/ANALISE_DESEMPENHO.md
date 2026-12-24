@@ -1,5 +1,15 @@
 # Desempenho, precisão e custo
 
+Atualização posterior: a [comparação exata/fonte canônico do relógio](COMPARACAO_RELOGIOS_R04.md)
+passou no oráculo e nas regressões, mas não demonstrou ganho de IRQ100k.
+Em 14 repetições das quatro composições Core/provedor, a combinação nova
+ficou em 0,283972x/0,285215x nas medianas dos dois blocos, ante
+0,287342x/0,288074x da referência: aproximadamente -1,17%/-0,99% observados.
+O provedor também recebeu o atalho zero já existente no Core, pois seu
+prefixo embutido estava defasado. Esta entrega alinha geração e equivalência;
+não encerra a regressão nem aprova velocidades sustentadas. Todas as janelas
+comprovam contagem exata, e os resultados piores permanecem publicados.
+
 Atualização posterior: o [experimento de armazenamento de chamadas](ARMAZENAMENTO_CHAMADAS_R10.md)
 reduziu `Call` privado de 240 para 88 bytes. Em 14 pares IRQ100k, as variações
 das medianas dos dois blocos foram +0,3844%/+0,5134%, com candidata mais rápida

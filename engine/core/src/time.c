@@ -82,6 +82,10 @@ uint64_t lq_clock_cycles_to(const LqClock *c, LqTime deadline) { return budget(c
 int lq_clock_compare(const LqClock *a, const LqClock *b) {
     if (!valid(a) || !valid(b)) return 0;
     if (a->now_ps != b->now_ps) return a->now_ps < b->now_ps ? -1 : 1;
+    /* Equal units compare their numerators directly. Zero has no fractional
+     * part in any denominator. Keep validation before both exact shortcuts. */
+    if (a->hz == b->hz) return (a->phase > b->phase) - (a->phase < b->phase);
+    if (!a->phase || !b->phase) return (a->phase != 0) - (b->phase != 0);
     uint64_t an = a->phase, ad = a->hz, bn = b->phase, bd = b->hz;
     int direction = 1;
     for (;;) {

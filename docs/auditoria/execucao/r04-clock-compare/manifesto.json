@@ -1,0 +1,59 @@
+{
+  "passed": true,
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "85ac3ff37cf871f674c3ab3f944ba4878c280ee765b4550ca964e876cfa2cde1",
+  "textEntries": 2336,
+  "scope": "Exact rational ordering shortcuts; canonical native clock prefix with prior zero-cycle path; complete native rebuild and selected Core/HAL/Arduino equivalence",
+  "clockPairs": 200448,
+  "clockComparisons": 1202688,
+  "zeroCycleChecks": 41208,
+  "negativeControls": 3,
+  "portableVariants": 6,
+  "sourceUnits": 916,
+  "nativeObjectReuse": false,
+  "sourcePacketFiles": 2099,
+  "compilerDependencies": 2462,
+  "unitRecipesUnchanged": true,
+  "nativeBridgeUnchanged": true,
+  "commonRawIdentical": 0,
+  "commonNormalizedIdentical": 80,
+  "bridgeNormalizedChanges": [
+    "CMakeFiles\\lqemu_checked_host.dir\\C_\\SourceCode\\LasecSimul\\engine\\core\\src\\time.c.obj"
+  ],
+  "normalizedObjectsLinked": false,
+  "nativeClients": 20,
+  "schedulerCases": 12,
+  "arduinoCases": 48,
+  "arduinoEpochs": 96,
+  "halCases": 67,
+  "irqWindows": 56,
+  "irqCompositions": 4,
+  "medians": {
+    "0": {
+      "old-old": 0.28734170704536005,
+      "old-new": 0.2891565707649984,
+      "new-old": 0.288752873452032,
+      "new-new": 0.2839720764577778
+    },
+    "1": {
+      "old-old": 0.2880736085684614,
+      "old-new": 0.28929953350450227,
+      "new-old": 0.2863986967713702,
+      "new-new": 0.2852154845768301
+    }
+  },
+  "exports": 203,
+  "ownedResourceUnchanged": true,
+  "nativeProviderSha256": "b60dbb5ca5c37beb17d131d1ecf9fb4d6c804d19c93225d96002c7a6040743fe",
+  "beforeProviderSha256": "b21eebccdb61efb5979e1cdd99c88d5b89c5a5c5608affff160bb4c875521ac1",
+  "nativeZeroCycleShortcutPropagated": true,
+  "grantsChanged": false,
+  "sdkSourcesBundled": false,
+  "binaryPayloads": false,
+  "fullR02Complete": false,
+  "fullHardwareAccepted": false,
+  "historicalRegressionResolved": false,
+  "globalSpeedAccepted": false,
+  "licensingApproved": false,
+  "fullAuditComplete": false
+}
