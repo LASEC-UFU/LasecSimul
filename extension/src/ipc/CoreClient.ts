@@ -22,6 +22,16 @@ function toPipePath(name: string): string {
 
 type NotificationHandler = (n: NotificationEnvelope) => void;
 
+export type CheckedMcuCreationProfile = "avr-gpio" | "sam3x-pio-clock";
+export interface CheckedMcuCreationOptions { profile: CheckedMcuCreationProfile; chipDescriptor: string }
+export type CheckedMcuInspection =
+  | { profile: "avr-gpio"; model: "atmega328p" | "atmega32u4"; pinIds: string[] }
+  | { profile: "sam3x-pio-clock"; model: "cortex-m3"; pinIds: string[] };
+export interface CheckedMcuGroupMember {
+  instanceId: string; cpuLibrary: string; chipDescriptor: string; firmwarePath: string;
+  firmwareFormat?: "auto" | "elf" | "bin"; rawBase?: number | string;
+}
+
 export interface InstrumentHistoryRequest {
   generation?: number;
   sinceSeq?: number;
@@ -294,7 +304,7 @@ export class CoreClient {
       cacheRootDir: string;
       sourceRootDir: string;
     },
-    checkedMcu?: { profile: "avr-gpio"; chipDescriptor: string }
+    checkedMcu?: CheckedMcuCreationOptions
   ): Promise<{ instanceId: string; primaryMcuInstanceId?: string; exposedPins?: Record<string, { instanceId: string; pinId: string }>; exposedSignalPins?: Record<string, { instanceId: string; pinId: string }>; topologyRevision?: number }> {
     const resp = await this.request("addComponent", { typeId, properties, pins, instanceName, signalAliases, fpga, checkedMcu });
     const result = resp as { instanceId: string; primaryMcuInstanceId?: string; exposedPins?: Record<string, { instanceId: string; pinId: string }>; exposedSignalPins?: Record<string, { instanceId: string; pinId: string }>; topologyRevision?: number };
@@ -304,18 +314,14 @@ export class CoreClient {
 
   /** Explicit experimental GPIO profile. Firmware/library are loaded separately;
    * this is not an Arduino board selection or a native-library load. */
-  async addCheckedMcu(options: { profile: "avr-gpio"; chipDescriptor: string },
+  async addCheckedMcu(options: CheckedMcuCreationOptions,
     pins: Array<{ id: string; x: number; y: number }> = [], instanceName = "") {
-    if (options.profile !== "avr-gpio" || !options.chipDescriptor.trim())
+    if (!["avr-gpio", "sam3x-pio-clock"].includes(options.profile) || !options.chipDescriptor.trim())
       throw new Error("Perfil checked inválido ou descritor do chip vazio");
     return this.addComponent("mcu.checked", {}, pins, instanceName, [], undefined, options);
   }
-  async inspectCheckedMcu(options: { profile: "avr-gpio"; chipDescriptor: string }): Promise<{
-    profile: "avr-gpio"; model: "atmega328p" | "atmega32u4"; pinIds: string[];
-  }> {
-    return await this.request("inspectCheckedMcu", options) as {
-      profile: "avr-gpio"; model: "atmega328p" | "atmega32u4"; pinIds: string[];
-    };
+  async inspectCheckedMcu<P extends CheckedMcuCreationProfile>(options: { profile: P; chipDescriptor: string }): Promise<Extract<CheckedMcuInspection, { profile: P }>> {
+    return await this.request("inspectCheckedMcu", options) as Extract<CheckedMcuInspection, { profile: P }>;
   }
 
   /** `requiresRestart: true` quando a propriedade alterada tem essa flag no schema (`Core` já
@@ -693,6 +699,27 @@ export class CoreClient {
     }, LOAD_MCU_FIRMWARE_TIMEOUT_MS) as {
       backend: "lqemu"; debug: false; gdbPort: 0;
       runtimeIdentity: { sessionExecutionId: string; runtimeInstanceId: string; launchGeneration: string };
+    };
+  }
+
+  /** Explicit serial service domain, one or two members as supported by Core.
+   * Dynamic clocks currently require one member. No debugger or autoload. */
+  async loadCheckedMcuFirmwareGroup(instances: CheckedMcuGroupMember[]): Promise<{
+    backend: "lqemu-service"; debug: false;
+    instances: Array<{ instanceId: string; runtimeIdentity: { sessionExecutionId: string; runtimeInstanceId: string; launchGeneration: string } }>;
+  }> {
+    const ids = new Set<string>();
+    if (!instances.length || instances.length > 2) throw new Error("O serviço LQEMU requer um ou dois MCUs");
+    for (const entry of instances) {
+      const id = Number(entry.instanceId);
+      if (Object.keys(entry).some(key => !["instanceId", "cpuLibrary", "chipDescriptor", "firmwarePath", "firmwareFormat", "rawBase"].includes(key)) ||
+          !Number.isInteger(id) || id < 0 || id > 0xffffffff || String(id) !== entry.instanceId || ids.has(entry.instanceId) || !entry.firmwarePath.trim() ||
+          !entry.cpuLibrary.trim() || !entry.chipDescriptor.trim()) throw new Error("Membro inválido do serviço LQEMU");
+      ids.add(entry.instanceId);
+    }
+    return await this.request("loadMcuFirmwareGroup", { backend: "lqemu-service", instances }, LOAD_MCU_FIRMWARE_TIMEOUT_MS) as {
+      backend: "lqemu-service"; debug: false;
+      instances: Array<{ instanceId: string; runtimeIdentity: { sessionExecutionId: string; runtimeInstanceId: string; launchGeneration: string } }>;
     };
   }
 

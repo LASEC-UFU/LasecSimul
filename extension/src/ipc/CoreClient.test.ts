@@ -264,10 +264,34 @@ const { test, finish } = createTestRunner("CoreClient — testes de IPC");
     assert(created.instanceId === "8" && payload.typeId === "mcu.checked", "tipo checked deve ser explícito");
     const config = payload.checkedMcu as Record<string, unknown>;
     assert(config.profile === "avr-gpio" && config.chipDescriptor === "chip-á.lqchip", "perfil e caminho Unicode devem ser preservados");
+    await client.addCheckedMcu({ profile: "sam3x-pio-clock", chipDescriptor: "sam.lqchip" }, [{ id: "PB27", x: 0, y: 0 }]);
+    const sam = received.filter(msg => msg.type === "addComponent").at(-1)?.payload as Record<string, unknown>;
+    assert((sam.checkedMcu as Record<string, unknown>).profile === "sam3x-pio-clock", "perfil SAM deve atravessar a criação explícita");
     assert(!received.some(msg => msg.type === "loadMcuFirmware"), "criar componente não pode iniciar CPU");
     const count = received.length;
     assert(await client.addCheckedMcu({ profile: "avr-gpio", chipDescriptor: " " }).then(() => false, () => true), "descritor vazio deve ser recusado");
     assert(received.length === count, "configuração incompleta não pode enviar comando");
+    await client.stop(); await server.stop();
+  });
+
+  await test("serviço checked preserva identidades e recusa membros inválidos antes do envio", async () => {
+    const received: RequestEnvelope[] = []; const name = `lasecsimul-test-checked-group-${process.pid}`;
+    const server = new MockCoreServer(name, PROTOCOL_VERSION, msg => {
+      received.push(msg); return { id: msg.id, ok: true, payload: { backend: "lqemu-service", debug: false,
+        instances: [{ instanceId: "7", runtimeIdentity: { sessionExecutionId: "9007199254740999", runtimeInstanceId: "8", launchGeneration: "9" } }] } };
+    });
+    await server.start(); const client = new CoreClient(name); await client.start();
+    const member = { instanceId: "7", cpuLibrary: "arm.dll", chipDescriptor: "sam.lqchip", firmwarePath: "sdk.elf" };
+    const result = await client.loadCheckedMcuFirmwareGroup([member]);
+    assert(result.instances[0]?.runtimeIdentity.sessionExecutionId === "9007199254740999", "identidade não pode perder precisão");
+    const payload = received.find(msg => msg.type === "loadMcuFirmwareGroup")?.payload as Record<string, unknown>;
+    assert(payload.backend === "lqemu-service" && Array.isArray(payload.instances), "serviço exige seleção explícita");
+    const count = received.length;
+    for (const members of [[], [member, member], [member, { ...member, instanceId: "8" }, { ...member, instanceId: "9" }],
+      [{ ...member, cpuLibrary: " " }], [{ ...member, gdbPort: 1 }]]) {
+      assert(await client.loadCheckedMcuFirmwareGroup(members).then(() => false, () => true), "grupo inválido deve falhar antes do envio");
+    }
+    assert(received.length === count, "grupo inválido não pode enviar requisição");
     await client.stop(); await server.stop();
   });
 
