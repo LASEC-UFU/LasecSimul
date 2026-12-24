@@ -202,7 +202,7 @@ export async function chooseMcuFirmwareCommand(componentId: string, options: Mcu
   const component = getComponentById(componentId);
   if (!component) return;
   if (component.typeId === "mcu.checked" && state.simulationStatus !== "stopped") {
-    options.reportCoreWarning("selecionar firmware checked", new Error("Pare a simulacao antes de trocar o firmware AVR checked."));
+    options.reportCoreWarning("selecionar firmware checked", new Error("Pare a simulacao antes de trocar o firmware MCU checked."));
     return;
   }
   const picked = await vscode.window.showOpenDialog({
@@ -212,7 +212,7 @@ export async function chooseMcuFirmwareCommand(componentId: string, options: Mcu
   });
   const selected = picked?.[0];
   if (!selected) return;
-  if (component.typeId === "mcu.checked" && !(await chooseCheckedProviderIfMissing())) return;
+  if (component.typeId === "mcu.checked" && !(await chooseCheckedProviderIfMissing(component.checkedMcu?.profile))) return;
 
   const firmwarePath = selected.fsPath;
   const qemuBinaryOverride = component.typeId === "mcu.checked" ? undefined : resolveQemuBinaryOverride(component.properties, component.typeId);
@@ -405,6 +405,12 @@ const FIRMWARE_DIAGNOSTIC_KEY = "firmware";
  * `debuggedTargetId`: este MCU fica para o depurador carregar (`mcuDebug.ts`), parado na primeira instrução. */
 export async function ensureAllMcuFirmwareUpToDate(options: McuCommandOptions, debuggedTargetId?: string): Promise<{ ok: true } | { ok: false; message: string }> {
   const entries = collectMcuHostEntries(options);
+  if (entries.filter(entry => entry.checkedMcu?.profile === "sam3x-pio-clock").length > 1) {
+    const message = "O perfil SAM3X experimental suporta um MCU por execucao. Clocks independentes de varios SAM3X ainda nao estao disponiveis.";
+    logSimulation("error", message, { stage: "firmware" });
+    reportFirmwareDiagnostic(state.currentProjectFilePath, FIRMWARE_DIAGNOSTIC_KEY, message);
+    return { ok: false, message };
+  }
   const missingFirmware = entries.filter((entry) => entry.firmwarePath.length === 0);
   if (missingFirmware.length > 0) {
     const labels = missingFirmware.map((entry) => entry.label).join(", ");

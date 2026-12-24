@@ -7,14 +7,15 @@ import { MockCoreServer } from "../ipc/testSupport/MockCoreServer";
 import { PROTOCOL_VERSION, RequestEnvelope } from "../ipc/protocol";
 import type { McuCommandOptions } from "./mcuCommands";
 
-let provider = "";const dialogs: string[] = [], notices: string[] = [], filters: unknown[] = [];
+let provider = "", samProvider = "";const dialogs: string[] = [], notices: string[] = [], filters: unknown[] = [];
 const Module = require("module") as { _load: (name: string, parent: NodeModule | null, main: boolean) => unknown };
 const load = Module._load;
 Module._load = function (name, parent, main): unknown {
   if (name === "vscode") return { env: { language: "pt-BR" }, ConfigurationTarget: { Global: 1 },
     workspace: { getConfiguration: (section: string) => ({
-      get: (key: string, fallback: unknown) => section === "lasecsimul.lqemu" && key === "avrProviderPath" ? provider : fallback,
-      update: async (key: string, value: string, target: number) => { assert.strictEqual(key, "avrProviderPath");assert.strictEqual(target, 1);provider = value; },
+      get: (key: string, fallback: unknown) => section === "lasecsimul.lqemu" ? key === "avrProviderPath" ? provider : key === "sam3xProviderPath" ? samProvider : fallback : fallback,
+      update: async (key: string, value: string, target: number) => { assert.ok(["avrProviderPath", "sam3xProviderPath"].includes(key));assert.strictEqual(target, 1);
+        if (key === "avrProviderPath") provider = value;else samProvider = value; },
     }) },
     window: { showOpenDialog: async (options: { filters: unknown }) => { filters.push(options.filters);const file = dialogs.shift();return file ? [{ fsPath: file }] : undefined; },
       showErrorMessage: async (message: string) => { notices.push(message);return undefined; },
@@ -60,6 +61,11 @@ Module._load = load;
       if (refuse) return { id: msg.id, ok: false, error: "native load refused" };
       return { id: msg.id, ok: true, payload: { backend: "lqemu", runtimeIdentity: {
         sessionExecutionId: mismatch ? "123" : execution, runtimeInstanceId: "1", launchGeneration: String(++generation) } } };
+    }
+    if (msg.type === "loadMcuFirmwareGroup") {
+      if (refuse) return { id: msg.id, ok: false, error: "group load refused" };
+      return { id: msg.id, ok: true, payload: { backend: "lqemu-service", debug: false, instances: [{ instanceId: "9", runtimeIdentity: {
+        sessionExecutionId: mismatch ? "123" : execution, runtimeInstanceId: "2", launchGeneration: String(++generation) } }] } };
     }
     return { id: msg.id, ok: true, payload: msg.type === "getMcuLogs" ? { logs: "mock diagnostic" } : {} };
   });
@@ -109,6 +115,26 @@ Module._load = load;
     const legacyPayload = loads().at(-1)!.payload as Record<string, unknown>;
     assert.strictEqual(legacyPayload.backend, undefined);assert.strictEqual(legacyPayload.qemuBinaryOverride, "legacy.exe");
     const count = loads().length;assert.strictEqual((await commands.ensureAllMcuFirmwareUpToDate(options)).ok, true);assert.strictEqual(loads().length, count);
+    state.simulationStatus = "stopped";
+    state.schematicState.components = [{ id: "sam", typeId: "mcu.checked", label: "SAM", properties: {}, x: 0, y: 0, rotation: 0,
+      pins: [{ id: "PB27", x: 0, y: 24 }], checkedMcu: { profile: "sam3x-pio-clock", chipDescriptor: "chip.lqchip", pins: [{ id: "PB27", x: 0, y: 24 }] } }];
+    dialogs.push(elf, dll);await commands.chooseMcuFirmwareCommand("sam", options);
+    assert.strictEqual(samProvider, dll);assert.strictEqual(provider, dll);coreInstanceIdByComponentId.set("sam", "9");
+    await client.stopSimulation();await client.run({ startPaused: true });
+    assert.strictEqual((await commands.ensureAllMcuFirmwareUpToDate(options)).ok, true);
+    const groups = () => received.filter(msg => msg.type === "loadMcuFirmwareGroup");
+    assert.deepStrictEqual(groups()[0]!.payload, { backend: "lqemu-service", instances: [{ instanceId: "9", firmwarePath: elf,
+      cpuLibrary: dll, chipDescriptor: descriptor, firmwareFormat: "elf" }] });
+    assert.strictEqual((await commands.ensureAllMcuFirmwareUpToDate(options)).ok, true);assert.strictEqual(groups().length, 1);
+    await client.stopSimulation();await client.run({ startPaused: true });refuse = true;
+    assert.strictEqual((await commands.ensureAllMcuFirmwareUpToDate(options)).ok, false);refuse = false;
+    mismatch = true;assert.strictEqual((await commands.ensureAllMcuFirmwareUpToDate(options)).ok, false);mismatch = false;
+    assert.strictEqual((await commands.ensureAllMcuFirmwareUpToDate(options)).ok, true);assert.strictEqual(groups().length, 4);
+    assert.strictEqual(loads().length, count, "SAM must use the explicit service without QEMU fallback");
+    const groupCount = groups().length;
+    state.schematicState.components.push({ ...state.schematicState.components[0]!, id: "sam-two" });
+    assert.strictEqual((await commands.ensureAllMcuFirmwareUpToDate(options)).ok, false);
+    assert.strictEqual(groups().length, groupCount, "unsupported independent SAM clocks must be refused before any partial load");
   } finally { state.coreClient = undefined;await client.stop();await server.stop(); }
   console.log("Checked firmware editor: selection/cancel/provider environment/startPaused/ELF-BIN/cache/content changes/Stop-Start/identity/failures/no QEMU fallback and legacy cache passed.");
 })().catch(error => { console.error(error);process.exitCode = 1; });

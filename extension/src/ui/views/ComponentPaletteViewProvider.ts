@@ -126,7 +126,7 @@ export class ComponentPaletteViewProvider implements vscode.WebviewViewProvider 
       return;
     }
     if (message.type === "runPaletteAction") {
-      if (["lasecsimul.openControlDesigner", "lasecsimul.openIdent", "lasecsimul.openHmi3d", "lasecsimul.insertCheckedAvr"].includes(message.command)) this.onRunAction(message.command);
+      if (["lasecsimul.openControlDesigner", "lasecsimul.openIdent", "lasecsimul.openHmi3d", "lasecsimul.insertCheckedAvr", "lasecsimul.insertCheckedSam3x"].includes(message.command)) this.onRunAction(message.command);
       return;
     }
     if (message.type === "windowGeometry") {
@@ -167,6 +167,10 @@ export class ComponentPaletteViewProvider implements vscode.WebviewViewProvider 
       typeId: "action.checkedAvr", label: "AVR experimental (GPIO 5 V)", category: "Microcontroladores",
       folderPath: ["Microcontroladores", "Experimental"], workspaceSection: "digital", pinCount: 0,
       defaultProperties: {}, paletteActionCommand: "lasecsimul.insertCheckedAvr",
+    }, {
+      typeId: "action.checkedSam3x", label: "SAM3X8E experimental (PIO 3,3 V)", category: "Microcontroladores",
+      folderPath: ["Microcontroladores", "Experimental"], workspaceSection: "digital", pinCount: 0,
+      defaultProperties: {}, paletteActionCommand: "lasecsimul.insertCheckedSam3x",
     }]) : [];
     return {
       catalog: [...(this.items ?? []), ...tools, ...checked].map((item) => this.entryForWebview(item)),

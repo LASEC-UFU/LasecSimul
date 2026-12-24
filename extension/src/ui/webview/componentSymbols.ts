@@ -1886,6 +1886,8 @@ function propertyDrivenBox(typeId: string, properties: Record<string, unknown> |
     return width === undefined || height === undefined ? undefined : { width: Math.max(24, width), height: Math.max(16, height) };
   }
   switch (typeId) {
+    case "mcu.checked":
+      return properties.__ui_checkedProfile === "sam3x-pio-clock" ? { width: 160, height: 1296 } : undefined;
     case TUNNEL_TYPE_ID:
       return tunnelBox(properties);
     case "graphics.rectangle":
@@ -2269,9 +2271,9 @@ export function componentSymbolSvg(typeId: string, properties?: Record<string, u
       return builtinPaintSvg(tunnelPaintSpec(properties), box, properties);
 
     case "mcu.checked":
-      return `<rect x="6" y="4" width="${box.width - 12}" height="${box.height - 8}" rx="6" class="symbol-stroke checked-avr-body" fill="none"/>` +
-        `<text x="${midX}" y="${yMid - 16}" text-anchor="middle" font-size="14" fill="currentColor">AVR</text>` +
-        `<text x="${midX}" y="${yMid + 2}" text-anchor="middle" font-size="10" fill="currentColor">GPIO 5 V</text>` +
+      return `<rect x="6" y="4" width="${box.width - 12}" height="${box.height - 8}" rx="6" class="symbol-stroke checked-mcu-body checked-avr-body" fill="none"/>` +
+        `<text x="${midX}" y="${yMid - 16}" text-anchor="middle" font-size="14" fill="currentColor">${properties?.__ui_checkedProfile === "sam3x-pio-clock" ? "SAM3X8E" : "AVR"}</text>` +
+        `<text x="${midX}" y="${yMid + 2}" text-anchor="middle" font-size="10" fill="currentColor">${properties?.__ui_checkedProfile === "sam3x-pio-clock" ? "PIO 3,3 V" : "GPIO 5 V"}</text>` +
         `<text x="${midX}" y="${yMid + 18}" text-anchor="middle" font-size="9" fill="currentColor">Experimental</text>`;
 
     case "digital.generic_fpga":

@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "scope": "Experimental SAM3X insertion, portable project, explicit firmware and logical Stop/Start with real Core; actual schematic/palette bundles and AVR compatibility",
+  "report": {
+    "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam-editor-8617ae54abb349e1a80dce1e3e43a64a\\report.json",
+    "sha256": "bbde957a411497335da7b7ec28a83ea499e8f20a5223e28850b37ee763bdf218"
+  },
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "b392fddd2d6c7fd27e54950987113c568a65e8f6d2cf9c1f36b6131c1df21563",
+  "textEntries": 621,
+  "coreHostReused": true,
+  "nativeProviderSha256": "e1c2c17c2ea091f483b3ca191d131f3971bdbb3f06f743360c8913e637ec3848",
+  "nativeProviderReused": true,
+  "sdkElfReused": true,
+  "samProcesses": 14,
+  "samEpochs": 28,
+  "avrProcesses": 14,
+  "avrEpochs": 28,
+  "browserScenarios": 3,
+  "unitSuites": 5,
+  "cppCompilationJobs": 0,
+  "sdkSourcesBundled": false,
+  "binaryPayloads": false,
+  "escapedOwnSources": [
+    {
+      "path": "extension/src/catalog/deviceUniqueness.ts",
+      "entry": "source-escaped/extension/src/catalog/deviceUniqueness.ts.json",
+      "sha256": "67c2293b9e94a51bb1842aaecf2650023c7aec139fbace8461c95df69093df6e"
+    }
+  ],
+  "experimentalEditorAccepted": true,
+  "portableRootProjectAccepted": true,
+  "logicalStopStartAccepted": true,
+  "vscodeSurfaceMocked": true,
+  "physicalDueBoardAccepted": false,
+  "fullArduinoAcceptance": false,
+  "fullNativeRestartUnloadAccepted": false,
+  "fullAuditComplete": false
+}

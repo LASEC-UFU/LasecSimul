@@ -13,6 +13,7 @@ import { autoRoutedWirePoints } from "../ui/webview/wireTopology";
 import { decideSaveTarget } from "./savePolicy";
 import { resolveProjectSourcePaths } from "./projectPathPolicy";
 import { validateCheckedMcuConfig } from "./checkedMcuProject";
+import { checkedMcuSymbolProperties } from "../ui/webview/checkedMcu";
 import { isSimulideCircuitPath } from "../import/simulide/SimulideImporter";
 import { openSimulideAsLsproj } from "../import/simulide/SimulideOpenWorkflow";
 import { isSimulinkModelPath } from "../import/simulink/SimulinkImporter";
@@ -133,6 +134,7 @@ function validVisualPoints(points: unknown): Array<{ x: number; y: number }> {
  * openSubcircuitForEditingCommand`) -- os dois carregam a MESMA forma de componente interno. */
 export function projectComponentToWebviewComponent(component: ProjectComponent, catalog: WebviewComponentCatalogEntry[]): WebviewComponentModel {
   const descriptor = catalog.find((item) => item.typeId === component.typeId);
+  const checkedMcu = validateCheckedMcuConfig(component.typeId, component.checkedMcu);
   return {
     id: component.id,
     typeId: component.typeId,
@@ -150,12 +152,12 @@ export function projectComponentToWebviewComponent(component: ProjectComponent, 
     y: component.visual?.y ?? 0,
     rotation: component.visual?.rotation ?? 0,
     pins: pinsForProjectComponent(component),
-    properties: component.properties as Record<string, string | number | boolean>,
+    properties: (checkedMcu ? checkedMcuSymbolProperties(component.properties, checkedMcu.profile) : component.properties) as Record<string, string | number | boolean>,
     subcircuitRef: component.subcircuitRef,
     deviceRef: component.deviceRef,
     fpga: component.fpga,
     plc: component.plc,
-    checkedMcu: validateCheckedMcuConfig(component.typeId, component.checkedMcu),
+    checkedMcu,
   };
 }
 

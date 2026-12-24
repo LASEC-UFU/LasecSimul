@@ -1,5 +1,9 @@
 # R08: startup SAM/CMSIS publicado executado no Core
 
+Marcos posteriores: [fábrica/IPC](SAM3X_IPC_R08.md) e
+[editor/projeto portável](SAM3X_EDITOR_R08.md) integram este mesmo ELF ao
+fluxo experimental de inserção, carga explícita e Stop/Start.
+
 O perfil [PMC/PIO SAM3X](SAM3X_PIO_CLOCK_R08.md) executou o
 `Reset_Handler`, `SystemInit`, `SystemCoreClockUpdate`, `system_init_flash`
 e o linker Flash publicados no ArduinoCore-sam, sem alterar esses fontes.

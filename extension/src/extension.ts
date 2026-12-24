@@ -3349,6 +3349,10 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
       if (!state.schematicPanel) openSchematicEditor(context.extensionUri);
       await insertCheckedMcuCommand({ ensureCoreConnected, nextId: () => nextId("component"), syncSchematicPanel, reportCoreWarning });
     }),
+    vscode.commands.registerCommand("lasecsimul.insertCheckedSam3x", async () => {
+      if (!state.schematicPanel) openSchematicEditor(context.extensionUri);
+      await insertCheckedMcuCommand({ profile: "sam3x-pio-clock", ensureCoreConnected, nextId: () => nextId("component"), syncSchematicPanel, reportCoreWarning });
+    }),
     vscode.commands.registerCommand("lasecsimul.openDslEditor", () => void openDslCommand()),
     vscode.commands.registerCommand("lasecsimul.applyDsl", () => void commitDslCommand()),
     vscode.commands.registerCommand("lasecsimul.newSubcircuit", () => triggerCreateSubcircuitFromSelection(state.schematicPanel)),

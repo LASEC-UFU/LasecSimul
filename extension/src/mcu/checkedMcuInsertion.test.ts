@@ -15,10 +15,16 @@ const { componentBox, pinLocalPosition } = require("../ui/webview/componentSymbo
 Module._load = load;
 (async () => {
   const pinIds = [...Array.from({ length: 8 }, (_, i) => `PB${i}`), ...Array.from({ length: 7 }, (_, i) => `PC${i}`), ...Array.from({ length: 8 }, (_, i) => `PD${i}`)];
+  const samPins = [...Array.from({ length: 30 }, (_, i) => `PA${i}`), ...Array.from({ length: 32 }, (_, i) => `PB${i}`),
+    ...Array.from({ length: 30 }, (_, i) => `PC${i + 1}`), ...Array.from({ length: 11 }, (_, i) => `PD${i}`)];
   const received: RequestEnvelope[] = [], warnings: unknown[] = [];let refuse = false, stale = false, invalid = false, id = 0;
   const server = new MockCoreServer(`avr-insert-${process.pid}`, PROTOCOL_VERSION, msg => {
     received.push(msg);
-    if (msg.type === "inspectCheckedMcu") return { id: msg.id, ok: true, payload: { profile: "avr-gpio", model: "atmega328p", pinIds: invalid ? [...pinIds.slice(0, -1), "PB0"] : pinIds } };
+    if (msg.type === "inspectCheckedMcu") {
+      const sam = (msg.payload as { profile: string }).profile === "sam3x-pio-clock";
+      return { id: msg.id, ok: true, payload: { profile: sam ? "sam3x-pio-clock" : "avr-gpio", model: sam ? "cortex-m3" : "atmega328p",
+        pinIds: sam ? (invalid ? [...samPins.slice(0, -1), "PC0"] : samPins) : invalid ? [...pinIds.slice(0, -1), "PB0"] : pinIds } };
+    }
     if (msg.type === "addComponent") {
       if (refuse) return { id: msg.id, ok: false, error: "creation refused" };
       if (stale) state.schematicState = { ...state.schematicState, components: [] };
@@ -52,6 +58,19 @@ Module._load = load;
       assert.ok(pin.x >= 0 && pin.x <= box.width && pin.y > 0 && pin.y < box.height);
     });
     assert.strictEqual(count("loadMcuFirmware"), 0);assert.ok(warnings.length >= 4);
+    const samOptions = { ...options, profile: "sam3x-pio-clock" as const };
+    invalid = true;const createdBefore = count("addComponent");
+    assert.strictEqual(await insertCheckedMcuCommand(samOptions), false);assert.strictEqual(count("addComponent"), createdBefore);invalid = false;
+    assert.strictEqual(await insertCheckedMcuCommand(samOptions), true);
+    const sam = state.schematicState.components.at(-1)!;
+    assert.strictEqual(sam.checkedMcu!.profile, "sam3x-pio-clock");assert.strictEqual(sam.pins.length, 103);
+    const samBox = componentBox(sam.typeId, sam.properties);assert.strictEqual(samBox.height, 1296);
+    sam.pins.forEach((pin, index) => {
+      assert.deepStrictEqual({ x: pin.x, y: pin.y }, pinLocalPosition(pin.id, index, 103, sam.typeId, sam.properties));
+      assert.ok(pin.y > 0 && pin.y < samBox.height);
+      if (index >= 2) assert.ok(pin.y - sam.pins[index - 2]!.y >= 24);
+    });
+    assert.strictEqual(count("loadMcuFirmwareGroup"), 0);
   } finally { state.coreClient = undefined;await client.stop();await server.stop(); }
   console.log("AVR insertion: cold inspection, cancel/stopped/stale/invalid/refused/rollback/selection/pin geometry passed; no firmware load.");
 })().catch(error => { console.error(error);process.exitCode = 1; });

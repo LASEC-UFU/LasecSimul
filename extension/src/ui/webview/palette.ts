@@ -256,7 +256,9 @@ function renderTreeNode(node: PaletteTreeNode, depth: number): HTMLElement {
     ? "Identificar modelos dinâmicos a partir de dados de entrada e saída"
     : node.disabled
     ? `${node.typeId}\n${node.pathSegments.join(" > ")}\n${node.disabledReason ?? t("unavailable")}`
-    : node.paletteActionCommand === "lasecsimul.insertCheckedAvr" ? "Inserir perfil AVR experimental de GPIO a 5 V" : node.paletteActionCommand ? "Abrir o ambiente de projeto e análise de controladores" : `${node.typeId}\n${node.pathSegments.join(" > ")}\n${t("addHint")}`;
+    : node.paletteActionCommand === "lasecsimul.insertCheckedAvr" ? "Inserir perfil AVR experimental de GPIO a 5 V"
+    : node.paletteActionCommand === "lasecsimul.insertCheckedSam3x" ? "Inserir perfil SAM3X8E experimental de PIO e clock a 3,3 V"
+    : node.paletteActionCommand ? "Abrir o ambiente de projeto e análise de controladores" : `${node.typeId}\n${node.pathSegments.join(" > ")}\n${t("addHint")}`;
 
   row.append(icon, text);
 

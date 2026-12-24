@@ -11584,7 +11584,7 @@ function updateComponentElement(el: HTMLElement, component: WebviewComponentMode
     label.setAttribute("x", String(point.x + (left ? 10 : -10)));label.setAttribute("y", String(point.y));
     label.setAttribute("text-anchor", left ? "start" : "end");label.setAttribute("dominant-baseline", "middle");
     label.setAttribute("font-size", "11");label.setAttribute("fill", "currentColor");label.setAttribute("pointer-events", "none");
-    label.setAttribute("class", "checked-avr-pin-label");label.textContent = pin.id;bodyGroup.appendChild(label);
+    label.setAttribute("class", "checked-mcu-pin-label checked-avr-pin-label");label.textContent = pin.id;bodyGroup.appendChild(label);
   });
   svg.appendChild(bodyGroup);
 

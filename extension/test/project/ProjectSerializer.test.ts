@@ -59,6 +59,20 @@ import { checkedMcuCreationPayload, validateCheckedMcuConfig } from "../../src/p
   await fs.writeFile(malformedAvrPath, JSON.stringify(malformedAvr));
   await assert.rejects(serializer.load(malformedAvrPath), /Invalid mcu.checked/);
 
+  const samPins = [...Array.from({ length: 30 }, (_, i) => `PA${i}`), ...Array.from({ length: 32 }, (_, i) => `PB${i}`),
+    ...Array.from({ length: 30 }, (_, i) => `PC${i + 1}`), ...Array.from({ length: 11 }, (_, i) => `PD${i}`)]
+    .map((id, i) => ({ id, x: i % 2 ? 154 : 6, y: 24 * (Math.floor(i / 2) + 1) }));
+  const samConfig = { profile: "sam3x-pio-clock" as const, chipDescriptor: "chips/sam.lqchip", pins: samPins };
+  const sam = createEmptyProject();sam.components.push({ id: "sam", typeId: "mcu.checked", properties: {}, checkedMcu: samConfig });
+  const samFile = path.join(tmpDir, "sam.lsproj");await serializer.save(samFile, sam);
+  assert.deepStrictEqual((await serializer.load(samFile)).components[0]!.checkedMcu, samConfig);
+  for (const id of ["PA30", "PA31", "PB32", "PC0", "PC31", "PD11", "PE0", "PA00", "PB-1", "D13"]) {
+    assert.throws(() => validateCheckedMcuConfig("mcu.checked", { ...samConfig, pins: [{ id, x: 0, y: 0 }] }), /Invalid mcu.checked/);
+  }
+  for (const value of [{ ...samConfig, cpuLibrary: "autoload.dll" }, { ...samConfig, pins: [...samPins, samPins[0]] },
+    { ...samConfig, pins: [{ id: "PB27", x: NaN, y: 0 }] }, { ...samConfig, profile: ["sam3x-pio-clock"] }])
+    assert.throws(() => validateCheckedMcuConfig("mcu.checked", value), /Invalid mcu.checked/);
+
   const controlProject = createEmptyProject();
   controlProject.controlDesignProject = {
     version: 1, domain: "continuous", sampleTime: 0.1, architecture: "nested-inner-feedback", discretizationMethod: "tustin", frequencyUnit: "rad/s", coefficientConvention: "z-descending",

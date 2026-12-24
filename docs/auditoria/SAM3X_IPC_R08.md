@@ -1,5 +1,9 @@
 # R08: criação SAM3X pela fábrica do Core e cliente TypeScript real
 
+Marco posterior: [SAM3X no editor e em projetos portáveis](SAM3X_EDITOR_R08.md)
+avança paleta, salvamento e carga de firmware do componente experimental.
+As restrições de interface registradas nesta etapa descrevem seu aceite original.
+
 O perfil experimental `sam3x-pio-clock` passa a ser uma opção explícita de
 `mcu.checked`, ao lado de `avr-gpio`. O Core pode inspecionar o descritor,
 criar o MCU, ligar seus pinos e carregar firmware pelo IPC habitual, sem

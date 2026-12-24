@@ -57,6 +57,11 @@
         "icon": "$(circuit-board)"
       },
       {
+        "command": "lasecsimul.insertCheckedSam3x",
+        "title": "LasecSimul: Inserir SAM3X8E experimental (PIO 3,3 V)",
+        "icon": "$(circuit-board)"
+      },
+      {
         "command": "lasecsimul.openCalculusLab",
         "title": "LasecSimul: Laboratório de Cálculo",
         "icon": "$(graph-line)"
@@ -457,6 +462,12 @@
           "type": "string",
           "default": "",
           "description": "Override avançado do executável GHDL. Deixe vazio para usar automaticamente o runtime integrado à extensão."
+        },
+        "lasecsimul.lqemu.sam3xProviderPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Caminho absoluto da DLL ARM checked para o SAM3X8E experimental. O projeto conserva descritor e firmware; este perfil ainda não representa uma placa Due completa."
         },
         "lasecsimul.lqemu.avrProviderPath": {
           "type": "string",

@@ -24,13 +24,14 @@ const { state } = require("../state") as typeof import("../state");
 Module._load = load;
 
 (async () => {
+ for (const profile of ["avr-gpio", "sam3x-pio-clock"] as const) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "lqemu-project-editor-"));
   const serializer = new ProjectSerializer(), project = createEmptyProject();
   const oldDirectory = path.join(directory, "old"), newDirectory = path.join(directory, "moved");
-  const pins = [{ id: "PB0", x: 0, y: 0 }, { id: "PB5", x: 64, y: 12 }];
+  const pins = [{ id: profile === "avr-gpio" ? "PB0" : "PA29", x: 0, y: 0 }, { id: profile === "avr-gpio" ? "PB5" : "PB27", x: 64, y: 12 }];
   const descriptor = path.join(oldDirectory, "chips", "chip-á.lqchip");
   project.components.push({ id: "avr", typeId: "mcu.checked", properties: { firmwarePath: path.join(oldDirectory, "firmware", "program.elf") }, label: "AVR laboratório",
-    checkedMcu: { profile: "avr-gpio", chipDescriptor: descriptor, pins }, visual: { x: 23, y: 45, rotation: 90 } });
+    checkedMcu: { profile, chipDescriptor: descriptor, pins }, visual: { x: 23, y: 45, rotation: 90 } });
   state.currentProjectFilePath = path.join(oldDirectory, "circuit.lsproj");
   const portable = commands.projectWithRelativeExternalRefs(project, state.currentProjectFilePath);
   assert.strictEqual(portable.components[0]!.checkedMcu!.chipDescriptor, "chips/chip-á.lqchip");
@@ -57,10 +58,11 @@ Module._load = load;
     assert.strictEqual(await lifecycle.pushComponentToCore(live.id, live.typeId, live.properties, lifecycle.pinsForProjectComponent(saved)), true);
     const requests = received.filter(msg => msg.type === "addComponent"); assert.strictEqual(requests.length, 1);
     const payload = requests[0]!.payload as Record<string, unknown>;
-    assert.deepStrictEqual(payload.checkedMcu, { profile: "avr-gpio", chipDescriptor: live.checkedMcu!.chipDescriptor });
+    assert.deepStrictEqual(payload.checkedMcu, { profile, chipDescriptor: live.checkedMcu!.chipDescriptor });
     assert.deepStrictEqual(payload.pins, live.pins);
     assert.strictEqual(payload.typeId, "mcu.checked");
     assert.ok(!received.some(msg => msg.type === "loadMcuFirmware"), "opening the project must not autoload native code");
   } finally { state.coreClient = undefined; await client.stop(); await server.stop(); }
+ }
   console.log("Checked root project: actual save/reopen/relocation/editor converters/pin geometry/queued IPC passed; native autoload absent.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
