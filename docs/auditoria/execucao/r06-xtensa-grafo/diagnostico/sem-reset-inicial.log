@@ -1,0 +1,3 @@
+XTENSA GRAPH cores=2 private=2 shared=1 globalMappings=0 hz=160000000 extension=0
+xtensa_cpu_do_interrupt(pc = 40080000) unknown exception_index: 0
+XTENSA row budget=0 pc=1074266112 a2=3735928559

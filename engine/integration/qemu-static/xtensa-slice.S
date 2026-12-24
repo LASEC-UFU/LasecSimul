@@ -19,4 +19,14 @@ stay:
 sleep:
     waiti 0
     j sleep
+.ifdef LQEMU_S3
+.org 0x60
+tie:
+    ee.zero.accx
+    j tie
+.endif
+.org 0x300
+kernel:
+    addi a4, a4, 1
+    j kernel
 .end no-transform

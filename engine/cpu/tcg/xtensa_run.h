@@ -23,6 +23,10 @@ typedef struct LqTcgXtensaRunResult {
  */
 int lq_tcg_xtensa_runner_init(LqTcgXtensaRunner *, LqTcgHostIo *);
 bool lq_tcg_xtensa_runner_request_exit(LqTcgXtensaRunner *);
+/* Owner/BQL between slices. line indexes the native extint[] inputs, not an
+ * ESP peripheral interrupt-matrix source. The SoC routes those separately.
+ * Invalid context/line is refused before changing IRQ state. */
+int lq_tcg_xtensa_runner_set_irq(LqTcgXtensaRunner *,unsigned line,bool level);
 
 /* Owner outside BQL, inside the native icount prepare/process pair. The
  * existing timer allowance bounds limit. Slots follow native icount, not

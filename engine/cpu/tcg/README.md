@@ -1135,10 +1135,17 @@ de IRQ dos adaptadores, placas completas e aceite sustentado seguem abertos.
 
 ## Primitiva Xtensa LX6/LX7
 
-`xtensa_run.c` reutiliza prepared_run/host_io/exit_gate e comp?e PC e motivos
+`xtensa_run.c` reutiliza prepared_run/host_io/exit_gate e compõe PC e motivos
 de parada para esp32/esp32s3. O [ensaio R06](../../../docs/auditoria/XTENSA_EXECUCAO_R06.md)
-executa instru??es Xtensa reais, or?amentos at? 70.001, callbacks MMIO,
-sa?da por outra thread, breakpoint/passo e WAITI. Os dois n?cleos de cada
-chip foram exercitados em processos separados. N?o registra provider checked
-Xtensa, n?o valida boot ESP-IDF ou simultaneidade dos n?cleos e n?o mede
-ciclos f?sicos ou desempenho sustentado.
+executa instruções Xtensa reais, orçamentos até 70.001, callbacks MMIO,
+saída por outra thread, breakpoint/passo e WAITI. Os dois núcleos de cada
+chip foram exercitados em processos separados. Não registra provider checked
+Xtensa, não valida boot ESP-IDF ou simultaneidade dos núcleos e não mede
+ciclos físicos ou desempenho sustentado.
+
+`xtensa_core.c` acrescenta o [grafo próprio R06](../../../docs/auditoria/GRAFO_XTENSA_R06.md),
+com CPU, relógio e raiz de memória por núcleo, estado extra LX7 e IRQ externa
+após WAITI. Há dois núcleos residentes, com execução do selecionado em cada
+processo, memória privada/compartilhada e três frequências ensaiadas. O grafo
+realizado permanece fixado: retirada, runtime checked/Core, boot e execução
+simultânea determinística continuam pendentes.

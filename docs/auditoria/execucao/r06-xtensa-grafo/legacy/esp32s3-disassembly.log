@@ -1,0 +1,36 @@
+
+C:\Users\Administrator\AppData\Local\Temp\lqemu-xtensa-legacy-2fca828039df4043987963b9a46184a0\esp32s3.obj:     file format elf32-xtensa-le
+
+
+Disassembly of section .text:
+
+00000000 <_start>:
+   0:	00a022        	movi	a2, 0
+
+00000003 <again>:
+   3:	01c222        	addi	a2, a2, 1
+   6:	fffe46        	j	3 <again>
+	...
+
+00000020 <io>:
+  20:	002322        	l32i	a2, a3, 0
+  23:	01c222        	addi	a2, a2, 1
+  26:	006322        	s32i	a2, a3, 0
+
+00000029 <stay>:
+  29:	ffff06        	j	29 <stay>
+	...
+
+00000040 <sleep>:
+  40:	007000        	waiti	0
+  43:	fffe46        	j	40 <sleep>
+	...
+
+00000060 <tie>:
+  60:	250804        	ee.zero.accx
+  63:	fffe46        	j	60 <tie>
+	...
+
+00000300 <kernel>:
+ 300:	01c442        	addi	a4, a4, 1
+ 303:	fffe46        	j	300 <kernel>

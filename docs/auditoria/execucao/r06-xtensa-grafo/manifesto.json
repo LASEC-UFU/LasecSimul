@@ -1,0 +1,199 @@
+{
+  "passed": true,
+  "scope": "R06: grafo Xtensa proprio e IRQ/wakeup; runtime checked/Core e retirada pendentes",
+  "nativeObjectReuse": true,
+  "legacyBoardInOwnedGraph": false,
+  "romBoot": false,
+  "checkedProvider": false,
+  "sameProcessReusable": false,
+  "fullNativeRetirement": false,
+  "simultaneousGuestExecution": false,
+  "physicalCyclesExact": false,
+  "roots": {
+    "graph": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-graph-bc7fa07caa4546c2b3080c30e594446d",
+    "legacy": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-legacy-2fca828039df4043987963b9a46184a0"
+  },
+  "normalProcesses": 16,
+  "ownedGraphProcesses": 12,
+  "legacyProcesses": 4,
+  "negativeControls": 12,
+  "frequencyHz": [
+    12000000,
+    160000000,
+    240000000
+  ],
+  "residentCoresPerOwnedProcess": 2,
+  "selectedCores": [
+    0,
+    1
+  ],
+  "ownedUnits": {
+    "esp32": 201389,
+    "esp32s3": 201390
+  },
+  "legacyUnits": {
+    "esp32": 201388,
+    "esp32s3": 201389
+  },
+  "differentialPairs": [
+    {
+      "model": "esp32",
+      "core": 0,
+      "hz": 12000000,
+      "pcRegisterRowsEqual": true,
+      "mmioCyclesEqual": true
+    },
+    {
+      "model": "esp32",
+      "core": 1,
+      "hz": 12000000,
+      "pcRegisterRowsEqual": true,
+      "mmioCyclesEqual": true
+    },
+    {
+      "model": "esp32",
+      "core": 0,
+      "hz": 160000000,
+      "pcRegisterRowsEqual": true,
+      "mmioCyclesEqual": true
+    },
+    {
+      "model": "esp32",
+      "core": 1,
+      "hz": 160000000,
+      "pcRegisterRowsEqual": true,
+      "mmioCyclesEqual": true
+    },
+    {
+      "model": "esp32",
+      "core": 0,
+      "hz": 240000000,
+      "pcRegisterRowsEqual": true,
+      "mmioCyclesEqual": true
+    },
+    {
+      "model": "esp32",
+      "core": 1,
+      "hz": 240000000,
+      "pcRegisterRowsEqual": true,
+      "mmioCyclesEqual": true
+    },
+    {
+      "model": "esp32s3",
+      "core": 0,
+      "hz": 12000000,
+      "pcRegisterRowsEqual": true,
+      "mmioCyclesEqual": true
+    },
+    {
+      "model": "esp32s3",
+      "core": 1,
+      "hz": 12000000,
+      "pcRegisterRowsEqual": true,
+      "mmioCyclesEqual": true
+    },
+    {
+      "model": "esp32s3",
+      "core": 0,
+      "hz": 160000000,
+      "pcRegisterRowsEqual": true,
+      "mmioCyclesEqual": true
+    },
+    {
+      "model": "esp32s3",
+      "core": 1,
+      "hz": 160000000,
+      "pcRegisterRowsEqual": true,
+      "mmioCyclesEqual": true
+    },
+    {
+      "model": "esp32s3",
+      "core": 0,
+      "hz": 240000000,
+      "pcRegisterRowsEqual": true,
+      "mmioCyclesEqual": true
+    },
+    {
+      "model": "esp32s3",
+      "core": 1,
+      "hz": 240000000,
+      "pcRegisterRowsEqual": true,
+      "mmioCyclesEqual": true
+    }
+  ],
+  "sharedMemoryTest": "native address-space reads/writes through two aliases; guest concurrency not exercised",
+  "perCampaignProtected": {
+    "graph": 698,
+    "legacy": 698
+  },
+  "perCampaignCompileDependencies": {
+    "graph": 479,
+    "legacy": 448
+  },
+  "diagnosticScope": "O primeiro processo de ensaio omitiu cpu_reset no bootstrap, registrou exception_index=0 e atingiu timeout; nao integra aceite.",
+  "files": {
+    "graph/report.json": "3650f7f903f5268d0e84d47153179149d2a3e4f9fb68ce2978dd08af591b8b89",
+    "graph/compile-0.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/compile-1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/compile-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/compile-3.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/compile-4.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/compile-5.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/link.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/esp32-assemble.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/esp32-objcopy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/esp32-disassembly.log": "2f070513049b8881cf580f5ae619d30b6e87d2dd97f8cc9bc5bd0e0fa3afb7cf",
+    "graph/esp32-12000000-core-0.log": "2d1d6ce04a92929c5a2cb25a4fab8bceda192322080fc6964c33d070d8d96051",
+    "graph/esp32-12000000-core-1.log": "50e6a76c1cd8868641ba5bb0a8238076f5eeb3af5d012bce3f7e6cc178ac8ce8",
+    "graph/esp32-160000000-core-0.log": "20a5ee822a1c1d057a0531239f8aad28acade01703161151666b3e0957c817fa",
+    "graph/esp32-160000000-core-1.log": "f3b8219060ab5be07269e352b492b82aad1bbbbfd9653a5eaed82b33573db3c9",
+    "graph/esp32-240000000-core-0.log": "9d221d573f4a3a970c0221fe6f7c6440ba4eae9bd9ad6def88bce4929de4a21c",
+    "graph/esp32-240000000-core-1.log": "dc5781441fb2bb685d8ad0f6da6c9fc208bcd798c21f9d81c0342cbaf218e702",
+    "graph/esp32-negative-overshoot.log": "18b81d1f3fe966ff43c05338704b3b9ddbe4633c6e9733d7eded3730f7a51c3c",
+    "graph/esp32-negative-sleep-as-budget.log": "a354eefc16b827fdb9495b3dad6dc0cdc552c137f96a4b778c81d0f595f0dc9c",
+    "graph/esp32-negative-step-as-breakpoint.log": "ac9538f0301b92b6f44b0cd4959ac59b27e6c2b751e107c7fd2e43a5a59670fd",
+    "graph/esp32s3-assemble.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/esp32s3-objcopy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/esp32s3-disassembly.log": "80331d413541197514af6e47f3b30d04e397ba5aeb1de346cc484a052c2e969c",
+    "graph/esp32s3-12000000-core-0.log": "c99ded754af814b5f692809a73c4e46c4e8ce1db686b6990fa7cf170a8db9856",
+    "graph/esp32s3-12000000-core-1.log": "b9e1ac846c796d8aeb33c8bc360d6fb903f7ce8e6ca227c52915309abcb86651",
+    "graph/esp32s3-160000000-core-0.log": "ae14114803f4e2c7c95eaa99940d31292573d792892d3a3c5e051204092cd195",
+    "graph/esp32s3-160000000-core-1.log": "f2e18add5be2d6b985283badda4da0bd1c530f6b70e686be7d1b983ce0d4bace",
+    "graph/esp32s3-240000000-core-0.log": "ef3557af0cb6c0d4ab46062a26d594a0822a5725211918c25f93a8f97ace16cb",
+    "graph/esp32s3-240000000-core-1.log": "031208e5e367b1ce122f14cb1e4c9dd634aebfe1e4c86dd2fed64b3e54e7aa2d",
+    "graph/esp32s3-negative-overshoot.log": "668656f2d0a11fcca1515c08ebd80bf792ac29ae7d8facb14e1b6ae62eabb94f",
+    "graph/esp32s3-negative-sleep-as-budget.log": "f0ce3d2aa285fac142a4b7252c3eb32fde11153dd8e1783a7adf2c1fd8dac450",
+    "graph/esp32s3-negative-step-as-breakpoint.log": "2e6b693e21c59b4e42bc2b31178f4e90bf38c14c311a5922649d6860e33ffe80",
+    "legacy/report.json": "e5d1c96325ba5551bbb4e818074c32901c5dc5ee1dc072f1ba06de447e58d72d",
+    "legacy/compile-0.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "legacy/compile-1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "legacy/compile-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "legacy/compile-3.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "legacy/compile-4.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "legacy/link.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "legacy/esp32-assemble.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "legacy/esp32-objcopy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "legacy/esp32-disassembly.log": "24d359e536acfe2639f4851ef02ae26989419e2acc3bd177201eedba5b03ae15",
+    "legacy/esp32-160000000-core-0.log": "81543fc28024d4ac22f72c70978f3c18ad784bb443ccd643193842286ad46d3c",
+    "legacy/esp32-160000000-core-1.log": "39fbba8474bf8e249d49f5646ac78a2e139d307a4a3fe6eb0b2a91cefb47976b",
+    "legacy/esp32-negative-overshoot.log": "67c094502523164a0b3bf423c05d4334a3385dd283202b52e731c4429c6feee1",
+    "legacy/esp32-negative-sleep-as-budget.log": "c75051c7b6e8aced43ee720d59d7c909112630e81f9ae60c31ac5a1af915ac6d",
+    "legacy/esp32-negative-step-as-breakpoint.log": "03ded18bb908da31063b6ae050892ab256e9c9450c53866ca5b1905204aba71c",
+    "legacy/esp32s3-assemble.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "legacy/esp32s3-objcopy.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "legacy/esp32s3-disassembly.log": "1c8698d3acd5554c90b43397fcb911f37a8c1112534d79870830da04c5b59850",
+    "legacy/esp32s3-160000000-core-0.log": "8fb89801e58f0aa8f9188061650c6b476eb1cc27c52def3c41bdf4038f2af2c7",
+    "legacy/esp32s3-160000000-core-1.log": "e381731c2f5155fd767a2b63921e8075b2d1a9664f084faa36bf524761ba87af",
+    "legacy/esp32s3-negative-overshoot.log": "fb4a94bd65423b1fb9bcd0d4411d5e015c3ffa163493adc02ad0b2d750464cf1",
+    "legacy/esp32s3-negative-sleep-as-budget.log": "e58d14952cd846790f8b4b0e5f0b152b2c036b0463c0a3758d6bac131a23afe9",
+    "legacy/esp32s3-negative-step-as-breakpoint.log": "3a15b394d8fba32a1d5146a3a6678fc62fc4f4430face2726e52100b9c293e21",
+    "diagnostico/sem-reset-inicial.log": "5fe5325e1c9cf87e7d9e73b06b813ba7d6657ad5fd013ca7d638b58a5e935a97"
+  },
+  "limitations": [
+    "Retirada de CPU/ER/AS/IRQs/CCOMPARE/TIE e close/restart/unload pendentes",
+    "Sem provider checked/Core, descritor/loader Xtensa ou boot ESP-IDF",
+    "Sem execucao simultanea, CCOUNT/fase racional ou troca de frequencia em operacao",
+    "IRQ externa de nivel 1; sem matriz/perifericos/intercore/prioridades/retorno ISR completos",
+    "Sem throughput, ciclos fisicos, corpus integral ou distribuicao limpa"
+  ]
+}

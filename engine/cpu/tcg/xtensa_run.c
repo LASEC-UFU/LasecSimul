@@ -3,6 +3,7 @@
 #include "target/xtensa/cpu.h"
 #include "exec/breakpoint.h"
 #include "qemu/main-loop.h"
+#include "hw/irq.h"
 #include "xtensa_run.h"
 
 static bool owner(CPUState *cpu)
@@ -28,6 +29,14 @@ int lq_tcg_xtensa_runner_init(LqTcgXtensaRunner *runner, LqTcgHostIo *io)
 bool lq_tcg_xtensa_runner_request_exit(LqTcgXtensaRunner *runner)
 {
     return runner && lq_tcg_exit_gate_request(&runner->exit_gate);
+}
+int lq_tcg_xtensa_runner_set_irq(LqTcgXtensaRunner *runner,unsigned line,bool level)
+{
+    if(!runner || !runner->io || !owner(runner->io->cpu) || !bql_locked() ||
+       runner->io->active || qatomic_read(&runner->io->cpu->running))return -EINVAL;
+    CPUXtensaState *env=&XTENSA_CPU(runner->io->cpu)->env;
+    if(line>=env->config->nextint || !env->ext_irq_inputs[line])return -EINVAL;
+    qemu_set_irq(env->ext_irq_inputs[line],level);return 0;
 }
 
 int lq_tcg_xtensa_run_prepared(LqTcgXtensaRunner *runner, uint64_t limit,

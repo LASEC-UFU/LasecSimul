@@ -1,0 +1,2 @@
+XTENSA GRAPH cores=2 private=2 shared=1 globalMappings=0 hz=160000000 extension=2
+XTENSA check 146: result.has_stop && result.result.stop==LQ_STOP_EXIT && !result.result.cycles && !result.result.instructions

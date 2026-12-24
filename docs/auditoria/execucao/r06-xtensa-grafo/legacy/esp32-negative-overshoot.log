@@ -1,0 +1,6 @@
+Not initializing SPI Flash
+[LasecSimul] interrupt-wdt scale=1 (chip timing)
+Qemu: loading ROM binary 'C:\SourceCode\LasecSimul\devices\qemu-esp32\bin\esp32\rom\bin/esp32-v3-rom.bin'
+Qemu: loading APP binary 'C:\SourceCode\LasecSimul\devices\qemu-esp32\bin\esp32\rom\bin/esp32-v3-rom-app.bin'
+[LasecSimul][ESP32 reset] count=1 mask=0x0f cause0=1 cause1=1 pc0=0x50000000 pc1=0x00000000 wdt0_enabled=0 wdt1_enabled=0 network=disabled expected=no source=OTHER boot_epoch=1 pid=9676
+XTENSA check 146: result.has_stop && result.result.stop==LQ_STOP_EXIT && !result.result.cycles && !result.result.instructions

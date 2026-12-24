@@ -7,6 +7,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 """
 import argparse
 import hashlib
+import itertools
 import json
 import os
 from pathlib import Path
@@ -30,6 +31,7 @@ def main():
     parser.add_argument('--toolchain', type=Path, required=True,
                         help='directory containing xtensa-esp32[-s3]-elf tools')
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--owned-core', action='store_true', help='construct private Xtensa graphs without the legacy board')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[3]
     own = root / 'engine/cpu/tcg'
@@ -58,6 +60,9 @@ def main():
               here/'xtensa-slice.S', own/'xtensa_run.c', own/'xtensa_run.h', own/'prepared_run.c',
               own/'prepared_run.h', own/'host_io.c', own/'host_io.h', own/'exit_gate.c', own/'exit_gate.h', compiler]}
     dependencies = {}
+    if args.owned_core:
+        for path in (own/'xtensa_core.c', own/'xtensa_core.h', here/'xtensa-core-fixture.inc'):
+            inputs[str(path)] = sha(path)
     commands = []
 
     def run(command, name, cwd=build, extra=None, timeout=90, failure=None):
@@ -81,12 +86,16 @@ def main():
         return text
 
     extras = []
-    for i, source in enumerate([here/'tcg-xtensa-run-test.c', own/'xtensa_run.c',
-                               own/'prepared_run.c', own/'host_io.c', own/'exit_gate.c']):
+    units = [here/'tcg-xtensa-run-test.c', own/'xtensa_run.c', own/'prepared_run.c', own/'host_io.c', own/'exit_gate.c']
+    if args.owned_core:
+        units.append(own/'xtensa_core.c')
+    for i, source in enumerate(units):
         obj = output/('own-%d.obj' % i)
         command = list(row.get('arguments') or shlex.split(row['command']))
         command[0] = str(compiler)
         command[1:1] = ['-I'+str(own), '-I'+str(root/'engine/cpu/include')]
+        if args.owned_core:
+            command.insert(1, '-DLQEMU_XTENSA_CORE_PROBE=1')
         for flag, value in (('-c', str(source)), ('-o', str(obj)), ('-MF', str(obj)+'.d'), ('-MQ', str(obj))):
             if flag in command:
                 command[command.index(flag)+1] = value
@@ -117,21 +126,28 @@ def main():
             inputs[str(tool)] = sha(tool)
         guest = output/(model+'.obj')
         code = output/(model+'.bin')
-        run([assembler, '--no-transform', '-o', guest, here/'xtensa-slice.S'], model+'-assemble')
+        defines = ['--defsym', 'LQEMU_S3=1'] if model=='esp32s3' else []
+        run([assembler, '--no-transform', *defines, '-o', guest, here/'xtensa-slice.S'], model+'-assemble')
         run([objcopy, '-O', 'binary', '-j', '.text', guest, code], model+'-objcopy')
         disassembly = run([objdump, '-d', guest], model+'-disassembly')
         assert re.search(r'\b0:\s+\S+\s+movi\s+a2,', disassembly)
         rom = root/'devices/qemu-esp32/bin'/model/'rom/bin'
-        for path in rom.glob('*.bin'):
-            inputs[str(path)] = sha(path)
-        command = [exe, '-M', model, '-S', '-nodefaults', '-display', 'none',
-                   '-monitor', 'none', '-serial', 'null', '-nic', 'none', '-L', rom,
+        if not args.owned_core:
+            for path in rom.glob('*.bin'):
+                inputs[str(path)] = sha(path)
+        command = [exe, '-M', 'lqemu-xtensa-core-probe' if args.owned_core else model, '-S', '-nodefaults', '-display', 'none',
+                   '-monitor', 'none', '-serial', 'null', '-nic', 'none',
                    '-icount', 'shift=0,align=off,sleep=off']
-        for core in (0, 1):
-            name = model+'-core-'+str(core)
+        if not args.owned_core:
+            command += ['-L',rom]
+        for hz,core in itertools.product((12000000,160000000,240000000) if args.owned_core else (160000000,), (0,1)):
+            name = model+'-'+str(hz)+'-core-'+str(core)
             data = run(command, name,
                        extra=dict(LQEMU_XTENSA_MODEL=model, LQEMU_XTENSA_CORE=str(core),
-                                  LQEMU_XTENSA_CODE=str(code), LQEMU_XTENSA_CONTROL='normal'), timeout=30)
+                                  LQEMU_XTENSA_CODE=str(code), LQEMU_XTENSA_CONTROL='normal', LQEMU_XTENSA_HZ=str(hz)), timeout=30)
+            if args.owned_core:
+                assert 'XTENSA GRAPH cores=2 private=2 shared=1 globalMappings=0 hz='+str(hz)+' extension='+('2' if model=='esp32s3' else '0') in data
+                assert 'XTENSA IRQ wake=1 handler=1 epc=preserved level=cleared' in data
             assert 'XTENSA PASS model='+model in data
             observed = [int(x) for x in re.findall(r'XTENSA row budget=(\d+)', data)]
             assert observed == [0,1,2,3,7,31,255,65535,65536,70001], observed
@@ -147,14 +163,16 @@ def main():
                         assert pc == base+6
                         pc = base+3
                 assert (int(actual_pc), int(actual_a2)) == (pc, a2)
-            total = sum(observed)+3+2+8+3+1
+            total = sum(observed)+3+2+8+3+1+(model=='esp32s3')+args.owned_core
+            if model=='esp32s3':
+                assert 'XTENSA TIE accx=0 q3=preserved pc='+str(base+0x63) in data
             assert re.search(r'XTENSA PASS model='+model+r' stages=10 cycles='+str(total)+r' reads=2 writes=2 checks=\d+', data)
             mmio = re.search(r'XTENSA MMIO read0=(\d+) write0=(\d+) read1=(\d+) write1=(\d+)', data)
             start = sum(observed)+3+2
             assert mmio and [int(x) for x in mmio.groups()] == [start,start+2,start+8,start+10]
             refill = re.search(r'XTENSA refill granted=(\d+) slots=(\d+)', data)
             assert refill and all(int(x) >= 65536 for x in refill.groups())
-            runs.append(dict(model=model, core=core, passed=True, budgets=observed,
+            runs.append(dict(model=model, core=core, hz=hz, passed=True, budgets=observed,
                              cycles=total, mmioCycles=[int(x) for x in mmio.groups()],
                              log=name+'.log', logSha256=sha(output/(name+'.log'))))
         for control, failure in [('overshoot', '!result.result.cycles'),
@@ -162,13 +180,14 @@ def main():
                                  ('step-as-breakpoint', 'result.result.stop==LQ_STOP_STEP')]:
             name = model+'-negative-'+control
             run(command, name, extra=dict(LQEMU_XTENSA_MODEL=model, LQEMU_XTENSA_CORE='0',
-                LQEMU_XTENSA_CODE=str(code), LQEMU_XTENSA_CONTROL=control), timeout=30, failure=failure)
+                LQEMU_XTENSA_CODE=str(code), LQEMU_XTENSA_CONTROL=control, LQEMU_XTENSA_HZ='160000000'), timeout=30, failure=failure)
             controls.append(dict(model=model, control=control, detected=True,
                                  log=name+'.log', logSha256=sha(output/(name+'.log'))))
     for group in (inputs, protected, dependencies):
         for path, digest in group.items():
             assert sha(path) == digest, ('input/reference changed', path)
-    report = dict(passed=True, scope='prepared Xtensa execution primitive; native object reuse',
+    report = dict(passed=True, scope='owned Xtensa graph' if args.owned_core else 'prepared Xtensa execution primitive; native object reuse',
+                  ownedCore=args.owned_core,
                   checkedProvider=False, physicalCyclesExact=False, simultaneousCores=False,
                   inputs=inputs, protected=protected, dependencyHashes=dependencies,
                   commands=commands, runs=runs, controls=controls,

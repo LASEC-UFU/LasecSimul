@@ -5,7 +5,7 @@ trocar o mecanismo de execução não muda periférico nenhum.
 
 | Mecanismo | Arquiteturas | Situação |
 |---|---|---|
-| `tcg/` | ARM; primitiva Xtensa LX6/LX7; RISC-V planejado | fábrica/tabela v2 ARM no Core; [fatias Xtensa reais](../../docs/auditoria/XTENSA_EXECUCAO_R06.md) sem provider checked; aceite completo dos chips e do produto pendente |
+| `tcg/` | ARM; grafo/primitiva Xtensa LX6/LX7; RISC-V planejado | fábrica/tabela v2 ARM no Core; [CPU/memória Xtensa próprias](../../docs/auditoria/GRAFO_XTENSA_R06.md) sem provider checked/retirada; aceite completo dos chips e do produto pendente |
 | `avr/` | AVR | ISA parcial, Harvard/dados/pilha/IRQ/GPIO e [provider checked opt-in](../../docs/auditoria/AVR_CHECKED_R07.md), com ELF/CRT por link estático/DLL; comparação de backend e aceite de placa pendentes |
 
 O experimento AVR possui formas de CPU finitas `atmega328p` e `atmega32u4` para inicialização, limites de SRAM e vetores. Isso não registra nem certifica Uno/Leonardo ou periféricos.

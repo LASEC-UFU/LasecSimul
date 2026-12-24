@@ -3,6 +3,7 @@
 #include "qemu/osdep.h"
 #include "qemu-main.h"
 #include "target/xtensa/cpu.h"
+#include "target/xtensa/cpu_esp32s3.h"
 #include "exec/address-spaces.h"
 #include "qemu/main-loop.h"
 #include "exec/breakpoint.h"
@@ -23,10 +24,13 @@ static LqTcgHostIo io;
 static LqTcgXtensaRunner runner;
 static MemoryRegion mmio;
 static LqTcgHostRegion region;
-static bool initialized,contexts,pending,clamped,debugged,mapped,slept,done;
+static bool initialized,contexts,pending,clamped,debugged,mapped,tied,slept,done;
 static unsigned io_exit_phase;
 int __real_tcg_cpu_exec(CPUState *);
 int __wrap_tcg_cpu_exec(CPUState *);
+#ifdef LQEMU_XTENSA_CORE_PROBE
+#include "xtensa-core-fixture.inc"
+#endif
 int __real_lq_tcg_xtensa_run_prepared(LqTcgXtensaRunner *,uint64_t,int (*)(CPUState *),LqTcgXtensaRunResult *);
 int __wrap_lq_tcg_xtensa_run_prepared(LqTcgXtensaRunner *,uint64_t,int (*)(CPUState *),LqTcgXtensaRunResult *);
 int __wrap_lq_tcg_xtensa_run_prepared(LqTcgXtensaRunner *context,uint64_t limit,
@@ -71,6 +75,7 @@ static void *foreign(void *opaque)
     LqTcgXtensaRunResult unchanged=result;
     if(lq_tcg_xtensa_run_prepared(&runner,1,execute,&result)!=-EINVAL ||
        memcmp(&result,&unchanged,sizeof(result)))return (void *)1;
+    if(lq_tcg_xtensa_runner_set_irq(&runner,0,true)!=-EINVAL)return (void *)3;
     return lq_tcg_xtensa_runner_request_exit(&runner)?NULL:(void *)2;
 }
 static void oracle(uint64_t slots)
@@ -109,7 +114,7 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
         CHECK(lq_tcg_xtensa_runner_init(&runner,&io)==0);
         CHECK(lq_tcg_host_region_init(&region,&io,MMIO_BASE,0x1000,LQ_ACCESS_READ|LQ_ACCESS_WRITE));
         memory_region_init_io(&mmio,NULL,&lq_tcg_host_region_ops,&region,"xtensa-slice-mmio",0x1000);
-        memory_region_add_subregion(get_system_memory(),MMIO_BASE,&mmio);
+        memory_region_add_subregion(cpu->memory,MMIO_BASE,&mmio);
         bql_unlock();initialized=true;
     }
     LqTcgXtensaRunResult result;
@@ -121,6 +126,10 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
         CHECK(lq_tcg_xtensa_run_prepared(&runner,1,NULL,&result)==-EINVAL);
         CHECK(lq_tcg_xtensa_run_prepared(&runner,1,execute,NULL)==-EINVAL);
         bql_lock();CHECK(lq_tcg_xtensa_run_prepared(&runner,1,execute,&result)==-EINVAL);bql_unlock();
+        CHECK(lq_tcg_xtensa_runner_set_irq(&runner,0,true)==-EINVAL);
+        bql_lock();uint32_t irq=XTENSA_CPU(cpu)->env.sregs[INTSET];
+        CHECK(lq_tcg_xtensa_runner_set_irq(&runner,UINT_MAX,true)==-EINVAL);
+        CHECK(XTENSA_CPU(cpu)->env.sregs[INTSET]==irq);bql_unlock();
         ++cpu->icount_extra;CHECK(lq_tcg_xtensa_run_prepared(&runner,1,execute,&result)==-EINVAL);--cpu->icount_extra;
         CHECK(!memcmp(&result,&unchanged,sizeof(result)) && executes==before && !io.cycles);
         CHECK(cpu->icount_budget==budget && cpu->icount_extra==extra && cpu->neg.icount_decr.u16.low==low);
@@ -187,13 +196,49 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
             CHECK(result.result.pc==base+0x29 && reads==2 && writes==2 && written==42);
         }
         total+=result.result.cycles;++io_exit_phase;
-    } else {
+    } else if(!tied) {
+        CPUXtensaEsp32s3State *ext=XTENSA_CPU(cpu)->env.ext;
+        CHECK(ext && !((uintptr_t)ext&15));ext->ACCX=0x123456789;
+        ext->Q[3].u64[0]=0x123456789abcdef0;
+        XTENSA_CPU(cpu)->env.pc=base+0x60;
+        CHECK(lq_tcg_xtensa_run_prepared(&runner,1,execute,&result)==0);
+        CHECK(result.has_stop && result.result.cycles==1 && result.result.instructions==1);
+        CHECK(!ext->ACCX && ext->Q[3].u64[0]==UINT64_C(0x123456789abcdef0));
+        ++total;tied=true;
+        printf("XTENSA TIE accx=0 q3=preserved pc=%u\n",result.result.pc);
+    } else if(!slept) {
         XTENSA_CPU(cpu)->env.pc=base+0x40;
         CHECK(lq_tcg_xtensa_run_prepared(&runner,16,execute,&result)==0);
         CHECK(result.has_stop && result.result.stop==LQ_STOP_SLEEP && result.result.cycles==1);
         CHECK(cpu->halted && result.result.pc==base+0x43);total+=1;slept=true;
-        CHECK(io.cycles==total);retire();done=true;
+        CHECK(io.cycles==total);
+#ifdef LQEMU_XTENSA_CORE_PROBE
+        CPUXtensaState *env=&XTENSA_CPU(cpu)->env;
+        CHECK(env->config->extint[0]==0 && env->config->interrupt[0].level==1);
+        CHECK(env->config->exception_vector[EXC_KERNEL]-env->config->vecbase==0x300);
+        bql_lock();env->sregs[INTENABLE]=1;
+        CHECK(lq_tcg_xtensa_runner_set_irq(&runner,0,true)==0);
+        CHECK(env->sregs[INTSET]&1);bql_unlock();
+#else
+        retire();done=true;
         qemu_system_shutdown_request(SHUTDOWN_CAUSE_HOST_QMP_QUIT);
+#endif
+    } else {
+#ifdef LQEMU_XTENSA_CORE_PROBE
+        CHECK(lq_tcg_xtensa_run_prepared(&runner,1,execute,&result)==0 && result.has_stop);
+        if(!result.result.cycles)return result.native.exception;
+        CPUXtensaState *env=&XTENSA_CPU(cpu)->env;
+        CHECK(result.result.cycles==1 && result.result.instructions==1 && !cpu->halted);
+        CHECK(env->regs[4]==1 && env->pc==base+0x303 && env->sregs[EPC1]==base+0x43);
+        CHECK(env->sregs[EXCCAUSE]==LEVEL1_INTERRUPT_CAUSE);
+        bql_lock();CHECK(lq_tcg_xtensa_runner_set_irq(&runner,0,false)==0);
+        CHECK(!(env->sregs[INTSET]&1));bql_unlock();
+        ++total;CHECK(io.cycles==total);retire();done=true;
+        puts("XTENSA IRQ wake=1 handler=1 epc=preserved level=cleared");
+        qemu_system_shutdown_request(SHUTDOWN_CAUSE_HOST_QMP_QUIT);
+#else
+        CHECK(false);
+#endif
     }
     /* This fixture consumes the debug stop as a future checked caller would.
      * Do not forward it to the legacy RR/GDB server: no GDB server was opened.
@@ -203,7 +248,7 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
 int qemu_default_main(void)
 {
     int status=qemu_main_loop();qemu_cleanup(status);
-    CHECK(done && contexts && pending && clamped && debugged && mapped && slept &&
+    CHECK(done && contexts && pending && clamped && debugged && mapped && tied && slept &&
           io_exit_phase==2 && stage==ARRAY_SIZE(budgets));
     CHECK(maximum_granted>=65536 && maximum_slots>=65536);
     printf("XTENSA PASS model=%s stages=%u cycles=%" PRIu64 " reads=%u writes=%u checks=%u\n",
@@ -217,13 +262,16 @@ int (*qemu_main)(void)=qemu_default_main;
 int main(int argc,char **argv)
 {
     qemu_init(argc,argv);
+#ifdef LQEMU_XTENSA_CORE_PROBE
+    check_graph();
+#endif
     unsigned wanted=(unsigned)atoi(getenv("LQEMU_XTENSA_CORE"));
     CHECK(wanted<=1 && first_cpu && CPU_NEXT(first_cpu) && !CPU_NEXT(CPU_NEXT(first_cpu)));
     selected=wanted?CPU_NEXT(first_cpu):first_cpu;
     base=!strcmp(getenv("LQEMU_XTENSA_MODEL"),"esp32")?0x40080000u:0x40378000u;
     expected_pc=base;
     FILE *file=fopen(getenv("LQEMU_XTENSA_CODE"),"rb");CHECK(file);
-    uint8_t code[256];size_t size=fread(code,1,sizeof(code),file);CHECK(size>0x43 && size<sizeof(code));fclose(file);
+    uint8_t code[1024];size_t size=fread(code,1,sizeof(code),file);CHECK(size>0x303 && size<sizeof(code));fclose(file);
     CHECK(address_space_write(selected->as,base,MEMTXATTRS_UNSPECIFIED,code,size)==MEMTX_OK);
     CPUState *cpu;
     CPU_FOREACH(cpu) {
@@ -231,8 +279,12 @@ int main(int argc,char **argv)
         if(cpu==selected) {
             cpu->halted=false;XTENSA_CPU(cpu)->env.pc=base;
             XTENSA_CPU(cpu)->env.regs[2]=expected_a2;
+            XTENSA_CPU(cpu)->env.regs[4]=0;
             XTENSA_CPU(cpu)->env.sregs[PS]=0;
+            XTENSA_CPU(cpu)->env.sregs[VECBASE]=base;
+            XTENSA_CPU(cpu)->env.sregs[CPENABLE]=0xff;
         }
     }
+    tied=strcmp(getenv("LQEMU_XTENSA_MODEL"),"esp32s3")!=0;
     vm_start();return qemu_default_main();
 }

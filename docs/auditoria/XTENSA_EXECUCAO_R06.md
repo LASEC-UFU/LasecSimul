@@ -95,3 +95,10 @@ as fronteiras de FPGA/CLP/gráficos continuam sendo requisitos dessa integraçã
 O executável de ensaio reutiliza objetos nativos da referência e sua máquina
 completa. Não mede redução de tamanho, throughput, 1x–3x/Livre, ausência de
 GPL, distribuição reconstruível nem equivalência integral dos chips.
+
+## Continuação: grafo próprio
+
+O [grafo Xtensa sem placa legada](GRAFO_XTENSA_R06.md) acrescenta CPU/clock/
+memória privados, estado TIE S3 e IRQ externa após WAITI, em uma campanha
+posterior. Os números desta página continuam sendo os da primeira primitiva;
+o documento novo registra os resultados atuais e os limites de ciclo de vida.
