@@ -1,5 +1,7 @@
 # Monitor UART do SAM3X no editor — R08/R09
 
+Atualiza??o R09: a fila SAM3X de 8.192 bytes descrita nesta campanha hist?rica foi substitu?da por [armazenamento tempor?rio com drenagem transacional](SAM3X_MONITOR_ARMAZENAMENTO_R09.md). Os resultados abaixo continuam sendo os do checkpoint R08; observa??o sem perdas ponta a ponta permanece pendente.
+
 Esta etapa liga a [UART já implementada](SAM3X_UART_ARDUINO_R08.md) ao fluxo público do editor. A consulta fria `inspectCheckedMcu` informa as portas efetivamente presentes no descritor checked. O perfil com UART anuncia `UART0`, índice zero, com envio pelo monitor indisponível; os perfis SAM anteriores e AVR GPIO anunciam uma lista vazia. A criação conserva somente os dois campos de protocolo `profile` e `chipDescriptor`.
 
 O editor conserva essas capacidades como uma indicação de runtime por instância, fora de `ProjectCheckedMcuConfig`. Elas não são salvas no projeto, não incluem caminho de DLL e são consultadas novamente antes de criar uma instância ao reconstruir o circuito. A consulta ocorre antes da criação para que uma recusa não deixe um componente parcialmente inserido. Menu e monitor usam essa indicação; ela não concede permissão de escrita. A tentativa direta de injeção pelo Core também é recusada pelo módulo.

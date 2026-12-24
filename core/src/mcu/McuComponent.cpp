@@ -1471,10 +1471,14 @@ std::string McuComponent::drainUsartMonitorHex(uint64_t regionStart, bool tx) co
     if (!lock.owns_lock()) return {};
     std::string hex;
     uint8_t byte = 0;
-    for (int guard = 0; guard < kUsartMonitorDrainGuard && module->drainMonitorByte(tx, byte); ++guard) {
-        hex.push_back(kHexDigits[byte >> 4]);
-        hex.push_back(kHexDigits[byte & 0x0Fu]);
-    }
+    module->beginMonitorDrain(tx);
+    try {
+        for (int guard = 0; guard < kUsartMonitorDrainGuard && module->drainMonitorByte(tx, byte); ++guard) {
+            hex.push_back(kHexDigits[byte >> 4]);
+            hex.push_back(kHexDigits[byte & 0x0Fu]);
+        }
+        module->endMonitorDrain(tx,true);
+    } catch (...) { module->endMonitorDrain(tx,false);throw; }
     static const bool traceMonitor = [] {
         const char* value = std::getenv("LASECSIMUL_UART_MONITOR_TRACE");
         return value && std::strcmp(value, "1") == 0;
@@ -1795,11 +1799,11 @@ std::vector<PropertyDescriptor> McuComponent::propertyDescriptors() {
             descriptors.push_back(std::move(descriptor));
             PropertyDescriptor dropped;
             dropped.name="uart"+std::to_string(region.moduleIndex)+(tx?"_tx_monitor_dropped_count":"_rx_monitor_dropped_count");
-            auto last=std::make_shared<uint32_t>(0);
+            auto last=std::make_shared<std::atomic<uint32_t>>(0);
             dropped.get=[this,regionStart,tx,last]() -> PropertyValue {
                 std::unique_lock<std::recursive_mutex> lock(m_callbackState->mutex,std::try_to_lock);
-                if(lock.owns_lock())if(auto* module=findModule(regionStart))*last=module->monitorDroppedCount(tx);
-                return double(*last);
+                if(lock.owns_lock())if(auto* module=findModule(regionStart))last->store(module->monitorDroppedCount(tx),std::memory_order_relaxed);
+                return double(last->load(std::memory_order_relaxed));
             };
             dropped.set=[](const PropertyValue&){};dropped.schema.id=dropped.name;
             dropped.schema.valueKind=PropertyValueKind::Number;dropped.schema.flags=PropertySchemaHidden|PropertySchemaReadOnly;

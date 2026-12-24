@@ -12,10 +12,10 @@
 #include "lqemu/sam_adc.h"
 #include "lqemu/sam_uart.h"
 #include "lasecsimul/mcu_abi.h"
+#include "lasecsimul/MonitorByteQueue.hpp"
 #include <array>
 #include <algorithm>
 #include <cmath>
-#include <deque>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -44,8 +44,7 @@ struct Signals {
     LqSamPmc clock{},candidate{};std::array<LqSamPio,4> pio{};
     LqSamUotghs usb{};LqSamAdc adc{},adcCandidate{};LqSamUart uart{},uartCandidate{};
     bool usbProfile=false,adcProfile=false,uartProfile=false;
-    std::array<std::deque<uint8_t>,2> uartMonitor;
-    std::array<uint32_t,2> uartDropped{};
+    std::array<MonitorByteQueue,2> uartMonitor;
     std::array<uint32_t,4> pads{},pending{};
     std::array<std::array<double,32>,4> voltage{};
     std::array<std::array<double,32>,4> acceptedVoltage{};
@@ -74,19 +73,21 @@ struct Signals {
     bool uartMux(unsigned port,unsigned bit)const{
         return uartProfile && port==0 && (bit==8 || bit==9) && !(pio[0].psr&(1u<<bit)) && !(pio[0].absr&(1u<<bit));
     }
-    void captureUart(const LqSamUart& before){
-        auto push=[&](unsigned side,uint8_t value){
-            auto& queue=uartMonitor[side];
-            if(queue.size()==8192){queue.pop_front();if(uartDropped[side]!=UINT32_MAX)++uartDropped[side];}
-            queue.push_back(value);
-        };
-        const auto sent=uart.tx_sequence-before.tx_sequence,received=uart.rx_sequence-before.rx_sequence;
+    void reserveUart(const LqSamUart& next){
+        const auto sent=next.tx_sequence-uart.tx_sequence,received=next.rx_sequence-uart.rx_sequence;
         // No guest write can interleave with a single model operation: at
         // most the active frame and the previous holding byte can complete.
         if(sent>2 || received>1)throw std::logic_error("SAM UART monitor completion sequence mismatch");
-        if(sent)push(1,uint8_t((before.tx_bits>>1)&255));
-        if(sent==2)push(1,before.thr);
-        if(received)push(0,uart.rx_completed);
+        uartMonitor[1].reserve(size_t(sent));uartMonitor[0].reserve(size_t(received));
+    }
+    void commitUart(const LqSamUart& next){
+        reserveUart(next); // storage failure precedes changes to registers/time.
+        const auto sent=next.tx_sequence-uart.tx_sequence,received=next.rx_sequence-uart.rx_sequence;
+        const auto shifted=uint8_t((uart.tx_bits>>1)&255),holding=uart.thr;
+        uart=next;
+        if(sent)uartMonitor[1].push(shifted);
+        if(sent==2)uartMonitor[1].push(holding);
+        if(received)uartMonitor[0].push(uart.rx_completed);
     }
     static void flashRate(uint64_t hz,const std::array<uint32_t,2>& modes){
         constexpr std::array<uint64_t,5> limits{22500000,34000000,53000000,78000000,84000000};
@@ -117,7 +118,7 @@ public:
         else if(slot==7 && o==4){value=s->wdmr;ok=true;}
         else if(slot==8)ok=lq_sam_uotghs_read(&s->usb,o,4,&value);
         else if(slot==9)ok=lq_sam_adc_read(&s->adc,o,4,&value,at);
-        else if(slot==10){const auto before=s->uart;ok=lq_sam_uart_read(&s->uart,o,4,&value,at);if(ok)s->captureUart(before);}
+        else if(slot==10){auto next=s->uart;ok=lq_sam_uart_read(&next,o,4,&value,at);if(ok)s->commitUart(next);}
         if(!ok)throw unsupported("read",address,at);
         s->note(at,uint32_t(address),value,false);return value;
     }
@@ -146,7 +147,7 @@ public:
             else if(v==0x8000){s->wdmr=v;s->wdWritten=true;ok=true;}
         }else if(slot==8)ok=lq_sam_uotghs_write(&s->usb,o,4,v);
         else if(slot==9)ok=lq_sam_adc_write(&s->adc,o,4,v,at);
-        else if(slot==10){const auto before=s->uart;ok=lq_sam_uart_write(&s->uart,o,4,v,at);if(ok)s->captureUart(before);}
+        else if(slot==10){auto next=s->uart;ok=lq_sam_uart_write(&next,o,4,v,at);if(ok)s->commitUart(next);}
         if(!ok)throw unsupported("write",address,at,v);s->note(at,uint32_t(address),v,true);
     }
     bool isOutputEnabled(uint32_t pin)const override{
@@ -175,10 +176,12 @@ public:
     void setInputLevelAt(uint32_t pin,bool high,uint64_t at)override{setInputVoltageAt(pin,high?supply:0,at);}
     void setInputLevel(uint32_t pin,bool high)override{setInputLevelAt(pin,high,s->accepted);}
     bool drainMonitorByte(bool tx,uint8_t& out)override{
-        if(slot!=10)return false;auto& queue=s->uartMonitor[tx?1:0];if(queue.empty())return false;
-        out=queue.front();queue.pop_front();return true;
+        return slot==10 && s->uartMonitor[tx?1:0].pop(out);
     }
-    uint32_t monitorDroppedCount(bool tx)const override{return slot==10?s->uartDropped[tx?1:0]:0;}
+    void beginMonitorDrain(bool tx)override{if(slot==10)s->uartMonitor[tx?1:0].beginDrain();}
+    void endMonitorDrain(bool tx,bool commit)override{
+        if(slot==10){auto& queue=s->uartMonitor[tx?1:0];if(commit)queue.commitDrain();else queue.rollbackDrain();}
+    }
     size_t injectRxBytes(const uint8_t*,size_t)override{
         if(slot==10)throw std::runtime_error("SAM UART monitor receive injection is unavailable; connect an electrical source");
         return 0;
@@ -192,7 +195,7 @@ public:
     void onWakeup(uint64_t at)override{
         if(!slot && s->active){s->stage(at);s->planned=true;}
         if(slot==9 && s->active && !lq_sam_adc_advance(&s->adc,at))throw std::runtime_error("SAM ADC wakeup time refused");
-        if(slot==10 && s->active){const auto before=s->uart;if(!lq_sam_uart_advance(&s->uart,at))throw std::runtime_error("SAM UART wakeup time refused");s->captureUart(before);}
+        if(slot==10 && s->active){auto next=s->uart;if(!lq_sam_uart_advance(&next,at))throw std::runtime_error("SAM UART wakeup time refused");s->commitUart(next);}
     }
 };
 class Adapter final:public IMcuAdapter,public CheckedClockSource,public CheckedAcceptedInputs,
@@ -265,7 +268,7 @@ public:
         if(s->uartProfile)lq_sam_pmc_init_uart(&s->clock,origin);else if(s->adcProfile)lq_sam_pmc_init_adc(&s->clock,origin);else if(s->usbProfile)lq_sam_pmc_init_usb(&s->clock,origin);else lq_sam_pmc_init(&s->clock,origin);
         if(!lq_sam_adc_init(&s->adc,origin,3300000) || !lq_sam_adc_clock(&s->adc,false,s->clock.hz,origin))throw std::runtime_error("SAM ADC reset refused");
         if(!lq_sam_uart_init(&s->uart,origin,s->clock.hz))throw std::runtime_error("SAM UART reset refused");
-        for(auto& queue:s->uartMonitor)queue.clear();s->uartDropped={};
+        for(auto& queue:s->uartMonitor)queue.clear();
         lq_sam_uotghs_init(&s->usb);for(auto& p:s->pio)lq_sam_pio_reset(&p);
         s->fmr={};s->wdWritten=false;s->wdmr=0x3fff2fff;s->planned=s->prepared=false;s->accepted=origin;s->observed=false;s->active=true;
     }
@@ -275,7 +278,7 @@ public:
         if(s->prepared)throw std::runtime_error("SAM clock transaction already prepared");
         s->stage(at);Signals::flashRate(s->candidate.hz,s->fmr);
         if(s->adcProfile){s->adcCandidate=s->adc;if(!lq_sam_adc_clock(&s->adcCandidate,(s->candidate.pcsr1&0x20)!=0,s->candidate.hz,at))throw std::runtime_error("SAM ADC active clock change is not implemented");}
-        if(s->uartProfile){s->uartCandidate=s->uart;if(!lq_sam_uart_clock(&s->uartCandidate,(s->candidate.pcsr&0x100)!=0,s->candidate.hz,at))throw std::runtime_error("SAM UART clock change refused");}
+        if(s->uartProfile){s->uartCandidate=s->uart;if(!lq_sam_uart_clock(&s->uartCandidate,(s->candidate.pcsr&0x100)!=0,s->candidate.hz,at))throw std::runtime_error("SAM UART clock change refused");s->reserveUart(s->uartCandidate);}
         s->prepared=true;s->preparedAt=at;
         return Request{++s->token,s->candidate.hz,s->candidate.hz!=s->clock.hz};
     }
@@ -283,7 +286,7 @@ public:
         auto s=state.lock();if(!s || !s->prepared || token!=s->token)throw std::runtime_error("SAM clock transaction token mismatch");
         if(success){const bool changed=s->clock.hz!=s->candidate.hz;s->clock=s->candidate;
             if(s->adcProfile)s->adc=s->adcCandidate;
-            if(s->uartProfile){const auto before=s->uart;s->uart=s->uartCandidate;s->captureUart(before);}
+            if(s->uartProfile)s->commitUart(s->uartCandidate);
             for(unsigned p=0;p<4;++p){lq_sam_pio_clock(&s->pio[p],(s->clock.pcsr&(1u<<(11+p)))!=0);lq_sam_pio_sample(&s->pio[p],s->pads[p]);}
             if(s->usbProfile)lq_sam_uotghs_clock(&s->usb,(s->clock.pcsr1&0x100)!=0,lq_sam_pmc_utmi_ready(&s->clock),lq_sam_pmc_usb_hz(&s->clock)==48000000);
             if(changed)s->note(s->preparedAt,UINT32_MAX,uint32_t(s->clock.hz),true);
@@ -310,9 +313,9 @@ public:
             changed|=status!=s->adc.status;
         }
         if(s->uartProfile && s->active){
-            const auto previous=s->uart;const auto before=lq_sam_uart_irq(&s->uart);
-            if(!lq_sam_uart_input(&s->uart,s->uartMux(0,8),(s->pads[0]&0x100)!=0,at))throw std::runtime_error("SAM UART accepted input time refused");
-            s->captureUart(previous);
+            auto next=s->uart;const auto before=lq_sam_uart_irq(&s->uart);
+            if(!lq_sam_uart_input(&next,s->uartMux(0,8),(s->pads[0]&0x100)!=0,at))throw std::runtime_error("SAM UART accepted input time refused");
+            s->commitUart(next);
             changed|=before!=lq_sam_uart_irq(&s->uart);
         }
         s->accepted=at;s->observed=true;return changed;

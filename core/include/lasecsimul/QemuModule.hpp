@@ -124,6 +124,11 @@ public:
      * (`gui/serial/serialmon.cpp`), só que via polling em vez de callback (não há canal de evento
      * assíncrono Core->Extension pra isto hoje). */
     virtual bool drainMonitorByte(bool /*tx*/, uint8_t& /*outByte*/) { return false; }
+    /** Optional atomic batch for a property/RPC drain. Implementations with
+     * fallible storage can retain the whole prefix if reading/formatting fails.
+     * Legacy modules keep their existing destructive per-byte contract. */
+    virtual void beginMonitorDrain(bool /*tx*/) {}
+    virtual void endMonitorDrain(bool /*tx*/, bool /*commit*/) {}
 
     /** Quantos bytes o buffer de monitor descartou por overflow desde o último drain completo do
      * lado pedido (`tx=true`/saída, `tx=false`/entrada) -- só informativo. Default 0. */

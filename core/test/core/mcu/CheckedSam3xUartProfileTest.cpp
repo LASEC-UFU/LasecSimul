@@ -7,6 +7,28 @@
 #include "mcu/lqemu/CheckedIrqSource.hpp"
 #include "mcu/CheckedFirmwareLoader.hpp"
 #include <iostream>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+struct UnavailableTemp {
+    std::wstring oldTmp,oldTemp;bool hadTmp=false,hadTemp=false;
+    static std::wstring get(const wchar_t* name,bool& present){
+        const auto n=GetEnvironmentVariableW(name,nullptr,0);present=n!=0;if(!n)return {};
+        std::wstring value(n,L'\0');value.resize(GetEnvironmentVariableW(name,value.data(),n));return value;
+    }
+    UnavailableTemp(){
+        oldTmp=get(L"TMP",hadTmp);oldTemp=get(L"TEMP",hadTemp);
+        std::wstring path(32768,L'\0');path.resize(GetTempPathW(DWORD(path.size()),path.data()));
+        path+=L"missing-monitor-directory-"+std::to_wstring(GetCurrentProcessId());
+        if(GetFileAttributesW(path.c_str())!=INVALID_FILE_ATTRIBUTES)throw std::runtime_error("fault directory unexpectedly exists");
+        if(!SetEnvironmentVariableW(L"TMP",path.c_str()) || !SetEnvironmentVariableW(L"TEMP",path.c_str()))throw std::runtime_error("cannot set temporary test environment");
+    }
+    ~UnavailableTemp(){SetEnvironmentVariableW(L"TMP",hadTmp?oldTmp.c_str():nullptr);SetEnvironmentVariableW(L"TEMP",hadTemp?oldTemp.c_str():nullptr);}
+};
+#endif
 using namespace lasecsimul;
 using namespace lasecsimul::mcu::lqemu;
 #define CHECK(x) do{if(!(x))throw std::runtime_error("line "+std::to_string(__LINE__)+": " #x);}while(0)
@@ -68,13 +90,43 @@ int main(int argc,char** argv){try{
     CHECK(modules[10]->drainMonitorByte(true,byte) && byte==0x80);
     refused([&]{modules[10]->injectRxBytes(&byte,1);});
     uint64_t at=320000;
-    for(unsigned i=0;i<8193;++i){write(10,0x1c,i&255,at);at+=40000;modules[10]->onWakeup(at);}
-    CHECK(modules[10]->monitorDroppedCount(true)==1 && !modules[10]->monitorDroppedCount(false));
-    for(unsigned i=1;i<8193;++i)CHECK(modules[10]->drainMonitorByte(true,byte) && byte==(i&255));
+    for(unsigned i=0;i<65537;++i){write(10,0x1c,i&255,at);at+=40000;modules[10]->onWakeup(at);}
+    CHECK(!modules[10]->monitorDroppedCount(true) && !modules[10]->monitorDroppedCount(false));
+    for(unsigned i=0;i<65537;++i)CHECK(modules[10]->drainMonitorByte(true,byte) && byte==(i&255));
     CHECK(!modules[10]->drainMonitorByte(true,byte));
     clock->stopClock();clock->startClock(at+1);CHECK(!modules[10]->monitorDroppedCount(true) && !modules[10]->drainMonitorByte(true,byte));clock->stopClock();
+    // RX observations must also survive an unread RHR and its hardware OVRE.
+    at+=1000;clock->startClock(at);write(0,0x10,0x100,at);commit(at,true);
+    write(10,4,0x800,at);write(10,0x20,1,at);write(10,0,16,at);write(3,4,0x100,at);
+    modules[3]->setInputLevelAt(8,true,at);inputs->acceptInputs(at);
+    for(unsigned i=0;i<16385;++i){
+        modules[3]->setInputLevelAt(8,false,at);inputs->acceptInputs(at);
+        for(unsigned b=0;b<8;++b){const auto edge=at+(b+1)*4000;modules[3]->setInputLevelAt(8,((i>>b)&1)!=0,edge);inputs->acceptInputs(edge);}
+        modules[3]->setInputLevelAt(8,true,at+36000);inputs->acceptInputs(at+36000);at+=40000;inputs->acceptInputs(at);
+    }
+    const auto receiveStatus=read(10,0x14,at);CHECK((receiveStatus&0x21)==0x21);
+    modules[10]->beginMonitorDrain(false);
+    for(unsigned i=0;i<16385;++i)CHECK(modules[10]->drainMonitorByte(false,byte) && byte==(i&255));
+    modules[10]->endMonitorDrain(false,false);CHECK(read(10,0x14,at)==receiveStatus);
+    modules[10]->beginMonitorDrain(false);
+    for(unsigned i=0;i<16385;++i)CHECK(modules[10]->drainMonitorByte(false,byte) && byte==(i&255));
+    modules[10]->endMonitorDrain(false,true);CHECK(read(10,0x18,at)==0 && !modules[10]->monitorDroppedCount(false));
+    clock->stopClock();at+=1000;clock->startClock(at);write(0,0x10,0x100,at);commit(at,true);
+    write(10,4,0x800,at);write(10,0x20,1,at);write(10,0,64,at);
+    for(unsigned i=0;i<8192;++i){write(10,0x1c,i&255,at);at+=40000;modules[10]->onWakeup(at);}
+    write(10,0x1c,0x80,at);const auto originalDeadline=modules[10]->nextWakeupDelayNs(at);
+#ifdef _WIN32
+    {
+        UnavailableTemp failure;bool refusedStorage=false;
+        try{modules[10]->onWakeup(at+40000);}catch(const std::exception& error){refusedStorage=std::string(error.what()).find("monitor storage create failed")!=std::string::npos;}
+        CHECK(refusedStorage && modules[10]->nextWakeupDelayNs(at)==originalDeadline && !(read(10,0x14,at)&0x200));
+    }
+#endif
+    modules[10]->onWakeup(at+40000);
+    for(unsigned i=0;i<8192;++i)CHECK(modules[10]->drainMonitorByte(true,byte) && byte==(i&255));
+    CHECK(modules[10]->drainMonitorByte(true,byte) && byte==0x80 && !modules[10]->drainMonitorByte(true,byte));clock->stopClock();
     auto old=makeCheckedSam3xAdapter(mcu::readCheckedChipDescriptorFile(argv[2]));auto oldModules=old->createModules();CHECK(oldModules.size()==10);
     auto* oldClock=dynamic_cast<CheckedClockSource*>(old.get());oldClock->startClock(0);
     refused([&]{oldModules[0]->writeRegisterAt(0x400e0610,0x100,0);});oldClock->stopClock();
-    std::cout<<"SAM UART PROFILE pins=103 modules=11 IRQ8=level mux=A B=unbound future-input=held clock-rollback=kept restart=reset legacy=strict monitor=completed-only bulk=two rollback=not-published overflow=reported injection=refused\n";return 0;
+    std::cout<<"SAM UART PROFILE pins=103 modules=11 IRQ8=level mux=A B=unbound future-input=held clock-rollback=kept restart=reset legacy=strict monitor=completed-only bulk=two rollback=not-published spoolTX=65537 spoolRX=16385 dropped=0 storage-failure=staged injection=refused\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

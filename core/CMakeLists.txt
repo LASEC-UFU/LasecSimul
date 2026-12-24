@@ -167,6 +167,7 @@ set(CORE_SOURCES
 
 add_executable(lasecsimul-core ${CORE_SOURCES})
 add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp src/mcu/lqemu/CheckedCpuService.cpp
+    src/mcu/MonitorByteQueue.cpp
     src/mcu/lqemu/CheckedCpuScheduler.cpp src/mcu/lqemu/McuComponentChecked.cpp
     src/mcu/lqemu/SessionChecked.cpp src/mcu/lqemu/CheckedFirmwareLoader.cpp src/app/CheckedMcuGroupIpc.cpp
     src/mcu/lqemu/CheckedMemoryBus.cpp
@@ -294,6 +295,9 @@ endif()
 add_executable(pause_expression_test test/pause_expression_test.cpp src/session/PauseExpression.cpp)
 target_include_directories(pause_expression_test PRIVATE include src)
 add_test(NAME pause_expression COMMAND pause_expression_test)
+add_executable(monitor_byte_queue_test test/core/mcu/MonitorByteQueueTest.cpp src/mcu/MonitorByteQueue.cpp)
+target_include_directories(monitor_byte_queue_test PRIVATE include)
+add_test(NAME monitor_byte_queue COMMAND monitor_byte_queue_test)
 
 add_executable(logic_analyzer_vector_test test/logic_analyzer_vector_test.cpp src/simulation/Scheduler.cpp)
 target_include_directories(logic_analyzer_vector_test PRIVATE include src)
@@ -407,6 +411,9 @@ if(WIN32)
     target_link_libraries(checked_sam3x_uart_profile_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     add_executable(checked_sam3x_arduino_uart_test test/core/mcu/CheckedSam3xArduinoUartTest.cpp ${TEST_COMMON_SOURCES})
     target_link_libraries(checked_sam3x_arduino_uart_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
+    add_executable(checked_monitor_storage_test test/core/mcu/CheckedMonitorStorageTest.cpp ${TEST_COMMON_SOURCES})
+    target_link_libraries(checked_monitor_storage_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
+    add_test(NAME checked_monitor_storage COMMAND checked_monitor_storage_test)
     target_link_libraries(checked_sam3x_usb_profile_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     target_link_libraries(checked_sam3x_arduino_boundary_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     target_link_libraries(checked_sam3x_ipc_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
@@ -3152,7 +3159,7 @@ set(LASECSIMUL_HERMETIC_TESTS
     logic_components plugin_loader third_party_mcu_abi_compatibility plugin_loader_real_dll plugin_checksum plugin_duplicate_device_id
     plugin_runtime mcu_crash_resilience qemu_process_manager mcu_debug_launch mcu_network_launch qemu_arena_bridge
     firmware_watcher esp32_adapter esp_family_adapter mcu_adapter_components esp32_devkitc_subcircuit bus command_queue_session logic_gate_plugin
-    logic_family_extension mcu_usart_monitor series_flow_ipc
+    logic_family_extension mcu_usart_monitor series_flow_ipc monitor_byte_queue checked_monitor_storage
     mcu_component_live_poll_thread mcu_coupling mcu_scheduler_pacing_sync pin_change_dispatch plugin_watchdog
     plc_scan_session plc_runtime plc_session_integration industrial_protocols
     control_block_subcircuit dual_domain_tunnel electrical_signal_bridge_live adc_dac_bus python_program_block
