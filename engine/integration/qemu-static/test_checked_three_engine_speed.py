@@ -19,6 +19,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     for name in ['core-manifest', 'native-manifest', 'worker', 'output']:
         p.add_argument('--' + name, type=Path, required=True)
+    p.add_argument('--cycles', type=int, choices=range(1,17), default=1)
     a = p.parse_args(); out = a.output.resolve(); out.mkdir(parents=True, exist_ok=False)
     core = json.loads(a.core_manifest.read_text()); native = json.loads(a.native_manifest.read_text())
     assert core['passed'] and native['passed']; verify_native(native)
@@ -50,6 +51,8 @@ def main():
     inputs = {str(f.resolve()): sha(f) for f in [a.core_manifest, a.native_manifest, a.worker, reference, source, fixture,
               ghdl, cc, arm, vpi, archive, build / 'build.ninja', *objects, Path(__file__)]}
     commands = []; artifacts = {}; rows = []
+    save(out / 'inputs.json', inputs)
+    shutil.copyfile(source, out / 'FpgaComponentRealGhdlTest.cpp.txt')
 
     def run(name, cmd, *, expected_code=0, local_env=env, timeout=180):
         cmd = list(map(str, cmd))
@@ -87,6 +90,7 @@ def main():
                   LASECSIMUL_TEST_MIXED_MCU_DYNAMIC=str(int(dynamic)), LASECSIMUL_TEST_CONSUMER_FENCE='1',
                   LASECSIMUL_TEST_CHECKED_LIBRARY=str(library), LASECSIMUL_TEST_CHECKED_DESCRIPTOR=str(descriptor),
                   LASECSIMUL_TEST_MIXED_MCU_FIRMWARE=str(out / ('broken.elf' if negative else 'normal.elf')))
+        if a.cycles>1: current['LASECSIMUL_TEST_MIXED_CHECKED_CYCLES']=str(a.cycles)
         name = mode + '-' + str(factor) + ('-switch' if dynamic else '') + ('-negative' if negative else '')
         text = run(name, [exe], expected_code=1 if negative else 0, local_env=current, timeout=120)
         assert 'PULADO' not in text and 'quarantined' not in text and 'shutdown failed' not in text
@@ -98,14 +102,23 @@ def main():
                    r'MCU_MIXED_SAMPLE .*? t=(\d+) count=(\d+) comb=(\d) scan=(\d+) plc=(\d) ack=(\d) mcu=(\d)', text)]
         fences = [dict(zip(['limit', 'core', 'position'], map(int, v))) for v in re.findall(
                   r'CHECKED_CONSUMER_FENCE limit=(\d+) core=(\d+) position=(\d+) commands=1 paused=1', text)]
-        assert len(samples) == 8 and len(fences) == 2
-        assert [f['limit'] for f in fences] == [50000000, 250000000]
+        assert len(samples) == 8*a.cycles and len(fences) == 2*a.cycles
+        assert all(samples[i:i+8]==samples[:8] for i in range(0,len(samples),8))
+        assert [f['limit'] for f in fences] == [50000000, 250000000]*a.cycles
         assert all(f['limit'] == f['core'] and f['position'] <= f['limit'] for f in fences)
-        assert 'MCU_CONSUMER_STOP t=805000001 now=805000001 stopped=1' in text
-        return dict(name=name, mode=mode, factor=factor, dynamic=dynamic, samples=samples, fences=fences, passed=True)
+        assert text.count('MCU_CONSUMER_STOP t=805000001 now=805000001 stopped=1')==a.cycles
+        restarts=[dict(epoch=int(e),execution=int(x),generation=int(g)) for e,x,g in re.findall(
+                  r'CHECKED_MIXED_RESTART epoch=(\d+) execution=(\d+) generation=(\d+) owner=stable leases=retired origin=zero',text)]
+        if a.cycles>1:
+            assert len(restarts)==a.cycles and [r['epoch'] for r in restarts]==list(range(1,a.cycles+1))
+            assert len({r['execution'] for r in restarts})==a.cycles and all(r['execution'] for r in restarts)
+            assert all(x['generation']<y['generation'] for x,y in zip(restarts,restarts[1:]))
+        else: assert not restarts
+        return dict(name=name, mode=mode, factor=factor, dynamic=dynamic, samples=samples, fences=fences, restarts=restarts, passed=True)
 
-    negatives = [case(mode, 0, negative=True) for mode in ['exclusive', 'service']]
-    for mode in ['exclusive', 'service']:
+    modes=['service'] if a.cycles>1 else ['exclusive','service']
+    negatives = [case(mode, 0, negative=True) for mode in modes]
+    for mode in modes:
         for factor, dynamic in [(r, False) for r in [1, 1.5, 2, 2.5, 3, 0]] + [(1, True)]:
             rows.append(case(mode, factor, dynamic)); save(out / 'runs.json', rows)
     assert all(r['samples'] == rows[0]['samples'] for r in rows)
@@ -115,9 +128,10 @@ def main():
     verify_core(); verify_native(native)
     for f, h in {**inputs, **artifacts}.items(): assert sha(f) == h, f
     save(out / 'report.json', dict(passed=True, inputs=inputs, artifacts=artifacts, commands=commands, rows=rows,
-         negatives=negatives, coreTestOnlySourceDelta=delta, coreObjectsReused=80, samples=8*len(rows), fences=2*len(rows),
-         workerReused=True, vpiReused=True, scope='Real GHDL/PLC and checked F411 one-core service/exclusive; no audio, sustained throughput, hardware or mixed restart acceptance'))
-    print(json.dumps(dict(passed=True, output=str(out), cases=len(rows), samples=8*len(rows), fences=2*len(rows))))
+         negatives=negatives, coreTestOnlySourceDelta=delta, coreObjectsReused=80, cycles=a.cycles,
+         samples=8*len(rows)*a.cycles, fences=2*len(rows)*a.cycles,
+         workerReused=True, vpiReused=True, scope='Real GHDL/PLC and checked F411; selected resident mixed restarts when cycles>1; no audio, sustained throughput, hardware or long soak acceptance'))
+    print(json.dumps(dict(passed=True, output=str(out), cases=len(rows), cycles=a.cycles, samples=8*len(rows)*a.cycles, fences=2*len(rows)*a.cycles)))
 
 
 if __name__ == '__main__': main()

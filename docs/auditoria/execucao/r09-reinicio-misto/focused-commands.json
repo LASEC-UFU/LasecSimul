@@ -1,0 +1,74 @@
+[
+  {
+    "name": "gcc-configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\project",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\gcc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_CXX_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\gcc",
+      "--parallel",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "gcc-run",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\gcc\\clock.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\project",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\msvc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\msvc",
+      "--parallel",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-run",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\msvc\\clock.exe"
+    ],
+    "returncode": 0,
+    "expected": 0
+  }
+]

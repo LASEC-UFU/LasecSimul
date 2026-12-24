@@ -11,6 +11,7 @@
 #include "../components/meters/Oscope.hpp"
 #include "../components/outputs/AudioOut.hpp"
 #include "../components/meters/LogicAnalyzer.hpp"
+#include "../components/sources/Clock.hpp"
 #include <array>
 #include <algorithm>
 #include <cmath>
@@ -5108,6 +5109,8 @@ void SimulationSession::beginExecutionIfNeeded() {
     m_runtimeState.executionActive = true;
     m_signalRecorder.beginExecution(id,m_scheduler.nowNs());
     for (uint32_t index : m_activeComponentIndices) {
+        if (auto* clock = dynamic_cast<components::Clock*>(m_componentInstances[index].get()))
+            clock->onExecutionStart();
         if (auto* analyzer = dynamic_cast<components::LogicAnalyzer*>(m_componentInstances[index].get()))
             analyzer->beginHistory();
         if (auto* scope = dynamic_cast<components::Oscope*>(m_componentInstances[index].get()))

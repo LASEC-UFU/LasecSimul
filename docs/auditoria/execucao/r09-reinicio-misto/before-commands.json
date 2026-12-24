@@ -1,0 +1,38 @@
+[
+  {
+    "name": "msvc-configure",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "-S",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-negative-ff228fcaa03446889ec4fdbe473f0032\\project",
+      "-B",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-negative-ff228fcaa03446889ec4fdbe473f0032\\msvc",
+      "-G",
+      "Ninja",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-build",
+    "command": [
+      "C:/Program Files/CMake/bin\\cmake.EXE",
+      "--build",
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-negative-ff228fcaa03446889ec4fdbe473f0032\\msvc",
+      "--parallel",
+      "2"
+    ],
+    "returncode": 0,
+    "expected": 0
+  },
+  {
+    "name": "msvc-run",
+    "command": [
+      "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-negative-ff228fcaa03446889ec4fdbe473f0032\\msvc\\clock.exe"
+    ],
+    "returncode": 1,
+    "expected": 1
+  }
+]

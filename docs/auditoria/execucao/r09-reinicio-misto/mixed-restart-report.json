@@ -1,0 +1,2189 @@
+{
+  "passed": true,
+  "inputs": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\report.json": "1d1cb74a17bf47b23ba4e3a967bbf27ad5f0a5ad35916e2e8bfedeb5fabda447",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-publication-full-ed9282dad0dc4aa39103704d683f4ea6\\build\\report.json": "905832ef53c35690920773e6d9e5f3d83e3644f4aa7222138aee64348cf3ae25",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-core-be2225b5ab7d48d480a57245c63a1f62\\build\\plc_worker_driver_hello.exe": "1341c548a69f76b54b232ee1bf63e35377e769aa471bd27befd7f97c16ae17c0",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-plc-fpga\\manifesto.json": "201a29f788c51ab0f0162aea3cbdfb9d61857d62fc3b6a38bf302e1be0ad2441",
+    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\fpga\\FpgaComponentRealGhdlTest.cpp": "a90f8a0ef1e18f35d92dd777d934a7b4215840be4521e3f6f86539b41575dc9c",
+    "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\st_f411_core.S": "17eefa3abb38196663067b870715a294e7538847e25641391159f85d8d62d6e6",
+    "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\ghdl.exe": "10efe17ed4ce2e6a08b07ac3f9013fa968b740b5deeea0b63d3fb6a43cd5f0d4",
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe": "88c8344236a27a6e727e0a8edc49aaa2690bdc7a9464b9d18cc7abe70a9f1c0d",
+    "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.exe": "52e3743a843e060cc4078fd8e5ebefb11ed565bcb054f55d49efcde500c37a7e",
+    "C:\\SourceCode\\LasecSimul\\fpga\\ghdl-vpi\\build\\win-x64\\lasecsimul_vpi.dll": "042204705161aa22afc51913e7f025075555bf96058f50280185657f5784bc1e",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\lqemu_checked_host.lib": "a1a0d3f45f607cacc44c8dd28e341331200e2e525782256a6f2c8d78b20ca13c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\build.ninja": "55f71d9b575e252e91ffcc17460013fa55553bbeed121f1bfeec77a63d2d8ab6",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\generated\\BlockLibrarySpecData.cpp.obj": "518b9f226c9e9b5f733443cd3f2d4bc97c9fb06b9dc3c86f8cc19a050e05c13a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\app\\CoreApplication.cpp.obj": "722d03b47ed71c4457bc52badd25aa5b01c173b67bc6f03b2176d5fdfae054e2",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\components\\blocks\\BlockLibrary.cpp.obj": "6f6ea81e4604962b0243ec8e90f937a7d23a0233b86fd2dbc58df0a46cb33a76",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\components\\blocks\\builders\\AttributeBuilders.cpp.obj": "b8bcb4cf00d214fb214ecbaf720869605cfdc0b4b29947663d097a24f8c8365c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\components\\blocks\\builders\\BuilderRegistry.cpp.obj": "215573dfa4eedcb6eb45f7a79605fda9e5728e543ef9a4cda2bc1ee70be78fa9",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\components\\blocks\\builders\\ContinuousBuilders.cpp.obj": "df85eac97427c02c4ed509ce955bbd1aa28dfefa79f42049cf3aaf59f5705f22",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\components\\blocks\\builders\\DiscontinuityBuilders.cpp.obj": "910d2ac9e32b239561ade3c3ff8c9d189cc7e82570029fca8f20440e75ad9774",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\components\\blocks\\builders\\DiscreteBuilders.cpp.obj": "2fd4030fb446bcf3ace034ba12e19902a367cba14e68f39dafcc386e468596e3",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\components\\blocks\\builders\\LogicBuilders.cpp.obj": "d15159884498bf396857a96524d2a57cc9030fbfcd02d2f00f9242d7a31a0010",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\components\\blocks\\builders\\LookupBuilders.cpp.obj": "82d94737a473a18fa3408b60793dcfc25cb1f7685e3448137cae2900d1626273",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\components\\blocks\\builders\\MathBuilders.cpp.obj": "0b2313d351713d238b9fe92e68b33ec9c4511d16ba01787da01cf4981771d0a9",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\components\\blocks\\builders\\PidBuilders.cpp.obj": "45a2dfedf537f56a9eb22728a679559f2fa4d39d731536911232b1b7fb6e7546",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\components\\blocks\\builders\\RoutingBuilders.cpp.obj": "164e29a98dfb9669bf46d98fe00d9079af0814847040f30097951c3988fd3d43",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\components\\blocks\\builders\\SinkBuilders.cpp.obj": "2af72274657656edc2767e21a2818c91dbb3bbc28e1975e1947aa850c10e709f",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\components\\blocks\\builders\\SourceBuilders.cpp.obj": "0259ead82dda578108bea730fd83f7bcfb24f51f03fb2840468c2d4cc0c9599e",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\components\\blocks\\builders\\UserDefinedBuilders.cpp.obj": "7d2d87201528bd5b85d7f8985b6a4a6459f24489bc605412943c6e9e7e26d006",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\components\\blocks\\LibraryBlock.cpp.obj": "1a321467eedfc5739db2b78b05d42689433af0fd9883df09cbc8bd6745f1a36b",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\fpga\\FpgaComponent.cpp.obj": "4b6e22a4d86718041685ff2379134f1d3b026e668c015b860b9fbd5b257ac548",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\fpga\\FpgaPortMapper.cpp.obj": "08ebe7370c32eca87aba87f8b3fd7aaed46e811067a956d8e6835feb5c32d6fd",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\fpga\\GhdlArenaBridge.cpp.obj": "7e7908d67297f0bad1aae323ce2892e0ea9541a5f35e67486d3d60ecde547115",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\fpga\\GhdlBackend.cpp.obj": "c714fbf6eea3185bc6089ce4f9143cb52aac2678122ded1ecb446aead49c7c15",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\fpga\\GhdlProcessManager.cpp.obj": "e61fda3418a623a830bb8d3ba9cdb71d8dd50af692e4d7fbfdf1c3f088f9b04a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\ipc\\IpcServer.cpp.obj": "902c5368363a05f8b12c932cc1057d8c30c1636586940f6a818804050f474edb",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\ipc\\NotificationQueue.cpp.obj": "1fe41123aebf4c664edda4222a30d4e6df402f9ff9691183b0bbf38e8aacc49d",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\mcu\\McuComponent.cpp.obj": "3173af40a47904a7734ad63e6a336509b98b5217cba0180957504889a9a9f0b7",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\mcu\\McuController.cpp.obj": "30ef15cdb277776220e4cd0347e3b52efc16d86e5cfa070dbe476f3a48eb98c4",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\mcu\\qemu\\FirmwareWatcher.cpp.obj": "d1781b0d3d430c9b36db3ba88d1d4a587e0ad93c38fa1e57b6da6f28d84bb6e5",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\mcu\\qemu\\HostEvent.cpp.obj": "f1d9a90568d6b91666a81d3fce8a345cb65ddc47bbcd9b35b289f723843c01bb",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\mcu\\qemu\\QemuArenaBridge.cpp.obj": "e5e503bae7d3d8e5ca0acf60702569758242d76f84dbf42b654763fda7a9d8f0",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\mcu\\qemu\\QemuIcountCalibrator.cpp.obj": "cd95cbea6d61ada8b5589b5b5931b24bfd2dd29e23a7eac404abac34129cba3b",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\mcu\\qemu\\QemuProcessManager.cpp.obj": "3c440b7ea360d1a27e2e31db6839b26de44905177d0104e73b938389509fcf86",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\mcu\\qemu\\VnextBArbiter.cpp.obj": "3386b84b452eea49c1d1bad5f98a76759334245f1da900ec388d40643b8c373e",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\mcu\\qemu\\VnextBAttachment.cpp.obj": "ebd21138b47804cfcfec67b6be682ad8d3cb1551809b9e26b4be6a12704026b7",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\mcu\\qemu\\VnextBWaitDispatcher.cpp.obj": "993444dbf04deac43097b3f8bf74fa194353fbd32daafcb8a422c655765456a2",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\plc\\PlcRuntime.cpp.obj": "e4c7a579943c38d6cc85c8d0b169ea5250e8ac4c39b896e675e97d1d83de5177",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\plugins\\CrashGuard.cpp.obj": "587593105ccfd373f298e867f43f169b66c58e9d92f0d155f37cbaf7ce1ff51f",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\plugins\\NativeDeviceProxy.cpp.obj": "36d711b08d05370f7673e0a73f2439c94240fe35c6f824929f865b19d128acf6",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\plugins\\NativeMcuAdapterProxy.cpp.obj": "e79b995d30df9ef7c6709f34c334f8190ba0d62f31f0cc59f794f3f6e11b3d1a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\plugins\\PluginLoader.cpp.obj": "12287e11b246846ffb6523d992ed07a5bf39dcda6e42da914f7e55569628f1cc",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\plugins\\PluginModule.cpp.obj": "0bca2203f5de2e8658e46102ed7217cd08963245ac19d082b50584226e2ba1ac",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\plugins\\PluginRuntime.cpp.obj": "e7d21c723609f943c0d89b48809f68e0126ff021a668a59855ca4ddeb2e3abd4",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\protocols\\HartCommandClassification.cpp.obj": "ef16a84c83545ad74bcd57cb1ef3580d398e2aaec7898e1d19fcb6ed3617f35b",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\protocols\\HartCommandJson.cpp.obj": "fa4b8bd40b5fe19db9bd54071e30cefd578d5819f9b19dcbdf2489eeab3ea0b8",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\protocols\\HartCommandProgram.cpp.obj": "3662bfb6b7d60cdb98c991c5907f3fe362680b722a6cde3ff93888b1570754c8",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\protocols\\HartCommunicationComponent.cpp.obj": "bd3fae4561efd2f9cf163753627e68f6022ff5a8ebbea2223876f5248a1ac193",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\protocols\\HartEngine.cpp.obj": "8c4e43b4a5ac9633e266864d2333b0d9f41d2344eab5280ec1fa4a4da72f02fa",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\protocols\\HartLcd.cpp.obj": "2f1c32139f57e7d31562661576ef5140f27d93aeaf6bc56d22432511ea5915eb",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\protocols\\HartModemComponent.cpp.obj": "6044c779ca3be279a1a81233325d8935eb58b5be7de02ebe5d6568f27143d735",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\protocols\\HartPhysicalLayer.cpp.obj": "1d2f408d8c9f6b398646651964f837454cb58e1a771c5b21ab62af5d0e5f2c06",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\protocols\\HartReferenceCatalog.cpp.obj": "1aedc559a4a6c70b8419ac5a1fb1ab48391b90963ad6b39bb1dca477f480cddd",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\protocols\\HartTransport.cpp.obj": "a6c19baf6e04388930244b498b739df90de44922b677f405bfd52d612b3bd1aa",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\protocols\\HartTypeCodec.cpp.obj": "55070114c33bf2dfa265e794a524eeaf7aa3895fda15a4f7f601c2c6201ce7a0",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\protocols\\HostSerialPort.cpp.obj": "39545cc045c5791f5488a4079cea409339628cd055ab7b02a8d3963a67cb8f45",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\protocols\\HostUdpSocket.cpp.obj": "17d8f2d2ccf768f5a10591240c771961d203cc21f645c1a4d9027155f182070b",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\protocols\\IndustrialProtocols.cpp.obj": "fd31f5d3743919b406bdc5fba197f734ce386efa67b3b1b833312b5419a30d23",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\protocols\\VirtualSerialPort.cpp.obj": "a484fc3a81440e8bb18622f49237090edfc420e0ece70e7e7e7ae84f5dd319ad",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\python\\PythonRuntime.cpp.obj": "976f4750fa2dad6f871041d591f23c52ba88f9fa75095ebf6ba06dc5c640c238",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\registry\\SubcircuitRegistry.cpp.obj": "3650896dfcc32734ac85da5e5eedd634d7ced52d0a21a273b8bc888c6c42f7eb",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\resources\\ResourceGovernor.cpp.obj": "7bd895fe01d79791a9d2f6e7fbaaaba41d5369dd9dcd8f5f10024bd79aa2f336",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\resources\\SharedHostCapacity.cpp.obj": "bf81e265371e65dbcd4a487d929d3d52ce7d5669e71ca737e5f10ba481b019ab",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\session\\PauseExpression.cpp.obj": "1f8424e5feb036ee3475f51268845440f43586fe795e01d063325fbe9782b1d3",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\session\\SimulationSession.cpp.obj": "aaba58cc99a085ee9a4c0e4065bd8c48d4977b81b2500979604a140e6f6a0916",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\library\\KernelRegistry.cpp.obj": "9a22a568aebbb8a8b0a50dd0a72830ae016097e2d084ea6cc6d9aff9bafff838",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\library\\kernels\\AttributeKernels.cpp.obj": "6195874a6010258fdb729f483beb7863e2235afaad35e0dee9c4fceb5c0f8ae9",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\library\\kernels\\ContinuousKernels.cpp.obj": "3d0fcfc1a42b62c98d0ca33cd2cc9b3e57b452ad543a9ea13bc9564bc559de6a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\library\\kernels\\DiscontinuityKernels.cpp.obj": "19986b8d5d3474a97dc6a0ce527a7ae5e943ca010b5e714110a573df8e4f7f4b",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\library\\kernels\\DiscreteKernels.cpp.obj": "6629892443dbc66ad5b64589a38ccd59fca77727df320b7440404bd61dd81fdb",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\library\\kernels\\LogicKernels.cpp.obj": "8bcf6e279a53ce7f9be022bb9d63ce050da10fa0c2385215ace5eb78bf930e47",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\library\\kernels\\LookupKernels.cpp.obj": "efea7a85a1ee1e722f19c7a4947765248a47f6d94efe451b867a32adf8910687",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\library\\kernels\\MathKernels.cpp.obj": "53e8e2a7feff96f8c4d02c51070742a93de56ab09bd6dba09298b700645a037a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\library\\kernels\\PidKernels.cpp.obj": "45e69bcbcd4c658888b0c2981591bece59f1de6d8ea58fcaeba3479320cacc70",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\library\\kernels\\RoutingKernels.cpp.obj": "431d83f85c07e7c1da87e25e9cef88b53682dd55dacdf07f09527b10b707f5d1",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\library\\kernels\\SourceKernels.cpp.obj": "0ccaa77976aca1482a16992b3718e47df456831d8855a03aa1fd48ce857db902",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\library\\kernels\\UserDefinedKernels.cpp.obj": "4c9f3465c3027697aa281447113c40db055f0563702d8ef7fdc47c3be2736e82",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\library\\ParamExpr.cpp.obj": "6be2d3e2e0b5e20bd035b806a447e786f4046ae1e9c1435155fb44185ebddbb8",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\ProcessSubcircuitCompiler.cpp.obj": "976dab67b4fa12ebd31a6bef534d5c16c555d89d0c971e75394c9a1884fc3753",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\Scheduler.cpp.obj": "2ecd52c5cb7d77157559730fb4d2c6da9e9cc4365ab44b73f5dd019b9cd02059",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\SignalEngine.cpp.obj": "91edefddcaab1c75bd82863482cf0d32d9f1815ecdc401cd66df34cecbf0a47f",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\simulation\\SimulationPlan.cpp.obj": "b974ce032137f3a507862244ca62387f4202748054b30adc065c4d8bc626b599",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-core-d316cecb666248c0a76e983611e63305\\build\\CMakeFiles\\lasecsimul_test_common.dir\\src\\trace\\CausalTrace.cpp.obj": "87d6bbc9b1b8df37e5bf2a5b863c3ec59b6de1b7fbf3032378553d8d3283568e",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_checked_three_engine_speed.py": "f75c3e675552ac0bf6090711cb7569982c11156e8afe8057fc1c5ded2cebb3e0"
+  },
+  "artifacts": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\build\\mixed.exe": "4514cebc46a02ccd3aafb08a608515f8e1a0534e3a1fd6d88d8f59e330d1216f",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\normal.elf": "6edfa7e40d570dff64449f04387b16e7866c6610d09514559fde304f625db82c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\broken.elf": "360b2d8ff58471fe69706ba5597c3d660d2246165cfff1e29ce57996a05bf513",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\stm32f411ce.lqchip": "4cf2edcdc87858ad90b46b2bf90c4c7fe3b29d1932022c7c1528caeda461e350"
+  },
+  "commands": [
+    {
+      "name": "configure",
+      "command": [
+        "cmake",
+        "-S",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\project",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\build",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "build",
+      "command": [
+        "cmake",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\build",
+        "--parallel",
+        "2"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "descriptor",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:\\SourceCode\\LasecSimul\\engine\\tools\\compile_chip.py",
+        "C:\\SourceCode\\LasecSimul\\engine\\chips\\stm32f411ce.xml",
+        "--format",
+        "3",
+        "--output",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\stm32f411ce.lqchip"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "firmware-normal",
+      "command": [
+        "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.EXE",
+        "-mcpu=cortex-m4",
+        "-mthumb",
+        "-nostdlib",
+        "-Wl,--build-id=none,-Ttext=0x08000000,-e,reset",
+        "C:\\SourceCode\\LasecSimul\\engine\\tests\\fixtures\\st_f411_core.S",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\normal.elf"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "firmware-broken",
+      "command": [
+        "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.EXE",
+        "-mcpu=cortex-m4",
+        "-mthumb",
+        "-nostdlib",
+        "-Wl,--build-id=none,-Ttext=0x08000000,-e,reset",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\broken-echo.S",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\broken.elf"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "service-0-negative",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\build\\mixed.exe"
+      ],
+      "returncode": 1,
+      "expected": 1
+    },
+    {
+      "name": "service-1",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\build\\mixed.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "service-1.5",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\build\\mixed.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "service-2",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\build\\mixed.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "service-2.5",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\build\\mixed.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "service-3",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\build\\mixed.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "service-0",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\build\\mixed.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "service-1-switch",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\build\\mixed.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "fpga-plc-regression",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-mixed-restart-9b746818c54f46d2b0881d167ef992b2\\build\\mixed.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    }
+  ],
+  "rows": [
+    {
+      "name": "service-1",
+      "mode": "service",
+      "factor": 1,
+      "dynamic": false,
+      "samples": [
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        }
+      ],
+      "fences": [
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        },
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        },
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        }
+      ],
+      "restarts": [
+        {
+          "epoch": 1,
+          "execution": 8501836622955229131,
+          "generation": 1
+        },
+        {
+          "epoch": 2,
+          "execution": 11807563066217495091,
+          "generation": 2
+        },
+        {
+          "epoch": 3,
+          "execution": 10603251613579130507,
+          "generation": 3
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "service-1.5",
+      "mode": "service",
+      "factor": 1.5,
+      "dynamic": false,
+      "samples": [
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        }
+      ],
+      "fences": [
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        },
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        },
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        }
+      ],
+      "restarts": [
+        {
+          "epoch": 1,
+          "execution": 16743192048455397328,
+          "generation": 1
+        },
+        {
+          "epoch": 2,
+          "execution": 1620416132970782081,
+          "generation": 2
+        },
+        {
+          "epoch": 3,
+          "execution": 5294560887756265440,
+          "generation": 3
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "service-2",
+      "mode": "service",
+      "factor": 2,
+      "dynamic": false,
+      "samples": [
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        }
+      ],
+      "fences": [
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        },
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        },
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        }
+      ],
+      "restarts": [
+        {
+          "epoch": 1,
+          "execution": 6674976372085556946,
+          "generation": 1
+        },
+        {
+          "epoch": 2,
+          "execution": 9801312546992058000,
+          "generation": 2
+        },
+        {
+          "epoch": 3,
+          "execution": 9844324446035342958,
+          "generation": 3
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "service-2.5",
+      "mode": "service",
+      "factor": 2.5,
+      "dynamic": false,
+      "samples": [
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        }
+      ],
+      "fences": [
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        },
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        },
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        }
+      ],
+      "restarts": [
+        {
+          "epoch": 1,
+          "execution": 16116931313272394597,
+          "generation": 1
+        },
+        {
+          "epoch": 2,
+          "execution": 12062727930593522636,
+          "generation": 2
+        },
+        {
+          "epoch": 3,
+          "execution": 2320429549787552880,
+          "generation": 3
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "service-3",
+      "mode": "service",
+      "factor": 3,
+      "dynamic": false,
+      "samples": [
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        }
+      ],
+      "fences": [
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        },
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        },
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        }
+      ],
+      "restarts": [
+        {
+          "epoch": 1,
+          "execution": 13592063087470688373,
+          "generation": 1
+        },
+        {
+          "epoch": 2,
+          "execution": 12407855722192239893,
+          "generation": 2
+        },
+        {
+          "epoch": 3,
+          "execution": 14824177807135166587,
+          "generation": 3
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "service-0",
+      "mode": "service",
+      "factor": 0,
+      "dynamic": false,
+      "samples": [
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        }
+      ],
+      "fences": [
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        },
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        },
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        }
+      ],
+      "restarts": [
+        {
+          "epoch": 1,
+          "execution": 17029285731765814494,
+          "generation": 1
+        },
+        {
+          "epoch": 2,
+          "execution": 18229625024790492926,
+          "generation": 2
+        },
+        {
+          "epoch": 3,
+          "execution": 10172246044695843088,
+          "generation": 3
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "service-1-switch",
+      "mode": "service",
+      "factor": 1,
+      "dynamic": true,
+      "samples": [
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 105000001,
+          "count": 1,
+          "comb": 1,
+          "scan": 100000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 205000001,
+          "count": 2,
+          "comb": 1,
+          "scan": 200000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 305000001,
+          "count": 3,
+          "comb": 1,
+          "scan": 300000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 405000001,
+          "count": 4,
+          "comb": 1,
+          "scan": 400000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 505000001,
+          "count": 5,
+          "comb": 1,
+          "scan": 500000000,
+          "plc": 0,
+          "ack": 0,
+          "mcu": 0
+        },
+        {
+          "t": 605000001,
+          "count": 6,
+          "comb": 1,
+          "scan": 600000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 705000001,
+          "count": 7,
+          "comb": 1,
+          "scan": 700000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        },
+        {
+          "t": 805000001,
+          "count": 8,
+          "comb": 1,
+          "scan": 800000000,
+          "plc": 1,
+          "ack": 1,
+          "mcu": 1
+        }
+      ],
+      "fences": [
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        },
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        },
+        {
+          "limit": 50000000,
+          "core": 50000000,
+          "position": 50000000
+        },
+        {
+          "limit": 250000000,
+          "core": 250000000,
+          "position": 250000000
+        }
+      ],
+      "restarts": [
+        {
+          "epoch": 1,
+          "execution": 12562758107451292300,
+          "generation": 1
+        },
+        {
+          "epoch": 2,
+          "execution": 12830747216985372847,
+          "generation": 2
+        },
+        {
+          "epoch": 3,
+          "execution": 14206367677246385291,
+          "generation": 3
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "negatives": [
+    {
+      "name": "service-0-negative",
+      "detected": true
+    }
+  ],
+  "coreTestOnlySourceDelta": {
+    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\fpga\\FpgaComponentRealGhdlTest.cpp": {
+      "acceptedSha256": "02e1a01221331c94b8fe1642c3485e24e5cb16ca28753e876006e2feebcde1df",
+      "currentSha256": "a90f8a0ef1e18f35d92dd777d934a7b4215840be4521e3f6f86539b41575dc9c"
+    }
+  },
+  "coreObjectsReused": 80,
+  "cycles": 3,
+  "samples": 168,
+  "fences": 42,
+  "workerReused": true,
+  "vpiReused": true,
+  "scope": "Real GHDL/PLC and checked F411; selected resident mixed restarts when cycles>1; no audio, sustained throughput, hardware or long soak acceptance"
+}

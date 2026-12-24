@@ -1,0 +1,125 @@
+{
+  "passed": true,
+  "expectedOldFailure": false,
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\simulation\\ClockRestartTest.cpp": "4377dc9de9d3edbdd812a7b3d63e6ed5245ff5a96203685c653c806e1b2f3ee2",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\Scheduler.cpp": "fffd05068c70ff1b0bc70436357e6050d3b49f5f654126251256c86a4b665421",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\components\\sources\\Clock.hpp": "b270144968ee09e55af97f8f019a92af8e7a13a81639091a31738ae09f6535ab",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\ConsumerTrace.hpp": "ed7062b5b8a2088a6b3257586bb7bde908ff11af2fcd89e0df956773a83b2f73",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_clock_restart.py": "6ee1132ede8e309f1f8bf8e10eb4082821dca5fe80c9853273fbe36dccb8bc12",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\artifact_mapping.hpp": "584a9c2144067f83d36e61f3ecb772e0ff171985647773bfd6059d5cd35703c3",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\CausalTrace.hpp": "fd8566af4806e60ab14126f2c912455a114ed00eb7ed10d8c34ee4b6c7542dfd",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\IComponentModel.hpp": "5b61e52319cf521073702f0a8f20bb83c70ed16bf1c651b4eef9f3ebd21152af",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\IMcuAdapter.hpp": "282b67578b16b762fe9b2b96694a9afbaebbd05c7f26b55db47e703d35824f25",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\LogicValue.hpp": "f8646364ecab2ba69d0bcd4d6d54ac031e9deaa1f82c0e50a42b804c07b597ae",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\PropertyDefinition.hpp": "1dbbc0aeb68c36a2dd0f3774575e24635ae305a5c3da947b5b85de7d86992dde",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\QemuModule.hpp": "4e01b1442ad4e8804a338536b11862664eae2ed5c8810bb3730decfbddfa1b5c",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\Sha256.hpp": "66b2dd822b3390a19b9c7954f5a0e9044560712ae8c8d8b965844251cf89476d",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\Signal.hpp": "8967f7cf5d287e26131660fb10b6cc73cdf3f9afaa64c961d2595111ba752c20",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\Transient.hpp": "832b37299bcee484a1b89769ba708a61ad5db8079f9cfe2975a2f28a3c7e4439",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\Types.hpp": "9fd873b3cc854bd2ed2ba496ce64d2da7f15205d12f7f68acd99ac04380003e8",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\adapter\\AdcStream.hpp": "1f7eae354e6b52a130de266c3305f30080d09073bff9d7e84902a6af33b87828",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\adapter\\CapacitanceProbe.hpp": "0da99c5de6c601882f0c9a6d1aa82c6cbc5b61170b6dd0a50c91ff3689f67bee",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\adapter\\I2cWire.hpp": "249d1ce6d6df117b86be0adf3febb24ee474b5b11462ba401f04cfafe9d44409",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\adapter\\SpiWire.hpp": "6678c74885200d1c4cc6fd28afb38d8f59171e0eceb497f7c252a957e455670d",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\adapter\\UartWire.hpp": "4ed19e7cfa33fdda610da45b6723e906f92e8e637de07d8ce5e2bf1ff4ef2e11",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\adapter\\VirtualSerial.hpp": "f0474fbf8cd7e92490aee2e35d9d454d83a247784cb944d8fb4598e186f725fb",
+    "C:\\SourceCode\\LasecSimul\\core\\include\\lasecsimul\\adapter\\WireTime.hpp": "e85d65a7877addfae9cbedbe441e3f85360fec2f9b58a476d30eafc9368e5588",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\CircuitGroup.hpp": "2a7e77bb6278cb9e8f43a288624ff6041b8d3d04f9cdc1269aa9e616bb315ff7",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\ComponentMatrixView.hpp": "698a4cde51c5b805d853b3d84972fa0fe521d3dbcf7a4788765af007b62f2c1a",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\EventQueue.hpp": "f72b76cf0e0709d11b3d7db3ff9bf5461bbec73f5ad57ff92500c7c24a7ace3b",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\MnaSolver.hpp": "2172607f21168db3ad0b5bf88e6b660523a0c6592e542db7bacdcb0d0e3474bb",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\Netlist.hpp": "eddb11d6083bd869bca743458bc3d832026a86305e02faf971844933aeb8c7fc",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\ProcessSubcircuitCompiler.hpp": "ce0020895adcca34eadaaa652ed4edd7a6f319b82cc1a9eb17595f47d9e2420c",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\RateLimitedLog.hpp": "24760e29771cd418a0470d7d7f4b958a817f4886aa1f87fd9b8ea7dfd854421e",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\RuntimeState.hpp": "2dab7e87dcfc9677891b7fbf89d1b0e6002601a3982cd5e3b2a2517f84b7c302",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\Scheduler.hpp": "ebc799e58c9e448a24467b2e037a9fb12d625306e8faaec7c482d004d0d3c016",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\SettleProvenance.hpp": "875c0e5d9f6f0feaf955c7bb2957025e1e9484a3e3fb49fb72c455827a6a0702",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\SignalEngine.hpp": "d826b12a9cab596c15941127310dc5fc83f35b434578f9f90fdd3807b58f19f8",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\SignalRecorder.hpp": "481a9ae752fb4f824ddfea100e42dc1c99bd798ea43d821fa3195c2de7ccc9d6",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\SimulationPlan.hpp": "617265ba9d36a79e4f73c0e06b9c0a5d9352e98744469ecadc51819ea238e40f",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\SparseSet.hpp": "dd334c55971d7f3c0f2eaf0feed40a52a4235e26445b7a621ac891f13157afeb",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\ThreadPool.hpp": "60197d957096c86cd6cd65857eebd9fb157ebfb5a9647195d5eea96070f717cd",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\UnionFind.hpp": "14dfa158b0ea9c344cb7ccf579ad6ec1eb97144cfbf9a21df242a8495ffd2851",
+    "C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE": "86b38efdcf0dc4e6eea36d677a23b662af7b3800afa97bfff0205b5d28180b68",
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE": "88c8344236a27a6e727e0a8edc49aaa2690bdc7a9464b9d18cc7abe70a9f1c0d"
+  },
+  "artifacts": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\gcc\\clock.exe": "98e5c1e9c807a176d485e71fd97377c257f04ffc4d1a128ebb3259617cd96b8c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\msvc\\clock.exe": "b75b3fff482dd20aed41778ca15db5f0a5597a129d9291e7e51cf38c8a607948"
+  },
+  "commands": [
+    {
+      "name": "gcc-configure",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "-S",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\project",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\gcc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_CXX_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-build",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\gcc",
+        "--parallel",
+        "2"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "gcc-run",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\gcc\\clock.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-configure",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "-S",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\project",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\msvc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-build",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\msvc",
+        "--parallel",
+        "2"
+      ],
+      "returncode": 0,
+      "expected": 0
+    },
+    {
+      "name": "msvc-run",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-clock-restart-after-8569ebd8bf1d45c8b2233b0906fa461c\\msvc\\clock.exe"
+      ],
+      "returncode": 0,
+      "expected": 0
+    }
+  ]
+}

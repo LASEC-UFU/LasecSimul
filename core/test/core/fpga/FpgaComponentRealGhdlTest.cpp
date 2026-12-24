@@ -115,12 +115,21 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
     const char* checkedMode = std::getenv("LASECSIMUL_TEST_MIXED_CHECKED");
     const bool checked = mixedMcu && checkedMode;
     TEST_CHECK(!checked || std::string(checkedMode)=="exclusive" || std::string(checkedMode)=="service");
+    unsigned checkedCycles=1;
+    if(const char* cycles=std::getenv("LASECSIMUL_TEST_MIXED_CHECKED_CYCLES")){
+        checkedCycles=static_cast<unsigned>(std::stoul(cycles));
+        TEST_CHECK(checked && std::string(checkedMode)=="service" && checkedCycles>=1 && checkedCycles<=16);
+    }
     const char* mcuInput = checked ? "PA0" : "PB0";
     const char* mcuOutput = checked ? "PC13" : "PB1";
     std::optional<mcu::CheckedFirmware> checkedImage;
     std::vector<uint8_t> checkedDescriptor;
     uint8_t* checkedRam = nullptr;
+    std::weak_ptr<void> checkedRamLease;
     uint64_t checkedGeneration = 0;
+    uint64_t previousExecution=0,previousGeneration=0;
+    std::thread::id checkedOwner;
+    std::vector<FpgaPacedSample> firstEpoch;
     if (checked) {
         const char* library=std::getenv("LASECSIMUL_TEST_CHECKED_LIBRARY");
         const char* descriptor=std::getenv("LASECSIMUL_TEST_CHECKED_DESCRIPTOR");
@@ -128,7 +137,7 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
         TEST_CHECK(library && descriptor && firmware);
         mcu::CheckedFirmwareFile file;file.library=library;file.descriptor=descriptor;file.firmware=firmware;
         checkedImage=mcu::loadCheckedFirmwareFile(file);checkedDescriptor=checkedImage->descriptor;
-        for (const auto& map:checkedImage->memory) if(map.base==0x20000000) checkedRam=static_cast<uint8_t*>(map.host);
+        for (const auto& map:checkedImage->memory) if(map.base==0x20000000){checkedRam=static_cast<uint8_t*>(map.host);checkedRamLease=map.owner;}
         TEST_CHECK(checkedRam && checkedImage->model=="cortex-m4f");
     }
     const fs::path workDir = fs::temp_directory_path() / ("lasecsimul-fpga-component-" + uniqueSuffix());
@@ -283,6 +292,17 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
         // Caso B: contador avancando por clock REAL do Scheduler (1MHz, half-period=500ns) --
         // roda tempo suficiente pra varias bordas de subida, confere que o contador saiu de zero.
         if (hostRate >= 0) {
+          for(unsigned epoch=0;epoch<checkedCycles;++epoch){
+            samples.clear();
+            if(epoch){
+                TEST_CHECK(session.scheduler().hasOwnerWorker() && !session.scheduler().isRunning() && session.scheduler().nowNs()==0);
+                session.loadPlcArtifact(*plcIndex,pacingPlcModule());session.runFpga(fpga);
+                mcu::CheckedFirmwareFile file;file.library=std::getenv("LASECSIMUL_TEST_CHECKED_LIBRARY");
+                file.descriptor=std::getenv("LASECSIMUL_TEST_CHECKED_DESCRIPTOR");file.firmware=std::getenv("LASECSIMUL_TEST_MIXED_MCU_FIRMWARE");
+                checkedImage=mcu::loadCheckedFirmwareFile(file);checkedRam=nullptr;
+                for(const auto& map:checkedImage->memory)if(map.base==0x20000000){checkedRam=static_cast<uint8_t*>(map.host);checkedRamLease=map.owner;}
+                TEST_CHECK(checkedRam && checkedImage->descriptor==checkedDescriptor);
+            }
             auto& scheduler = session.scheduler();
             const auto mcuPosition = [&]() -> std::optional<uint64_t> {
                 if (!mcuPtr) return std::nullopt;
@@ -350,6 +370,12 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                         TEST_CHECK(ids.size()==1);checkedGeneration=ids[0].launchGeneration;
                     } else checkedGeneration=session.loadCheckedMcuFirmware(*mcuIndex,std::move(*checkedImage)).launchGeneration;
                     TEST_CHECK(checkedGeneration && !mcuPtr->arenaBridge().isOpen());
+                    if(checkedCycles>1){
+                        TEST_CHECK(checkedGeneration>previousGeneration && session.runtimeState().sessionExecutionId &&
+                                   session.runtimeState().sessionExecutionId!=previousExecution);
+                        previousGeneration=checkedGeneration;previousExecution=session.runtimeState().sessionExecutionId;
+                        scheduler.submitOwnerTask([&]{if(!epoch)checkedOwner=std::this_thread::get_id();else TEST_CHECK(checkedOwner==std::this_thread::get_id());}).get();
+                    }
                 } else session.loadMcuFirmware(*mcuIndex, firmware,
                     "lasecsimul-mixed-mcu-" + uniqueSuffix(), qemu, debug);
                 TEST_CHECK(scheduler.nowNs() == 0);
@@ -460,16 +486,33 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
             std::printf("%s rate=%.2f dynamic=%d samples=%zu pause=1\n",
                         mixedMcu ? "MCU_MIXED_PACING" : mixedPlc ? "FPGA_PLC_PACING" : "FPGA_PACING",
                         hostRate, changeRate, samples.size());
+            if(checkedCycles>1){
+                if(!epoch)firstEpoch=samples;else TEST_CHECK(samples==firstEpoch);
+                session.stopSimulation();
+                TEST_CHECK(!scheduler.isRunning() && scheduler.hasOwnerWorker() && scheduler.nowNs()==0 &&
+                           scheduler.pendingEventCount()==0 && checkedRamLease.expired() && !fpgaComponent.controller().isRunning());
+                scheduler.submitOwnerTask([&]{TEST_CHECK(std::this_thread::get_id()==checkedOwner);}).get();
+                std::printf("CHECKED_MIXED_RESTART epoch=%u execution=%llu generation=%llu owner=stable leases=retired origin=zero\n",
+                    epoch+1,static_cast<unsigned long long>(previousExecution),static_cast<unsigned long long>(checkedGeneration));
+            }
+          }
         } else session.scheduler().runUntil(5500); // 5.5 periods of the original 1MHz fixture.
         if(!nativeCapture && !checked) for (int i = 0; i < 20 && session.settleStep(); ++i) {
         }
 
         double countValue = 0.0;
+        const auto readCounter = [&] {
         for (int bit = 0; bit < 4; ++bit) {
             const std::string pinId = "count(" + std::to_string(bit) + ")";
             const double bitVoltage = session.nodeVoltageOfPin(fpga, pinId);
             if (bitVoltage > 1.65) countValue += (1 << bit);
         }
+        };
+        // Public telemetry may defer while the paused worker owns the lock.
+        // Read on that owner instead of treating a permitted deferral as failure.
+        if (checked && session.scheduler().hasOwnerWorker())
+            session.scheduler().submitOwnerTask(readCounter).get();
+        else readCounter();
         TEST_CHECK(countValue > 0.0);
         std::printf("OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=%.0f)\n", countValue);
         if (checked) session.shutdown();

@@ -1,0 +1,37 @@
+
+#include "components/sources/Clock.hpp"
+#include "plugins/GlobalPluginCache.hpp"
+#include "session/SimulationSession.hpp"
+#include <cmath>
+#include <iostream>
+#include <stdexcept>
+using namespace lasecsimul;
+#define CHECK(x) do { if (!(x)) throw std::runtime_error(#x); } while(0)
+int main(){try{
+    plugins::GlobalPluginCache cache;session::SimulationSession session(cache);
+    components::Clock* clock=nullptr;
+    session.components().registerFactory("test.clock",[&](const registry::ComponentParams&){
+        auto p=std::make_unique<components::Clock>(session.scheduler(),Pin{"out"},5,1000,true);
+        clock=p.get();return p;
+    });
+    const auto index=session.addComponent("test.clock",{});
+    auto level=[&]{uint8_t state=99;CHECK(clock->getState(&state,1)==1);return state!=0;};
+    const auto plan=session.simulationPlan();uint64_t previous=0;
+    for(unsigned epoch=0;epoch<20;++epoch){
+        CHECK(session.scheduler().nowNs()==0);const bool old=level();
+        session.scheduler().runUntil(250000);
+        const auto execution=session.activeExecutionId();CHECK(execution && execution!=previous);
+        previous=execution;session.beginExecutionIfNeeded();session.beginExecutionIfNeeded();
+        CHECK(session.activeExecutionId()==execution && session.simulationPlan()==plan);
+        session.scheduler().runUntil(499999);CHECK(level()==old);
+        CHECK(std::abs(session.nodeVoltageOfPin(index,"out")-(old?5:0))<1e-6);
+        session.scheduler().runUntil(500000);CHECK(level()!=old);
+        CHECK(std::abs(session.nodeVoltageOfPin(index,"out")-(old?0:5))<1e-6);
+        session.scheduler().runUntil(600000);CHECK(level()!=old);
+        session.stopSimulation();CHECK(session.scheduler().pendingEventCount()==0);
+        CHECK(!session.activeExecutionId() && session.simulationPlan()==plan && level()!=old);
+    }
+    session.shutdown();
+    std::cout<<"ClockSessionRestart epochs=20 cachedPlan=1 exactEdge=500000 voltage=1 retainedState=1\n";
+    return 0;
+}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

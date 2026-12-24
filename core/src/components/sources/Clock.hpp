@@ -36,9 +36,11 @@ public:
     }
 
     void stamp(MnaMatrixView& matrix) override {
+        reconcileQueueReset();
         // Religado pelo botão: reagenda o ciclo daqui, dentro do settle, sem travar o Scheduler.
         if (m_running && !m_toggleScheduled && m_componentIndex != kNoIndex && m_freqHz > 0) {
             m_toggleScheduled = true;
+            m_toggleQueueGeneration = m_scheduler.resetGeneration();
             m_scheduler.scheduleEventUnlocked(halfPeriodNs(), [this] { onToggle(); });
         }
         if (!m_running) {
@@ -53,6 +55,14 @@ public:
     }
 
     void postStep(uint64_t) override {} // avanço no tempo é via Scheduler::scheduleEvent, não postStep
+
+    // Stop clears queued callbacks while preserving the component and its level.
+    // Mark it for a fresh stamp on the next execution, even if topology is reused.
+    void onExecutionStart() {
+        reconcileQueueReset();
+        if (m_running && m_freqHz > 0 && !m_toggleScheduled && m_componentIndex != kNoIndex)
+            m_scheduler.markDirty(m_componentIndex);
+    }
 
     std::optional<double> current() const override { return m_lastCurrent; }
 
@@ -187,6 +197,7 @@ private:
     void scheduleNextToggle() {
         if (!m_running || m_freqHz <= 0) return;
         m_toggleScheduled = true;
+        m_toggleQueueGeneration = m_scheduler.resetGeneration();
         m_scheduler.scheduleEvent(halfPeriodNs(), [this] { onToggle(); });
     }
 
@@ -198,6 +209,11 @@ private:
         scheduleNextToggle();
     }
 
+    void reconcileQueueReset() {
+        if (m_toggleScheduled && m_toggleQueueGeneration != m_scheduler.resetGeneration())
+            m_toggleScheduled = false;
+    }
+
     simulation::Scheduler& m_scheduler;
     std::array<Pin, 1> m_pins;
     double m_voltage;
@@ -206,6 +222,7 @@ private:
     bool m_running;
     bool m_state = false;
     bool m_toggleScheduled = false; // há um onToggle() pendente no Scheduler
+    uint64_t m_toggleQueueGeneration = 0;
     uint32_t m_componentIndex = kNoIndex;
     double m_lastCurrent = 0.0;
 };

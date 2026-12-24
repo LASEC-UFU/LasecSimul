@@ -1,0 +1,12 @@
+{
+  "mixed-restart": {
+    "samples": 112,
+    "fpgaTraces": 7,
+    "plcTraces": 7
+  },
+  "mixed-regression": {
+    "samples": 112,
+    "fpgaTraces": 7,
+    "plcTraces": 7
+  }
+}
