@@ -18,6 +18,9 @@ typedef int (*LqTcgXtensaDirectCall)(CPUState *,void *);
  * must not run guest code or release BQL. Persistent IO/map bindings require
  * the caller's explicit graph lifetime; temporary pointers must not escape. */
 int lq_tcg_xtensa_direct_call(CPUState *,LqTcgXtensaDirectCall,void *);
+/* Inspect between slices without servicing queued work; pending work refuses.
+ * Callback runs under BQL/TLS and must leave native clocks/state unchanged. */
+int lq_tcg_xtensa_direct_inspect(CPUState *,LqTcgXtensaDirectCall,void *);
 /* Same thread/outside BQL. Own prepare/process pair; exact runner accounting
  * and public stop classification. Native preparation can dispatch due timer
  * callbacks; other native service is explicit, never a hidden RR loop.

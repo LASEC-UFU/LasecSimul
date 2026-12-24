@@ -1,5 +1,9 @@
 # Provedor checked Xtensa no Core — R06
 
+Etapa posterior: [serviço Xtensa reutilizável](XTENSA_SERVICO_CORE_R06.md)
+retém o core entre firmwares e integra épocas no Scheduler. Os limites
+abaixo descrevem o perfil exclusivo ensaiado nesta campanha histórica.
+
 O perfil experimental `tcg-xtensa` v2 agora liga ELF estático LX6/LX7 ao
 `CheckedCpuSession` e ao circuito real do Core. Usa o tradutor TCG existente,
 o grafo próprio, mapas protegidos e execução na thread chamadora. A tabela

@@ -81,6 +81,12 @@ int lq_tcg_xtensa_direct_call(CPUState *cpu,LqTcgXtensaDirectCall call,void *opa
     status=call(cpu,opaque);g_assert(bql_locked());qemu_wait_io_event_common(cpu);
     bql_unlock();leave();return status;
 }
+int lq_tcg_xtensa_direct_inspect(CPUState *cpu,LqTcgXtensaDirectCall call,void *opaque)
+{
+    if(!call)return -EINVAL;
+    int status=enter(cpu,false);if(status)return status;
+    bql_lock();status=call(cpu,opaque);g_assert(bql_locked());bql_unlock();leave();return status;
+}
 int lq_tcg_xtensa_direct_run(LqTcgXtensaRunner *runner,uint64_t limit,LqTcgXtensaRunResult *out)
 {
     /* Reject foreign callers before inspecting owner-only runner/IO state,

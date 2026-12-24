@@ -5,9 +5,18 @@
 #include "xtensa_core_chip.h"
 #include "lqemu/cpu_checked.h"
 #include "lqemu/cpu_idle.h"
-struct LqCpu {LqTcgXtensaRuntime *runtime;unsigned owner;bool attempted;int accepts_exit;};
+#include "lqemu/cpu_service_time.h"
+#define HANDLE_CLOSED (UINT64_C(1)<<63)
+struct LqCpu {LqTcgXtensaRuntime *runtime;LqCpuService *service;unsigned owner;bool attempted;int accepts_exit;uint64_t requests;};
+static int service_cpu_start(LqCpu *);
+static int service_cpu_close(LqCpu **);
 static int instance(LqCpu *cpu,LqTcgXtensaInstance **out)
-{return cpu?lq_tcg_xtensa_runtime_instance(cpu->runtime,out):-EINVAL;}
+{
+    if(!cpu)return -EINVAL;
+    int status=lq_tcg_xtensa_runtime_instance(cpu->runtime,out);if(status)return status;
+    if(cpu->service && (!cpu->attempted || (qatomic_load_acquire(&cpu->requests)&HANDLE_CLOSED)))return -EBUSY;
+    return 0;
+}
 static int create(const LqCpuCreateInfo *info,const LqCpuHost *host,LqCpu **out)
 {
     if(!info || !out || !info->model || info->api_version!=LQ_CPU_CHECKED_API_VERSION)return -EINVAL;
@@ -20,6 +29,7 @@ static int create(const LqCpuCreateInfo *info,const LqCpuHost *host,LqCpu **out)
 static int start(LqCpu *cpu)
 {
     if(!cpu)return -EINVAL;
+    if(cpu->service)return service_cpu_start(cpu);
     if(cpu->attempted)return cpu->owner==qemu_get_thread_id()?-EALREADY:-EPERM;
     cpu->attempted=true;cpu->owner=qemu_get_thread_id();int status=lq_tcg_xtensa_runtime_start(cpu->runtime);
     if(!status)qatomic_store_release(&cpu->accepts_exit,1);
@@ -29,12 +39,23 @@ static int close_cpu(LqCpu **slot)
 {
     if(!slot)return -EINVAL;
     LqCpu *cpu=*slot;if(!cpu)return 0;
-    if(cpu->attempted && cpu->owner!=qemu_get_thread_id())return -EPERM;
-    qatomic_store_release(&cpu->accepts_exit,0);int status=lq_tcg_xtensa_runtime_close(&cpu->runtime);
+    if((cpu->attempted || cpu->service) && cpu->owner!=qemu_get_thread_id())return -EPERM;
+    qatomic_store_release(&cpu->accepts_exit,0);
+    if(qatomic_fetch_or(&cpu->requests,HANDLE_CLOSED)&~HANDLE_CLOSED)return -EAGAIN;
+    if(cpu->service)return service_cpu_close(slot);
+    int status=lq_tcg_xtensa_runtime_close(&cpu->runtime);
     if(!status){g_free(cpu);*slot=NULL;}return status;
 }
 static bool request_exit(LqCpu *cpu)
-{return cpu && qatomic_load_acquire(&cpu->accepts_exit) && lq_tcg_xtensa_runtime_request_exit(cpu->runtime);}
+{
+    if(!cpu || !qatomic_load_acquire(&cpu->accepts_exit))return false;
+    uint64_t state=qatomic_load_acquire(&cpu->requests);
+    for(;;){
+        if((state&HANDLE_CLOSED) || state==HANDLE_CLOSED-1)return false;
+        uint64_t prior=qatomic_cmpxchg(&cpu->requests,state,state+1);if(prior==state)break;state=prior;
+    }
+    bool accepted=lq_tcg_xtensa_runtime_request_exit(cpu->runtime);qatomic_fetch_sub(&cpu->requests,1);return accepted;
+}
 #define INSTANCE() LqTcgXtensaInstance *in;int status=instance(cpu,&in);if(status)return status
 static int reset(LqCpu *cpu,LqReset kind){INSTANCE();return lq_tcg_xtensa_instance_reset(in,kind);}
 static int map(LqCpu *cpu,uint32_t a,uint32_t n,void *host,unsigned access){INSTANCE();return lq_tcg_xtensa_instance_map(in,a,n,host,access);}
@@ -69,6 +90,7 @@ const LqCpuEngineChecked lq_cpu_engine_tcg_xtensa_checked={
     .watchpoint=watchpoint,.invalidate=invalidate,.save=save,.load=load,.idle=idle
 };
 const LqCpuClockApi *lq_cpu_clock_api(const char *name,uint32_t version)
-{static const LqCpuClockApi api={LQ_CPU_CLOCK_API_VERSION,clock_get,clock_set};return name && !strcmp(name,"tcg-xtensa") && version==LQ_CPU_CLOCK_API_VERSION?&api:NULL;}
+{static const LqCpuClockApi api={LQ_CPU_CLOCK_API_VERSION,clock_get,clock_set};return name && (!strcmp(name,"tcg-xtensa") || !strcmp(name,"tcg-xtensa-service")) && version==LQ_CPU_CLOCK_API_VERSION?&api:NULL;}
 const LqCpuIdleApi *lq_cpu_idle_api(const char *name,uint32_t version)
-{static const LqCpuIdleApi api={LQ_CPU_IDLE_API_VERSION,sizeof(LqCpuIdleApi),idle_query};return name && !strcmp(name,"tcg-xtensa") && version==LQ_CPU_IDLE_API_VERSION?&api:NULL;}
+{static const LqCpuIdleApi api={LQ_CPU_IDLE_API_VERSION,sizeof(LqCpuIdleApi),idle_query};return name && (!strcmp(name,"tcg-xtensa") || !strcmp(name,"tcg-xtensa-service")) && version==LQ_CPU_IDLE_API_VERSION?&api:NULL;}
+#include "xtensa_service.inc"

@@ -29,11 +29,20 @@ int lq_tcg_xtensa_instance_breakpoint(LqTcgXtensaInstance *,uint32_t,bool);
 int lq_tcg_xtensa_instance_watchpoint(LqTcgXtensaInstance *,uint32_t,uint32_t,unsigned,bool);
 #ifdef LQEMU_XTENSA_CLOCK_EXPERIMENT
 #include "lqemu/cpu_idle.h"
+#include "clock_capture.h"
 int lq_tcg_xtensa_instance_native_hold(LqTcgXtensaInstance *,bool);
 int lq_tcg_xtensa_instance_native_sync(LqTcgXtensaInstance *);
 int lq_tcg_xtensa_instance_native_idle(LqTcgXtensaInstance *,uint64_t,LqCpuIdleResult *);
 int lq_tcg_xtensa_instance_clock(LqTcgXtensaInstance *,LqCpuClockState *);
 int lq_tcg_xtensa_instance_idle_query(LqTcgXtensaInstance *,LqCpuIdleState *);
+/* Firmware epochs on a retained core. Close drains requests and tracked map
+ * receipts, cancels architectural producers and clears callbacks; CPU/AS and
+ * rational time remain alive. Exclude ALL old handle users before re-open.
+ * Open restores cold architectural state, never QEMU pointers or clock time.
+ * time op: 0 read-only, 1 completed join, 2 unbound completed begin. */
+int lq_tcg_xtensa_instance_epoch_close(LqTcgXtensaInstance *);
+int lq_tcg_xtensa_instance_epoch_open(LqTcgXtensaInstance *,const LqCpuHost *);
+int lq_tcg_xtensa_instance_service_time(LqTcgXtensaInstance *,unsigned,LqTcgClockSample *);
 #endif
 /* Only cross-thread operation; instance/gate storage outlives ALL callers. */
 bool lq_tcg_xtensa_instance_request_exit(LqTcgXtensaInstance *);

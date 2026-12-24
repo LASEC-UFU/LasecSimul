@@ -9,6 +9,13 @@ exercita o circuito real e a regressão Core. Todos exigem saída nova;
 não recompilar na referência aceita. O perfil é um core 0/boot por processo,
 com módulo fixado após ativação, sem restart/unload aceito.
 
+A mesma receita agora publica o [serviço reutilizável Xtensa](../../../docs/auditoria/XTENSA_SERVICO_CORE_R06.md)
+para um core 0, com frequência fixa. `test_xtensa_service.py` exercita épocas
+na sessão real do Core; `test_xtensa_service_core.py` verifica três firmwares
+por circuito e repete as regressões; `analyze_xtensa_service.py` valida os
+hashes e arquiva somente evidência textual. Reutilizar firmware não autoriza
+repetir o bootstrap nativo nem descarregar o módulo depois de ativar.
+
 `--seal-qom-instances` inclui a retirada da sentinela estática anônima de
 physmem e fecha a admissão de instâncias QOM depois de zerar vidas e
 finalizações pendentes. Os hooks centrais cobrem objetos sem pai e embutidos;

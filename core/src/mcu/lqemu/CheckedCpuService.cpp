@@ -16,7 +16,7 @@
 #endif
 namespace lasecsimul::mcu::lqemu {
 struct CheckedCpuService::State {
-    std::filesystem::path library;std::vector<Core> cores;
+    std::filesystem::path library;std::vector<Core> cores;std::string engineName;
     const LqCpuServiceApi *api=nullptr;LqCpuService *service=nullptr;void *module=nullptr;
     const LqCpuServiceTimeApi *timeApi=nullptr;
     const LqCpuServiceSyncApi *syncApi=nullptr;
@@ -28,6 +28,11 @@ CheckedCpuService::CheckedCpuService(const std::filesystem::path& library,std::v
 {
     if(cores.empty() || cores.size()>std::numeric_limits<uint32_t>::max())throw std::invalid_argument("checked service needs core profiles");
     for(const auto& core:cores)if(core.model.empty() || core.descriptor.empty())throw std::invalid_argument("checked service has an empty profile");
+    const auto xtensa=[](const Core& core){return core.model=="esp32-lx6" || core.model=="esp32s3-lx7";};
+    const bool usesXtensa=xtensa(cores.front());
+    if(std::any_of(cores.begin(),cores.end(),[&](const Core& core){return xtensa(core)!=usesXtensa;}))
+        throw std::invalid_argument("checked service cannot mix CPU architectures");
+    m_state->engineName=usesXtensa?"tcg-xtensa":"tcg-arm";
     m_state->library=std::filesystem::absolute(library);m_state->cores=std::move(cores);
 }
 int CheckedCpuService::start()
@@ -44,21 +49,21 @@ int CheckedCpuService::start()
         s.module=module;
         using Lookup=const LqCpuServiceApi*(*)(const char*,uint32_t);
         auto lookup=reinterpret_cast<Lookup>(GetProcAddress(module,"lq_cpu_service_api"));
-        auto api=lookup?lookup("tcg-arm",LQ_CPU_SERVICE_API_VERSION):nullptr;
+        auto api=lookup?lookup(s.engineName.c_str(),LQ_CPU_SERVICE_API_VERSION):nullptr;
         const uint32_t required=LQ_CPU_SERVICE_REUSABLE_SESSIONS|LQ_CPU_SERVICE_SERIAL_OWNER;
         if(!api || api->api_version!=LQ_CPU_SERVICE_API_VERSION || api->struct_size<sizeof(LqCpuServiceApi) ||
            (api->flags&required)!=required || !(api->supported_cpu_ops&LQ_CPU_SERVICE_BASIC_OPS) ||
            s.cores.size()>api->max_cores || !api->create || !api->start || !api->open || !api->close || !api->cpu)
             throw std::runtime_error("checked service capability is missing or incompatible");
         auto cpu=api->cpu;
-        if(cpu->api_version!=LQ_CPU_CHECKED_API_VERSION || !cpu->start || !cpu->close || !cpu->reset || !cpu->map ||
+        if(cpu->api_version!=LQ_CPU_CHECKED_API_VERSION || !cpu->name || !cpu->start || !cpu->close || !cpu->reset || !cpu->map ||
            !cpu->run || !cpu->request_exit || !cpu->cycles || !cpu->set_irq || !cpu->get_reg || !cpu->set_reg ||
            !cpu->debug_access || !cpu->breakpoint || !cpu->watchpoint || !cpu->invalidate || !cpu->save || !cpu->load || !cpu->idle)
             throw std::runtime_error("checked service CPU table is incomplete");
         using TimeLookup=const LqCpuServiceTimeApi*(*)(const char*,uint32_t);
         auto timeLookup=reinterpret_cast<TimeLookup>(GetProcAddress(module,"lq_cpu_service_time_api"));
         if(timeLookup) {
-            auto timeApi=timeLookup("tcg-arm",LQ_CPU_SERVICE_TIME_API_VERSION);
+            auto timeApi=timeLookup(s.engineName.c_str(),LQ_CPU_SERVICE_TIME_API_VERSION);
             if(!timeApi || timeApi->api_version!=LQ_CPU_SERVICE_TIME_API_VERSION || timeApi->struct_size<sizeof(LqCpuServiceTimeApi) || !timeApi->sample)
                 throw std::runtime_error("checked service time capability is incompatible");
             s.timeApi=timeApi;
@@ -66,7 +71,7 @@ int CheckedCpuService::start()
         using SyncLookup=const LqCpuServiceSyncApi*(*)(const char*,uint32_t);
         auto syncLookup=reinterpret_cast<SyncLookup>(GetProcAddress(module,"lq_cpu_service_sync_api"));
         if(syncLookup) {
-            auto syncApi=syncLookup("tcg-arm",LQ_CPU_SERVICE_SYNC_API_VERSION);
+            auto syncApi=syncLookup(s.engineName.c_str(),LQ_CPU_SERVICE_SYNC_API_VERSION);
             if(!syncApi || syncApi->api_version!=LQ_CPU_SERVICE_SYNC_API_VERSION || syncApi->struct_size<sizeof(LqCpuServiceSyncApi) || !syncApi->join || !syncApi->begin)
                 throw std::runtime_error("checked service synchronization capability is incompatible");
             s.syncApi=syncApi;
@@ -76,7 +81,7 @@ int CheckedCpuService::start()
         if((api->supported_cpu_ops&LQ_CPU_SERVICE_CLOCK_OPS) && s.cores.size()==1) {
             using ClockLookup=const LqCpuClockApi*(*)(const char*,uint32_t);
             auto lookupClock=reinterpret_cast<ClockLookup>(GetProcAddress(module,"lq_cpu_clock_api"));
-            auto clock=lookupClock?lookupClock("tcg-arm-service",LQ_CPU_CLOCK_API_VERSION):nullptr;
+            auto clock=lookupClock?lookupClock(cpu->name,LQ_CPU_CLOCK_API_VERSION):nullptr;
             if(!clock || clock->api_version!=LQ_CPU_CLOCK_API_VERSION || !clock->get || !clock->set_hz)
                 throw std::runtime_error("checked service clock capability is incompatible");
             s.clockApi=clock;
@@ -86,7 +91,7 @@ int CheckedCpuService::start()
         if(api->supported_cpu_ops&LQ_CPU_SERVICE_IDLE_OPS) {
             using IdleLookup=const LqCpuIdleApi*(*)(const char*,uint32_t);
             auto lookupIdle=reinterpret_cast<IdleLookup>(GetProcAddress(module,"lq_cpu_idle_api"));
-            auto idle=lookupIdle?lookupIdle("tcg-arm-service",LQ_CPU_IDLE_API_VERSION):nullptr;
+            auto idle=lookupIdle?lookupIdle(cpu->name,LQ_CPU_IDLE_API_VERSION):nullptr;
             if(idle && (idle->api_version!=LQ_CPU_IDLE_API_VERSION || idle->struct_size<sizeof(LqCpuIdleApi) || !idle->query))
                 throw std::runtime_error("checked service idle query capability is incompatible");
             s.idleApi=idle;

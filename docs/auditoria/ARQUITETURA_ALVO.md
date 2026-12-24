@@ -56,3 +56,9 @@ Camadas adicionais precisam justificar custo: preferir tabelas C e interfaces ex
 ## Avanço implementado em R01
 
 O [serviço público experimental](SERVICO_PUBLICO_CORE_R01.md) materializa módulo fixado com sessões reutilizáveis e um ou dois cores M4 no processo. A API opcional e o host real do Core foram exercitados; o caminho legado permanece disponível. Isso resolve uma fronteira de propriedade e acesso, sem aprovar timers, clocks, Scheduler/circuito ou outras ISAs. O serviço continua único e terminal; não é autorização para reinicializar registries globais.
+
+Posteriormente, o [serviço Xtensa retido](XTENSA_SERVICO_CORE_R06.md) usa a mesma
+ABI para um core 0 LX6/LX7, com épocas, sample/join/begin e circuito real.
+O Core seleciona o provedor pelo modelo; o serviço mantém o tempo racional
+e retira mapas/callbacks entre firmwares. O bootstrap global continua único
+e terminal; multicore Xtensa, rollback, unload e placa completa não foram aceitos.

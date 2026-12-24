@@ -44,4 +44,7 @@ com metadados CPU v3 e execução dos planos no TCG nativo. O host seleciona
 [provedor checked experimental](../../docs/auditoria/XTENSA_CHECKED_CORE_R06.md)
 executa esse ELF no circuito real com relógio racional, WAITI/CCOMPARE e
 debug. Seu perfil admite um core 0/boot por processo e mantém o módulo
-fixado após ativar. Serviço/restart/unload e boot ROM/Flash/ESP-IDF seguem abertos.
+fixado após ativar. O [serviço Xtensa posterior](../../docs/auditoria/XTENSA_SERVICO_CORE_R06.md)
+oferece sessões de firmware reutilizáveis no core 0, com sample/join/begin e
+circuito real entre épocas. O boot nativo permanece único/terminal;
+multicore, restart/unload global e boot ROM/Flash/ESP-IDF seguem abertos.

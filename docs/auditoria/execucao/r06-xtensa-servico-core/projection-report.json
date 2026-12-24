@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "outputsIdentical": 7,
+  "idempotent": true,
+  "unrecordedEditRefused": true,
+  "baselineStageSha256": "799ea939b20951e46571dbdeebefabaf7131a2cecbf72e3aeceb98640412a0f1",
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_stage_clock_projection.py": "a9023c7a78697f97bd03467dfdbbf3a18d81ad30fa6e70510a17a7c3437e4398",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\stage_clock.py": "ccc7ca77191039432f24660f41bd0463cf4e876274cf889a279c55aefa1a6594",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\src\\time.c": "8b3e61d5540412f919ed06cae84c8ca48343840bc4e781277cbdb421405bbe60",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\include\\lqemu\\time.h": "51ff8ee5e41a1f89be38fdbbc3131bdcc083ef6ad626c0dd6763a58217ae9987",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\icount-rational.inc": "ee71205eb0f71b6cdc1b7cc829b4d05f6e800105496069bbc2476b2eebf010c5",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\rx-trace.inc": "8a2b24438b0c119f3f91a8a10e9c7be6e1a6c4bc8d0251e0dac040c5c04706a3",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\warp-trace.inc": "893995b16263a291550fd1daafc0da23dd69d60fd4e8cdb78b45768f2a09a420"
+  },
+  "protected": {
+    "build\\qemu\\windows\\src\\accel\\tcg\\icount-common.c": "89169b6cb5f485067aa068c5ad62744cd372996a128f86fa51f5fdab815ba014",
+    "build\\qemu\\windows\\src\\include\\sysemu\\cpu-timers.h": "b256077f0a57bac3802c1fefadd45ee89430eec042eeb2580239a52bc290b422",
+    "build\\qemu\\windows\\src\\system\\vnext_b.c": "2895234fbbe5ec147c9dce3eac99c206899c10ba4701bc4186400ebf88335053"
+  }
+}

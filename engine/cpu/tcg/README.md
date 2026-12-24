@@ -1176,3 +1176,11 @@ acrescenta tabela v2/bootstrap, relógio racional, WAITI/CCOMPARE e circuito
 real nos seis fatores. É um perfil de um core 0/boot por processo; mantém
 o módulo fixado depois de ativar. Runtime reutilizável, unload, placa
 completa e os demais gates continuam abertos.
+
+O [serviço Xtensa retido](../../../docs/auditoria/XTENSA_SERVICO_CORE_R06.md)
+acrescenta épocas reutilizáveis de firmware, com mapas/callbacks retirados
+por recibos RCU, limpeza de estado arquitetural e relógio nativo monotônico.
+A API de serviço e sample/join/begin são as mesmas usadas pelo Core para ARM;
+o perfil Xtensa ainda é de um core 0, frequência fixa e boot terminal.
+Os ensaios cobrem 2.112 épocas e 72 firmwares no circuito real, sem aceitar
+multicore, reinício/unload global, RSS estável ou placa Espressif completa.

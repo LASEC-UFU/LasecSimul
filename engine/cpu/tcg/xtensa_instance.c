@@ -16,6 +16,10 @@
 #include "clock_capture.h"
 #include "clock_restore.h"
 #include "exclusive_idle.h"
+#include "clock_idle.h"
+#include "target/xtensa/cpu_esp32s3.h"
+#include "gdbstub/internals.h"
+#include "hw/irq.h"
 #endif
 
 struct LqTcgXtensaInstance {
@@ -31,6 +35,10 @@ struct LqTcgXtensaInstance {
     unsigned owner;
     int published;
     bool map_detached;
+#ifdef LQEMU_XTENSA_CLOCK_EXPERIMENT
+    CPUXtensaState cold;
+    bool epoch_closed,epoch_closing;
+#endif
 };
 static int owner(LqTcgXtensaInstance *in)
 {
@@ -83,7 +91,11 @@ int lq_tcg_xtensa_instance_attach(LqTcgXtensaInstance *in)
 {
     int status=owner(in);if(status)return status;
     if(in->phase!=LQ_XTENSA_REALIZED)return -EBUSY;
-    return lq_tcg_xtensa_direct_call(in->cpu,attach,in);
+    status=lq_tcg_xtensa_direct_call(in->cpu,attach,in);
+#ifdef LQEMU_XTENSA_CLOCK_EXPERIMENT
+    if(!status)in->cold=XTENSA_CPU(in->cpu)->env;
+#endif
+    return status;
 }
 typedef struct Call {
     LqTcgXtensaInstance *in;
@@ -100,7 +112,7 @@ typedef struct Call {
     LqCpuIdleResult *idle;
 #endif
 } Call;
-enum { SERVICE,MAP,RESET,IRQ,GET,SET,DEBUG,INVALIDATE,BREAK,WATCH,HOLD,SYNC,IDLE,CLOCK_GET,IDLE_QUERY };
+enum { SERVICE,MAP,RESET,SET_IRQ,GET,SET,DEBUG,INVALIDATE,BREAK,WATCH,HOLD,SYNC,IDLE,CLOCK_GET,IDLE_QUERY };
 #ifdef LQEMU_XTENSA_CLOCK_EXPERIMENT
 static int clock_sample(CPUState *cpu,Call *call)
 {
@@ -130,7 +142,7 @@ static int dispatch(CPUState *cpu,void *opaque)
     case SERVICE:return 0;
     case MAP:return lq_tcg_host_map_add(&in->map,c->address,c->size,c->buffer,c->access);
     case RESET:cpu_reset(cpu);return 0;
-    case IRQ:return lq_tcg_xtensa_runner_set_irq(&in->runner,c->reg,c->on);
+    case SET_IRQ:return lq_tcg_xtensa_runner_set_irq(&in->runner,c->reg,c->on);
     case GET:return lq_tcg_gdb_get_le(cpu,c->reg,c->output,c->bits);
     case SET:return lq_tcg_gdb_set_le(cpu,c->reg,c->value);
     case DEBUG:return lq_tcg_host_map_debug(&in->map,c->address,c->buffer,c->length,c->on);
@@ -150,6 +162,9 @@ static int invoke(LqTcgXtensaInstance *in,Call *call)
 {
     int status=owner(in);if(status)return status;
     if(in->phase!=LQ_XTENSA_READY)return -EBUSY;
+#ifdef LQEMU_XTENSA_CLOCK_EXPERIMENT
+    if((in->epoch_closed || in->epoch_closing) && call->kind!=HOLD && call->kind!=CLOCK_GET && call->kind!=SYNC)return -EBUSY;
+#endif
     call->in=in;return lq_tcg_xtensa_direct_call(in->cpu,dispatch,call);
 }
 int lq_tcg_xtensa_instance_map(LqTcgXtensaInstance *in,uint32_t base,uint32_t size,void *host,unsigned access)
@@ -166,7 +181,7 @@ int lq_tcg_xtensa_instance_reset(LqTcgXtensaInstance *in,LqReset reset)
     Call c={.kind=RESET};return invoke(in,&c);
 }
 int lq_tcg_xtensa_instance_set_irq(LqTcgXtensaInstance *in,unsigned line,bool level)
-{Call c={.kind=IRQ,.reg=line,.on=level};return invoke(in,&c);}
+{Call c={.kind=SET_IRQ,.reg=line,.on=level};return invoke(in,&c);}
 int lq_tcg_xtensa_instance_get_reg(LqTcgXtensaInstance *in,unsigned reg,uint64_t *value,unsigned *bits)
 {Call c={.kind=GET,.reg=reg,.output=value,.bits=bits};return invoke(in,&c);}
 int lq_tcg_xtensa_instance_set_reg(LqTcgXtensaInstance *in,unsigned reg,uint64_t value)
@@ -180,6 +195,9 @@ int lq_tcg_xtensa_instance_cycles(LqTcgXtensaInstance *in,uint64_t *out)
     int status=owner(in);if(status)return status;
     if(!out)return -EINVAL;
     if(in->phase!=LQ_XTENSA_READY)return -EBUSY;
+#ifdef LQEMU_XTENSA_CLOCK_EXPERIMENT
+    if(in->epoch_closed || in->epoch_closing)return -EBUSY;
+#endif
     *out=in->io.cycles;return 0;
 }
 int lq_tcg_xtensa_instance_breakpoint(LqTcgXtensaInstance *in,uint32_t address,bool on)
@@ -197,6 +215,7 @@ int lq_tcg_xtensa_instance_clock(LqTcgXtensaInstance *in,LqCpuClockState *out)
 {Call c={.kind=CLOCK_GET,.clock=out};return invoke(in,&c);}
 int lq_tcg_xtensa_instance_idle_query(LqTcgXtensaInstance *in,LqCpuIdleState *out)
 {Call c={.kind=IDLE_QUERY,.idle_state=out};return invoke(in,&c);}
+#include "xtensa_epoch.inc"
 #endif
 bool lq_tcg_xtensa_instance_request_exit(LqTcgXtensaInstance *in)
 {return in && qatomic_load_acquire(&in->published) && lq_tcg_xtensa_runner_request_exit(&in->runner);}

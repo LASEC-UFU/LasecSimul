@@ -289,7 +289,7 @@ def main():
     extra_link=[]
     if args.checked_provider:
         wrappers=[];runner_wrappers=[]
-        exports=output/'exports.def';exports.write_text('EXPORTS\n lq_cpu_engine_checked\n lq_cpu_clock_api\n lq_cpu_idle_api\n')
+        exports=output/'exports.def';exports.write_text('EXPORTS\n lq_cpu_engine_checked\n lq_cpu_clock_api\n lq_cpu_idle_api\n lq_cpu_service_api\n lq_cpu_service_time_api\n lq_cpu_service_sync_api\n')
         generated[str(exports)]=sha(exports);extra_link=['-shared','-Wl,--exclude-all-symbols',str(exports)]
     run([compiler, '-m64', '@'+str(rsp), *flags, *runner_wrappers, *wrappers, *extra_link,'-o', exe], 'link')
     if args.checked_provider:

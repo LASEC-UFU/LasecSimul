@@ -1,0 +1,570 @@
+{
+  "passed": true,
+  "scope": "real Core reusable Xtensa service host/loader; circuit/Scheduler acceptance separate",
+  "firmwareEpochs": 2112,
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\mcu\\CheckedXtensaServiceTest.cpp": "3f7d1a6201c4cd0442f5dd17745c8cecd05c16cc2188d8b35cfbdf973f48ad82",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp": "9808fcd8e575051e33b7d3ece9f630a685825604c24f7e2506c422506993431b",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.cpp": "fa9d4550b0802f3c7a15b1e7e56d6886ff6014461b638a77f9fc7aa143edcffb",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedFirmwareLoader.cpp": "72cb9e3f5b4a96db9e5773cd040754bc73bc6074b9fbf06520598a81f2106f94",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\src\\chip.c": "c3a790c1ad649386507f7cabf07fc6c70a3affea7ab73349a6aeaf7760d9f897",
+    "C:\\SourceCode\\LasecSimul\\engine\\chips\\src\\chip_cpu.c": "85fcebc6007152ec4256aa5c7a263a4c5d026fb5dd5ff6852884ce7ac6505d1f",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\src\\memory.c": "3252aa5179a1381db4c36925c395447724b39e78ecfad5f9d998b7ee37cbef66",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\src\\chip_memory.c": "daa17a0eee91bc54e547df8c4db754d0d944a1305c30b01d3cf7f0609106e177",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.hpp": "3b0bbfd904a6be056bd9e471d2237c5ac3b1b1596a7e04489b7b92cf1fb47d5b",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuService.hpp": "d22da4aafd4f358de384f60c883fb8f50c63d6626dcad0d3e9929d2efced032c",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\CheckedFirmware.hpp": "7dbbd018cee334611d000740ca768222dfc05456e0c51cc9db14db66c1961221",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\CheckedFirmwareLoader.hpp": "7302b2141fdd7c0393e93c9e5d5e56286599f532d14242b49cb0c52b14efa801",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_xtensa_service.py": "aec4fd7e401866f98f6ecddfdd6c16394936153fdeec9b32e73e30a840bc2321",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\report.json": "4ccd6be3b3b6e17352e1658002f216cd5fa1a2ce70b0627d24040b32884ec402",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\report.json": "e46f4f5b469674cc41b4b9abae1e18d7a553ef8b23163424576983027e13064b"
+  },
+  "artifacts": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-gcc\\session.exe": "ccb5d15bf1becff178c793fb08b4635762ac5347347265c98f2f602b2d0301fa",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-msvc\\session.exe": "f69b0037735e17156a7f53a3f373b6711d5c8b5c33be153ab2d12b994780d52f"
+  },
+  "commands": [
+    {
+      "name": "configure-gcc",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "-S",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\project",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-gcc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\gcc.EXE",
+        "-DCMAKE_CXX_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin\\g++.EXE"
+      ],
+      "returncode": 0,
+      "seconds": 1.937999999994645,
+      "log": "configure-gcc.log",
+      "logSha256": "bfd819048e1c7127ac95f625c4b30cfa95f5c3bb7c89271bf1446a79db942802"
+    },
+    {
+      "name": "build-gcc",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-gcc",
+        "--parallel",
+        "2"
+      ],
+      "returncode": 0,
+      "seconds": 7.578000000001339,
+      "log": "build-gcc.log",
+      "logSha256": "06c7185655db6d69120d7823838ce25b4704a4b84178c4d6752afcf2913a95b6"
+    },
+    {
+      "name": "gcc-esp32-even-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32-even.elf",
+        "1073414144",
+        "1073414148",
+        "1074266165",
+        "1000",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 116.0,
+      "log": "gcc-esp32-even-main.log",
+      "logSha256": "0d001ee7ff7628a83cefa452870391a429db604cbfb1e0480f654201b7b581cf"
+    },
+    {
+      "name": "gcc-esp32-even-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32-even.elf",
+        "1073414144",
+        "1073414148",
+        "1074266165",
+        "8",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 1.139999999999418,
+      "log": "gcc-esp32-even-worker.log",
+      "logSha256": "4038b7132d313249b87cb7b1b40edcb29404399e3da1a1136b9fddfed4633aea"
+    },
+    {
+      "name": "gcc-esp32-odd-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32-odd.elf",
+        "1073414144",
+        "1073414148",
+        "1074266166",
+        "8",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 1.1719999999986612,
+      "log": "gcc-esp32-odd-main.log",
+      "logSha256": "4038b7132d313249b87cb7b1b40edcb29404399e3da1a1136b9fddfed4633aea"
+    },
+    {
+      "name": "gcc-esp32-odd-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32-odd.elf",
+        "1073414144",
+        "1073414148",
+        "1074266166",
+        "8",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 1.1410000000032596,
+      "log": "gcc-esp32-odd-worker.log",
+      "logSha256": "4038b7132d313249b87cb7b1b40edcb29404399e3da1a1136b9fddfed4633aea"
+    },
+    {
+      "name": "gcc-esp32s3-even-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3-even.elf",
+        "1070104576",
+        "1070104580",
+        "1077379128",
+        "8",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 1.139999999999418,
+      "log": "gcc-esp32s3-even-main.log",
+      "logSha256": "e4fc030f5aaed778a3098e99797dec071492efdbd9d3960035e5fc7c354fd85d"
+    },
+    {
+      "name": "gcc-esp32s3-even-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3-even.elf",
+        "1070104576",
+        "1070104580",
+        "1077379128",
+        "8",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 1.1409999999959837,
+      "log": "gcc-esp32s3-even-worker.log",
+      "logSha256": "e4fc030f5aaed778a3098e99797dec071492efdbd9d3960035e5fc7c354fd85d"
+    },
+    {
+      "name": "gcc-esp32s3-odd-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3-odd.elf",
+        "1070104576",
+        "1070104580",
+        "1077379129",
+        "8",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 1.2190000000045984,
+      "log": "gcc-esp32s3-odd-main.log",
+      "logSha256": "e4fc030f5aaed778a3098e99797dec071492efdbd9d3960035e5fc7c354fd85d"
+    },
+    {
+      "name": "gcc-esp32s3-odd-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-gcc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3-odd.elf",
+        "1070104576",
+        "1070104580",
+        "1077379129",
+        "8",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 1.1559999999954016,
+      "log": "gcc-esp32s3-odd-worker.log",
+      "logSha256": "e4fc030f5aaed778a3098e99797dec071492efdbd9d3960035e5fc7c354fd85d"
+    },
+    {
+      "name": "configure-msvc",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "-S",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\project",
+        "-B",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-msvc",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+        "-DCMAKE_CXX_COMPILER=C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE"
+      ],
+      "returncode": 0,
+      "seconds": 1.7970000000059372,
+      "log": "configure-msvc.log",
+      "logSha256": "d0966601584b169c617b9c4ae21d800ae276e1297e71a5eeca2170b423004376"
+    },
+    {
+      "name": "build-msvc",
+      "command": [
+        "C:/Program Files/CMake/bin\\cmake.EXE",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-msvc",
+        "--parallel",
+        "2"
+      ],
+      "returncode": 0,
+      "seconds": 7.4689999999973224,
+      "log": "build-msvc.log",
+      "logSha256": "c48f6df4d8c284a4731dce70fbc3bbdfbd7f0fabd2e8d8eb791afbd40a40d651"
+    },
+    {
+      "name": "msvc-esp32-even-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32-even.elf",
+        "1073414144",
+        "1073414148",
+        "1074266165",
+        "8",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 1.139999999999418,
+      "log": "msvc-esp32-even-main.log",
+      "logSha256": "4038b7132d313249b87cb7b1b40edcb29404399e3da1a1136b9fddfed4633aea"
+    },
+    {
+      "name": "msvc-esp32-even-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32-even.elf",
+        "1073414144",
+        "1073414148",
+        "1074266165",
+        "8",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 1.1880000000019209,
+      "log": "msvc-esp32-even-worker.log",
+      "logSha256": "4038b7132d313249b87cb7b1b40edcb29404399e3da1a1136b9fddfed4633aea"
+    },
+    {
+      "name": "msvc-esp32-odd-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32-odd.elf",
+        "1073414144",
+        "1073414148",
+        "1074266166",
+        "8",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 1.1719999999986612,
+      "log": "msvc-esp32-odd-main.log",
+      "logSha256": "4038b7132d313249b87cb7b1b40edcb29404399e3da1a1136b9fddfed4633aea"
+    },
+    {
+      "name": "msvc-esp32-odd-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32-odd.elf",
+        "1073414144",
+        "1073414148",
+        "1074266166",
+        "8",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 1.139999999999418,
+      "log": "msvc-esp32-odd-worker.log",
+      "logSha256": "4038b7132d313249b87cb7b1b40edcb29404399e3da1a1136b9fddfed4633aea"
+    },
+    {
+      "name": "msvc-esp32s3-even-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3-even.elf",
+        "1070104576",
+        "1070104580",
+        "1077379128",
+        "8",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 1.1410000000032596,
+      "log": "msvc-esp32s3-even-main.log",
+      "logSha256": "e4fc030f5aaed778a3098e99797dec071492efdbd9d3960035e5fc7c354fd85d"
+    },
+    {
+      "name": "msvc-esp32s3-even-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3-even.elf",
+        "1070104576",
+        "1070104580",
+        "1077379128",
+        "1000",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 118.20299999999406,
+      "log": "msvc-esp32s3-even-worker.log",
+      "logSha256": "b1207985abc3fb69cbf4a34dc083a8701368945b3cf8e073be05ccdadae267eb"
+    },
+    {
+      "name": "msvc-esp32s3-odd-main",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3-odd.elf",
+        "1070104576",
+        "1070104580",
+        "1077379129",
+        "8",
+        "main"
+      ],
+      "returncode": 0,
+      "seconds": 1.1560000000026776,
+      "log": "msvc-esp32s3-odd-main.log",
+      "logSha256": "e4fc030f5aaed778a3098e99797dec071492efdbd9d3960035e5fc7c354fd85d"
+    },
+    {
+      "name": "msvc-esp32s3-odd-worker",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-session-0d80e628a85549dd8a458b39f6f1ec36\\build-msvc\\session.exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3.lqchip",
+        "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\esp32s3-odd.elf",
+        "1070104576",
+        "1070104580",
+        "1077379129",
+        "8",
+        "worker"
+      ],
+      "returncode": 0,
+      "seconds": 1.1560000000026776,
+      "log": "msvc-esp32s3-odd-worker.log",
+      "logSha256": "e4fc030f5aaed778a3098e99797dec071492efdbd9d3960035e5fc7c354fd85d"
+    }
+  ],
+  "runs": [
+    {
+      "name": "gcc-esp32-even-main",
+      "passed": true,
+      "compiler": "gcc",
+      "model": "esp32-lx6",
+      "entry": 1074266120,
+      "driver": "main",
+      "epochs": 1000,
+      "log": "gcc-esp32-even-main.log",
+      "logSha256": "0d001ee7ff7628a83cefa452870391a429db604cbfb1e0480f654201b7b581cf"
+    },
+    {
+      "name": "gcc-esp32-even-worker",
+      "passed": true,
+      "compiler": "gcc",
+      "model": "esp32-lx6",
+      "entry": 1074266120,
+      "driver": "worker",
+      "epochs": 8,
+      "log": "gcc-esp32-even-worker.log",
+      "logSha256": "4038b7132d313249b87cb7b1b40edcb29404399e3da1a1136b9fddfed4633aea"
+    },
+    {
+      "name": "gcc-esp32-odd-main",
+      "passed": true,
+      "compiler": "gcc",
+      "model": "esp32-lx6",
+      "entry": 1074266121,
+      "driver": "main",
+      "epochs": 8,
+      "log": "gcc-esp32-odd-main.log",
+      "logSha256": "4038b7132d313249b87cb7b1b40edcb29404399e3da1a1136b9fddfed4633aea"
+    },
+    {
+      "name": "gcc-esp32-odd-worker",
+      "passed": true,
+      "compiler": "gcc",
+      "model": "esp32-lx6",
+      "entry": 1074266121,
+      "driver": "worker",
+      "epochs": 8,
+      "log": "gcc-esp32-odd-worker.log",
+      "logSha256": "4038b7132d313249b87cb7b1b40edcb29404399e3da1a1136b9fddfed4633aea"
+    },
+    {
+      "name": "gcc-esp32s3-even-main",
+      "passed": true,
+      "compiler": "gcc",
+      "model": "esp32s3-lx7",
+      "entry": 1077379080,
+      "driver": "main",
+      "epochs": 8,
+      "log": "gcc-esp32s3-even-main.log",
+      "logSha256": "e4fc030f5aaed778a3098e99797dec071492efdbd9d3960035e5fc7c354fd85d"
+    },
+    {
+      "name": "gcc-esp32s3-even-worker",
+      "passed": true,
+      "compiler": "gcc",
+      "model": "esp32s3-lx7",
+      "entry": 1077379080,
+      "driver": "worker",
+      "epochs": 8,
+      "log": "gcc-esp32s3-even-worker.log",
+      "logSha256": "e4fc030f5aaed778a3098e99797dec071492efdbd9d3960035e5fc7c354fd85d"
+    },
+    {
+      "name": "gcc-esp32s3-odd-main",
+      "passed": true,
+      "compiler": "gcc",
+      "model": "esp32s3-lx7",
+      "entry": 1077379081,
+      "driver": "main",
+      "epochs": 8,
+      "log": "gcc-esp32s3-odd-main.log",
+      "logSha256": "e4fc030f5aaed778a3098e99797dec071492efdbd9d3960035e5fc7c354fd85d"
+    },
+    {
+      "name": "gcc-esp32s3-odd-worker",
+      "passed": true,
+      "compiler": "gcc",
+      "model": "esp32s3-lx7",
+      "entry": 1077379081,
+      "driver": "worker",
+      "epochs": 8,
+      "log": "gcc-esp32s3-odd-worker.log",
+      "logSha256": "e4fc030f5aaed778a3098e99797dec071492efdbd9d3960035e5fc7c354fd85d"
+    },
+    {
+      "name": "msvc-esp32-even-main",
+      "passed": true,
+      "compiler": "msvc",
+      "model": "esp32-lx6",
+      "entry": 1074266120,
+      "driver": "main",
+      "epochs": 8,
+      "log": "msvc-esp32-even-main.log",
+      "logSha256": "4038b7132d313249b87cb7b1b40edcb29404399e3da1a1136b9fddfed4633aea"
+    },
+    {
+      "name": "msvc-esp32-even-worker",
+      "passed": true,
+      "compiler": "msvc",
+      "model": "esp32-lx6",
+      "entry": 1074266120,
+      "driver": "worker",
+      "epochs": 8,
+      "log": "msvc-esp32-even-worker.log",
+      "logSha256": "4038b7132d313249b87cb7b1b40edcb29404399e3da1a1136b9fddfed4633aea"
+    },
+    {
+      "name": "msvc-esp32-odd-main",
+      "passed": true,
+      "compiler": "msvc",
+      "model": "esp32-lx6",
+      "entry": 1074266121,
+      "driver": "main",
+      "epochs": 8,
+      "log": "msvc-esp32-odd-main.log",
+      "logSha256": "4038b7132d313249b87cb7b1b40edcb29404399e3da1a1136b9fddfed4633aea"
+    },
+    {
+      "name": "msvc-esp32-odd-worker",
+      "passed": true,
+      "compiler": "msvc",
+      "model": "esp32-lx6",
+      "entry": 1074266121,
+      "driver": "worker",
+      "epochs": 8,
+      "log": "msvc-esp32-odd-worker.log",
+      "logSha256": "4038b7132d313249b87cb7b1b40edcb29404399e3da1a1136b9fddfed4633aea"
+    },
+    {
+      "name": "msvc-esp32s3-even-main",
+      "passed": true,
+      "compiler": "msvc",
+      "model": "esp32s3-lx7",
+      "entry": 1077379080,
+      "driver": "main",
+      "epochs": 8,
+      "log": "msvc-esp32s3-even-main.log",
+      "logSha256": "e4fc030f5aaed778a3098e99797dec071492efdbd9d3960035e5fc7c354fd85d"
+    },
+    {
+      "name": "msvc-esp32s3-even-worker",
+      "passed": true,
+      "compiler": "msvc",
+      "model": "esp32s3-lx7",
+      "entry": 1077379080,
+      "driver": "worker",
+      "epochs": 1000,
+      "log": "msvc-esp32s3-even-worker.log",
+      "logSha256": "b1207985abc3fb69cbf4a34dc083a8701368945b3cf8e073be05ccdadae267eb"
+    },
+    {
+      "name": "msvc-esp32s3-odd-main",
+      "passed": true,
+      "compiler": "msvc",
+      "model": "esp32s3-lx7",
+      "entry": 1077379081,
+      "driver": "main",
+      "epochs": 8,
+      "log": "msvc-esp32s3-odd-main.log",
+      "logSha256": "e4fc030f5aaed778a3098e99797dec071492efdbd9d3960035e5fc7c354fd85d"
+    },
+    {
+      "name": "msvc-esp32s3-odd-worker",
+      "passed": true,
+      "compiler": "msvc",
+      "model": "esp32s3-lx7",
+      "entry": 1077379081,
+      "driver": "worker",
+      "epochs": 8,
+      "log": "msvc-esp32s3-odd-worker.log",
+      "logSha256": "e4fc030f5aaed778a3098e99797dec071492efdbd9d3960035e5fc7c354fd85d"
+    }
+  ],
+  "provider": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\lqemu-cpu-xtensa.dll",
+  "providerSha256": "3791aa99fe57fbc4075c1b62910821294dee3223939fe55395b4cc31421eeb81",
+  "providerManifest": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-service-build-f6bbc897b4914d77a309331c3c914eb0\\report.json",
+  "coldManifest": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-xtensa-loader-10683054eb5549338517240ad7478d0c\\report.json",
+  "reusableFirmwareSessions": true,
+  "nativeRuntimeRestart": false,
+  "moduleUnloadAfterActivation": false,
+  "moduleUnloadBeforeActivation": true,
+  "circuitAcceptance": false,
+  "physicalCyclesExact": false
+}
