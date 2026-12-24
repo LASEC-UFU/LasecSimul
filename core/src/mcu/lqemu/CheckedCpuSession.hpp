@@ -24,7 +24,7 @@ class CheckedCpuService;
  * callers must not resize it or change its allocation until close succeeds.
  * close is retryable; callers normally complete it on the worker before stop.
  * A failed destructor cleanup quarantines resources rather than invalidating
- * native pointers. ARM native modules remain loaded for process lifetime;
+ * native pointers. ARM/Xtensa native modules remain loaded for process lifetime;
  * the independent AVR provider unloads after successful retirement. */
 class CheckedCpuSession final {
 public:

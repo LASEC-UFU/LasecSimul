@@ -1170,4 +1170,9 @@ com [instâncias e mapas protegidos](../../../docs/auditoria/XTENSA_INSTANCIA_MA
 A política R/W/X entra após a tradução nativa Xtensa, incluindo refill em
 subpáginas; buffers só saem após recibos de CPU/mapas. Passaram 24 processos,
 oito negativos e as regressões anteriores. O mapa ARM anterior permanece
-separado; bootstrap/tabela checked no Core e o runtime global continuam abertos.
+separado. A etapa posterior
+[checked/Core Xtensa](../../../docs/auditoria/XTENSA_CHECKED_CORE_R06.md)
+acrescenta tabela v2/bootstrap, relógio racional, WAITI/CCOMPARE e circuito
+real nos seis fatores. É um perfil de um core 0/boot por processo; mantém
+o módulo fixado depois de ativar. Runtime reutilizável, unload, placa
+completa e os demais gates continuam abertos.

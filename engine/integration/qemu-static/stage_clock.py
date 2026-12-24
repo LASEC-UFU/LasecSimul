@@ -23,13 +23,9 @@ def project_vnext(source):
              "        if (event->kind == 2 && event->bytes >= 1) lq_trace_uart_rx(event->payload[0], event->bytes >= 2 ? event->payload[1] : 0);\n        if (event->kind == 2 && event->bytes >= 1 && vnext_chip->uart_rx)")
 
 
-def stage(target):
-    target = target.resolve()
+def project_clock_files(originals):
+    """Return source/header overlays without touching the reference tree."""
     names = ("accel/tcg/icount-common.c", "include/sysemu/cpu-timers.h", "system/vnext_b.c")
-    originals = {}
-    for name in names:
-        originals[name] = subprocess.run(["git", "-C", str(target), "show", f"HEAD:{name}"],
-                                         check=True, capture_output=True).stdout.decode("utf-8").replace("\r\n", "\n")
     c = originals[names[0]]
     c = once(c, "void icount_start_warp_timer(void)", '#include "lqemu-warp-trace.inc"\n\nvoid icount_start_warp_timer(void)')
     c = once(c, "    if (deadline > 0) {", "    if (deadline > 0) {\n        lq_trace_warp(deadline);")
@@ -82,10 +78,21 @@ def stage(target):
     payloads = {names[0]: c.encode("utf-8"), names[1]: h.encode("utf-8"), names[2]: v.encode("utf-8"), "include/lqemu/time.h": sources[1].read_bytes(),
                 "system/lqemu-rx-trace.inc": sources[3].read_bytes(),
                 "accel/tcg/lqemu-rational-clock.inc": sources[0].read_bytes() + b"\n" + sources[2].read_bytes()}
-    marker = target / ".lqemu-rational-clock.json"
     warp_source = Path(__file__).with_name("warp-trace.inc")
     sources.append(warp_source)
     payloads["accel/tcg/lqemu-warp-trace.inc"] = warp_source.read_bytes()
+    return payloads, sources
+
+
+def stage(target):
+    target = target.resolve()
+    names = ("accel/tcg/icount-common.c", "include/sysemu/cpu-timers.h", "system/vnext_b.c")
+    originals = {}
+    for name in names:
+        originals[name] = subprocess.run(["git", "-C", str(target), "show", f"HEAD:{name}"],
+                                         check=True, capture_output=True).stdout.decode("utf-8").replace("\r\n", "\n")
+    payloads, sources = project_clock_files(originals)
+    marker = target / ".lqemu-rational-clock.json"
     prior = json.loads(marker.read_text(encoding="utf-8")) if marker.exists() else {}
     for name, payload in payloads.items():
         p = target / name

@@ -25,6 +25,16 @@ int lq_tcg_xtensa_instance_set_reg(LqTcgXtensaInstance *,unsigned,uint64_t);
 int lq_tcg_xtensa_instance_debug(LqTcgXtensaInstance *,uint32_t,void *,size_t,bool);
 int lq_tcg_xtensa_instance_invalidate(LqTcgXtensaInstance *,uint32_t,size_t);
 int lq_tcg_xtensa_instance_cycles(LqTcgXtensaInstance *,uint64_t *);
+int lq_tcg_xtensa_instance_breakpoint(LqTcgXtensaInstance *,uint32_t,bool);
+int lq_tcg_xtensa_instance_watchpoint(LqTcgXtensaInstance *,uint32_t,uint32_t,unsigned,bool);
+#ifdef LQEMU_XTENSA_CLOCK_EXPERIMENT
+#include "lqemu/cpu_idle.h"
+int lq_tcg_xtensa_instance_native_hold(LqTcgXtensaInstance *,bool);
+int lq_tcg_xtensa_instance_native_sync(LqTcgXtensaInstance *);
+int lq_tcg_xtensa_instance_native_idle(LqTcgXtensaInstance *,uint64_t,LqCpuIdleResult *);
+int lq_tcg_xtensa_instance_clock(LqTcgXtensaInstance *,LqCpuClockState *);
+int lq_tcg_xtensa_instance_idle_query(LqTcgXtensaInstance *,LqCpuIdleState *);
+#endif
 /* Only cross-thread operation; instance/gate storage outlives ALL callers. */
 bool lq_tcg_xtensa_instance_request_exit(LqTcgXtensaInstance *);
 /* Irreversible per-instance closure: stop admission, drain requests, detach

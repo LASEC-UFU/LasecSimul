@@ -31,9 +31,15 @@ extern const LqCpuEngineChecked lq_cpu_engine_tcg_arm_checked;
 #ifdef LQEMU_WITH_AVR_CHECKED_EXPERIMENT
 extern const LqCpuEngineChecked lq_cpu_engine_avr_checked;
 #endif
+#ifdef LQEMU_WITH_TCG_XTENSA_CHECKED
+extern const LqCpuEngineChecked lq_cpu_engine_tcg_xtensa_checked;
+#endif
 const LqCpuEngineChecked *lq_cpu_engine_checked(const char *name,uint32_t version)
 {
     if(!name || version!=LQ_CPU_CHECKED_API_VERSION)return NULL;
+#ifdef LQEMU_WITH_TCG_XTENSA_CHECKED
+    if(!strcmp(name,lq_cpu_engine_tcg_xtensa_checked.name))return &lq_cpu_engine_tcg_xtensa_checked;
+#endif
 #ifdef LQEMU_WITH_AVR_CHECKED_EXPERIMENT
     if(!strcmp(name,lq_cpu_engine_avr_checked.name))return &lq_cpu_engine_avr_checked;
 #endif

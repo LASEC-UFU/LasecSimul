@@ -1,5 +1,14 @@
 # Perfil estático: substituir a infraestrutura dentro do QEMU
 
+O [perfil checked Xtensa no Core](../../../docs/auditoria/XTENSA_CHECKED_CORE_R06.md)
+é gerado por `test_tcg_xtensa_run.py --checked-provider` com os pré-requisitos
+owned/retire/direct/instance. Gera DLL privada com relógio racional e RCU
+adiado até start; o relatório de build não equivale ao aceite funcional.
+`test_xtensa_checked.py` verifica sessão/loader e `test_xtensa_core.py`
+exercita o circuito real e a regressão Core. Todos exigem saída nova;
+não recompilar na referência aceita. O perfil é um core 0/boot por processo,
+com módulo fixado após ativação, sem restart/unload aceito.
+
 `--seal-qom-instances` inclui a retirada da sentinela estática anônima de
 physmem e fecha a admissão de instâncias QOM depois de zerar vidas e
 finalizações pendentes. Os hooks centrais cobrem objetos sem pai e embutidos;

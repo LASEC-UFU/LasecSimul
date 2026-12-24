@@ -23,7 +23,7 @@ struct CheckedCpuSession::State {
     const LqCpuStepApi* stepApi=nullptr;
     const LqCpuStepEventsApi* stepEvents=nullptr;
     LqCpu* cpu=nullptr;
-    void* module=nullptr; // ARM stays loaded: global roots still exist
+    void* module=nullptr; // Native ARM/Xtensa stay loaded: global roots still exist
     std::filesystem::path library;
     std::string model;
     std::vector<uint8_t> descriptor;

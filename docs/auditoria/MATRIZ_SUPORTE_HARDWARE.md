@@ -4,24 +4,28 @@
 
 Avanço LX6/LX7: o [loader ELF direto do Core](XTENSA_ELF_CORE_R06.md) valida
 metadados CPU v3 e preserva PC par/ímpar; seus quatro planos passaram em
-oito execuções TCG reais. Isso ainda não fornece o provedor checked Xtensa,
-uma placa completa ou boot ESP-IDF. Os gates dessas linhas continuam abertos.
+oito execuções TCG reais. Essa campanha isolada não certifica uma placa
+completa ou boot ESP-IDF. Os gates dessas linhas continuam abertos.
 
 O [dono direto LX6/LX7](XTENSA_DONO_DIRETO_R06.md) também executa o TCG e
 MMIO na thread chamadora, com retirada após retorno do callback/TLS. São
-pré-requisitos nativos ensaiados; bootstrap e sessões checked no Core
-continuam pendentes, assim como os demais critérios abaixo.
+pré-requisitos nativos ensaiados; a etapa checked posterior aparece abaixo.
 
 Há também [instâncias e mapas LX6/LX7](XTENSA_INSTANCIA_MAPAS_R06.md), com
 R/W/X após tradução nativa, debug de memória e fechamento separado dos dois
 núcleos. O ensaio executa ELF direto em sequência, com buffers retidos por
-RCU/referências; não publica provedor checked nem certifica a placa completa.
+RCU/referências; essa campanha não publica provedor nem certifica a placa completa.
+
+O [provedor checked/Core LX6/LX7](XTENSA_CHECKED_CORE_R06.md) agora liga ELF,
+debug, relógio racional e WAITI/CCOMPARE ao circuito real nos seis fatores.
+É um perfil de laboratório de um core 0/boot por processo; DLL fixada após
+ativação. Não certifica serviço/restart/unload, multicore ou placa completa.
 
 | Alvo solicitado | Evidência atual | Backend/modelo novo | Lacunas e critério de aceite |
 |---|---|---|---|
 | Black Pill STM32F411 | [fatia CE](FATIA_F411_R03.md), [HAL/clock](HAL_F411_R03.md), [TIM2/USART2/DMA1](IO_DMA_F411_R03.md) e [serviço de um core](CLOCK_SERVICO_R01.md) com firmware/circuito próprios | parcial: boot/GPIO/EXTI, HAL 100 MHz, FLASH/VOS/SysTick e recorte IO/DMA direto/FIFO; clock variável/Stop-Start no serviço de um core | fixar revisão da placa; HSE físico, demais AF/IPs/modos/canais, programação de Flash, USB, clock multicore e bancada física |
-| ESP32 LX6 | adaptador espressif-esp32, referência, [grafo próprio](GRAFO_XTENSA_R06.md) e [retirada terminal opt-in](RETIRADA_XTENSA_R06.md), IRQ após WAITI | F: sem provider/aceite checked Xtensa equivalente ao ARM | sessões/restart/unload e rollback parcial, boot/ROM, dois núcleos simultâneos, IRAM/DRAM/Flash/aliases/cache, timers/IRQ/intercore; cenários ESP-IDF e fallback declarado para recursos ausentes |
-| ESP32-S3 LX7 | adaptador específico S3, referência, [grafo próprio/TIE](GRAFO_XTENSA_R06.md) e [retirada terminal opt-in](RETIRADA_XTENSA_R06.md) ensaiados separadamente do LX6 | F: sem provider checked; não herda aceite LX6/ARM | sessões/restart/unload e rollback parcial, diferenças de ISA/SoC/ROM, multicore, memória/periféricos e USB por capacidades; firmware S3 real |
+| ESP32 LX6 | referência, grafo/retirada próprios e [checked/Core](XTENSA_CHECKED_CORE_R06.md): ELF, debug, WAITI/CCOMPARE e circuito real | parcial: um core 0/boot, frequência fixa, GPIO de laboratório; sem placa aceita | serviço/restart/unload e rollback parcial, boot/ROM, dois núcleos simultâneos, IRAM/DRAM/Flash/aliases/cache, IPs/IRQ/intercore; cenários ESP-IDF e fallback declarado para recursos ausentes |
+| ESP32-S3 LX7 | referência S3, grafo/TIE próprios e [checked/Core](XTENSA_CHECKED_CORE_R06.md) ensaiado separadamente do LX6 | parcial: um core 0/boot, frequência fixa, GPIO de laboratório; não herda aceite LX6/ARM | serviço/restart/unload e rollback parcial, diferenças de ISA/SoC/ROM, multicore, memória/periféricos e USB por capacidades; firmware S3 real |
 | Uno R3 ATmega328P | [GPIO](AVR_GPIO_CORE_R07.md), [Timer0 interno/IRQ](AVR_TIMER0_CORE_R07.md), [relógio C](AVR_RELOGIO_C_R07.md) e [lógica C no circuito](AVR_LOGICA_C_R07.md), com loader/API/Scheduler e Stop/Start MSVC | ISA parcial; perfil de laboratório PBn..PDn; sem aliases Arduino, mux/fuses ou placa aceita | UI/roteamento de placa, ISA/corpus diferencial completos, EEPROM/Flash programável, demais IRQ/timers, PWM nos pads/ADC/UART/SPI/I2C e Arduino core |
 | Leonardo ATmega32U4 | [GPIO](AVR_GPIO_CORE_R07.md), [Timer0 interno/IRQ](AVR_TIMER0_CORE_R07.md) e [lógica C no circuito](AVR_LOGICA_C_R07.md), com SRAM/vetores próprios e Stop/Start MSVC | ISA parcial; perfil de laboratório PBn..PFn; sem placa aceita | UI/roteamento/mux/fuses, demais timers/IRQ e corpus Arduino real; USB exigido pelo firmware deve ser suportado ou recusado explicitamente |
 | Due SAM3X8E | ISA Cortex-M3 como requisito do usuário | F/G: backend M4F atual não certifica M3/SAM | perfil CPU, controladores de IRQ/clock, memória, PIO, timers, UART/USART/SPI/TWI/ADC/DAC e DMA/PDC específicos; Arduino SAM real |

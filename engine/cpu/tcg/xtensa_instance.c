@@ -11,6 +11,12 @@
 #include "xtensa_retire.h"
 #include "xtensa_map.h"
 #include "registers.h"
+#include "debug_points.h"
+#ifdef LQEMU_XTENSA_CLOCK_EXPERIMENT
+#include "clock_capture.h"
+#include "clock_restore.h"
+#include "exclusive_idle.h"
+#endif
 
 struct LqTcgXtensaInstance {
     LqTcgXtensaCore *core;
@@ -88,8 +94,35 @@ typedef struct Call {
     uint64_t value,*output;
     unsigned *bits;
     bool on;
+#ifdef LQEMU_XTENSA_CLOCK_EXPERIMENT
+    LqCpuClockState *clock;
+    LqCpuIdleState *idle_state;
+    LqCpuIdleResult *idle;
+#endif
 } Call;
-enum { SERVICE,MAP,RESET,IRQ,GET,SET,DEBUG,INVALIDATE };
+enum { SERVICE,MAP,RESET,IRQ,GET,SET,DEBUG,INVALIDATE,BREAK,WATCH,HOLD,SYNC,IDLE,CLOCK_GET,IDLE_QUERY };
+#ifdef LQEMU_XTENSA_CLOCK_EXPERIMENT
+static int clock_sample(CPUState *cpu,Call *call)
+{
+    if(first_cpu!=cpu || CPU_NEXT(cpu))return -ENOTSUP;
+    LqTcgClockSample sample;int status=lq_tcg_clock_capture(cpu,&sample);if(status)return status;
+    if(sample.mode!=LQ_TCG_CLOCK_RATIONAL)return -ENOTSUP;
+    LqCpuClockState clock={sample.own.now_ps,sample.own.period_num,sample.own.hz,sample.own.phase,call->in->config.clock_hz};
+    if(call->kind==CLOCK_GET){if(!call->clock)return -EINVAL;*call->clock=clock;return 0;}
+    if(!call->idle_state)return -EINVAL;
+    LqCpuIdleState state={.own=clock,.deadline_ps=LQ_TIME_NEVER};
+    state.sleeping=cpu->halted && !cpu->stop && !cpu->stopped && cpu_work_list_empty(cpu) &&
+        !qatomic_read(&call->in->runner.exit_requested) && !cpu_has_work(cpu);
+    int64_t delta=qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,QEMU_TIMER_ATTR_ALL);
+    if(delta>=0) {
+        int64_t absolute,raw;
+        if(__builtin_add_overflow(sample.reported_global_ns,delta,&absolute) ||
+           __builtin_sub_overflow(absolute,sample.bias_ns,&raw) || raw<0 || raw>=LQ_TIME_NEVER/1000)return -ERANGE;
+        state.deadline_ps=raw*1000;
+    }
+    *call->idle_state=state;return 0;
+}
+#endif
 static int dispatch(CPUState *cpu,void *opaque)
 {
     Call *c=opaque;LqTcgXtensaInstance *in=c->in;
@@ -102,6 +135,14 @@ static int dispatch(CPUState *cpu,void *opaque)
     case SET:return lq_tcg_gdb_set_le(cpu,c->reg,c->value);
     case DEBUG:return lq_tcg_host_map_debug(&in->map,c->address,c->buffer,c->length,c->on);
     case INVALIDATE:return lq_tcg_host_map_invalidate(&in->map,c->address,c->length);
+    case BREAK:return lq_tcg_breakpoint(cpu,c->address,c->on);
+    case WATCH:return lq_tcg_watchpoint(cpu,c->address,c->size,c->access,c->on);
+#ifdef LQEMU_XTENSA_CLOCK_EXPERIMENT
+    case HOLD:return lq_tcg_clock_hold_native_warp(cpu,c->on);
+    case SYNC:{int status=lq_tcg_clock_publish_completed_single(cpu);if(!status)qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL);return status;}
+    case IDLE:return lq_tcg_exclusive_idle(cpu,qatomic_read(&in->runner.exit_requested)!=0,&in->io.cycles,c->value,c->idle);
+    case CLOCK_GET:case IDLE_QUERY:return clock_sample(cpu,c);
+#endif
     }
     return -ENOTSUP;
 }
@@ -141,6 +182,22 @@ int lq_tcg_xtensa_instance_cycles(LqTcgXtensaInstance *in,uint64_t *out)
     if(in->phase!=LQ_XTENSA_READY)return -EBUSY;
     *out=in->io.cycles;return 0;
 }
+int lq_tcg_xtensa_instance_breakpoint(LqTcgXtensaInstance *in,uint32_t address,bool on)
+{Call c={.kind=BREAK,.address=address,.on=on};return invoke(in,&c);}
+int lq_tcg_xtensa_instance_watchpoint(LqTcgXtensaInstance *in,uint32_t address,uint32_t size,unsigned access,bool on)
+{Call c={.kind=WATCH,.address=address,.size=size,.access=access,.on=on};return invoke(in,&c);}
+#ifdef LQEMU_XTENSA_CLOCK_EXPERIMENT
+int lq_tcg_xtensa_instance_native_hold(LqTcgXtensaInstance *in,bool enter)
+{Call c={.kind=HOLD,.on=enter};return invoke(in,&c);}
+int lq_tcg_xtensa_instance_native_sync(LqTcgXtensaInstance *in)
+{Call c={.kind=SYNC};return invoke(in,&c);}
+int lq_tcg_xtensa_instance_native_idle(LqTcgXtensaInstance *in,uint64_t maximum,LqCpuIdleResult *out)
+{Call c={.kind=IDLE,.value=maximum,.idle=out};return invoke(in,&c);}
+int lq_tcg_xtensa_instance_clock(LqTcgXtensaInstance *in,LqCpuClockState *out)
+{Call c={.kind=CLOCK_GET,.clock=out};return invoke(in,&c);}
+int lq_tcg_xtensa_instance_idle_query(LqTcgXtensaInstance *in,LqCpuIdleState *out)
+{Call c={.kind=IDLE_QUERY,.idle_state=out};return invoke(in,&c);}
+#endif
 bool lq_tcg_xtensa_instance_request_exit(LqTcgXtensaInstance *in)
 {return in && qatomic_load_acquire(&in->published) && lq_tcg_xtensa_runner_request_exit(&in->runner);}
 static int close_owner(CPUState *cpu,void *opaque)

@@ -4,7 +4,9 @@
 memória emprestada e retirada. Acrescenta attach, map, run, reset, IRQ,
 contadores, registradores GDB, memória de debug e invalidação, com fases
 explícitas. Não publica a tabela `tcg-xtensa`: bootstrap e adaptação à API
-checked do Core continuam pendentes.
+checked do Core eram pendentes nesta campanha. A etapa posterior
+[provedor checked no Core](XTENSA_CHECKED_CORE_R06.md) acrescenta esse
+bootstrap num perfil exclusivo de um core/boot por processo.
 
 O construtor copia metadados CPU e callbacks; o teste apaga o buffer do
 descritor antes do realize. Instâncias frescas podem ser descartadas;

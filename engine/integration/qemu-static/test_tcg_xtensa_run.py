@@ -35,6 +35,7 @@ def main():
     parser.add_argument('--retire', action='store_true', help='compose terminal RR/AS/TB retirement for owned graphs')
     parser.add_argument('--direct-owner',action='store_true',help='replace RR CPU hooks with an explicit caller-thread owner; requires owned/retire')
     parser.add_argument('--instance-manifest',type=Path,help='Core cold-loader report for tracked direct instances; requires direct-owner')
+    parser.add_argument('--checked-provider',action='store_true',help='build an exclusive checked DLL with rational clock and explicit bootstrap; requires instance manifest')
     parser.add_argument('--firmware-manifest',type=Path,help='verified Core cold-loader report for direct ELF execution')
     args = parser.parse_args()
     if args.retire and not args.owned_core:
@@ -43,6 +44,8 @@ def main():
         parser.error('--direct-owner requires --owned-core --retire')
     if args.instance_manifest and not args.direct_owner:
         parser.error('--instance-manifest requires --direct-owner')
+    if args.checked_provider and not args.instance_manifest:
+        parser.error('--checked-provider requires --instance-manifest')
     if args.firmware_manifest and (not args.owned_core or args.retire):
         parser.error('direct firmware requires --owned-core without --retire')
     root = Path(__file__).resolve().parents[3]
@@ -87,7 +90,7 @@ def main():
         for group in ('inputs','artifacts'):
             for path,digest in instance_firmware[group].items():assert sha(path)==digest,path
         for path in [args.instance_manifest.resolve(),here/'tcg-xtensa-instance-test.c',here/'xtensa-map.S',
-                     *[own/n for n in ('host_map.c','host_map.h','xtensa_map.c','xtensa_map.h','xtensa_instance.c','xtensa_instance.h','xtensa_core_chip.c','xtensa_core_chip.h','registers.h','registers.inc')],
+                     *[own/n for n in ('host_map.c','host_map.h','xtensa_map.c','xtensa_map.h','xtensa_instance.c','xtensa_instance.h','xtensa_core_chip.c','xtensa_core_chip.h','registers.h','registers.inc','debug_points.c','debug_points.h')],
                      root/'engine/chips/src/chip.c',root/'engine/chips/src/chip_cpu.c']:
             inputs[str(path)]=sha(path)
     firmware=None
@@ -107,6 +110,27 @@ def main():
                 'xtensa_owner_rr.inc','xtensa_retire_tb.inc','xtensa_retire_trace.inc')]]:
             inputs[str(path)] = sha(path)
     commands = []
+    overlay=None;clock_generated={}
+    if args.checked_provider:
+        import stage_clock
+        native_source=(build/'../src').resolve()
+        native_names=('accel/tcg/icount-common.c','include/sysemu/cpu-timers.h','system/vnext_b.c')
+        originals={name:(native_source/name).read_text() for name in native_names}
+        payloads,clock_sources=stage_clock.project_clock_files(originals)
+        for path in [Path(stage_clock.__file__).resolve(),*[native_source/name for name in native_names],*clock_sources,
+                     *[own/name for name in ('xtensa_runtime.c','xtensa_runtime.h','xtensa_engine.c','xtensa_rcu.inc','exclusive_idle.c','exclusive_idle.h','clock_capture.inc','clock_capture.h','clock_restore.inc','clock_restore.h','clock_idle.inc','clock_idle.h','clock_frequency.inc','clock_frequency.h','clock_wire.c','clock_wire.h','clock_translate.c')],
+                     root/'engine/cpu/src/engines.c']:
+            inputs[str(path)]=sha(path)
+        overlay=output/'clock-overlay'
+        for name,payload in payloads.items():
+            if name=='accel/tcg/lqemu-rational-clock.inc':
+                old=b'int desired = setting && !strcmp(setting, "rational");'
+                assert payload.count(old)==1
+                payload=payload.replace(old,b'int desired = 1; (void)setting; /* fixed rational provider profile */')
+            dest=overlay/name;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(payload);clock_generated[str(dest)]=sha(dest)
+        consumers=subprocess.check_output(['rg','-l','IcountMark',str(native_source),'-g','*.c','-g','*.h'],text=True).splitlines()
+        mark_consumers=sorted(Path(path).relative_to(native_source).as_posix() for path in consumers)
+        assert mark_consumers==['accel/tcg/icount-common.c','accel/tcg/loop-trace.c','include/sysemu/cpu-timers.h'],mark_consumers
 
     def run(command, name, cwd=build, extra=None, timeout=90, failure=None):
         started = time.monotonic()
@@ -146,6 +170,10 @@ def main():
             command.insert(1, '-DLQEMU_XTENSA_RETIRE_EXPERIMENT=1')
         if args.direct_owner:
             command[1:1]=['-DLQEMU_XTENSA_DIRECT_EXPERIMENT=1','-Werror']
+        if args.checked_provider:
+            command[1:1]=['-DLQEMU_XTENSA_CLOCK_EXPERIMENT=1','-DLQEMU_WITH_TCG_XTENSA_CHECKED=1',
+                '-iquote',str(overlay/'include'),'-iquote',str(overlay/'accel/tcg'),
+                '-I'+str(overlay/'include'),'-I'+str(overlay/'accel/tcg'),'-I'+str(root/'engine/core/include')]
         for flag, value in (('-c', str(source)), ('-o', str(obj)), ('-MF', str(obj)+'.d'), ('-MQ', str(obj))):
             if flag in command:
                 command[command.index(flag)+1] = value
@@ -157,6 +185,8 @@ def main():
             if not path.is_absolute():
                 path = build/path
             path = path.resolve()
+            if args.checked_provider:
+                assert path!=(build/'../src/include/sysemu/cpu-timers.h').resolve(),('original IcountMark header used',source)
             dependencies[str(path)] = sha(path)
     extras = []
     units = [here/'tcg-xtensa-run-test.c', own/'xtensa_run.c', own/'prepared_run.c', own/'host_io.c', own/'exit_gate.c']
@@ -164,8 +194,12 @@ def main():
         units[0]=here/'tcg-xtensa-direct-test.c';units.append(own/'xtensa_direct.c')
     if args.instance_manifest:
         units[0]=here/'tcg-xtensa-instance-test.c'
-        units += [own/n for n in ('host_map.c','xtensa_map.c','xtensa_instance.c','xtensa_core_chip.c')]
+        units += [own/n for n in ('host_map.c','xtensa_map.c','xtensa_instance.c','xtensa_core_chip.c','debug_points.c')]
         units += [root/'engine/chips/src/chip.c',root/'engine/chips/src/chip_cpu.c']
+    if args.checked_provider:
+        units[0]=own/'xtensa_runtime.c'
+        units += [own/n for n in ('xtensa_engine.c','exclusive_idle.c','clock_wire.c','clock_translate.c')]
+        units.append(root/'engine/cpu/src/engines.c')
     if args.owned_core:
         units.append(own/'xtensa_core.c')
     if args.firmware_manifest:
@@ -176,13 +210,14 @@ def main():
         extras.append(str(obj))
     objects[objects.index(mains[0])] = extras[0]
     objects += extras[1:]
-    generated = {}
+    generated = dict(clock_generated)
     if args.retire:
         compositions=[('system/physmem.c','xtensa_address_space.inc'),
                                 ('accel/tcg/tb-maint.c','xtensa_retire_tb.inc'),
                                 ('accel/tcg/loop-trace.c','xtensa_retire_trace.inc'),
                                 ('accel/tcg/tcg-accel-ops-rr.c','xtensa_owner_rr.inc')]
         if args.instance_manifest:compositions += [('target/xtensa/helper.c',None),('gdbstub/gdbstub.c','registers.inc')]
+        if args.checked_provider:compositions += [('accel/tcg/icount-common.c',None),('util/rcu.c','xtensa_rcu.inc')]
         for suffix,addition in compositions:
             candidates=[r for r in rows if r['file'].replace('\\','/').endswith('/'+suffix)]
             if suffix=='gdbstub/gdbstub.c':
@@ -192,7 +227,18 @@ def main():
             original = (Path(template['directory'])/template['file']).resolve()
             inputs[str(original)] = sha(original)
             source = output/('native-'+Path(suffix).name)
-            if args.instance_manifest and suffix=='target/xtensa/helper.c':
+            if args.checked_provider and suffix=='accel/tcg/icount-common.c':
+                text='#include "qemu/osdep.h"\n#include "sysemu/cpu-timers.h"\nvoid lq_retained_start_warp_timer(void);\n#define icount_start_warp_timer lq_retained_start_warp_timer\n'
+                text+=(overlay/suffix).read_text()+'\n#undef icount_start_warp_timer\n'
+                text+=''.join('#include "'+(own/name).as_posix()+'"\n' for name in ('clock_capture.inc','clock_restore.inc','clock_idle.inc'))
+                text+='void icount_start_warp_timer(void){if(!lq_tcg_clock_warp_held())lq_retained_start_warp_timer();}\n'
+            elif args.checked_provider and suffix=='util/rcu.c':
+                text=original.read_text()
+                for old,new in [('void rcu_register_thread(void)','static void lq_xtensa_rcu_register_raw(void)'),
+                                ('void rcu_unregister_thread(void)','static void lq_xtensa_rcu_unregister_raw(void)'),
+                                ('static void __attribute__((__constructor__)) rcu_init(void)','static void lq_xtensa_rcu_initialize(void)')]:
+                    assert text.count(old)==1,old;text=text.replace(old,new)
+            elif args.instance_manifest and suffix=='target/xtensa/helper.c':
                 text=original.read_text();before='    if (ret == 0) {\n        hwaddr page = paddr & TARGET_PAGE_MASK;'
                 assert text.count(before)==1
                 text=text.replace(before,'    if (ret == 0) ret = lq_tcg_xtensa_map_policy(cs, address, paddr, size, access_type, &access, &page_size);\n'+before)
@@ -225,22 +271,47 @@ def main():
             compile_unit(source,obj,template,'compile-native-'+Path(suffix).stem)
             command = list(template.get('arguments') or shlex.split(template['command']))
             old = command[command.index('-o')+1]
-            if suffix=='gdbstub/gdbstub.c' and objects.count(old)==0:
-                # This unit normally lives inside libgdb_system.a. Define all
-                # its original symbols first, so its old member is not pulled.
+            if suffix in ('gdbstub/gdbstub.c','util/rcu.c') and objects.count(old)==0:
+                # Define every symbol of this archive member before archives,
+                # so the old member (including its constructor) is not pulled.
                 protected[str(build/old)]=sha(build/old)
                 objects.insert(0,str(obj));continue
             assert objects.count(old)==1, old
             objects[objects.index(old)]=str(obj)
     rsp = output/'probe.rsp'
     rsp.write_text(' '.join(shlex.quote(p) for p in objects), encoding='utf-8')
-    exe = output/'xtensa-run-test.exe'
+    exe = output/('lqemu-cpu-xtensa.dll' if args.checked_provider else 'xtensa-run-test.exe')
     wrappers = ['-Wl,--wrap=qemu_vfree'] if args.retire else []
     runner_wrappers=[] if args.direct_owner else ['-Wl,--wrap=tcg_cpu_exec','-Wl,--wrap=lq_tcg_xtensa_run_prepared']
     if args.instance_manifest:
         wrappers=[]
         runner_wrappers=['-Wl,--wrap='+name for name in ('lq_tcg_xtensa_map_policy','lq_tcg_host_map_debug','tb_flush','lq_tcg_host_map_reclaimed')]
-    run([compiler, '-m64', '@'+str(rsp), *flags, *runner_wrappers, *wrappers, '-o', exe], 'link')
+    extra_link=[]
+    if args.checked_provider:
+        wrappers=[];runner_wrappers=[]
+        exports=output/'exports.def';exports.write_text('EXPORTS\n lq_cpu_engine_checked\n lq_cpu_clock_api\n lq_cpu_idle_api\n')
+        generated[str(exports)]=sha(exports);extra_link=['-shared','-Wl,--exclude-all-symbols',str(exports)]
+    run([compiler, '-m64', '@'+str(rsp), *flags, *runner_wrappers, *wrappers, *extra_link,'-o', exe], 'link')
+    if args.checked_provider:
+        objdump=Path(shutil.which('objdump',path=env['PATH'])).resolve();inputs[str(objdump)]=sha(objdump)
+        queue=[exe];copied={}
+        while queue:
+            item=queue.pop();data=run([objdump,'-p',item],'imports-'+item.stem)
+            for name in re.findall(r'DLL Name:\s*(\S+)',data):
+                source=sdk/name
+                if not source.exists() or name in copied:continue
+                dest=output/name;shutil.copy2(source,dest);copied[name]=dict(source=str(source),path=str(dest),sha256=sha(source));queue.append(dest)
+        for group in (inputs,protected,dependencies,generated):
+            for path,digest in group.items():assert sha(path)==digest,('input/reference changed',path)
+        for record in copied.values():assert sha(record['path'])==record['sha256'] and sha(record['source'])==record['sha256']
+        report=dict(passed=True,scope='build-only experimental checked Xtensa DLL; functional acceptance requires Core clients',
+            checkedProvider=True,functionalAcceptance=False,singleCore=True,nativeObjectReuse=True,rationalClockRequired=True,
+            rcuConstructorDeferred=True,modulePinnedOnActivation=True,nativeRuntimeRestart=False,moduleUnload=False,
+            physicalCyclesExact=False,inputs=inputs,protected=protected,dependencyHashes=dependencies,generated=generated,
+            commands=commands,provider=str(exe),providerSha256=sha(exe),runtimeDependencies=copied,markConsumers=mark_consumers,
+            coldManifest=str(args.instance_manifest.resolve()),coldManifestSha256=sha(args.instance_manifest))
+        (output/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+        print(json.dumps(dict(passed=True,buildOnly=True,provider=str(exe),output=str(output))));return
     if instance_firmware:
         runs=[];controls=[];programs={}
         for model in ('esp32','esp32s3'):
