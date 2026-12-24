@@ -61,6 +61,10 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
                 catch(...){std::lock_guard lock(m_owner.m_callbackState->mutex);m_clockSource->finishClock(request->token,false);throw;}
                 {std::lock_guard lock(m_owner.m_callbackState->mutex);m_clockSource->finishClock(request->token,status==0);}
                 if(status)throw std::runtime_error("checked RCC clock transaction refused: "+std::to_string(status));
+                // A staged clock/gate/status commit can assert an IRQ after
+                // this sleeping CPU already planned its next idle check.
+                // Admit that input now, rather than at the bookkeeping limit.
+                if(m_driver->defersInputIrq())m_driver->wakeForInput();
             }
         }
         // Read-side IRQ changes precede pin refresh/wakeups, which may create
@@ -163,7 +167,9 @@ public:
             status=m_driver->start([this](lqemu::CheckedCpuSession& cpu){
             if(m_clockSource && m_clockSource->requiresCheckedClock()){
                 LqCpuClockState clock{};const int s=cpu.clock(clock);if(s)return s;
-                if(clock.frequency_hz!=16000000)return -EINVAL;
+                LqChipCpuConfig config{};
+                if(!lq_chip_cpu_config(m_image.descriptor.data(),m_image.descriptor.size(),&config) ||
+                   !config.reset_hz || clock.frequency_hz!=config.reset_hz)return -EINVAL;
             }
             for(const auto& map:m_image.memory){
                 if(map.bytes && (map.owner || map.host || map.size))return -EINVAL;

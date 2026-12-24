@@ -1,5 +1,8 @@
 # R08: Cortex-M3 real e armazenamento SAM3X8E no Core
 
+Continuação aceita: [PMC/PIO e sinais elétricos no circuito](SAM3X_PIO_CLOCK_R08.md).
+O restante deste registro conserva o escopo e os resultados da primeira etapa.
+
 O provedor ARM checked passa a selecionar explicitamente Cortex-M3 para
 `cortex-m3`/`armv7m`, mantendo Cortex-M4F para `cortex-m4f`/`armv7em`.
 O nome de um tipo QOM não pode ser fornecido pelo descritor. A seleção

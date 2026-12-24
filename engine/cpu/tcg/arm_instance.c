@@ -357,10 +357,13 @@ static int native_idle_locked(LqTcgArmInstance *instance,uint64_t maximum,uint64
         native?lq_tcg_clock_idle_native(cpu,&before,&after,edge,true):lq_tcg_clock_idle(cpu,&before,&after,edge,true);
     if(status)return status;
     instance->io.cycles+=cycles;
-    if(!native && !service) {
+    if(!native && (!service || (first_cpu==cpu && !CPU_NEXT(cpu)))) {
         /* No native callback lies in the sub-ps tail. Complete that phase
          * before publication; the unchanged single-CPU context was checked
-         * under this same BQL before the idle transaction. */
+         * under this same BQL before the idle transaction. A one-core service
+         * needs the same publication: its zero-grant run deliberately does
+         * not use the exclusive engine's sync, and CLOCK_SET requires exact
+         * own/global equality. A cohort still retains its peer frontier. */
         int published=lq_tcg_clock_publish_completed_single(cpu);
         if(published)g_error("ARM native idle completion invariant (%d)",published);
     }

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Nominal Flash-boot integration profile, not a complete Due board.
+     Slow RC 32 kHz, crystal 12 MHz; switch latency one nominal slow cycle.
+     PIO excludes PC0/ERASE until MATRIX ownership is implemented. -->
+<chip version="1" name="sam3x8e-pio-clock" extends="sam3x8e-core.xml">
+  <peripherals>
+    <peripheral name="PMC" ip="sam-pmc" version="bootstrap" base="0x400e0600" size="0x110" clock="CPU"><irq name="ready" line="5"/></peripheral>
+    <peripheral name="EEFC0" ip="sam-eefc" version="wait-state" base="0x400e0a00" size="0x10" clock="CPU"/>
+    <peripheral name="EEFC1" ip="sam-eefc" version="wait-state" base="0x400e0c00" size="0x10" clock="CPU"/>
+    <peripheral name="PIOA" ip="sam-pio" version="digital" base="0x400e0e00" size="0x100" clock="CPU"><irq name="port" line="11"/></peripheral>
+    <peripheral name="PIOB" ip="sam-pio" version="digital" base="0x400e1000" size="0x100" clock="CPU"><irq name="port" line="12"/></peripheral>
+    <peripheral name="PIOC" ip="sam-pio" version="digital" base="0x400e1200" size="0x100" clock="CPU"><irq name="port" line="13"/></peripheral>
+    <peripheral name="PIOD" ip="sam-pio" version="digital" base="0x400e1400" size="0x100" clock="CPU"><irq name="port" line="14"/></peripheral>
+    <peripheral name="WDT" ip="sam-wdt" version="disable-only" base="0x400e1a50" size="0xc" clock="CPU"/>
+  </peripherals>
+</chip>

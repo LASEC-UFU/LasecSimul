@@ -1,0 +1,75 @@
+{
+  "passed": true,
+  "scope": "nominal SAM3X PMC/PIO in the real Core; SDK/board acceptance remains open",
+  "reports": {
+    "core": {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-pio-clock-2ffc0ae21d404788be73495732cc4588\\report.json",
+      "sha256": "055bbabd86f2851706b6b0f6ce7e12bdf2a91c8797812eaaab268a557c2fc1e2"
+    },
+    "hal": {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-pio-hal-b96e1dd4807043ff954df80c0a346b41\\report.json",
+      "sha256": "2287ac0cfbfe97f687b25cbf5b3e0d7144e8e59617d28ac8ce1d770ae9081e4f"
+    },
+    "native": {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-pio-native-full-8aa88665aa5f4eef99eef594b565e84a\\build\\report.json",
+      "sha256": "485b3ed1393a2612b64b9e60b7aa1d9acf4aa121849d6f111f4f4da179564656"
+    },
+    "session": {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-pio-session-0fd69dba2dc047f99d78d2626376c28b\\report.json",
+      "sha256": "306a49676703788b968488d102cc09fade7cd587be3e45fe570d36458847804e"
+    }
+  },
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "98e28fff083fef5d041ae8a3342257f85d0400cb98b47a8e49e0fce55417a0c5",
+  "textEntries": 1357,
+  "nativeProviderRebuilt": true,
+  "nativeProviderReusedInCore": true,
+  "nativeSourceUnits": 916,
+  "coreProcesses": 48,
+  "firmwareEpochs": 96,
+  "regressionProcesses": 448,
+  "halProcesses": 67,
+  "fixedClockM3Processes": 48,
+  "fixedClockM3Epochs": 96,
+  "diagnostics": [
+    {
+      "directory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-pio-clock-probe-0ee6274e1e3a4de1a580da0f0cef345b",
+      "acceptance": false,
+      "commandsSha256": "7ee874ae4c2ff074ea7f3e3554bd24e940b80a7609d540a12033b484997b3f01"
+    },
+    {
+      "directory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-pio-clock-probe-19a4aee8273f43cd826349bb47835b82",
+      "acceptance": false,
+      "commandsSha256": "a75a796bdeebb3732a999a43989ce907a3600b003a16db6d977ff3de96048a7e"
+    },
+    {
+      "directory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-pio-clock-probe-2087d1b9e0494264a56daa4f7026dd6c",
+      "acceptance": false,
+      "commandsSha256": "d3400d3383e1c14462933e711fa7ebc96a3c826823f274a005445e5d24e86973"
+    },
+    {
+      "directory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-pio-clock-probe-4089c3c82ca14f1b8f38b11243733977",
+      "acceptance": false,
+      "commandsSha256": "b581c2ad0eaa43994c14a523e08aaffdcf12fe472ef9726690d2f04d2906e85b"
+    },
+    {
+      "directory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-pio-clock-probe-75e29ccfb1884f168cc1028e211b8fc3",
+      "acceptance": false,
+      "commandsSha256": "eb3cfc71b007e8939891bc5d0098e6c58088d279f29f99f1faa530ce8e05ba1e"
+    },
+    {
+      "directory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-pio-clock-probe-f1343b23049e418b84a0f2f145f4a903",
+      "acceptance": false,
+      "commandsSha256": "25f37defe8171d3021c76441382ceb390a83b85e2a5c08b6989a70d14a16381e"
+    },
+    {
+      "directory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-sam3x-pio-clock-fa7b94efa1d048209a1fe7c4c938f7b9",
+      "acceptance": false,
+      "commandsSha256": "6d1a30bda4b5948b3b17eee568cf6e575223eb3bfadf5ea616ddfcd4102a4112"
+    }
+  ],
+  "binaryPayloads": false,
+  "physicalTimingAcceptance": false,
+  "arduinoDueAcceptance": false,
+  "fullAuditComplete": false
+}
