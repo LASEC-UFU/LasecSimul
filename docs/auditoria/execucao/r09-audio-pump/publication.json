@@ -1,0 +1,68 @@
+{
+  "manifesto.json": {
+    "sourceSha256": "1957b5efd8b24b5cfe5c71b12f5c12a3d5eaf0724a3d3bcb7af06842364da271",
+    "publishedSha256": "c0299ab2bfe4c9f8af4bc1503ed7de6d0b4367e17cc74ecf83228ee6a86b7118"
+  },
+  "inputs.json": {
+    "sourceSha256": "0b52649ddbb306cf19047e92fc94f90c93f4761275bf06acbeb7a4c205e6cfca",
+    "publishedSha256": "2e19baa3299bd2921634de3de542bff5d1ee62b76fe52aff1941807da608f4ab"
+  },
+  "commands.json": {
+    "sourceSha256": "93ab52adc6c468cd02a95e4f2fa2811965a0f4ddc9f6aacc14cb65aa73a8a0f0",
+    "publishedSha256": "a465bc1474528566da673b05b76fb92d819dc0c1b0b6e62206c49be42a5645e4"
+  },
+  "journal-report.json": {
+    "sourceSha256": "69f996c6ac125e8a4bc884ad8a5a081c3c67c0426b86863243d954ecf974bf0f",
+    "publishedSha256": "69f996c6ac125e8a4bc884ad8a5a081c3c67c0426b86863243d954ecf974bf0f"
+  },
+  "disk-core-report.json": {
+    "sourceSha256": "a128e0b050074737c44c71e8982c33b7cad9276ab86626ff3166bc0ed3853a05",
+    "publishedSha256": "a128e0b050074737c44c71e8982c33b7cad9276ab86626ff3166bc0ed3853a05"
+  },
+  "browser-report.json": {
+    "sourceSha256": "dc95d6a69fed3d7e0861585054fcf8bc4cce42f09c2d30330a27d45cdededf7c",
+    "publishedSha256": "dc95d6a69fed3d7e0861585054fcf8bc4cce42f09c2d30330a27d45cdededf7c"
+  },
+  "live-prefill-report.json": {
+    "sourceSha256": "f341b3c6a8df117d0d62232db2b31edb39b2e5f9048658d51bde306b8ef49b97",
+    "publishedSha256": "f341b3c6a8df117d0d62232db2b31edb39b2e5f9048658d51bde306b8ef49b97"
+  },
+  "live-browser-report.json": {
+    "sourceSha256": "0c1a74e5b3fefe8c46967dbc16d55f404d7163d239867b2f05396c5212890af1",
+    "publishedSha256": "0c1a74e5b3fefe8c46967dbc16d55f404d7163d239867b2f05396c5212890af1"
+  },
+  "live-vscode-report.json": {
+    "sourceSha256": "acd27c6235f0a11e23bc9bbdbee49873f3f06b6fc887760f71e6c58615dfa2a5",
+    "publishedSha256": "acd27c6235f0a11e23bc9bbdbee49873f3f06b6fc887760f71e6c58615dfa2a5"
+  },
+  "pump-0-legacy-ui-report.json": {
+    "sourceSha256": "d0c3adae1f1783bec78a57754be9b3de2b9386eabd0caa9b55ff64cf794631e4",
+    "publishedSha256": "d0c3adae1f1783bec78a57754be9b3de2b9386eabd0caa9b55ff64cf794631e4"
+  },
+  "pump-1-production-report.json": {
+    "sourceSha256": "10801394a8d6388f145421bd1a175644440ca72874f92571081f67b895f87071",
+    "publishedSha256": "10801394a8d6388f145421bd1a175644440ca72874f92571081f67b895f87071"
+  },
+  "pump-2-production-report.json": {
+    "sourceSha256": "ccc65de8a440c14fa31bf6695ba9a1b28ca1e8c81543561488045bbc0c90f058",
+    "publishedSha256": "ccc65de8a440c14fa31bf6695ba9a1b28ca1e8c81543561488045bbc0c90f058"
+  },
+  "pump-3-legacy-ui-report.json": {
+    "sourceSha256": "e82730d34e6713d9a45c8b2c02fa84126722ab655d50545aff3bcb9a8aca3a62",
+    "publishedSha256": "e82730d34e6713d9a45c8b2c02fa84126722ab655d50545aff3bcb9a8aca3a62"
+  },
+  "logs.jsonl": {
+    "sourceSha256": "86b58fd9a86729c522370d1fca3f0e4fe577928460e6d53a4fcc0d7b1f0c1303",
+    "sourceBinding": "sha256 of sorted source name/hash list as Python json.dumps(sort_keys=True)",
+    "publishedSha256": "5a966c6e2b38e1c04b91be5c0571f9183333cf9ac263f851322176056ce35aaa",
+    "logCount": 25
+  },
+  "pump-summary.json": {
+    "sourceBinding": "derived from published manifesto.json",
+    "publishedSha256": "dd60c7453591e154b981ff7211becbe7b4fe1a52e38c451702320f5c6998b143"
+  },
+  "regression-instruments-report.json": {
+    "sourceSha256": "f60dbf5dedf08e71e025777a6add10b3002cb8521cca78341bcfbaa2c0f4caa9",
+    "publishedSha256": "697698fa40dd68265b7740eef9b1ecc019cee71acf8326f3196b79311d9f76ea"
+  }
+}

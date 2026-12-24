@@ -54,5 +54,5 @@ window.addEventListener('message',event=>{const message=event.data;
     if(Number.isSafeInteger(message.statusId))api.postMessage({type:'audioDiskStatusSeen',statusId:message.statusId});
   }else if(message?.type==='historyError')status.textContent=message.message;
 });
-let nextRequest=0;setInterval(()=>{if(performance.now()<nextRequest)return;nextRequest=performance.now()+(live.enabled?10:60);api.postMessage({type:'historyRequest'});},10);api.postMessage({type:'ready'});
+setInterval(()=>api.postMessage({type:'historyRequest'}),60);api.postMessage({type:'ready'});
 </script></body></html>

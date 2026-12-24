@@ -40,6 +40,8 @@ O caminho normal da produção, que também executa os seis fatores em sequênci
 
 Foi identificado um próximo limite no código atual: `audio-capture.html` consulta a cada 60 ms quando o monitor está desligado, contra 10 ms quando está ligado. A 48 kHz/3x, o ring de 8.192 amostras cobre somente 56,89 ms de parede. Se a drenagem parar na página sem `more`, o próximo pedido pode chegar depois desse horizonte, mesmo com produtor capaz. O Core retém tempo e reancora o pacing ao liberar a espera; aumentar a página não muda esse intervalo. Isso explica por que é necessário ensaiar a cadência de consulta separadamente, preservando capacidade, captura e recibos, antes de aceitar o caso sem monitor.
 
+A etapa posterior de [consulta pelo host](AUDIO_PUMP_HOST_R09.md) remove essa dependência do timer visual e preserva acima os resultados anteriores. A comparação melhora a mediana de 3x sem monitor, mas não aprova velocidade sustentada ou áudio contínuo.
+
 ## Evidências
 
 [Manifesto](execucao/r09-audio-pages/manifesto.json), [resumo dos consumidores](execucao/r09-audio-pages/consumer-summary.json), [produção no VS Code](execucao/r09-audio-pages/live-vscode-report.json), [Core/Chromium](execucao/r09-audio-pages/live-browser-report.json), [V1/V2 e arquivo longo](execucao/r09-audio-pages/journal-report.json), [arquivo/Core](execucao/r09-audio-pages/disk-core-report.json) e [comandos](execucao/r09-audio-pages/commands.json). Os seis relatórios de consumidores e logs textuais ficam no mesmo diretório; `publication.json` vincula os bytes originais aos publicados. O resumo identifica o manifesto publicado e a fórmula das medianas. Binários, perfis, áudio bruto dos ensaios longos e diagnóstico privado do PC não foram publicados.

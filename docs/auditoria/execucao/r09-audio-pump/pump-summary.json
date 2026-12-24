@@ -1,0 +1,78 @@
+{
+  "sourcePublishedManifestSha256": "c0299ab2bfe4c9f8af4bc1503ed7de6d0b4367e17cc74ecf83228ee6a86b7118",
+  "method": "Median/min/max of achievedRate over four short windows per pump/monitor/rate; legacy-ui restores accepted HTML and disables only the host pump",
+  "groups": [
+    {
+      "mode": "legacy-ui",
+      "monitor": false,
+      "requestedRate": 3,
+      "windows": 4,
+      "minimum": 2.100290639937844,
+      "median": 2.4704895622166134,
+      "maximum": 2.860085299045698
+    },
+    {
+      "mode": "legacy-ui",
+      "monitor": false,
+      "requestedRate": 0,
+      "windows": 4,
+      "minimum": 5.963562224677065,
+      "median": 6.585106943169482,
+      "maximum": 7.111726923020684
+    },
+    {
+      "mode": "legacy-ui",
+      "monitor": true,
+      "requestedRate": 3,
+      "windows": 4,
+      "minimum": 2.9147204442811523,
+      "median": 2.9630925408876756,
+      "maximum": 2.995606909464454
+    },
+    {
+      "mode": "legacy-ui",
+      "monitor": true,
+      "requestedRate": 0,
+      "windows": 4,
+      "minimum": 5.912123273543814,
+      "median": 6.389034148534391,
+      "maximum": 6.950641403602068
+    },
+    {
+      "mode": "production",
+      "monitor": false,
+      "requestedRate": 3,
+      "windows": 4,
+      "minimum": 2.6991822094328657,
+      "median": 2.815617931392328,
+      "maximum": 2.923966691729682
+    },
+    {
+      "mode": "production",
+      "monitor": false,
+      "requestedRate": 0,
+      "windows": 4,
+      "minimum": 6.038660424536213,
+      "median": 6.96096100421971,
+      "maximum": 7.157398501514679
+    },
+    {
+      "mode": "production",
+      "monitor": true,
+      "requestedRate": 3,
+      "windows": 4,
+      "minimum": 2.8971386460695148,
+      "median": 2.995098596334207,
+      "maximum": 3.0108426064344544
+    },
+    {
+      "mode": "production",
+      "monitor": true,
+      "requestedRate": 0,
+      "windows": 4,
+      "minimum": 5.966591776183576,
+      "median": 6.251579621785217,
+      "maximum": 6.322063369242857
+    }
+  ]
+}

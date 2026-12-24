@@ -29,6 +29,7 @@ vm.runInNewContext(fs.readFileSync(path.join(root,"out/ui/panels/ElectricalInstr
     if (name === "fs") return fs;if (name === "path") return path;
     if (name === "crypto") return require("crypto");
     if (name.endsWith("ElectricalHistoryFlow")) return { ElectricalHistoryFlow };
+    if (name.endsWith("AudioHistoryPump")) return require("../visual/AudioHistoryPump");
     if (name.endsWith("ElectricalHistorySubscription")) return { ElectricalHistorySubscription };
     if (name.endsWith("AudioJournal")) return require("../audio/AudioJournal");
     if (name.endsWith("LiveAudioEncoder")) return require("../audio/LiveAudioEncoder");

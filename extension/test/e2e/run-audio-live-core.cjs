@@ -33,6 +33,7 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
       if(name==='vscode')return{window:{createWebviewPanel:()=>fake},ViewColumn:{Active:1},Uri:{file:fsPath=>({fsPath})}};
       if(['fs','path','crypto','os'].includes(name))return require(name);
       if(name.endsWith('ElectricalHistoryFlow'))return{ElectricalHistoryFlow};if(name.endsWith('ElectricalHistorySubscription'))return{ElectricalHistorySubscription};
+      if(name.endsWith('AudioHistoryPump'))return require(path.join(root,'out/visual/AudioHistoryPump.js'));
       if(name.endsWith('AudioJournal'))return require(path.join(root,'out/audio/AudioJournal.js'));if(name.endsWith('historyProtocol'))return{electricalHistoryReceipt};
       if(name.endsWith('LiveAudioEncoder'))return require(path.join(root,'out/audio/LiveAudioEncoder.js'));
       if(name.endsWith('extensionRoot'))return{extensionRoot:()=>root};if(name.endsWith('standaloneWebview'))return{showInAuxiliaryWindow:async()=>{}};

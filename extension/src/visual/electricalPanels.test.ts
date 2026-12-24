@@ -35,6 +35,7 @@ vm.runInNewContext(fs.readFileSync(path.join(root,"out/ui/panels/ElectricalInstr
     if (name === "crypto") return require("crypto");
     if (name === "os") return { homedir: () => "C:/audio-test" };
     if (name.endsWith("ElectricalHistoryFlow")) return { ElectricalHistoryFlow };
+    if (name.endsWith("AudioHistoryPump")) return require("./AudioHistoryPump");
     if (name.endsWith("ElectricalHistorySubscription")) return { ElectricalHistorySubscription };
     if (name.endsWith("AudioJournal")) return audioJournal;
     if (name.endsWith("LiveAudioEncoder")) return require("../audio/LiveAudioEncoder");
@@ -121,11 +122,11 @@ void (async () => {
   assert.equal(savedAudio.length,1);assert.ok(audioPanel.posted.some(message=>message.type==='historyError'));
   audioPanel.close!();
   const diskPath=path.join(fs.mkdtempSync(path.join(require('os').tmpdir(),'lqemu-audio-panel-')),'recording.lqaudio');
-  saveTarget={scheme:'file',fsPath:diskPath};const diskClient=makeClient();
+  saveTarget={scheme:'file',fsPath:diskPath};const diskClient=makeClient();let producedRows=5000;
   diskClient.readInstrumentHistory=async (_id,request)=>{
-    assert.equal(request.maxRows,4096);const from=request.sinceSeq??0,count=Math.min(request.maxRows!,5000-from),state=Buffer.alloc(12+count*16);state.writeUInt32LE(count,8);
+    assert.equal(request.maxRows,4096);const from=request.sinceSeq??0,count=Math.min(request.maxRows!,producedRows-from),state=Buffer.alloc(12+count*16);state.writeUInt32LE(count,8);
     for(let i=0;i<count;++i){state.writeBigUInt64LE((BigInt(from+i)*1000000000n+47999n)/48000n,12+i*16);state.writeDoubleLE(.25,20+i*16);}
-    return {subscriptionId:1,ready:true,closed:false,state,channels:1,sampleRateHz:48000,sampleIntervalNs:20833,kind:'channelHistory',generation:1,fromSeq:from,toSeq:from+count,sealedToSeq:5000,availableToSeq:5000,reset:request.generation===undefined,lost:0,more:from+count<5000,totalRecorded:5000,overwritten:0,cleared:0,clockRewinds:0,explicitResets:0,oldestNs:0,latestNs:104145834,bufferedSamples:count,sealedOnly:true};
+    return {subscriptionId:1,ready:true,closed:false,state,channels:1,sampleRateHz:48000,sampleIntervalNs:20833,kind:'channelHistory',generation:1,fromSeq:from,toSeq:from+count,sealedToSeq:producedRows,availableToSeq:producedRows,reset:request.generation===undefined,lost:0,more:from+count<producedRows,totalRecorded:producedRows,overwritten:0,cleared:0,clockRewinds:0,explicitResets:0,oldestNs:0,latestNs:Math.ceil((producedRows-1)*1e9/48000),bufferedSamples:count,sealedOnly:true};
   };
   const requestDisk=():void=>{void Panel.readNativeHistory('disk-audio',diskClient as unknown as CoreClient,'1',chunk=>({componentId:'disk-audio',audio:decodeAudioHistory(chunk)}),()=>true,()=>{});};
   Panel.open('disk-audio','Disk audio','audio',requestDisk,()=>{},()=>{});const diskPanel=panels.at(-1)!;
@@ -134,10 +135,13 @@ void (async () => {
   while(diskClient.acknowledgements.at(-1)!==5000){assert.ok(Date.now()<until);await new Promise(resolve=>setTimeout(resolve,2));}
   assert.deepEqual(diskClient.acknowledgements,[4096,5000],'synchronized disk receipt works without any browser receipt');
   assert.equal((await audioJournal.scanAudioJournal(diskPath)).rows,5000);
+  Panel.updateAudioControl({status:'running',rate:3});producedRows=6000;
+  while(diskClient.acknowledgements.at(-1)!==6000){assert.ok(Date.now()<until,'host pump must find new rows after an empty tail without a browser request');await new Promise(resolve=>setTimeout(resolve,2));}
+  assert.equal((await audioJournal.scanAudioJournal(diskPath)).rows,6000);
   assert.equal(diskPanel.posted.filter(message=>message.type==='audioDiskStatus').length,1,'a hidden browser has only one unprocessed progress message');
   const heldStatus=diskPanel.posted.find(message=>message.type==='audioDiskStatus')!;
   diskPanel.receive!({type:'audioDiskStatusSeen',statusId:heldStatus.statusId});await settle();
-  assert.ok(diskPanel.posted.some(message=>message.type==='audioDiskStatus' && message.rows===5000));
+  assert.ok(diskPanel.posted.some(message=>message.type==='audioDiskStatus' && message.rows===6000));
   diskPanel.receive!({type:'stopAudioDisk'});
   while(!diskPanel.posted.some(message=>message.type==='audioDiskStatus' && message.active===false)){assert.ok(Date.now()<until);const last=diskPanel.posted.filter(message=>message.type==='audioDiskStatus').at(-1)!;diskPanel.receive!({type:'audioDiskStatusSeen',statusId:last.statusId});await new Promise(resolve=>setTimeout(resolve,2));}
   diskPanel.close!();

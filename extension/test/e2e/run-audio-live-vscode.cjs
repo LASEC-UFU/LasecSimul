@@ -7,11 +7,20 @@ assert(output&&core);fs.mkdirSync(output,{recursive:true});const fixture=path.jo
 fs.cpSync(path.join(root,'out'),path.join(fixture,'out'),{recursive:true,filter:file=>!file.endsWith('.map')});
 fs.cpSync(path.join(root,'out-webview/electrical'),path.join(fixture,'out-webview/electrical'),{recursive:true,filter:file=>!file.endsWith('.map')});
 fs.mkdirSync(path.join(fixture,'media'));for(const name of ['audio-capture.html','audio-live-worklet.js'])fs.copyFileSync(path.join(root,'media',name),path.join(fixture,'media',name));
+const pumpMode=process.env.LASECSIMUL_AUDIO_PUMP_EXPERIMENT??'production';assert.ok(['production','legacy-ui'].includes(pumpMode));
+const htmlFile=path.join(fixture,'media/audio-capture.html');
+if(pumpMode==='legacy-ui'){
+  const source=fs.readFileSync(htmlFile,'utf8'),current="setInterval(()=>api.postMessage({type:'historyRequest'}),60);api.postMessage({type:'ready'});";
+  assert.equal(source.split(current).length,2);
+  const previous="let nextRequest=0;setInterval(()=>{if(performance.now()<nextRequest)return;nextRequest=performance.now()+(live.enabled?10:60);api.postMessage({type:'historyRequest'});},10);api.postMessage({type:'ready'});";
+  fs.writeFileSync(htmlFile,source.replace(current,previous));
+  assert.equal(require('crypto').createHash('sha256').update(fs.readFileSync(htmlFile)).digest('hex'),process.env.LASECSIMUL_AUDIO_PUMP_LEGACY_HTML_SHA256,'legacy polling HTML must match the accepted previous source');
+}
 fs.copyFileSync(path.join(__dirname,'audio-live-timing.cjs'),path.join(fixture,'audio-live-timing.cjs'));
 fs.writeFileSync(path.join(fixture,'package.json'),JSON.stringify({name:'lqemu-audio-fixture',publisher:'lqemu-test',version:'1.0.0',engines:{vscode:'^1.85.0'},activationEvents:['*'],main:'fixture.cjs'}));
 const recordingExperiment=process.env.LASECSIMUL_AUDIO_RECORDING_EXPERIMENT??'production',recordingRows=recordingExperiment==='production'?4096:Number(recordingExperiment),profileOnly=process.env.LASECSIMUL_AUDIO_PROFILE_ONLY==='1';
 assert.ok(['production','0','1024','4096'].includes(recordingExperiment));
-const configuration={fixture,output,core,recordingRows,recordingOverride:recordingExperiment!=='production'};
+const configuration={fixture,output,core,recordingRows,recordingOverride:recordingExperiment!=='production',pumpMode};
 async function activate(context){
   const fs=require('fs'),path=require('path'),vscode=require('vscode'),{spawn}=require('child_process');
   const config=CONFIG,pipe='audio-vscode-'+process.pid;
@@ -27,6 +36,7 @@ async function activate(context){
       const recording=id.startsWith('electrical-');super(id,recording&&config.recordingRows===0?{...consumer,read:async()=>undefined}:consumer,retry,recording&&config.recordingRows?config.recordingRows:rows);
     }};
   }
+  if(config.pumpMode==='legacy-ui')require('./out/visual/AudioHistoryPump').AudioHistoryPump=class{update(){}stop(){}dispose(){}};
   const {ElectricalInstrumentPanel:Panel}=require('./out/ui/panels/ElectricalInstrumentPanel');
   const {sampleTime,instrumentHistory}=require('./audio-live-timing.cjs');
   const client=new CoreClient(pipe,{connectTimeoutMs:10000,requestTimeoutMs:5000});let active=true,control={status:'paused',rate:1},last=-1,processing=false;
@@ -93,7 +103,7 @@ async function command(action,rate){const id=++seq;fs.writeFileSync(path.join(ou
     await command('pause');
   }
   await command('stop');await frame.waitForFunction(()=>window.liveNode.context.state==='suspended');await frame.locator('#liveStop').click();await frame.waitForFunction(()=>window.liveNode.context.state==='closed');
-  fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({passed:true,vscode:activation.version,realCore:true,realWebview:true,realWorklet:true,recordingRows,recordingExperiment,profileOnly,productionRecording:recordingExperiment==='production',cases,cadence,pauseClockFrozen:cases.length===6,closed:true},null,2)+'\n');console.log('Live audio VS Code: PASS');
+  fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({passed:true,vscode:activation.version,realCore:true,realWebview:true,realWorklet:true,recordingRows,recordingExperiment,pumpMode,fixtureHtmlSha256:require('crypto').createHash('sha256').update(fs.readFileSync(htmlFile)).digest('hex'),profileOnly,productionRecording:recordingExperiment==='production',cases,cadence,pauseClockFrozen:cases.length===6,closed:true},null,2)+'\n');console.log('Live audio VS Code: PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{
   try{if(fs.existsSync(path.join(output,'activated.json')))await command('close');}catch{}
   try{await browser?.close();}catch{}

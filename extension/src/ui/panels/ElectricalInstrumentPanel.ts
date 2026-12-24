@@ -14,12 +14,17 @@ import { electricalHistoryReceipt } from "../webview/electrical/historyProtocol"
 import { AudioJournal, exportAudioJournal, scanAudioJournal, type AudioJournalProgress } from "../../audio/AudioJournal";
 import type {LiveAudioControl} from "../webview/electrical/liveAudioProtocol";
 import {LiveAudioEncoder} from "../../audio/LiveAudioEncoder";
+import {AudioHistoryPump} from "../../visual/AudioHistoryPump";
 
 type InstrumentRecord = {
   panel: vscode.WebviewPanel;
   kind: "scope" | "logic" | "audio";
   audioJournal?: AudioJournal;
   audioPath?: string;
+  audioPump?:AudioHistoryPump;
+  audioSampleRateHz?:number;
+  audioExecutionActive?:boolean;
+  audioCurrent?:()=>boolean;
   diskChanging?: boolean;
   diskLatest?: AudioJournalProgress & {active:boolean};
   diskStatusId?: number;
@@ -53,8 +58,11 @@ export class ElectricalInstrumentPanel {
     const panel = vscode.window.createWebviewPanel("lasecsimul.electricalInstrument", label, vscode.ViewColumn.Active,
       { enableScripts: true, retainContextWhenHidden: true });
     const record: InstrumentRecord = { panel, kind, request, exportData, updateProperty, saveSettings, setPauseCondition };
+    if(kind==='audio')record.audioPump=new AudioHistoryPump(()=>{
+      if(panels.get(componentId)===record&&record.audioCurrent?.()&&record.native?.client.connected!==false)return record.request();else record.audioPump?.stop();
+    },error=>{void panel.webview.postMessage({type:'historyError',message:String(error)});});
     panels.set(componentId, record);
-    panel.onDidDispose(() => { record.native?.flow.dispose();record.live?.flow.dispose();
+    panel.onDidDispose(() => { record.audioPump?.dispose();record.native?.flow.dispose();record.live?.flow.dispose();
       void record.audioJournal?.close().catch(error=>vscode.window.showErrorMessage("Não foi possível sincronizar a gravação em "+record.audioPath+": "+String(error)));
       if (panels.get(componentId) === record) panels.delete(componentId); });
     panel.webview.onDidReceiveMessage((message: { type?: string; sinceNs?: number; name?: string; content?: string; property?: string; value?: unknown; settings?: string; expression?: string; base64?: string; statusId?:number; controlId?:number; receipt?:unknown }) => {
@@ -74,6 +82,7 @@ export class ElectricalInstrumentPanel {
         if(record.diskLatest && record.diskLatest!==previous.progress)publishDiskStatus(record,record.diskLatest);
       } else if (message?.type === "ready" || message?.type === "historyRequest") {
         if (message.type === "ready") { record.native?.flow.dispose();record.native = undefined;
+          record.audioSampleRateHz=undefined;record.audioExecutionActive=false;record.audioCurrent=undefined;updateAudioPump(record);
           record.live?.flow.dispose();record.live=undefined;record.liveEnabled=false;record.liveControlPending=undefined;
           record.diskPending=undefined;if(record.diskLatest)publishDiskStatus(record,record.diskLatest); }
         record.request(message.type === "historyRequest" ? message.sinceNs : undefined);
@@ -85,7 +94,7 @@ export class ElectricalInstrumentPanel {
           void panel.webview.postMessage({ type: "historyError", message: String(error) });
         });
       } else if (kind === "audio" && message?.type === "startAudioDisk" && !record.diskChanging && !record.audioJournal) {
-        record.diskChanging=true;
+        record.diskChanging=true;updateAudioPump(record);
         void (async()=>{
           const target=await vscode.window.showSaveDialog({filters:{"Gravação bruta de áudio":["lqaudio"]}});
           if(!target)return;if(target.scheme!=="file")throw new Error("Escolha um arquivo local para gravar o áudio");
@@ -97,7 +106,7 @@ export class ElectricalInstrumentPanel {
         })().catch(error=>panel.webview.postMessage({type:"historyError",message:"Não foi possível iniciar a gravação: "+String(error)}))
           .finally(()=>{record.diskChanging=false;record.request();});
       } else if (kind === "audio" && message?.type === "stopAudioDisk" && !record.diskChanging && record.audioJournal) {
-        record.diskChanging=true;const journal=record.audioJournal;record.audioJournal=undefined;
+        record.diskChanging=true;updateAudioPump(record);const journal=record.audioJournal;record.audioJournal=undefined;
         record.native?.flow.dispose();record.native=undefined;
         void journal.close().then(()=>publishDiskStatus(record,{active:false,...journal.status}))
           .catch(error=>panel.webview.postMessage({type:"historyError",message:"Erro ao encerrar a gravação: "+String(error)}))
@@ -132,19 +141,20 @@ export class ElectricalInstrumentPanel {
     processed: (batch: ElectricalHistoryBatch) => void, executionActive = true, control?:LiveAudioControl): Promise<void> {
     const record = panels.get(componentId);
     if (!record) return;
+    record.audioExecutionActive=executionActive;record.audioCurrent=current;
     if(control)this.updateAudioControl(control);
-    if (record.diskChanging) return;
-    if (record.native?.stopped && !executionActive) { await record.native.flow.poll();return; }
+    if (record.diskChanging) {updateAudioPump(record);return;}
+    if (record.native?.stopped && !executionActive) { await record.native.flow.poll();updateAudioPump(record);return; }
     if (record.native?.client !== client || record.native.instanceId !== instanceId || record.native.stopped ||
         (record.native.inactive && executionActive)) {
-      record.native?.flow.dispose();record.latest = undefined;
+      record.native?.flow.dispose();record.latest = undefined;record.audioSampleRateHz=undefined;
       const captureId = `electrical-${randomUUID()}`;
       const subscription = new ElectricalHistorySubscription(client,instanceId,captureId,(message) => {
         if (record.native?.flow.captureId === captureId)
           void record.panel.webview.postMessage({ type: "historyError", message });
       });
       const flow: ElectricalHistoryFlow = new ElectricalHistoryFlow(captureId, {
-        read: (request) => subscription.read(request), decode,
+        read: (request) => subscription.read(request), decode:chunk=>{const payload=decode(chunk);if(payload?.audio)record.audioSampleRateHz=payload.audio.sampleRateHz;return payload;},
         acknowledge: (generation,toSeq) => subscription.acknowledge(generation,toSeq),
         release: () => subscription.release(),
         post: async (batch) => {
@@ -180,18 +190,22 @@ export class ElectricalInstrumentPanel {
       }
       await record.live.flow.poll();
     }
+    updateAudioPump(record);
   }
 
   static updateAudioControl(control:LiveAudioControl):void{
     if(!Number.isFinite(control.rate)||control.rate<0)return;audioControl=control;
     for(const record of panels.values())if(record.kind==='audio'){
       if(control.status==='stopped'){record.live?.flow.dispose();record.live=undefined;}
+      updateAudioPump(record);
       if(record.liveEnabled)publishLiveControl(record,control);
     }
   }
 
   static async freezeNativeHistories(client: CoreClient): Promise<void> {
     for (const record of panels.values()) {
+      record.audioPump?.stop();
+      record.audioExecutionActive=false;
       for (;;) {
         record.live?.flow.dispose();record.live=undefined;if(record.liveEnabled)publishLiveControl(record,{status:'stopped',rate:audioControl.rate});
         const binding = record.native;
@@ -202,6 +216,11 @@ export class ElectricalInstrumentPanel {
       }
     }
   }
+}
+
+function updateAudioPump(record:InstrumentRecord):void{
+  record.audioPump?.update({status:record.diskChanging||!record.audioExecutionActive||!record.audioCurrent?.()||!record.native||record.native.client.connected===false||record.native.stopped||record.native.inactive?'stopped':audioControl.status,
+    rate:audioControl.rate,sampleRateHz:record.audioSampleRateHz});
 }
 
 function publishLiveControl(record:InstrumentRecord,control:LiveAudioControl,force=false):void{
