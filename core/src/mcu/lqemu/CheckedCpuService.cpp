@@ -43,10 +43,18 @@ int CheckedCpuService::start()
     if(s.ready)return -EALREADY;
     if(!s.attempted) {
         s.owner=std::this_thread::get_id();s.attempted=true;
+    }
+    if(!s.service) {
 #ifdef _WIN32
-        auto module=LoadLibraryExW(s.library.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
-        if(!module)throw std::runtime_error("checked service library load failed: "+std::to_string(GetLastError()));
-        s.module=module;
+        if(!s.module) {
+            s.module=LoadLibraryExW(s.library.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+            if(!s.module)throw std::runtime_error("checked service library load failed: "+std::to_string(GetLastError()));
+        }
+        auto module=static_cast<HMODULE>(s.module);
+        const LqCpuServiceTimeApi *timeApi=nullptr;
+        const LqCpuServiceSyncApi *syncApi=nullptr;
+        const LqCpuClockApi *clockApi=nullptr;
+        const LqCpuIdleApi *idleApi=nullptr;
         using Lookup=const LqCpuServiceApi*(*)(const char*,uint32_t);
         auto lookup=reinterpret_cast<Lookup>(GetProcAddress(module,"lq_cpu_service_api"));
         auto api=lookup?lookup(s.engineName.c_str(),LQ_CPU_SERVICE_API_VERSION):nullptr;
@@ -63,20 +71,18 @@ int CheckedCpuService::start()
         using TimeLookup=const LqCpuServiceTimeApi*(*)(const char*,uint32_t);
         auto timeLookup=reinterpret_cast<TimeLookup>(GetProcAddress(module,"lq_cpu_service_time_api"));
         if(timeLookup) {
-            auto timeApi=timeLookup(s.engineName.c_str(),LQ_CPU_SERVICE_TIME_API_VERSION);
+            timeApi=timeLookup(s.engineName.c_str(),LQ_CPU_SERVICE_TIME_API_VERSION);
             if(!timeApi || timeApi->api_version!=LQ_CPU_SERVICE_TIME_API_VERSION || timeApi->struct_size<sizeof(LqCpuServiceTimeApi) || !timeApi->sample)
                 throw std::runtime_error("checked service time capability is incompatible");
-            s.timeApi=timeApi;
         }
         using SyncLookup=const LqCpuServiceSyncApi*(*)(const char*,uint32_t);
         auto syncLookup=reinterpret_cast<SyncLookup>(GetProcAddress(module,"lq_cpu_service_sync_api"));
         if(syncLookup) {
-            auto syncApi=syncLookup(s.engineName.c_str(),LQ_CPU_SERVICE_SYNC_API_VERSION);
+            syncApi=syncLookup(s.engineName.c_str(),LQ_CPU_SERVICE_SYNC_API_VERSION);
             if(!syncApi || syncApi->api_version!=LQ_CPU_SERVICE_SYNC_API_VERSION || syncApi->struct_size<sizeof(LqCpuServiceSyncApi) || !syncApi->join || !syncApi->begin)
                 throw std::runtime_error("checked service synchronization capability is incompatible");
-            s.syncApi=syncApi;
         }
-        if((api->supported_cpu_ops&LQ_CPU_SERVICE_IDLE_OPS) && !s.syncApi)
+        if((api->supported_cpu_ops&LQ_CPU_SERVICE_IDLE_OPS) && !syncApi)
             throw std::runtime_error("checked service idle capability needs synchronization");
         if((api->supported_cpu_ops&LQ_CPU_SERVICE_CLOCK_OPS) && s.cores.size()==1) {
             using ClockLookup=const LqCpuClockApi*(*)(const char*,uint32_t);
@@ -84,9 +90,9 @@ int CheckedCpuService::start()
             auto clock=lookupClock?lookupClock(cpu->name,LQ_CPU_CLOCK_API_VERSION):nullptr;
             if(!clock || clock->api_version!=LQ_CPU_CLOCK_API_VERSION || !clock->get || !clock->set_hz)
                 throw std::runtime_error("checked service clock capability is incompatible");
-            s.clockApi=clock;
+            clockApi=clock;
         }
-        if(std::any_of(s.cores.begin(),s.cores.end(),[](const Core& core){return core.requiresClock;}) && !s.clockApi)
+        if(std::any_of(s.cores.begin(),s.cores.end(),[](const Core& core){return core.requiresClock;}) && !clockApi)
             throw std::runtime_error("checked service plan requires a supported single-core clock capability");
         if(api->supported_cpu_ops&LQ_CPU_SERVICE_IDLE_OPS) {
             using IdleLookup=const LqCpuIdleApi*(*)(const char*,uint32_t);
@@ -94,9 +100,10 @@ int CheckedCpuService::start()
             auto idle=lookupIdle?lookupIdle(cpu->name,LQ_CPU_IDLE_API_VERSION):nullptr;
             if(idle && (idle->api_version!=LQ_CPU_IDLE_API_VERSION || idle->struct_size<sizeof(LqCpuIdleApi) || !idle->query))
                 throw std::runtime_error("checked service idle query capability is incompatible");
-            s.idleApi=idle;
+            idleApi=idle;
         }
-        s.api=api;std::vector<LqCpuCreateInfo> profiles;profiles.reserve(s.cores.size());
+        s.api=api;s.timeApi=timeApi;s.syncApi=syncApi;s.clockApi=clockApi;s.idleApi=idleApi;
+        std::vector<LqCpuCreateInfo> profiles;profiles.reserve(s.cores.size());
         for(const auto& core:s.cores)profiles.push_back({LQ_CPU_CHECKED_API_VERSION,core.model.c_str(),core.descriptor.data(),core.descriptor.size()});
         LqCpuServiceInfo info{LQ_CPU_SERVICE_API_VERSION,static_cast<uint32_t>(profiles.size()),profiles.data()};
         const int status=api->create(&info,&s.service);if(status)return status;

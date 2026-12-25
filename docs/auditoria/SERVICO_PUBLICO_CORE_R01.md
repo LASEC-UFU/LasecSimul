@@ -49,3 +49,12 @@ O baseline contém `packet/` e `build/report.json` verificados pelo script. A re
 Próximos gates: integrar o horizonte ao Scheduler, ligar produtores/timers/IRQ/idle/clock com causalidade comum, exercitar falhas parciais e corpus, ampliar ciclos/soak/RSS e concluir a política de lifecycle. F411, Xtensa LX6/LX7, AVR e SAM3X continuam exigindo implementação/aceite próprios. Não houve benchmark novo de IRQ 100 kHz, certificação física nem aprovação de licenças/distribuição.
 
 Permanece o requisito global de velocidades 1,00x, 1,50x, 2,00x, 2,50x, 3,00x e Livre para MCU, FPGA, CLP, gráficos e áudio. O fator altera a relação com tempo de parede preservando timestamps, ordem e dados no tempo virtual; cinco minutos simulados a 5,00x devem consumir um minuto real quando o PC sustentar a carga. A vazão desses fatores ainda precisa ser medida na composição integrada.
+
+## Atualização: recuperação da preparação do host
+
+A [correção posterior no host](RECUPERACAO_HOST_SERVICO_R01.md) permite
+repetir a carga/validação/criação quando ainda não existe handle, mantendo
+o owner e o módulo carregado. Também evita publicar capacidades opcionais
+parciais após validação recusada. Passaram fixtures GCC/MSVC e 780 sessões
+lógicas com a DLL ARM intacta. Essa recuperação da fronteira do Core não
+aprova rollback de bootstrap nativo, restart ou unload do serviço.

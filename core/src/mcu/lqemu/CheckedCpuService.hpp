@@ -23,6 +23,8 @@ public:
     ~CheckedCpuService();
     CheckedCpuService(const CheckedCpuService&)=delete;
     CheckedCpuService& operator=(const CheckedCpuService&)=delete;
+    // A pre-create refusal can be retried by the same owner. Loaded native
+    // modules stay pinned; a created handle is retained across start errors.
     int start();
     int close();
     bool closed() const;
