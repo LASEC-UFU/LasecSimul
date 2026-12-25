@@ -1,0 +1,239 @@
+{
+  "passed": true,
+  "archiveSha256": "530052387dabcca988efeb3a441006bf8d04edfafdf5461d1e50db1436bd8370",
+  "entries": [
+    {
+      "path": "archive-only-controls/incomplete-retrieval/result.log",
+      "sha256": "222c3dd303e717a5e414cc445fb8ccbd605cc879a636912821de0aa6ae9ba8b6",
+      "bytes": 572
+    },
+    {
+      "path": "archive-only-controls/installed-source/result.log",
+      "sha256": "6c70ec351fb30fcd505ac74a36e77e908394d673de03a3f5e82dd988bc0f9578",
+      "bytes": 850
+    },
+    {
+      "path": "archive-only-controls/local-files/result.log",
+      "sha256": "14b0f35ff88301a5d3bf5043d70e0c0ceffb5707dcd44ad1d8d48aeeaeb6df23",
+      "bytes": 812
+    },
+    {
+      "path": "archive-only-controls/local-tar/result.log",
+      "sha256": "14b0f35ff88301a5d3bf5043d70e0c0ceffb5707dcd44ad1d8d48aeeaeb6df23",
+      "bytes": 812
+    },
+    {
+      "path": "archive-only-controls/selection-mismatch/result.log",
+      "sha256": "6c70ec351fb30fcd505ac74a36e77e908394d673de03a3f5e82dd988bc0f9578",
+      "bytes": 850
+    },
+    {
+      "path": "configuration/commands.json",
+      "sha256": "567d0e90ff60d1a351839b1782f569b05ad56ed83036d12cd879b72126d2bbce",
+      "bytes": 2758
+    },
+    {
+      "path": "configuration/compile-graph.json",
+      "sha256": "102bf92799553f7e3fd4ffe98f2367bf0d63b741b4e485945015ade07b537eca",
+      "bytes": 378
+    },
+    {
+      "path": "configuration/compiler-descriptors.json",
+      "sha256": "a212b87522b793a46e7c595ba8a19daae0e9a6891d4310769c33904997e0d38e",
+      "bytes": 4623408
+    },
+    {
+      "path": "configuration/generator-descriptors.json",
+      "sha256": "6e3ceac4c1242aac73889eae5fc10154056ca44f526ae56381f8de26a3df6272",
+      "bytes": 81259
+    },
+    {
+      "path": "configuration/header-comparisons.json",
+      "sha256": "21ab77034b2554e9fdf386baa7d53404ffde6007894f55371654831bd09c5b4a",
+      "bytes": 2261
+    },
+    {
+      "path": "configuration/launch.json",
+      "sha256": "af571c717bded33016920b2dbd43bd08f9ac07c5a46e7226807aea626ebf28c0",
+      "bytes": 4022
+    },
+    {
+      "path": "configuration/source-materialization.json",
+      "sha256": "f29d7dcf64ef3b43ce4f1780dc41ff9762ceb16e87db1044a10530a5f17ba368",
+      "bytes": 1172156
+    },
+    {
+      "path": "controls/cached-archive/result.log",
+      "sha256": "1a943ba3e7df9f8c709ba8e25ea74ca5b5beabed7971d95268c79446114a04ab",
+      "bytes": 773
+    },
+    {
+      "path": "controls/coverage/result.log",
+      "sha256": "d20a7f1d322b164ad1d13d60210bba730286c0ab453e6d700bf8e6a40216090a",
+      "bytes": 674
+    },
+    {
+      "path": "controls/descriptor/result.log",
+      "sha256": "d69c0886feb0a1fc5e8d02c9dca43750a792eb50bbdc0f148889bfa5d1a970e6",
+      "bytes": 849
+    },
+    {
+      "path": "controls/escape/result.log",
+      "sha256": "7872f195793a2b31a13ffb93c4c2ecb5d9d750f63cbba0406ee461c73aca46ed",
+      "bytes": 1038
+    },
+    {
+      "path": "controls/existing-output/result.log",
+      "sha256": "866be7f56661eff261a22ae473d5191645f84246e5f2606dd7d5ce67487ee918",
+      "bytes": 741
+    },
+    {
+      "path": "controls/local-archive/result.log",
+      "sha256": "508f097f0a530aaad72110d022b952b46efd7a357acd926f11169130886dd4bd",
+      "bytes": 829
+    },
+    {
+      "path": "controls/optimized-python/result.log",
+      "sha256": "525f035869a8f992e02b59ae7b48c435eff0fbb75d851009b94ea2694328673a",
+      "bytes": 41
+    },
+    {
+      "path": "controls/signature/result.log",
+      "sha256": "1ec3e04adf46d8d5e61a4563ca7b4fd1ebfd46b899b8cc799488dbbe7be16f39",
+      "bytes": 827
+    },
+    {
+      "path": "owned-tools/archive_only_configuration_sdk.py",
+      "sha256": "e41c6f7d88420a179ebce0d5b85b96f81098af6ec7e27d667e45c87a84e31246",
+      "bytes": 4150
+    },
+    {
+      "path": "owned-tools/collect_configuration_sdk.py",
+      "sha256": "de6e9d07fa7569010c2952aaa88f6df835d69b9372c353294bfa631cc1d82e1a",
+      "bytes": 7244
+    },
+    {
+      "path": "owned-tools/configuration_sdk_provider.py",
+      "sha256": "0d3600117419e034ae66059a7da243eef00ad9b5c54d573d21d0089f17fe78a6",
+      "bytes": 12833
+    },
+    {
+      "path": "owned-tools/native_sdk_packages.py",
+      "sha256": "2c881072bc7d0f09d90dbdcfdb9d4240d6fe3b3c9747f97d687827a3b3e5f602",
+      "bytes": 10234
+    },
+    {
+      "path": "owned-tools/native_sdk_signatures.py",
+      "sha256": "28fccaf80aa405592f186ce372d1217ba4806f4e6b696a2c13f21982ff11ccf6",
+      "bytes": 5149
+    },
+    {
+      "path": "owned-tools/probe_archive_only_configuration_sdk.py",
+      "sha256": "10e1dcf0726d99cba8e2098998dc5f7de9e23149030d228843b883eda4c12791",
+      "bytes": 3353
+    },
+    {
+      "path": "owned-tools/probe_configuration_sdk_provider.py",
+      "sha256": "e2e1bb71c43feff8599a66d1f20bea5ee1444affa9c392c1ae506a2ca1cce44f",
+      "bytes": 4272
+    },
+    {
+      "path": "owned-tools/reobtain_configuration_sdk.py",
+      "sha256": "7773271e61406aa261964f466aa4580e262fbdd4a46ffd5d3d56ab2235e2ebd5",
+      "bytes": 4122
+    },
+    {
+      "path": "owned-tools/smoke_native_sdk_packages.py",
+      "sha256": "8d36b1bb6c17a86cf4594dda3360df5de1906e9211aa1382b0337bd66ae3f7f1",
+      "bytes": 4952
+    },
+    {
+      "path": "owned-tools/verify_configuration_sdk.py",
+      "sha256": "f2dc07de731afc48aa1a0082580a5ac45d5203203b9176f5963957aec7999708",
+      "bytes": 3935
+    },
+    {
+      "path": "reports/archive-only-controls.json",
+      "sha256": "763f87b641a4703ac7b6c8e6f1c4ed5bfd444ef529dc3ffeadf2e88b6b36b6e9",
+      "bytes": 1617
+    },
+    {
+      "path": "reports/capture.json",
+      "sha256": "fc61dfce550fa3e8832c7321b582e05128917aaa6d4ee8a64c2db1ac3c783b69",
+      "bytes": 1109
+    },
+    {
+      "path": "reports/configuration.json",
+      "sha256": "73e81729d4624bcb12571abbd1a3f8a493799c11daea7c94b0708ee601522115",
+      "bytes": 154657
+    },
+    {
+      "path": "reports/controls.json",
+      "sha256": "ed85f8cf6abb1a2017905136cd7551b4bb489854787289143e9011326a3f5cc9",
+      "bytes": 2296
+    },
+    {
+      "path": "reports/public-metadata-preparation.json",
+      "sha256": "aee95ce410cbd8525a85f3236eed218c834a139524a4723460239e80ac672657",
+      "bytes": 1097
+    },
+    {
+      "path": "reports/public-metadata-seed.json",
+      "sha256": "4169bc1a45b453307d3ea4aeb986557958ffa6a84651bbaa906368ab1c6751a3",
+      "bytes": 336
+    },
+    {
+      "path": "reports/restoration.json",
+      "sha256": "01e11ac12cf2d991aa2a33e617c67e985c6738bc25322996d391e8131d71d371",
+      "bytes": 553
+    },
+    {
+      "path": "reports/retrieval.json",
+      "sha256": "e666efc677523a1ea807b984841e57ae1aebb1375935c75b13c110945148eb02",
+      "bytes": 77851
+    },
+    {
+      "path": "reports/signatures.json",
+      "sha256": "7b08201cb2e623a978403f921ad3c68b594afc6534f9860c76b2b13de3201f82",
+      "bytes": 36375
+    },
+    {
+      "path": "reports/smoke.json",
+      "sha256": "3202f3c5687a33dfe2d7293a3cf80e0570c27bcb8d9c1be7292c3e1a625e99af",
+      "bytes": 10945
+    },
+    {
+      "path": "reports/verification.json",
+      "sha256": "f01456c99a1b7e30f305777f192837e4ba3ecfbce4bf82079544d1b6e470c507",
+      "bytes": 2910
+    },
+    {
+      "path": "sdk/recipe.json",
+      "sha256": "0641a9aa0d38a9b09615f6fde55991bc130f4d507e89dfcfc2d0682ee41c913b",
+      "bytes": 6177628
+    },
+    {
+      "path": "sdk/recipe.sha256",
+      "sha256": "303b14af04fd115816d50215b0551c51d309a13ee0e42d55570339bdbd405191",
+      "bytes": 66
+    },
+    {
+      "path": "sdk/signature-recipe.json",
+      "sha256": "253f23261df790e8276b0364ba918c3eab0aff3e66057ca14295fa9b472cc42a",
+      "bytes": 20785
+    },
+    {
+      "path": "smoke/commands.json",
+      "sha256": "698c802029d4ed1b177f880ad1ba28d524616b778090ff201ee8b43174b1ef98",
+      "bytes": 8790
+    }
+  ],
+  "thirdPartyBodiesPublished": false,
+  "runtimeAndPackageBodiesPublished": false,
+  "binariesPublished": false,
+  "pcTelemetryPublished": false,
+  "allRuntimePackagesReobtainable": true,
+  "sourceCorrespondenceComplete": false,
+  "licenseApproval": false,
+  "fullAuditComplete": false
+}

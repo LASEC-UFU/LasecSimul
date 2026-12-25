@@ -163,11 +163,15 @@ def restore(args):
     descriptor=package/'configuration-sdk.json'
     assert sha(descriptor)==(package/'configuration-sdk.sha256').read_text().strip(),'configuration SDK descriptor changed'
     model=json.loads(descriptor.read_text())
-    assert model['schema']==1
+    assert model['schema'] in (1,2)
+    if model['schema']==2:
+        assert model['localFiles']=={} and 'localArchive' not in model and 'localArchiveSha256' not in model
+        assert all(row['source']=='cached-package' and row['archivedFiles']==row['selectedFiles'] for row in model['packages'])
     output=args.output.resolve()
     assert not output.exists(),'configuration SDK destination exists'
     for name in model['files']:child(output,name)
-    assert sha(child(package,model['localArchive']))==model['localArchiveSha256'],'local runtime archive changed'
+    if model['schema']==1:
+        assert sha(child(package,model['localArchive']))==model['localArchiveSha256'],'local runtime archive changed'
     declared={}
     for row in model['packages']:
         for name,digest in row['selectedFiles'].items():
@@ -192,24 +196,25 @@ def restore(args):
     assert signature['passed'] and expected==actual
     output.mkdir(parents=True)
     for row in cached:extract_package(child(package,row['archive']),row['archivedFiles'],output)
-    with tarfile.open(child(package,model['localArchive']),'r') as stream:
-        completed=set()
-        for entry in stream:
-            name=archive_name(entry.name)
-            assert entry.isfile() and name in model['localFiles'] and name not in completed
-            destination=child(output,name)
-            assert not destination.exists()
-            destination.parent.mkdir(parents=True,exist_ok=True)
-            with stream.extractfile(entry) as source,destination.open('wb') as target:shutil.copyfileobj(source,target)
-            assert sha(destination)==model['localFiles'][name],name
-            completed.add(name)
-        assert completed==set(model['localFiles'])
+    if model['schema']==1:
+        with tarfile.open(child(package,model['localArchive']),'r') as stream:
+            completed=set()
+            for entry in stream:
+                name=archive_name(entry.name)
+                assert entry.isfile() and name in model['localFiles'] and name not in completed
+                destination=child(output,name)
+                assert not destination.exists()
+                destination.parent.mkdir(parents=True,exist_ok=True)
+                with stream.extractfile(entry) as source,destination.open('wb') as target:shutil.copyfileobj(source,target)
+                assert sha(destination)==model['localFiles'][name],name
+                completed.add(name)
+            assert completed==set(model['localFiles'])
     assert inventory(output)==model['files'],'configuration SDK inventory differs'
     save(output.with_name(output.name+'-restoration.json'),dict(passed=True,configurationSdkSha256=sha(descriptor),
         files=len(model['files']),packages=len(model['packages']),cachedArchives=len(cached),localFiles=len(model['localFiles']),
         signatureReportSha256=sha(signature_report),installedSdkRead=False,networkUsed=False,
         signatureValidationAgainstSuppliedKeyring=True,externalTrustAnchorEstablished=False,
-        allRuntimePackagesReobtainable=False,sourceCorrespondenceComplete=False,fullAuditComplete=False))
+        allRuntimePackagesReobtainable=model.get('allRuntimePackagesReobtainable',False),sourceCorrespondenceComplete=False,fullAuditComplete=False))
 
 
 def main():

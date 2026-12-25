@@ -1,5 +1,10 @@
 # Configure ARM com SDK e Python restaurados
 
+Continuação: o [SDK reobtido](SDK_REOBTIDO_R02.md) substitui os 16 conjuntos
+locais por archives recuperados e verificados, mantendo os 17.970 arquivos
+e reproduzindo novamente a configuração. Os limites abaixo conservam o
+estado da primeira campanha; fontes/notices, bootstrap e CI seguem abertos.
+
 Esta etapa continua o [provisionamento assinado do SDK](SDK_ASSINATURAS_R02.md)
 e o [build com fontes reconstruídos](BUILD_FONTES_RECONSTRUIDOS_R02.md).
 Configure/Meson agora foi executado com uma seleção explícita de ferramentas,
