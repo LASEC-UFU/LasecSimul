@@ -10,7 +10,7 @@ struct LqCpuService {
     LqTcgArmInstance *instances[SERVICE_CORES];CPUState *cpus[SERVICE_CORES];
     bool reserved[SERVICE_CORES];
     uint64_t generations[SERVICE_CORES];
-    unsigned count,made,booted,owner,closed;
+    unsigned count,made,booted,owner,closed,failed,building_thread;
     int status,shutdown_status;
     bool started,building,ready,closing,converted,returned,owner_exited,stop_prepared;
     bool failed_cleanup_ready;
@@ -25,6 +25,29 @@ static bool service_member(CPUState *cpu)
     for(unsigned i=0;i<active_service->count;++i)if(cpu==active_service->cpus[i])return true;
     return false;
 }
+static unsigned service_cpu_mask(const LqCpuService *s)
+{
+    unsigned mask=0;
+    for(unsigned i=0;i<s->count;++i)if(s->cpus[i])mask|=1u<<i;
+    return mask;
+}
+bool lq_tcg_arm_service_failed_build(const LqTcgArmCore *core,CPUState *target)
+{
+    LqCpuService *s=active_service;
+    if(!s || !bql_locked() || current_cpu || !s->building || s->ready || s->closing ||
+       s->building_thread!=qemu_get_thread_id() || s->made>=s->count ||
+       !s->instances[s->made] || lq_tcg_arm_instance_core(s->instances[s->made])!=core ||
+       (target && service_member(target)))return false;
+    for(unsigned i=0;i<s->count;++i)if(strcmp(s->config[i].model,"cortex-m4f"))return false;
+    CPUState *cpu;unsigned peers=0;
+    CPU_FOREACH(cpu) {
+        if(cpu==target)continue;
+        if(!service_member(cpu) || !cpu->created || cpu->running ||
+           !qdev_is_realized(DEVICE(cpu)))return false;
+        ++peers;
+    }
+    return peers==s->made;
+}
 bool lq_tcg_arm_service_admit(const LqTcgArmCoreConfig *config)
 {
     LqCpuService *s=active_service;
@@ -38,16 +61,16 @@ bool lq_tcg_arm_service_as_owner(CPUState *target)
 {
     LqCpuService *s=active_service;
     if(!s || !bql_locked() || s->owner!=qemu_get_thread_id() || current_cpu!=target ||
-       !service_member(target) || s->made!=s->count || s->booted!=((1u<<s->count)-1))return false;
+       !service_member(target) || s->booted!=service_cpu_mask(s))return false;
     CPUState *cpu;unsigned count=0;
     CPU_FOREACH(cpu){if(!service_member(cpu) || cpu->running || !qemu_cpu_is_self(cpu))return false;++count;}
-    return count==s->count;
+    return count==s->made;
 }
 bool lq_tcg_arm_service_terminal(CPUState *target)
 {
     LqCpuService *s=active_service;
     if(!s || !s->closing || !bql_locked() || s->owner!=qemu_get_thread_id() || current_cpu ||
-       !s->returned || s->closed!=((1u<<s->count)-1) || !lqemu_inproc_vcpu_exited() ||
+       !s->returned || s->closed!=service_cpu_mask(s) || !lqemu_inproc_vcpu_exited() ||
        !lqemu_inproc_io_cleanup_synchronized() || (target && !service_member(target)))return false;
     CPUState *cpu;
     CPU_FOREACH(cpu)if(!service_member(cpu) || cpu->running || !cpu->stopped || cpu->as ||
@@ -79,7 +102,7 @@ static void service_unmapped_write(void *opaque,uint32_t address,uint32_t value,
 {out->exit=true;}
 static void service_board(MachineState *machine)
 {
-    LqCpuService *s=active_service;g_assert(s);s->building=true;
+    LqCpuService *s=active_service;g_assert(s);s->building=true;s->building_thread=qemu_get_thread_id();
     const LqCpuHost host={NULL,service_unmapped_read,service_unmapped_write};
     for(unsigned i=0;i<s->count;++i) {
         char name[24];snprintf(name,sizeof(name),"core-%u",i);Error *error=NULL;
@@ -87,14 +110,13 @@ static void service_board(MachineState *machine)
         s->status=s->instances[i]?lq_tcg_arm_instance_realize(s->instances[i],&error):-ENOMEM;
         if(error)error_free(error);
         if(s->status) {
-            bool supported=s->count==1 && !strcmp(s->config[0].model,"cortex-m4f");
+            bool supported=true;
+            for(unsigned j=0;j<s->count;++j)supported&=!strcmp(s->config[j].model,"cortex-m4f");
             CPUState *failed=s->instances[i]?lq_tcg_arm_core_failed_cpu(lq_tcg_arm_instance_core(s->instances[i])):NULL;
             if(failed) {
                 int prepared=lq_tcg_arm_instance_prepare_failed(s->instances[i]);
-                /* The existing failed-CPU protocol validates a single M4
-                 * graph. A partial multi-core bootstrap remains owned. */
                 if(supported && !prepared) {
-                    s->cpus[i]=failed;++s->made;s->failed_cleanup_ready=true;
+                    s->cpus[i]=failed;s->failed|=1u<<i;++s->made;s->failed_cleanup_ready=true;
                 }
             } else if(supported) {
                 while(s->instances[i]) {
@@ -211,7 +233,7 @@ int lq_tcg_arm_service_start(LqCpuService *s)
             return s->status?s->status:-EIO;
         }
         if(s->status && !s->failed_cleanup_ready)return s->status;
-        while(s->booted!=((1u<<s->count)-1))SwitchToFiber(s->owner_fiber);
+        while(s->booted!=service_cpu_mask(s))SwitchToFiber(s->owner_fiber);
     }
     if(s->status)return s->status;
     for(unsigned i=0;i<s->count;++i){int status=lq_tcg_arm_session_prepare(s->instances[i]);if(status)return status;}
@@ -295,11 +317,11 @@ int lq_tcg_arm_service_close(LqCpuService **slot)
         if(s->status && !s->failed_cleanup_ready)return -ENOTSUP;
         s->closing=true;s->ready=false;
         if(s->owner_fiber && !s->owner_exited) {
-            for(unsigned i=0;i<s->count;++i)if(!(s->closed&(1u<<i))) {
+            for(unsigned i=0;i<s->count;++i)if(s->cpus[i] && !(s->closed&(1u<<i))) {
                 int status=0;
-                if(!s->status){status=lq_tcg_arm_session_prepare(s->instances[i]);if(status)return status;}
+                if(!(s->failed&(1u<<i))){status=lq_tcg_arm_session_prepare(s->instances[i]);if(status)return status;}
                 current_cpu=s->cpus[i];bql_lock();
-                status=s->status?lq_tcg_arm_instance_close_failed_owner(s->instances[i]):lq_tcg_arm_instance_close_owner(s->instances[i]);bql_unlock();
+                status=(s->failed&(1u<<i))?lq_tcg_arm_instance_close_failed_owner(s->instances[i]):lq_tcg_arm_instance_close_owner(s->instances[i]);bql_unlock();
                 if(status)return status;
                 s->closed|=1u<<i;
             }

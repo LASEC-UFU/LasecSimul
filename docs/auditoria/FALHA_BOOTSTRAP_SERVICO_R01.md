@@ -1,5 +1,9 @@
 # Fechamento após falha nativa no serviço M4
 
+Continuação posterior: [bootstrap de dois cores M4](FALHA_BOOTSTRAP_DUPLO_R01.md),
+com falhas nos dois slots, retirada de peers e campanha própria. Os limites
+abaixo conservam o escopo e a época desta campanha de uma instância.
+
 Continuação da [recuperação do host](RECUPERACAO_HOST_SERVICO_R01.md).
 Esta etapa conecta ao serviço o protocolo de retirada já existente para
 uma instância M4 parcialmente criada. A auditoria integral permanece aberta.

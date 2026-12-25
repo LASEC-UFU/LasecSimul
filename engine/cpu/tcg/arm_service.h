@@ -8,6 +8,9 @@
 #include "../include/lqemu/cpu_service_time.h"
 bool lq_tcg_arm_service_active(void);
 bool lq_tcg_arm_service_admit(const LqTcgArmCoreConfig *);
+/* I/O/BQL while constructing this service's current core only. Other
+ * registered CPUs must be its already realized M4 peers, not running. */
+bool lq_tcg_arm_service_failed_build(const LqTcgArmCore *,CPUState *);
 int lq_tcg_arm_service_exec(CPUState *);
 bool lq_tcg_arm_service_as_owner(CPUState *);
 bool lq_tcg_arm_service_terminal(CPUState *);

@@ -151,7 +151,8 @@ int lq_tcg_arm_core_rollback_empty(LqTcgArmCore **slot)
 {
     if (!slot || !bql_locked()) return -EINVAL;
     LqTcgArmCore *core=*slot;if (!core)return 0;
-    if (current_cpu || first_cpu || core->system.cpu || core->system.nvic.cpu) return -EBUSY;
+    if (current_cpu || (first_cpu && !lq_tcg_arm_service_failed_build(core,NULL)) ||
+        core->system.cpu || core->system.nvic.cpu) return -EBUSY;
     ARMv7MState *system=&core->system;
     if (core->state==CORE_FAILED) {
         if (system->enable_bitband || OBJECT(&system->dwt)->class ||
@@ -190,10 +191,11 @@ int lq_tcg_arm_core_rollback_unstarted(LqTcgArmCore **slot)
     if (!slot || !bql_locked()) return -EINVAL;
     LqTcgArmCore *core=*slot;if(!core)return 0;
     if(core->state==CORE_FAILED_EMPTY)return lq_tcg_arm_core_rollback_empty(slot);
-    if(core->state!=CORE_FAILED || current_cpu || first_cpu)return -EBUSY;
+    if(core->state!=CORE_FAILED || current_cpu)return -EBUSY;
     ARMCPU *arm=core->system.cpu;
     if(!arm)return lq_tcg_arm_core_rollback_empty(slot);
     CPUState *cpu=CPU(arm);
+    if(first_cpu && !lq_tcg_arm_service_failed_build(core,cpu))return -EBUSY;
     /* In the fixed native ARMv7M realization sequence env.nvic is assigned
      * before qdev_realize(CPU). A non-NULL link therefore excludes this path,
      * including a CPU realization that returned failure after side effects. */
@@ -229,8 +231,8 @@ int lq_tcg_arm_core_rollback_registered(LqTcgArmCore **slot)
     }
     /* Only the pre-address-space/pre-vCPU failure boundary is supported.
      * Later failures retain ownership for the owner/AS teardown protocol. */
-    if(!first_cpu)return lq_tcg_arm_core_rollback_unstarted(slot);
-    if(first_cpu!=cpu || CPU_NEXT(cpu) || cpu->created || cpu->running ||
+    if(!first_cpu || cpu->cpu_index==UNASSIGNED_CPU_INDEX)return lq_tcg_arm_core_rollback_unstarted(slot);
+    if(((first_cpu!=cpu || CPU_NEXT(cpu)) && !lq_tcg_arm_service_failed_build(core,cpu)) || cpu->created || cpu->running ||
        qdev_is_realized(DEVICE(cpu)) || cpu->as || cpu->cpu_ases || cpu->cpu_ases_count ||
        !cpu_work_list_empty(cpu) || !cpu->tb_jmp_cache ||
        arm->env.nvic!=&core->system.nvic || core->system.nvic.cpu!=arm ||
@@ -244,7 +246,7 @@ int lq_tcg_arm_core_rollback_registered(LqTcgArmCore **slot)
     if(status)return status;
     core_cpu_timers_close(arm);
     cpu_exec_unrealizefn(cpu);
-    g_assert(!first_cpu && !cpu->tb_jmp_cache && !lqemu_vmstate_opaque_entries(cpu));
+    g_assert((!first_cpu || lq_tcg_arm_service_failed_build(core,NULL)) && !cpu->tb_jmp_cache && !lqemu_vmstate_opaque_entries(cpu));
     for(unsigned i=0;i<NB_MMU_MODES;++i) {
         cpu->neg.tlb.f[i].table=NULL;cpu->neg.tlb.f[i].mask=0;
         cpu->neg.tlb.d[i].fulltlb=NULL;
@@ -339,7 +341,8 @@ static bool core_failed_cpu_ready(LqTcgArmCore *core)
     /* The fixed M4 handler reached AS/vCPU creation but qdev has not marked
      * success. Earlier CPU failures have separate rollback paths. Never
      * infer complete resources from the created flag alone. */
-    return cpu->created && first_cpu==cpu && !CPU_NEXT(cpu) && cpu->cc &&
+    return cpu->created && ((first_cpu==cpu && !CPU_NEXT(cpu)) ||
+        lq_tcg_arm_service_failed_build(core,cpu) || lq_tcg_arm_service_as_owner(cpu)) && cpu->cc &&
         cpu->as && cpu->cpu_ases && cpu->cpu_ases_count==1 && cpu->num_ases==1 &&
         cpu->memory==&core->system.container && cpu->tb_jmp_cache &&
         ARM_CPU(cpu)->env.nvic==&core->system.nvic && core->system.nvic.cpu==ARM_CPU(cpu) &&
@@ -358,7 +361,7 @@ int lq_tcg_arm_core_prepare_failed(LqTcgArmCore *core)
     ARMv7MState *system=&core->system;
     CPUState *cpu=system->cpu?CPU(system->cpu):NULL;
     if(!cpu || !core_failed_cpu_ready(core) || !cpu->created || cpu->running ||
-       first_cpu!=cpu || CPU_NEXT(cpu) || system->board_memory!=&core->memory ||
+       ((first_cpu!=cpu || CPU_NEXT(cpu)) && !lq_tcg_arm_service_failed_build(core,cpu)) || system->board_memory!=&core->memory ||
        core->memory.container!=&system->container || !QTAILQ_EMPTY(&core->memory.subregions) ||
        system->enable_bitband || qdev_is_realized(DEVICE(system)))return -ENOTSUP;
     bool dwt=OBJECT(&system->dwt)->class!=NULL;
@@ -548,7 +551,7 @@ int lq_tcg_arm_core_dispose(LqTcgArmCore **slot)
     if ((uintptr_t)slot >= (uintptr_t)core && (uintptr_t)slot - (uintptr_t)core < sizeof(*core))
         return -EINVAL;
     bool empty_failure=core->state==CORE_FAILED_EMPTY;
-    if (current_cpu || first_cpu) return -EBUSY;
+    if (current_cpu || (first_cpu && !(empty_failure && lq_tcg_arm_service_failed_build(core,NULL)))) return -EBUSY;
     if (!empty_failure && (core->state != CORE_CPU_RELEASED || !lqemu_inproc_vcpu_exited() ||
         !lq_tcg_arm_core_cpu_reclaimed(core) || !lq_tcg_arm_core_address_spaces_reclaimed(core))) return -EBUSY;
     ARMv7MState *system = &core->system;
@@ -584,7 +587,7 @@ int lq_tcg_arm_core_dispose(LqTcgArmCore **slot)
     object_unparent(OBJECT(core));
     *slot = NULL;
     object_unref(OBJECT(core));
-    if(empty_failure)core_runtime_used=false;
+    if(empty_failure && !first_cpu)core_runtime_used=false;
     return 0;
 }
 MemoryRegion *lq_tcg_arm_core_memory(LqTcgArmCore *core)

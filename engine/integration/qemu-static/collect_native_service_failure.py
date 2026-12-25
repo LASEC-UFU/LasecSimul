@@ -1,4 +1,4 @@
-"""Archive text evidence for native ARM single-core failed service cleanup.
+"""Archive text evidence for native ARM failed service cleanup.
 Native/SDK source bodies, binaries and private PC logs are excluded.
 SPDX-License-Identifier: GPL-3.0-or-later
 """
@@ -19,22 +19,33 @@ def main():
     if not __debug__:raise SystemExit('verification requires Python without -O')
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('root','core','core-evidence','output'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--history',type=Path,action='append',default=[])
     a=p.parse_args();root=a.root.resolve();out=a.output.resolve();assert not out.exists()
     report=json.loads((root/'report.json').read_text(encoding='utf-8'));assert report['passed']
-    assert report['baselineRefusals']==4 and report['failedBootstrapClosures']==50 and len(report['cases'])==54
-    assert Counter((r['baseline'],r['mode']) for r in report['cases'])=={(True,1):4,(False,0):22,(False,2):22,(False,4):6}
+    dual=report.get('twoCoreM4FailureMatrixAccepted',False)
+    if dual:
+        assert report['baselineRefusals']==8 and report['failedBootstrapClosures']==158 and len(report['cases'])==166
+        assert Counter((r['baseline'],r['count'],r['mode']) for r in report['cases'])=={
+            (True,1,1):4,(True,2,1):4,(False,1,0):22,(False,1,2):22,(False,1,4):6,
+            (False,2,0):44,(False,2,2):44,(False,2,4):12,(False,2,8):8}
+    else:
+        assert report['baselineRefusals']==4 and report['failedBootstrapClosures']==50 and len(report['cases'])==54
+        assert Counter((r['baseline'],r['mode']) for r in report['cases'])=={(True,1):4,(False,0):22,(False,2):22,(False,4):6}
     for file,digest in report['inputs'].items():assert sha(file)==digest,file
     parent_path=next(Path(f) for f in report['inputs'] if Path(f).name=='report.json' and 'native reduced build' in f)
     parent=json.loads(parent_path.read_text(encoding='utf-8'));verify(parent)
     builds={name:json.loads(Path(file).read_text(encoding='utf-8')) for name,file in report['builds'].items()}
-    for record in builds.values():verify(record);assert record['nativeObjectReuse'] and record['recompiledUnits']==1 and record['reusedObjects']==721
+    changed=2 if dual else 1
+    for record in builds.values():
+        verify(record);assert record['nativeObjectReuse'] and record['recompiledUnits']==changed and record['reusedObjects']==722-changed
     product=builds['product'];assert not product['diagnosticHooks']
     old_stage=Path(parent['provider']).parent/'source';new_stage=Path(product['provider']).parent/'source'
     old_sources={Path(f).relative_to(old_stage).as_posix():h for f,h in parent['sourceHashes'].items()}
     new_sources={Path(f).relative_to(new_stage).as_posix():h for f,h in product['sourceHashes'].items()}
     assert old_sources.keys()==new_sources.keys() and len(old_sources)==2099
     delta=[name for name in old_sources if old_sources[name]!=new_sources[name]]
-    assert delta==['project/engine/cpu/tcg/arm_service.inc'],delta
+    expected_delta=['project/engine/cpu/tcg/'+name for name in (('arm_core.c','arm_service.h','arm_service.inc') if dual else ('arm_service.inc',))]
+    assert sorted(delta)==sorted(expected_delta),delta
     core=json.loads(a.core.read_text(encoding='utf-8'));assert core['passed'] and core['providerSha256']==product['providerSha256']
     assert core['fixtureProcesses']==34 and core['nativeProcesses']==12 and core['clockProcesses']==4 and len(core['cases'])==58
     for file,digest in {**core['inputs'],**core['artifacts']}.items():assert sha(file)==digest,file
@@ -71,6 +82,17 @@ def main():
         if file.is_file():add('source/'+file.relative_to(root/'own-sources').as_posix(),file)
     for name in ('collect_native_service_failure.py','provider_resource_info.py'):
         add('source/engine/integration/qemu-static/'+name,Path(__file__).with_name(name))
+    history=[];project=Path(__file__).resolve().parents[3]
+    for index,directory in enumerate(a.history):
+        epoch=json.loads((directory/'epoch.json').read_text(encoding='utf-8'))
+        expected={Path(file).resolve():digest for file,digest in epoch['inputs'].items()}
+        for file in (directory/'own-sources').rglob('*'):
+            if file.is_file():
+                relative=file.relative_to(directory/'own-sources');assert sha(file)==expected[(project/relative).resolve()]
+                add('history/'+str(index)+'/source/'+relative.as_posix(),file)
+        for file in directory.iterdir():
+            if file.is_file() and file.suffix in ('.json','.log'):add('history/'+str(index)+'/'+file.name,file)
+        history.append(dict(epochSha256=sha(directory/'epoch.json'),includedAsHistoricalOnly=True))
     add('core/report.json',a.core);add('core/manifesto.json',a.core_evidence)
     out.mkdir(parents=True);archive=out/'evidencia-texto.zip'
     with ZipFile(archive,'w',compression=ZIP_DEFLATED,compresslevel=9) as zip:
@@ -78,12 +100,13 @@ def main():
             info=ZipInfo(name,(1980,1,1,0,0,0));info.compress_type=ZIP_DEFLATED;zip.writestr(info,raw)
     with ZipFile(archive) as zip:assert zip.testzip() is None and all(zip.read(name)==raw for name,raw in payload.items())
     save(out/'manifesto.json',dict(passed=True,entries=len(payload),archive=archive.name,archiveSha256=sha(archive),
-        entrySha256={n:hashlib.sha256(raw).hexdigest() for n,raw in sorted(payload.items())},transcodedLogs=transcoded,
-        baselineRefusals=4,failedBootstrapClosures=50,requestedCores=1,callerFiberCases=22,pinnedGraphCases=6,
-        productProviderSha256=product['providerSha256'],recompiledUnits=1,reusedObjects=721,nativeObjectReuse=True,
+        entrySha256={n:hashlib.sha256(raw).hexdigest() for n,raw in sorted(payload.items())},transcodedLogs=transcoded,history=history,
+        baselineRefusals=report['baselineRefusals'],failedBootstrapClosures=report['failedBootstrapClosures'],requestedCores=2 if dual else 1,
+        callerFiberCases=66 if dual else 22,pinnedGraphCases=26 if dual else 6,peerGraphPinCases=8 if dual else 0,
+        twoCoreM4FailureMatrixAccepted=dual,productProviderSha256=product['providerSha256'],recompiledUnits=changed,reusedObjects=722-changed,nativeObjectReuse=True,
         productSourceDelta=delta,exports=203,imports=22,resourceEqual=True,coreNativeProcesses=16,coreLogicalSessions=792,
         coreEvidenceSha256=core_evidence['archiveSha256'],fullCoreRebuilt=False,fullNativeRebuild=False,
-        twoCoreFailureRecoveryAccepted=False,runtimeRestartAccepted=False,unloadAccepted=False,fullR01Complete=False,
+        allTwoCoreFailureShapesAccepted=False,runtimeRestartAccepted=False,unloadAccepted=False,fullR01Complete=False,
         sourceAndSdkBodiesIncluded=False,binariesIncluded=False,privatePcLogsIncluded=False,fullAuditComplete=False))
     print(json.dumps(dict(passed=True,entries=len(payload),archiveSha256=sha(archive))))
 
