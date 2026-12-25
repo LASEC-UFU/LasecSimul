@@ -1,0 +1,123 @@
+{
+  "passed": true,
+  "archiveSha256": "e63d4238eddd37a34093827935f66fe8cd955efbaf099659606058083ad9005c",
+  "entries": [
+    {
+      "path": "configuration/commands.json",
+      "bytes": 2542,
+      "sha256": "6f8c973fe3f759521b090e656b211ca7eb3d2abbdcc3863980aee83938646dcc"
+    },
+    {
+      "path": "configuration/compile-graph.json",
+      "bytes": 378,
+      "sha256": "aeedfc85b6b1a8db0af8ef6a216cd3571801461c33d3ccfbb7d7e644dffc5350"
+    },
+    {
+      "path": "configuration/header-comparisons.json",
+      "bytes": 2261,
+      "sha256": "21ab77034b2554e9fdf386baa7d53404ffde6007894f55371654831bd09c5b4a"
+    },
+    {
+      "path": "configuration/launch.json",
+      "bytes": 3622,
+      "sha256": "8f92977d5bef64be92df19dac98be145caf6adb794e19847290fe69d9bf2799b"
+    },
+    {
+      "path": "configuration/report.json",
+      "bytes": 120012,
+      "sha256": "2028c8c7a126663d08a8f791fdf9355fe836b25198419d204534ac5dbd27205e"
+    },
+    {
+      "path": "configuration/source-inputs.json",
+      "bytes": 1172208,
+      "sha256": "b132c08b40429f852548adcb69638e0660f1048f32c7d685a67dd18e1f494af3"
+    },
+    {
+      "path": "configuration/source-materialization.json",
+      "bytes": 1172156,
+      "sha256": "7758dfe3d7f06fe1bfc7e08b0888d9f4739dee255aa390f8678832e8de32398c"
+    },
+    {
+      "path": "controls/archive/result.log",
+      "bytes": 656,
+      "sha256": "39d7c5796adfc80b986aeaf94fb002a46e8a64b0a962a20fac9263befd79b659"
+    },
+    {
+      "path": "controls/descriptor/result.log",
+      "bytes": 640,
+      "sha256": "df84c99b6cc569844eecba81bd7c0eec95cbdf232a5f9c193d1c1cb2824cbde7"
+    },
+    {
+      "path": "controls/existing-output/result.log",
+      "bytes": 546,
+      "sha256": "622b3cea0378f43da4abe158183ee104dcc1d44de726dd06d01ee30636fc5d7a"
+    },
+    {
+      "path": "controls/optimized-python/result.log",
+      "bytes": 41,
+      "sha256": "525f035869a8f992e02b59ae7b48c435eff0fbb75d851009b94ea2694328673a"
+    },
+    {
+      "path": "controls/patch/result.log",
+      "bytes": 572,
+      "sha256": "bb689c8fab04ba3d288fe6d7da36d69c65a07c85887184352d6ffbf7451c934c"
+    },
+    {
+      "path": "controls/report.json",
+      "bytes": 2054,
+      "sha256": "9da222b17e5597c0bf435c3da2abb4e1b88130610685d09dc1f3bc37247e68f4"
+    },
+    {
+      "path": "controls/valid/result.log",
+      "bytes": 207,
+      "sha256": "64ec3c8c0d8117f9df24e5f0a6fccb772d07d091d15af2953f0888d36d5dd400"
+    },
+    {
+      "path": "controls/wrong-target/result.log",
+      "bytes": 562,
+      "sha256": "2917e09fd66bc0c2933677ff74ed633b2fad91f3b8befeab9040a37492ca4f4f"
+    },
+    {
+      "path": "owned-tools/collect_native_source_evidence.py",
+      "bytes": 3233,
+      "sha256": "21d7391aa631038d5ed61548adfc06e67fed0364387518247762bdcc4ce4c42b"
+    },
+    {
+      "path": "owned-tools/native_source_provider.py",
+      "bytes": 9904,
+      "sha256": "8f9a20164b41db633c5b6775f223db9a0be640d66511ab578464da66dd8ec2c6"
+    },
+    {
+      "path": "owned-tools/probe_native_source_provider.py",
+      "bytes": 4862,
+      "sha256": "5822d572079de822445a66f163de44c531f7ca4939a48c3eb58769a365389565"
+    },
+    {
+      "path": "source/capture-report.json",
+      "bytes": 10032,
+      "sha256": "5c5da37b2af8dd5e4d4544788d6cdeea5c8899c0da5cf13eec17b530324d38dc"
+    },
+    {
+      "path": "source/restoration.json",
+      "bytes": 787,
+      "sha256": "f256911857f19a46ea76da3a8335279fbeb5f8010ae593bf20166a8ae63b784a"
+    },
+    {
+      "path": "source/source-recipe.json",
+      "bytes": 2340050,
+      "sha256": "01e371ca18b282949a58fe310f8e55f8cea864c5174f99520a5ca3cd3e6189b3"
+    },
+    {
+      "path": "source/source-recipe.sha256",
+      "bytes": 66,
+      "sha256": "c49da1c477d965c9a308bbf2c7cec6dfb31e88bf183eba6045b2b9fd2aea90b7"
+    }
+  ],
+  "thirdPartySourceBodiesPublished": false,
+  "patchBodiesPublished": false,
+  "sdkBodiesPublished": false,
+  "binariesPublished": false,
+  "pcTelemetryPublished": false,
+  "nativeProviderRebuilt": false,
+  "fullAuditComplete": false
+}
