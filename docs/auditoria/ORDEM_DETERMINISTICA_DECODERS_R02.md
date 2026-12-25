@@ -1,5 +1,9 @@
 # Ordenação determinística dos decodificadores ARM
 
+Continuação: a [receita v6](REPLAY_DECODIFICADORES_R02.md) integra a política
+e a verifica em uma reconstrução/corpus completos do perfil congelado.
+Os limites e resultados abaixo registram a investigação anterior, preservada.
+
 Esta investigação continua os [geradores auxiliares](GERADORES_AUXILIARES_R02.md).
 Resolve parte da evidência necessária para substituir os oito snapshots de
 decodificadores, mas **a receita v5 permanece intacta e os oito snapshots

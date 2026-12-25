@@ -21,9 +21,20 @@ def main():
     p.add_argument('--script', required=True)
     p.add_argument('--output-file', type=Path, action='append', default=[])
     p.add_argument('--capture', type=Path)
+    p.add_argument('--decoder-order-sha256')
     p.add_argument('arguments', nargs=argparse.REMAINDER)
     a = p.parse_args()
     source = a.source.resolve()
+    decoder_policy_sha256,order_function = None,None
+    decoder_graphs = []
+    if a.decoder_order_sha256:
+        module = Path(__file__).resolve().with_name('native_decoder_order.py')
+        raw = module.read_bytes()
+        decoder_policy_sha256 = hashlib.sha256(raw).hexdigest()
+        assert decoder_policy_sha256==a.decoder_order_sha256,'decoder policy fingerprint changed'
+        namespace = dict(__name__='bound_decoder_order',__file__=str(module))
+        exec(compile(raw,str(module),'exec'),namespace)
+        order_function = namespace['stable_order']
     prefix = Path(sys.base_prefix).resolve()
     script = Path(a.script).resolve()
     assert script.is_relative_to(source/'native/src-module/scripts') or script.is_relative_to(source/'native/src-module/subprojects/keycodemapdb/tools')
@@ -74,7 +85,18 @@ def main():
             capture = open(a.capture, 'w', encoding='utf-8')
             sys.stdout = capture
         try:
-            runpy.run_path(str(script), run_name='__main__', init_globals={'exit':sys.exit, 'quit':sys.exit})
+            if order_function:
+                assert script==source/'native/src-module/scripts/decodetree.py' and len(output_files)==1
+                namespace = runpy.run_path(str(script),run_name='bound_decoder',init_globals={'exit':sys.exit,'quit':sys.exit})
+                globals_ = namespace['main'].__globals__
+
+                def ordered(self):
+                    return order_function(self.graph,globals_['CycleError'],decoder_graphs)
+
+                globals_['TopologicalSorter'].static_order = ordered
+                namespace['main']()
+            else:
+                runpy.run_path(str(script), run_name='__main__', init_globals={'exit':sys.exit, 'quit':sys.exit})
         except SystemExit as exc:
             status = exc.code if isinstance(exc.code, int) else 1 if exc.code else 0
     except BaseException as exc:
@@ -120,6 +142,8 @@ def main():
         outputStreamsFlushed=flushed,
         frozenAndBuiltinModules=modules, relativePathStyle='posix', isolated=bool(sys.flags.isolated), siteDisabled=bool(sys.flags.no_site),
         siteExitAliasesProvided=True,
+        decoderOrderPolicy='sorted-ready-layers-v1' if order_function else None,
+        decoderPolicySha256=decoder_policy_sha256,decoderGraphs=decoder_graphs,
         syscallClosureProved=False)
     a.report.parent.mkdir(parents=True, exist_ok=True)
     a.report.write_bytes((json.dumps(report, indent=2)+'\n').encode())

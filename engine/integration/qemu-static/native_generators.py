@@ -13,6 +13,9 @@ import shlex
 import shutil
 import subprocess
 import sys
+import zipfile
+
+DECODER_EVIDENCE_SHA256 = 'fa7c1c7b20cdd1754e1923a60218d6a47e4b36ac40121fa84b183e7716285682'
 
 
 def sha(path):
@@ -43,6 +46,55 @@ def auxiliary(name):
         'fs/native/out-module/arm-softmmu-gdbstub-xml.c')
 
 
+def decoder(name):
+    return name.startswith('fs/native/out-module/libqemu-arm-softmmu.a.p/decode-') and name.endswith('.c.inc')
+
+
+def decoder_certificate(packet,recipe,plan,parent):
+    evidence = packet/'decoder-order-evidence.zip'
+    assert sha(evidence)==DECODER_EVIDENCE_SHA256,'decoder evidence fingerprint changed'
+    with zipfile.ZipFile(evidence) as z:
+        probe = json.loads(z.read('reports/probe.json'))
+        structure = json.loads(z.read('reports/structure.json'))
+        helpers = json.loads(z.read('reports/helpers.json'))
+        controls = json.loads(z.read('reports/controls.json'))
+        assert all(r['passed'] for r in (probe,structure,helpers,controls))
+        assert structure['structuralReorderingVerified'] and helpers['helperSideEffectCheckPassed']
+        assert helpers['expressionSideEffectsRejected'] and helpers['expressionsChecked']==1194
+        assert controls['stdlibOracleMatched'] and controls['generatedGraphs']==1427
+        policy = packet/'native_decoder_order.py'
+        assert policy.read_bytes()==z.read('source/native_decoder_order.py'),'decoder policy fingerprint changed'
+        assert recipe['generation']['decoderPolicySha256']==sha(policy)
+    for filename,basename in (('decoder-reference-recipe.json','recipe.json'),('decoder-reference-plan.json','generator-plan.json')):
+        expected = [digest for name,digest in probe['inputs'].items() if Path(name).name==basename and Path(name).parent.name=='packet-v5-exit-fixed']
+        assert len(expected)==1 and sha(packet/filename)==expected[0],'decoder reference metadata changed'
+    reference_recipe = json.loads((packet/'decoder-reference-recipe.json').read_text())
+    reference_plan = json.loads((packet/'decoder-reference-plan.json').read_text())
+    assert plan['addedInputs']==reference_plan['addedInputs'],'decoder prerequisite table changed'
+    assert all(recipe['files'][n]==reference_recipe['files'][n] for n in plan['addedInputs'])
+    bound_helpers = 0
+    for name,digest in helpers['inputs'].items():
+        normalized = name.replace('\\','/')
+        marker = '/source/native/src-module/'
+        if marker in normalized:
+            key = 'fs/native/src-module/'+normalized.split(marker,1)[1]
+            assert recipe['files'][key]['templateSha256']==digest,('decoder helper binding changed',key)
+            bound_helpers += 1
+    assert bound_helpers==5
+    original,canonical = {},{}
+    for name,row in parent['files'].items():
+        if not decoder(name):
+            continue
+        suffix = '/source/'+name[3:]
+        find = lambda table:[digest for key,digest in table.items() if key.replace('\\','/').endswith(suffix)]
+        before,after = find(probe['originalDecoderHashes']),find(probe['canonicalDecoderHashes'])
+        assert len(before)==len(after)==1 and before[0]==row['templateSha256']
+        original[name],canonical[name] = before[0],after[0]
+    assert len(canonical)==8
+    assert plan['decoderOriginalTargets']==original
+    return canonical
+
+
 def auxiliary_commands(text, targets):
     result = []
     for line in text.splitlines():
@@ -63,7 +115,8 @@ def auxiliary_commands(text, targets):
         script = args[0]
         kind = 'decoder' if 'decodetree.py' in script else 'keymap' if 'keymap-gen' in script else 'gdb-xml' if 'feature_to_c.py' in script else 'block'
         result.append(dict(kind=kind, arguments=args, output=output, capture=capture))
-    assert len(result) == 20 and len({r['output'] for r in result}) == 20
+    expected = 28 if any(decoder(n) for n in targets) else 20
+    assert len(result) == expected and len({r['output'] for r in result}) == expected
     return result
 
 
@@ -77,15 +130,18 @@ def validate(packet, recipe):
     assert parent['version'] == 3 and len(parent['units']) == 722
     for key in ('units', 'archives', 'explicit', 'link', 'sdkFiles', 'archiveProfile', 'sdkToolObservations'):
         assert recipe[key] == parent[key], ('generator changed parent build', key)
-    extended = recipe['version'] == 5
+    extended = recipe['version'] >= 5
+    decoders = recipe['version'] == 6
     targets = {n: row['templateSha256'] for n, row in parent['files'].items()
-        if n.startswith(('fs/native/out-module/qapi/', 'fs/native/out-module/trace/')) or (extended and auxiliary(n))}
-    assert len(targets) == (624 if extended else 604) and plan['targets'] == targets
+        if n.startswith(('fs/native/out-module/qapi/', 'fs/native/out-module/trace/')) or (extended and auxiliary(n)) or (decoders and decoder(n))}
+    if decoders:
+        targets.update(decoder_certificate(packet,recipe,plan,parent))
+    assert len(targets) == (632 if decoders else 624 if extended else 604) and plan['targets'] == targets
     expected = {n: row for n, row in parent['files'].items() if n not in targets}
     expected.update(plan['addedInputs'])
     assert recipe['files'] == expected
     assert not set(targets).intersection(recipe['files']), 'generated snapshots must be absent'
-    assert plan['relativePathStyle'] == 'posix' and len(plan['commands']) == (279 if extended else 259)
+    assert plan['relativePathStyle'] == 'posix' and len(plan['commands']) == (287 if decoders else 279 if extended else 259)
     assert plan['commands'][0]['kind'] == 'qapi'
     traces = []
     for row in plan['commands'][1:259]:
@@ -126,6 +182,7 @@ def generate(packet, recipe, source, sdk, output, python, observe=False):
     allowed = {str(child(source, n[3:])): sha(child(source, n[3:])) for n in recipe['files']}
     initial = dict(allowed)
     executed, generated, requirements = [], {}, {}
+    decoder_graphs = 0
     for index, row in enumerate(plan['commands']):
         args = [value.replace('@@SOURCE@@', source.as_posix()) for value in row['arguments']]
         if row['kind'] == 'trace':
@@ -133,6 +190,9 @@ def generate(packet, recipe, source, sdk, output, python, observe=False):
         report = logdir/('%03d.json' % index)
         command = [str(python), '-I', '-S', '-B', str(packet/'native_generator_driver.py'), '--source', str(source),
             '--report', str(report), '--script', args[0]]
+        if row['kind']=='decoder':
+            assert recipe['version']==6
+            command += ['--decoder-order-sha256',recipe['generation']['decoderPolicySha256']]
         if 'output' in row:
             dest = child(cwd, row['output'])
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -149,6 +209,10 @@ def generate(packet, recipe, source, sdk, output, python, observe=False):
         save(output/'generator-commands.json', executed)
         assert result.returncode == 0 and data.get('passed'), ('generator failed', index, data.get('error'), data.get('denied'))
         assert data['relativePathStyle'] == 'posix' and data['isolated'] and data['siteDisabled']
+        if row['kind']=='decoder':
+            assert data['decoderOrderPolicy']=='sorted-ready-layers-v1'
+            assert data['decoderPolicySha256']==recipe['generation']['decoderPolicySha256']
+            decoder_graphs += len(data['decoderGraphs'])
         for name, digest in data['sourceReads'].items():
             assert name in allowed and allowed[name] == digest, ('unbound generator read', index, name)
         for name, digest in data['sourceWrites'].items():
@@ -167,9 +231,11 @@ def generate(packet, recipe, source, sdk, output, python, observe=False):
         path = child(source, name[3:])
         assert str(path) in generated and sha(path) == generated[str(path)]
         assert hashlib.sha256(substitute(path.read_bytes(), source, output, sdk)).hexdigest() == expected, ('generated output differs', name)
+    assert decoder_graphs==(1427 if recipe['version']==6 else 0)
     result = dict(passed=True, requiredOutputs=len(plan['targets']), commands=executed, generatedHashes=generated,
         generatorSourceHashes=initial, pythonRuntime=dict(executableSha256=sha(python), version=version, files=dict(sorted(requirements.items()))),
-        auxiliaryGeneratorsReplayed=recipe['version']==5,
+        auxiliaryGeneratorsReplayed=recipe['version']>=5, decoderGeneratorsReplayed=recipe['version']==6,
+        decoderGraphsChecked=decoder_graphs,decoderCertificateSha256=DECODER_EVIDENCE_SHA256 if recipe['version']==6 else None,
         pythonPrefix=str(prefix), generatedSnapshotsReused=False, qapiAndTraceRegenerated=True, configurationGeneratorsReplayed=False,
         pythonReadAudit=True, syscallClosureProved=False)
     save(output/'generation-report.json', result)
@@ -187,9 +253,10 @@ def prepare(args):
     old_out = Path(parent['files']['fs/native/out-module/config-host.h']['origin']).parent
     old_src = old_out.parent/'src-module'
     text = (parent_dir/'fs/native/out-module/build.ninja').read_text(encoding='utf-8')
-    extended = args.profile == 'arm-auxiliary'
+    decoders = args.profile == 'arm-decoders'
+    extended = args.profile in ('arm-auxiliary','arm-decoders')
     targets = {n: row['templateSha256'] for n, row in parent['files'].items()
-        if n.startswith(('fs/native/out-module/qapi/', 'fs/native/out-module/trace/')) or (extended and auxiliary(n))}
+        if n.startswith(('fs/native/out-module/qapi/', 'fs/native/out-module/trace/')) or (extended and auxiliary(n)) or (decoders and decoder(n))}
     commands, events, transitive = [], set(), set()
     for line in text.splitlines():
         if not line.startswith(' COMMAND = '):
@@ -236,7 +303,7 @@ def prepare(args):
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     recipe = copy.deepcopy(parent)
-    recipe['version'] = 5 if extended else 4
+    recipe['version'] = 6 if decoders else 5 if extended else 4
     recipe['files'] = {n: row for n, row in parent['files'].items() if n not in targets}
     recipe['files'].update(extra)
     for name, row in recipe['files'].items():
@@ -257,8 +324,20 @@ def prepare(args):
     recipe['generation'] = dict(plan='generator-plan.json', planSha256=sha(out/'generator-plan.json'),
         parentRecipe='generation-parent-recipe.json', parentRecipeSha256=sha(out/'generation-parent-recipe.json'),
         moduleSha256=sha(out/'native_generators.py'), driverSha256=sha(out/'native_generator_driver.py'))
+    if decoders:
+        assert args.decoder_reference_packet and args.decoder_evidence,'decoder reference and evidence required'
+        for original,name in ((args.decoder_evidence,'decoder-order-evidence.zip'),
+            (args.decoder_reference_packet/'recipe.json','decoder-reference-recipe.json'),
+            (args.decoder_reference_packet/'generator-plan.json','decoder-reference-plan.json'),
+            (directory/'native_decoder_order.py','native_decoder_order.py')):
+            shutil.copy2(original,out/name)
+        recipe['generation']['decoderPolicySha256'] = sha(out/'native_decoder_order.py')
+        plan['decoderOriginalTargets'] = {n:digest for n,digest in targets.items() if decoder(n)}
+        targets.update(decoder_certificate(out,recipe,plan,parent))
+        save(out/'generator-plan.json',plan)
+        recipe['generation']['planSha256'] = sha(out/'generator-plan.json')
     recipe['replaySha256'] = sha(out/'replay.py')
-    recipe['scope'] = 'Frozen 722-unit ARM profile with bound QAPI/trace and optional keymap/block/GDB generators; remaining snapshots, Python/SDK provisioning/sources/notices, distribution and full audit remain open.'
+    recipe['scope'] = 'Frozen 722-unit ARM profile with QAPI/trace and optional auxiliary/deterministic decoder generators; remaining snapshots, Python/SDK provisioning/sources/notices, distribution and full audit remain open.'
     save(out/'recipe.json', recipe)
     (out/'recipe.sha256').write_text(sha(out/'recipe.json')+'\n')
     # Observe the isolated runtime using a fresh source tree with no target
@@ -292,5 +371,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('packet', 'sdk-root', 'output'):
         parser.add_argument('--'+name, type=Path, required=True)
-    parser.add_argument('--profile', choices=('qapi-trace', 'arm-auxiliary'), default='qapi-trace')
+    parser.add_argument('--profile', choices=('qapi-trace', 'arm-auxiliary','arm-decoders'), default='qapi-trace')
+    parser.add_argument('--decoder-reference-packet',type=Path)
+    parser.add_argument('--decoder-evidence',type=Path)
     prepare(parser.parse_args())

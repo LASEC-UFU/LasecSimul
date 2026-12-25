@@ -22,8 +22,8 @@ def main():
     original, sdk, out = a.packet.resolve(), a.sdk_root.resolve(), a.output.resolve()
     original_files = {f.relative_to(original).as_posix():sha(f) for f in original.rglob('*') if f.is_file()}
     recipe = packet(original)
-    assert recipe['version'] in (4,5)
-    target_count, command_count = (624,279) if recipe['version']==5 else (604,259)
+    assert recipe['version'] in (4,5,6)
+    target_count, command_count = (632,287) if recipe['version']==6 else (624,279) if recipe['version']>=5 else (604,259)
     prerequisites = sdk_files(recipe, sdk)
     out.mkdir(parents=True, exist_ok=False)
     inputs = {str(Path(__file__).resolve()):sha(__file__), str(original/'recipe.json'):sha(original/'recipe.json')}
@@ -38,6 +38,8 @@ def main():
         names = [*recipe['files'], 'recipe.json', 'recipe.sha256', 'replay.py', 'native_generators.py', 'native_generator_driver.py',
             recipe['generation']['plan'], recipe['generation']['parentRecipe'],
             recipe['archiveProfile']['parentRecipe'], recipe['archiveProfile']['parentMap']]
+        if recipe['version']==6:
+            names += ['decoder-order-evidence.zip','decoder-reference-recipe.json','decoder-reference-plan.json','native_decoder_order.py']
         for name in names:
             file = dest/name
             file.parent.mkdir(parents=True, exist_ok=True)
@@ -77,9 +79,15 @@ def main():
     cache.parent.mkdir()
     cache.write_bytes(b'deliberately invalid bytecode cache\n')
     cache_hash = sha(cache)
+    if recipe['version']==6:
+        order_cache = cache.with_name(cache.name.replace('native_generators','native_decoder_order'))
+        order_cache.write_bytes(b'deliberately invalid decoder bytecode cache\n')
+        order_cache_hash = sha(order_cache)
     run('ignored-bytecode-cache', [sys.executable, cached/'replay.py', 'verify', '--packet', cached, '--sdk-root', sdk],
         marker=b'packet and SDK verified')
     assert sha(cache) == cache_hash
+    if recipe['version']==6:
+        assert sha(order_cache)==order_cache_hash
     for name in ('optimized-python', 'jobs-0', 'jobs-3'):
         target = out/(name+'-absent')
         command = replay(relocated, target, mode='build')
@@ -125,7 +133,7 @@ def main():
     failed = out/'wrong-output-build'
     run('wrong-generated-output', replay(wrong, failed, mode='build'), expected=1, marker=b'generated output differs')
     assert not (failed/'prebuild.json').exists() and not list(failed.glob('*.obj'))
-    if recipe['version']==5:
+    if recipe['version']>=5:
         wrong_aux = clone('wrong-auxiliary-driver')
         file = wrong_aux/'native_generator_driver.py'
         text = file.read_text(encoding='utf-8')
@@ -141,6 +149,38 @@ def main():
         failed_aux = out/'wrong-auxiliary-build'
         run('wrong-auxiliary-output', replay(wrong_aux, failed_aux, mode='build'), expected=1, marker=b'generated output differs')
         assert not (failed_aux/'prebuild.json').exists() and not list(failed_aux.rglob('*.obj'))
+    if recipe['version']==6:
+        for label,filename,marker in (
+            ('altered-decoder-policy','native_decoder_order.py',b'decoder policy fingerprint changed'),
+            ('altered-decoder-evidence','decoder-order-evidence.zip',b'decoder evidence fingerprint changed')):
+            altered = clone(label)
+            file = altered/filename
+            file.write_bytes(file.read_bytes()+b'\n')
+            target = out/(label+'-absent')
+            run(label,replay(altered,target,mode='build'),expected=1,marker=marker,absent=target)
+        decoder_seed = clone('seeded-decoder-snapshot')
+        changed = copy.deepcopy(recipe)
+        target = next(n for n in parent['files'] if '/decode-' in n and n.endswith('.inc'))
+        changed['files'][target] = parent['files'][target]
+        file = decoder_seed/target
+        file.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(old_parent/target,file)
+        rewrite(decoder_seed,changed)
+        run('seeded-decoder-snapshot',replay(decoder_seed,out/'seeded-decoder-absent'),expected=1,
+            marker=b'AssertionError',absent=out/'seeded-decoder-absent')
+        wrong_decoder = clone('wrong-decoder-order')
+        file = wrong_decoder/'native_generator_driver.py'
+        text = file.read_text()
+        anchor = "return order_function(self.graph,globals_['CycleError'],decoder_graphs)"
+        assert text.count(anchor)==1
+        text = text.replace(anchor,"return list(reversed(order_function(self.graph,globals_['CycleError'],decoder_graphs)))")
+        file.write_bytes(text.encode())
+        changed = copy.deepcopy(recipe)
+        changed['generation']['driverSha256'] = sha(file)
+        rewrite(wrong_decoder,changed)
+        failed = out/'wrong-decoder-build'
+        run('wrong-decoder-order',replay(wrong_decoder,failed,mode='build'),expected=1,marker=b'generated output differs')
+        assert not (failed/'prebuild.json').exists() and not list(failed.rglob('*.obj'))
     probes = out/'audit-probes'
     probes.mkdir()
     source = probes/'source'
@@ -158,7 +198,7 @@ def main():
         'write-escape': ('open('+repr(str(protected))+', "w").write("bad")', 'GENERATOR_WRITE_ESCAPE'),
         'spawn': ('import subprocess; subprocess.run([sys.executable, "-c", "pass"])', 'GENERATOR_PROCESS_OR_NETWORK_DENIED'),
     }
-    if recipe['version']==5:
+    if recipe['version']>=5:
         neighbor = source/'native/out-module/qapi/neighbor.h'
         neighbor.parent.mkdir()
         snippets['write-undeclared-output'] = ('open('+repr(str(neighbor))+', "w").write("bad")', 'GENERATOR_WRITE_ESCAPE')
@@ -180,8 +220,9 @@ def main():
     save(out/'report.json', dict(passed=True, inputs=inputs, prerequisites=prerequisites, cases=cases, commands=commands,
         relocatedPacket=str(relocated), generatedReport=str(generated/'generation-report.json'),
         generatedReportSha256=sha(generated/'generation-report.json'), requiredOutputs=target_count, generatorCommands=command_count,
-        wrongOutputRejectedBeforeCompiler=True, auxiliaryOutputOracleRejected=recipe['version']==5,
-        exactOutputWritePolicyChecked=recipe['version']==5, pythonAuditProbes=4 if recipe['version']==5 else 3,
+        decoderOrderOutputOracleRejected=recipe['version']==6,decoderPolicyAndEvidenceBound=recipe['version']==6,
+        wrongOutputRejectedBeforeCompiler=True, auxiliaryOutputOracleRejected=recipe['version']>=5,
+        exactOutputWritePolicyChecked=recipe['version']>=5, pythonAuditProbes=4 if recipe['version']>=5 else 3,
         nativeObjectReuse=False, nativeBuildPerformed=False,
         packetUnchangedIncludingFileSet=True, boundModuleBytecodeCacheIgnored=True, syscallClosureProved=False, fullAuditComplete=False))
     print(json.dumps(dict(passed=True, cases=len(cases), requiredOutputs=target_count)), flush=True)

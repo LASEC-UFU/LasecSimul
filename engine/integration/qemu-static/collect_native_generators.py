@@ -32,8 +32,9 @@ def main():
     assert native['sourceUnits'] == 722 and not native['nativeObjectReuse'] and native['qapiAndTraceRegenerated']
     plan = json.loads((packet/'generator-plan.json').read_text())
     remaining_native = sorted(n for n in recipe['files'] if n.startswith('fs/native/out-module/'))
-    extended = recipe['version'] == 5
-    outputs, commands, cases = (624, 279, 14) if extended else (604, 259, 12)
+    extended = recipe['version'] >= 5
+    decoders = recipe['version']==6
+    outputs, commands, cases = (632,287,18) if decoders else (624, 279, 14) if extended else (604, 259, 12)
     assert generation['requiredOutputs'] == outputs and len(generation['commands']) == commands
     assert len(controls['cases']) == cases and verification['corpusProcesses'] == 147
     assert verification['compilerCommandGraphEqual'] and verification['compilerDependencySetEqual']
@@ -61,11 +62,23 @@ def main():
     for name in ('recipe.json', 'recipe.sha256', 'generator-plan.json', 'generation-parent-recipe.json',
                  recipe['archiveProfile']['parentRecipe'], recipe['archiveProfile']['parentMap']):
         add('packet/'+name, packet/name)
-    for name in ('native_packet_sdk.py', 'native_generators.py', 'native_generator_driver.py',
-                 'test_native_generators.py', 'verify_generated_native_build.py', 'collect_native_generators.py'):
+    source_names = ['native_packet_sdk.py','native_generators.py','native_generator_driver.py',
+        'test_native_generators.py','verify_generated_native_build.py','collect_native_generators.py']
+    if decoders:
+        source_names.append('native_decoder_order.py')
+        for name in ('decoder-reference-recipe.json','decoder-reference-plan.json'):
+            add('packet/'+name,packet/name)
+        assert sha(packet/'decoder-order-evidence.zip')==generation['decoderCertificateSha256']
+        with zipfile.ZipFile(packet/'decoder-order-evidence.zip') as certificate:
+            for name in certificate.namelist():
+                raw = certificate.read(name)
+                raw.decode('utf-8')
+                assert b'\0' not in raw
+                payload['decoder-certificate/'+name] = raw
+    for name in source_names:
         path = Path(__file__).with_name(name)
         add('source/'+name, path)
-        if name in ('native_packet_sdk.py', 'native_generators.py', 'native_generator_driver.py'):
+        if name in ('native_packet_sdk.py', 'native_generators.py', 'native_generator_driver.py','native_decoder_order.py'):
             frozen = packet/('replay.py' if name == 'native_packet_sdk.py' else name)
             assert frozen.read_bytes() == path.read_bytes(), name
     for path in (native_dir/'logs').glob('*.command.json'):
@@ -89,6 +102,13 @@ def main():
         for name in ('recipe.json', 'generator-plan.json', 'replay.py', 'native_generators.py', 'native_generator_driver.py'):
             if (directory/name).exists():
                 add('history/'+phase+'/'+name, directory/name)
+    if (root/'compatibility.json').exists():
+        compatibility = json.loads((root/'compatibility.json').read_text())
+        assert compatibility['passed']
+        assert compatibility['replaySha256']==sha(Path(__file__).with_name('native_packet_sdk.py'))
+        add('reports/compatibility.json',root/'compatibility.json')
+        for row in compatibility['commands']:
+            add('compatibility/'+row['log'],root/row['log'],row['logSha256'])
     for name in ('prototype-commands.json', 'prototype-retry-commands.json', 'prototype-complete-report.json',
                  'preflight-order-stop.json', 'launch.json', 'decoder-comparison.json'):
         if (root/name).exists():
@@ -125,12 +145,13 @@ def main():
             (('native', native_dir/'report.json'), ('verification', verification_dir/'report.json'), ('controls', controls_dir/'report.json'))},
         sourcePacketVersion=recipe['version'], nativeProviderSha256=native['providerSha256'], nativeSourceUnits=722, nativeObjectReuse=False,
         compilerDependencies=2161, originalTemplates=2099, remainingTemplates=len(recipe['files']), generatorInputsAdded=len(plan['addedInputs']),
-        outputsRegenerated=outputs, auxiliaryOutputsRegenerated=20 if extended else 0,
+        outputsRegenerated=outputs, auxiliaryOutputsRegenerated=20 if extended else 0,decoderOutputsRegenerated=8 if decoders else 0,
+        parentTemplatesReproduced=verification['parentTemplatesReproduced'],decoderHistoricalTemplatesChanged=8 if decoders else 0,
         remainingFrozenNativeOutputs=remaining_native, generatorCommands=commands, transitiveGeneratedTraceFiles=len(generation['generatedHashes'])-outputs,
         pythonRuntimeFiles=len(generation['pythonRuntime']['files']), controls=cases, corpusProcesses=147,
         diagnosticWitnessProcesses=16, normalizerNegativeControls=8, exports=203, compilerJobs=2, testsSequential=True,
         thirdPartySourceAndSdkBodiesIncluded=False, ownReplaySourceBodiesIncluded=True, binariesIncluded=False, privatePcLogsIncluded=False,
-        sourcePacketPublished=False, auxiliaryGeneratorsReplayed=extended, decoderGeneratorsReplayed=False, configurationGeneratorsReplayed=False, fullSdkProvisioned=False, currentCoreRebuilt=False,
+        sourcePacketPublished=False, auxiliaryGeneratorsReplayed=extended, decoderGeneratorsReplayed=decoders,decoderCertificateSha256=generation.get('decoderCertificateSha256'), configurationGeneratorsReplayed=False, fullSdkProvisioned=False, currentCoreRebuilt=False,
         licenseApproval=False, performanceGainMeasured=False, fullAuditComplete=False))
     print(json.dumps(dict(passed=True, entries=len(payload), archiveSha256=sha(archive))), flush=True)
 
