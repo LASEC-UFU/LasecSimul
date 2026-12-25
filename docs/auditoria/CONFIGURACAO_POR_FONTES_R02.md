@@ -1,5 +1,9 @@
 # Configuração nativa reproduzida a partir dos fontes
 
+Continuação: o [replay v7](REPLAY_CONFIGURADO_R02.md) integra esta configuração
+à reconstrução e ao corpus do perfil ARM. Os resultados abaixo registram
+a investigação anterior, preservada como referência.
+
 A investigação reproduziu os seis headers ainda congelados da
 [receita v6](REPLAY_DECODIFICADORES_R02.md) usando `configure`, Meson 1.5.0,
 Kconfig e os geradores originais em diretórios novos. Os seis arquivos

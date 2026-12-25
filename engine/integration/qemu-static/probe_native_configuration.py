@@ -50,7 +50,7 @@ def main():
     a = p.parse_args()
     assert 1<=a.jobs<=2,'jobs must be between 1 and 2'
     recipe = packet(a.packet.resolve())
-    assert recipe['version']==6
+    assert recipe['version'] in (6,7)
     sdk = a.sdk_root.resolve()
     prerequisites = sdk_files(recipe,sdk)
     assert bool(a.source_root)==bool(a.configuration_profile),'explicit source and profile must be supplied together'
@@ -58,7 +58,7 @@ def main():
     reference_inputs = {}
     if a.configuration_profile:
         profile = json.loads(a.configuration_profile.read_text())
-        assert profile['schema']==1 and profile['nativeRecipeSha256']==sha(a.packet/'recipe.json')
+        assert profile['schema']==1 and profile['nativeRecipeSha256']==(recipe['configuration']['parentRecipeSha256'] if recipe['version']==7 else sha(a.packet/'recipe.json'))
         assert profile['fdtResolved']=='internal'
         args = profile['configureArguments']
         old_source = a.source_root.resolve()
@@ -151,7 +151,8 @@ def main():
     comparisons = []
     for name in HEADERS:
         path = build/name
-        expected = recipe['files']['fs/native/out-module/'+name]['templateSha256']
+        table=recipe['configuration']['headers'] if recipe['version']==7 else recipe['files']
+        expected = table['fs/native/out-module/'+name]['templateSha256']
         digest = hashlib.sha256(normalized(path.read_bytes(),source,build,sdk)).hexdigest()
         comparisons.append(dict(name=name,actualSha256=sha(path),templateSha256=digest,expectedTemplateSha256=expected,
             bytesEqualAfterPathTokens=digest==expected,bytes=path.stat().st_size))

@@ -42,11 +42,19 @@ def packet(path):
     for name,row in recipe['files'].items():assert sha(child(path,name))==row['templateSha256'],name
     for name in recipe.get('sdkFiles',{}):child(path,name)
     if recipe['version']==3:validate_archive_profile(path,recipe)
-    if recipe['version'] in (4,5,6):
+    if recipe['version'] in (4,5,6,7):
         parent=json.loads(child(path,recipe['generation']['parentRecipe']).read_text(encoding='utf-8'))
         validate_archive_profile(path,parent)
         generator_module(path,recipe).validate(path,recipe)
+    if recipe['version']==7:configuration_module(path,recipe).validate(path,recipe)
     return recipe
+
+def configuration_module(path,recipe):
+    file=child(path,'native_configured_recipe.py')
+    assert sha(file)==recipe['configuration']['tools'][file.name],'configuration module fingerprint changed'
+    module=types.ModuleType('lqemu_bound_configuration');module.__file__=str(file)
+    exec(compile(file.read_bytes(),str(file),'exec'),module.__dict__)
+    return module
 
 def generator_module(path,recipe):
     file=child(path,'native_generators.py')
@@ -57,7 +65,7 @@ def generator_module(path,recipe):
     exec(compile(file.read_bytes(),str(file),'exec'),module.__dict__)
     return module
 def sdk_files(recipe,sdk):
-    assert recipe['version'] in (2,3,4,5,6) and sdk.is_dir()
+    assert recipe['version'] in (2,3,4,5,6,7) and sdk.is_dir()
     for name,digest in recipe['sdkFiles'].items():
         path=child(sdk,name);assert path.is_file() and sha(path)==digest,('SDK prerequisite',name)
     return {str(child(sdk,name)):digest for name,digest in recipe['sdkFiles'].items()}
@@ -179,9 +187,10 @@ def clone(args):
 
 def build(args):
     p=args.packet.resolve();sdk=args.sdk_root.resolve();out=args.output.resolve();recipe=packet(p);external=sdk_files(recipe,sdk)
-    assert len(recipe['units'])==(722 if recipe['version'] in (3,4,5,6) else 916)
-    if args.mode=='generate' and recipe['version'] not in (4,5,6):raise ValueError('generate requires a generator packet')
-    if recipe['version'] in (4,5,6):generator_module(p,recipe).runtime(args.generator_python.resolve(),recipe['generation']['pythonRuntime'])
+    assert len(recipe['units'])==(722 if recipe['version'] in (3,4,5,6,7) else 916)
+    if args.mode=='generate' and recipe['version'] not in (4,5,6,7):raise ValueError('generate requires a generator packet')
+    if recipe['version'] in (4,5,6,7):generator_module(p,recipe).runtime(args.generator_python.resolve(),recipe['generation']['pythonRuntime'])
+    config_preflight=configuration_module(p,recipe).preflight(p,recipe,args) if recipe['version']==7 else None
     env=environment(sdk);observations={}
     assert Path(shutil.which('cc.exe',path=env['PATH'])).resolve()==child(sdk,'bin/cc.exe')
     out.mkdir(parents=True,exist_ok=False);source=out/'source';source.mkdir();source_hashes={};commands=[];logs=out/'logs';logs.mkdir()
@@ -191,16 +200,18 @@ def build(args):
         raw=(p/name).read_bytes()
         for token,value in ((b'@@SOURCE@@',source.as_posix()),(b'@@OUTPUT@@',out.as_posix()),(b'@@SDK@@',sdk.as_posix())):raw=raw.replace(token,value.encode())
         dest.write_bytes(raw);source_hashes[str(dest)]=sha(dest)
+    configuration_hashes=configuration_module(p,recipe).run(p,recipe,args,source,out,sdk) if recipe['version']==7 else {}
+    source_hashes.update(configuration_hashes)
     generation=None
-    if recipe['version'] in (4,5,6):
+    if recipe['version'] in (4,5,6,7):
         generation=generator_module(p,recipe).generate(p,recipe,source,sdk,out,args.generator_python.resolve())
         source_hashes.update(generation['generatedHashes'])
     if args.mode=='generate':
         assert generation is not None,'generate requires a generator packet'
         save(out/'report.json',dict(passed=True,recipeSha256=sha(p/'recipe.json'),sourceHashes=source_hashes,
             externalHashes=external,generationReportSha256=sha(out/'generation-report.json'),
-            generatedSnapshotsReused=False,compilerInvoked=False,fullAuditComplete=False))
-        print(json.dumps(dict(passed=True,generatedOutputs=generation['requiredOutputs'],compilerInvoked=False)),flush=True)
+            generatedSnapshotsReused=False,compilerInvoked=bool(configuration_hashes),nativeProviderObjectsBuilt=False,configurationReportSha256=sha(out/'configuration-report.json') if configuration_hashes else None,fullAuditComplete=False))
+        print(json.dumps(dict(passed=True,generatedOutputs=generation['requiredOutputs']+len(configuration_hashes),compilerInvoked=bool(configuration_hashes),nativeProviderObjectsBuilt=False)),flush=True)
         return
     for name,row in recipe['sdkToolObservations'].items():
         body=subprocess.check_output([str(sdk/'bin/cc.exe'),'-print-prog-name='+name],env=env,text=True).strip()
@@ -260,7 +271,7 @@ def build(args):
         externalHashes=external,objectHashes={row['output']:sha(row['output']) for row in rows},linkInputHashes=linked,commands=rows,executions=commands,
         linkCommand=link,archiveCommands=archive_commands,toolObservations=observations,systemRuntimeImports=recipe['systemRuntimeImports'],
         archiveProfile=recipe.get('archiveProfile'),generationReportSha256=sha(out/'generation-report.json') if generation else None,
-        qapiAndTraceRegenerated=bool(generation),armAuxiliaryGeneratorsReplayed=recipe['version']>=5,decoderGeneratorsReplayed=recipe['version']==6,sdkSourcesCorresponding=False,configurationGeneratorsReplayed=False,systemCallClosureProved=False,licenseApproval=False,fullAuditComplete=False))
+        qapiAndTraceRegenerated=bool(generation),armAuxiliaryGeneratorsReplayed=recipe['version']>=5,decoderGeneratorsReplayed=recipe['version'] in (6,7),sdkSourcesCorresponding=False,configurationGeneratorsReplayed=bool(configuration_hashes),configurationReportSha256=sha(out/'configuration-report.json') if configuration_hashes else None,configurationPreflight=config_preflight,systemCallClosureProved=False,licenseApproval=False,fullAuditComplete=False))
     print(json.dumps(dict(passed=True,sourceUnits=len(rows),sdkRelocated=str(sdk)!=recipe['sdkOriginalRoot'],providerSha256=sha(dll))),flush=True)
 
 
@@ -274,6 +285,8 @@ def main():
         if name in ('build','generate'):
             p.add_argument('--jobs',type=int,default=2)
             p.add_argument('--generator-python',type=Path,default=Path(sys.executable))
+            for option in ('configuration-source-root','configuration-sdk-root','configuration-python','configuration-work-root'):
+                p.add_argument('--'+option,type=Path)
     args=parser.parse_args()
     if args.mode in ('build','generate') and not 1<=args.jobs<=2:raise SystemExit('jobs must be between 1 and 2')
     if args.mode=='prepare':prepare(args)
