@@ -1,0 +1,115 @@
+{
+  "passed": true,
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "fa7c1c7b20cdd1754e1923a60218d6a47e4b36ac40121fa84b183e7716285682",
+  "entries": 36,
+  "entrySha256": {
+    "field-metadata/0.json": "faf618e750f8c34e1e2f3682b7eea39a6636ac0a20121fdf6e9f3d8d57bc9729",
+    "field-metadata/1.json": "867da0d7639880aae27759a5f11f109cdb65cffa1c3d79603e47f28b43cdf4f7",
+    "field-metadata/2.json": "f899bec46f1c170871a580d56e9ea9ead259a75f7b2ff1f1efc717e72b556cb9",
+    "field-metadata/3.json": "ea99bb79d50c9f678fc76a37c4b907d5de6d0f3ed2cea998c333b1bd96f759de",
+    "field-metadata/4.json": "0c1811e46d7011c000fd551d60cb6c193315847b01abf521ea37be4ced2114ce",
+    "field-metadata/5.json": "cdfa5efe02f81425695add6932ec0900bd60d622d0d42419eaaf085a98db07b4",
+    "field-metadata/6.json": "ea52ab1e4e65f93d942647b7e593a9cfdce4e5fdcc64aa1c88838f81a2aec0a7",
+    "field-metadata/7.json": "8636c129f5993cc7e169aded613ea32e0a0d8489e438e16170bff95451ab693c",
+    "generation/0.json": "57918280fb422ade44e1815daf4aa658a0bac9b6f31f666b3f3fc94b9e42e5b3",
+    "generation/1.json": "3969f4c30b6c6353e98160970286065da91a7d62b50fe8ecdc486ce9d1c15189",
+    "generation/2.json": "3b630987d9b020c835ebd6f832e38bcdc16752616ee81f7beb7817e2a202119a",
+    "generation/3.json": "371a5eff2ca835c90cfc4383dc2666f327bb993f83dfbfe0e6d99ade68605f16",
+    "generation/4.json": "dbc75fbaa08cdb18aa103ddf5055edaee714a5a3541446c36b47fcb8205a8c4f",
+    "generation/5.json": "425ff2c7c1071e528abb574a3a32baf9aaa40096e517a0c569d5d68900ff7269",
+    "generation/6.json": "a05856fe276b1b2c4e05622cb13d8ca10ec15ec9368f2053b34999838f476b0b",
+    "generation/7.json": "354b89de21eb147928265c7a0d587ab93a81326f20e23b3e8ee6af5b0b7e0e5b",
+    "history/initial-object-probe/generation-0.json": "f59516faeeaf8d5b1acf992dbca9cf55459be0955f2e5ccb09fac5914ecfba15",
+    "history/initial-object-probe/generation-1.json": "25276dde5e38cecc3a6d93c782d3520058d475adcfb6e606eb55030447aa9097",
+    "history/initial-object-probe/generation-2.json": "e478652dba394b051a122c1aee37c70b4844cbcda76bfd745ac789ff5b45b535",
+    "history/initial-object-probe/generation-3.json": "813f854351212dfc02389a4209a728f3030481c1eab9b4a1818bc044e395163a",
+    "history/initial-object-probe/generation-4.json": "a0b7d05f2b4aa6963135463fa4af96aad967863b9f3d3bcb3c22999df86f6bc0",
+    "history/initial-object-probe/generation-5.json": "3b6cdf1155a75fa56dfb11635fb32bde3cebfee5888f602471476b244bf11a68",
+    "history/initial-object-probe/generation-6.json": "aff7d44629d3a40a96d46582353a800f1c5c8443886c47113c2ed01c7b5b60cf",
+    "history/initial-object-probe/generation-7.json": "0a8bee81041f0552b10344b0c0dd9affec7d136ab1a31c1b16cdd282dab8a6d8",
+    "history/initial-object-probe/native_decoder_order.py": "096ea2dfbae16480f54a1977b29c9e45eb45a40682037de5c5c2361d76bbf105",
+    "history/initial-object-probe/probe_decoder_order.py": "6b42dd35651d43c8b6fc0f07e3cb152ea1bc8b3ff7967c0645885b46eb43f7db",
+    "reports/controls.json": "37ad860521b1111a96238fcfa857674de06d42354902b1c9340b4f3a18fa49f8",
+    "reports/helpers.json": "fb35150dd5fb15432d496b5ad3a10ca1d1838ac1c7b692bc954bfb74c48e09d3",
+    "reports/probe.json": "36b7f2506b3aa50662b438e7081e69cea478bb7854a4c9d9669c1449f5886c71",
+    "reports/structure.json": "9108d79cec5170844812bbec4897ec78e9596083c4c423d2e8e0b68a74c5b568",
+    "source/collect_decoder_reordering.py": "a27d1133b6375c127aee9f1a4c7dfbd3ab837a73c0f3dfac67cc0e05efb80521",
+    "source/native_decoder_order.py": "c094ffff2fa85c5f9a10bb57e5f24b0c17681dfe905eb75618f547595756d07a",
+    "source/probe_decoder_order.py": "6b1919879410dce8f0e07c622b4457b665ee0b443a38d60dcdd0f7220f8235a0",
+    "source/test_decoder_reordering.py": "dc7f9fd3df5c696d6073c0cc3e3264a1cd36713ffe2da6f7e6e23deec600770f",
+    "source/verify_decoder_helpers.py": "402305e7103bb690126d06c1690192cdabe7a26778ce0388ef14019c8d1159b7",
+    "source/verify_decoder_reordering.py": "b2fbcaf11a4cc96bf2ca0ca27713de3c7e4051d710b6dbd04e660052032bab0f"
+  },
+  "reportInputs": {
+    "probe": {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-decoder-order-ae36f654932547cba967ce52711f2922\\report.json",
+      "sha256": "36b7f2506b3aa50662b438e7081e69cea478bb7854a4c9d9669c1449f5886c71"
+    },
+    "structure": {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-decoder-reordering-2c2e34b3c9f04032a0ae0777a0c2e631\\report.json",
+      "sha256": "9108d79cec5170844812bbec4897ec78e9596083c4c423d2e8e0b68a74c5b568"
+    },
+    "helpers": {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-decoder-helpers-6a2a230aec6f413aa62c003b58ddeedf\\report.json",
+      "sha256": "fb35150dd5fb15432d496b5ad3a10ca1d1838ac1c7b692bc954bfb74c48e09d3"
+    },
+    "controls": {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-decoder-controls-cb2b9dfe7fd54d04ad865eb0dbf8f645\\report.json",
+      "sha256": "37ad860521b1111a96238fcfa857674de06d42354902b1c9340b4f3a18fa49f8"
+    }
+  },
+  "nativeUnitsFreshlyCompiled": 8,
+  "translationUnitsCompared": 4,
+  "compilerJobs": 2,
+  "decoderOutputsCompared": 8,
+  "fieldBlocks": 1427,
+  "fieldAssignments": 1194,
+  "reorderedBlocks": 244,
+  "plainStructFields": 380,
+  "helpersChecked": 20,
+  "bitfieldCallsChecked": 1361,
+  "negativeControls": 18,
+  "additionalDagGraphs": 1024,
+  "stdlibOracleMatched": true,
+  "actualInterFieldDependencies": 0,
+  "runtimeObjectSectionsEqual": false,
+  "changedRuntimeSections": {
+    "432": [
+      ".text",
+      ".pdata"
+    ],
+    "433": [
+      ".text",
+      ".pdata",
+      ".rdata"
+    ],
+    "434": [
+      ".text",
+      ".pdata"
+    ],
+    "435": [
+      ".text",
+      ".rdata",
+      ".pdata"
+    ]
+  },
+  "bssComparisonCorrected": true,
+  "definedCInputDomainOnly": true,
+  "helperAndExpressionSideEffectChecksPassed": true,
+  "generatorOrderDeterministicAcrossTwoRuns": true,
+  "nativeRecipeIntegrated": false,
+  "nativeRecipeAccepted": false,
+  "decoderSnapshotsRetired": 0,
+  "remainingFrozenNativeOutputs": 18,
+  "fullProviderRelinked": false,
+  "coreCorpusRerun": false,
+  "armInstructionSemanticsValidated": false,
+  "thirdPartyBodiesIncluded": false,
+  "pycparserBodiesIncluded": false,
+  "ownSourceIncluded": true,
+  "binariesIncluded": false,
+  "privatePcLogsIncluded": false,
+  "performanceGainMeasured": false,
+  "fullAuditComplete": false
+}

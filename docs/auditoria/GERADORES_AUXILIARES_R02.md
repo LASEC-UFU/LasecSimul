@@ -28,6 +28,10 @@ As saídas prontas selecionadas ficam ausentes do pacote de entrada.
 
 ## Decodificadores ainda pendentes
 
+Continuação: a [investigação da ordem determinística](ORDEM_DETERMINISTICA_DECODERS_R02.md)
+verifica a permutação de campos e seus efeitos, sem ainda integrar ou retirar
+os oito snapshots da receita descrita aqui.
+
 A primeira tentativa abrangia outras oito saídas de decodificadores ARM.
 Ela foi rejeitada. O gerador local implementa ordenação topológica com
 iteração de conjuntos Python: campos sem dependências podem aparecer em
