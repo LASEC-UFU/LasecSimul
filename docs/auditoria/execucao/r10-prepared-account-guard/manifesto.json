@@ -1,0 +1,83 @@
+{
+  "passed": true,
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "4509b9964760e8ace292efcc4a93502619c544c3dc87c61e641c866f4a9b5b7e",
+  "textEntries": 80,
+  "scope": "Private single-active-CPU prepared accounting guard; unchanged production code",
+  "measuredWindows": 56,
+  "pairsPerBackend": 14,
+  "mmioStatesCompared": 4,
+  "traceControls": 7,
+  "wrongFirmwareControls": 4,
+  "statistics": {
+    "exclusive": {
+      "medianPairedRatio": 1.0060231815966638,
+      "fasterPairs": 8,
+      "pairedRatios": [
+        0.8919429084937971,
+        1.0049683522765944,
+        1.466320640129339,
+        1.007078010916733,
+        0.9711396241898612,
+        0.9994423272175121,
+        0.9905458261739496,
+        0.9955043674245544,
+        1.018880323809659,
+        1.0174473628769591,
+        1.0487739401409517,
+        1.0132238529920647,
+        1.0098715405472138,
+        0.6791971162061358
+      ],
+      "blocks": {
+        "0": {
+          "reference": 0.2917745259831051,
+          "candidate": 0.2933575920504787
+        },
+        "1": {
+          "reference": 0.290410724984238,
+          "candidate": 0.29561939357820083
+        }
+      }
+    },
+    "service": {
+      "medianPairedRatio": 1.0068291216434424,
+      "fasterPairs": 8,
+      "pairedRatios": [
+        1.0052574386087414,
+        0.9838784252438021,
+        1.0155938301224958,
+        0.6622181176652226,
+        0.8582281956464269,
+        1.0126290145474321,
+        1.0146852158978137,
+        1.1494473322454837,
+        2.310045085444555,
+        0.9568863144903262,
+        0.9984262787483723,
+        1.1293316197920624,
+        0.7654483767457716,
+        1.0084008046781434
+      ],
+      "blocks": {
+        "0": {
+          "reference": 0.2916053809357734,
+          "candidate": 0.29313847832402185
+        },
+        "1": {
+          "reference": 0.29038373920752536,
+          "candidate": 0.2958678796066259
+        }
+      }
+    }
+  },
+  "candidateSha256": "f04826909755eeb0ac36d5b4053e239fac0e8c06e1ca7c6e2e8d09dcf6b4b0ac",
+  "compiledUnits": 1,
+  "reusedObjects": 721,
+  "promoted": false,
+  "grantsChanged": false,
+  "fullCorpusExecuted": false,
+  "pcLogsPublished": false,
+  "binaryPayloads": false,
+  "fullAuditComplete": false
+}
