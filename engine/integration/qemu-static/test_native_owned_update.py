@@ -5,7 +5,7 @@ import copy
 import json
 from pathlib import Path
 import shutil
-from native_owned_update import load,NAMES
+from native_owned_update import load,NAMES,WORK_NAME
 from native_packet_sdk import packet,sha,save
 
 
@@ -13,12 +13,13 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('packet','update','output'):p.add_argument('--'+name,type=Path,required=True)
     args=p.parse_args();root=args.packet.resolve();recipe=packet(root);original=args.update.resolve();out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
-    accepted=load(root,recipe,original);assert len(accepted['payloads'])==4
+    accepted=load(root,recipe,original);names=set(accepted['payloads']);assert names in (set(NAMES),set(NAMES)|{WORK_NAME})
     controls=[];first=next(name for name in NAMES if name.endswith('/arm_runtime.c'))
     cases=('version','kind','parent','missing','extra','before','after','escape','extra-code','wrong-budget')
+    if WORK_NAME in names:cases+=('work-skip','work-reference','work-guard')
     for name in cases:
         directory=out/name;shutil.copytree(original.parent,directory);manifest=directory/original.name;data=json.loads(manifest.read_text())
-        if name=='version':data['version']=2
+        if name=='version':data['version']+=1
         elif name=='kind':data['kind']='arbitrary-source-update'
         elif name=='parent':data['baseRecipeSha256']='0'*64
         elif name=='missing':del data['updates'][first]
@@ -26,6 +27,13 @@ def main():
         elif name=='before':data['updates'][first]['beforeSha256']='0'*64
         elif name=='after':data['updates'][first]['afterSha256']='0'*64
         elif name=='escape':data['updates'][first]['payload']='../outside.c'
+        elif name.startswith('work-'):
+            row=data['updates'][WORK_NAME]
+            file=directory/row['referencePayload' if name=='work-reference' else 'payload'];raw=file.read_bytes()
+            if name=='work-reference':file.write_bytes(raw+b'\n/* unreviewed reference */\n');row['referenceSha256']=sha(file)
+            else:
+                before,after=(b'process_queued_cpu_work(cpu);',b'/* work dropped */') if name=='work-skip' else (b'if (!cpu_work_list_empty(cpu))',b'if (false)')
+                assert raw.count(before)==1;file.write_bytes(raw.replace(before,after));row['afterSha256']=sha(file)
         else:
             payload=directory/data['updates'][first]['payload'];raw=payload.read_bytes()
             payload.write_bytes(raw+b'\n/* extra source change */\n' if name=='extra-code' else raw.replace(b'tb-size=64',b'tb-size=128'))

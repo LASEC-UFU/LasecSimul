@@ -66,7 +66,7 @@ def main():
     verify(native);verify(parent)
     save(out/'report.json',dict(passed=True,inputs=inputs,commands=commands,nativeReport=str(a.native.resolve()),
         nativeReportSha256=sha(a.native),provider=native['provider'],providerSha256=native['providerSha256'],tcgCacheMiB=64,
-        sourceUnits=722,nativeObjectReuse=False,ownedSourceUpdates=4,ownedUpdate=owned['identity'],exports=exports,
+        sourceUnits=722,nativeObjectReuse=False,ownedSourceUpdates=len(owned['payloads']),ownedUpdate=owned['identity'],exports=exports,
         imports=imports,resources=resources,resourceObjectEqual=True,resourceObjectSha256=resource_sha,
         parentResourceObject=parent_resources[0],fullAuditComplete=False))
     print(json.dumps(dict(passed=True,sourceUnits=722,exports=203,providerSha256=native['providerSha256'])))

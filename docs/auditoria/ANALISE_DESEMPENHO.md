@@ -1,5 +1,7 @@
 # Desempenho, precisão e custo
 
+Atualização IRQ100k: o [guarda da fila de CPU vazia](FILA_CPU_VAZIA_R10.md) evita locks no caso vazio sem alterar grants. Em 56 janelas, a mediana pareada melhorou 1,92% no exclusivo e 1,51% no serviço; 12/14 e 10/14 pares melhores, com medianas melhores nos dois blocos. Passaram corpus de 147 processos, MMIO/RAM e sondas de trabalho pendente/chegada por outra thread/grants zero e um. A candidata ficou em 0,297319x/0,295729x: ganho modesto do recorte, sem resolver tempo real ou a comparação causal histórica. Fonte e perfil v2 incorporam a mudança; a DLL instalada não foi substituída.
+
 Atualização IRQ100k: [LTO em sete unidades próprias da fronteira ARM](LTO_FRONTEIRA_NATIVA_R10.md) preservou MMIO/RAM e verificações, mas não demonstrou ganho consistente: mediana pareada −0,291% no exclusivo e +0,358% no serviço, com medianas absolutas piores em ambos os blocos. Não foi incorporado à recipe/provider de produção. A taxa desta composição ficou perto de 0,31x; não se atribui a diferença frente a campanhas anteriores à candidata ou à causa histórica de 1,714x.
 
 Atualização FPGA/áudio: a [consulta limitada](CONSULTA_LIMITADA_FPGA_R10.md) foi incorporada após gates de protocolo e dados. A [medição de 120 segundos por fator](SUSTENTACAO_FPGA_AUDIO_R10.md) observou 2,999998x solicitado a 3x e 6,931994x em Livre, com 59.370.790 amostras e agregados Core/GHDL. Não representa ganho de IRQ100k nem soak prolongado/throughput do sistema completo.

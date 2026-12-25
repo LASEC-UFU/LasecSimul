@@ -1,5 +1,10 @@
 # Atualização dos fontes próprios na reconstrução ARM
 
+Atualização posterior: o [guarda da fila de trabalho vazia](FILA_CPU_VAZIA_R10.md)
+acrescenta um perfil v2 fechado de cinco fontes. O perfil v1 de quatro
+fontes e os resultados de reconstrução completa descritos abaixo
+permanecem distintos e preservados.
+
 O [pacote reconstruível anterior](BUILD_FONTES_RECONSTRUIDOS_R02.md)
 conserva uma fotografia anterior à recuperação de falhas parciais de dois
 cores. Usá-lo sem atualização também restauraria o orçamento antigo de

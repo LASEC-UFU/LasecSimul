@@ -28,9 +28,11 @@ int lq_tcg_arm_run_slice(LqTcgArmRunner *runner, uint64_t limit,
     /* Native address-space commits and other admitted CPU work must finish
      * before generated code sees the mapping. They are normally serviced
      * by the outer native loop, which this transaction does not depend on. */
-    bql_lock();
-    process_queued_cpu_work(cpu);
-    bql_unlock();
+    if (!cpu_work_list_empty(cpu)) {
+        bql_lock();
+        process_queued_cpu_work(cpu);
+        bql_unlock();
+    }
     LqTcgArmRunResult result;
     icount_prepare_for_run(cpu, INT64_MAX);
     int status = lq_tcg_arm_run_resolved(runner, limit, execute, &result);
