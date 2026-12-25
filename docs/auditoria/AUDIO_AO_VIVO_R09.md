@@ -1,5 +1,9 @@
 # Monitoramento de áudio ao vivo — R09
 
+Continuação de aquisição: o [ensaio nativo misto](AUDIO_MISTO_NATIVO_R09.md)
+liga F411, CLP, GHDL, AudioOut e instrumentos em um cenário serviço/Livre.
+Ele valida histórico/ACK/Stop; não exercita este monitor ou a Webview.
+
 O monitor do AudioOut usa o histórico nativo do Core e um AudioWorklet na Webview. É avanço funcional de R09; a auditoria integral continua ativa. A aprovação funcional não aprova velocidade sustentada, qualidade acústica ou suporte completo das placas.
 
 ## Contrato

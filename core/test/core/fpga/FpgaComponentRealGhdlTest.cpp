@@ -13,6 +13,7 @@
 #include "mcu/McuComponent.hpp"
 #include "mcu/lqemu/CheckedStm32RccAdapter.hpp"
 #include "NativeInstrumentCapture.hpp"
+#include "MixedAudioCapture.hpp"
 #include "NativeAdmissionTest.hpp"
 
 #include <chrono>
@@ -293,6 +294,11 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
         session.connectWire(low, "out", fpga, "plc_ack");
     }
     std::unique_ptr<test::NativeInstrumentCapture> nativeCapture;
+    std::unique_ptr<test::MixedAudioCapture> mixedAudio;
+    if(const char* audio=std::getenv("LASECSIMUL_TEST_MIXED_AUDIO");audio && std::string(audio)=="1") {
+        TEST_CHECK(checked && mixedPlc && mcuIndex && checkedCycles==1);
+        mixedAudio=std::make_unique<test::MixedAudioCapture>(session,*mcuIndex,*plcIndex,fpga);
+    }
     const char* nativeMode=std::getenv("LASECSIMUL_TEST_NATIVE_CAPTURE");
     if(nativeMode && std::string(nativeMode)!="none") {
         TEST_CHECK(mixedMcu && mixedPlc && !checked && (std::string(nativeMode)=="baseline" || std::string(nativeMode)=="retained"));
@@ -345,6 +351,7 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
             const bool consumerFence=mixedMcu && std::getenv("LASECSIMUL_TEST_CONSUMER_FENCE") &&
                 std::string(std::getenv("LASECSIMUL_TEST_CONSUMER_FENCE"))=="1";
             TEST_CHECK(!nativeCapture || !consumerFence);
+            TEST_CHECK(!mixedAudio || !consumerFence);
             const auto consumerLimit=std::make_shared<std::atomic<uint64_t>>(50'000'000);
             if(consumerFence) scheduler.setConsumerAdvanceLimitCallback([consumerLimit] {
                 const uint64_t value=consumerLimit->load(std::memory_order_acquire);
@@ -416,14 +423,16 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                 } else session.loadMcuFirmware(*mcuIndex, firmware,
                     "lasecsimul-mixed-mcu-" + uniqueSuffix(), qemu, debug);
                 TEST_CHECK(scheduler.nowNs() == 0);
+                if(mixedAudio)mixedAudio->begin();
                 scheduler.resume();
             } else scheduler.start();
             const auto waitFor = [&](unsigned count) {
-                const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+                const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(mixedAudio?120:20);
                 while (completed.load(std::memory_order_acquire) < count &&
                        std::chrono::steady_clock::now() < deadline)
                 {
                     if(nativeCapture) nativeCapture->pump(*mcuPtr,sw0);
+                    if(mixedAudio)mixedAudio->pump(*mcuPtr);
                     std::this_thread::sleep_for(std::chrono::milliseconds(1));
                 }
                 return completed.load(std::memory_order_acquire) >= count;
@@ -499,6 +508,7 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                 TEST_CHECK(clock && rational == (std::string(clock) == "rational"));
                 std::printf("MCU_MIXED_CLOCK requested=%s rational=%d\n", clock, rational);
                 }
+                if(mixedAudio)mixedAudio->finish();
                 if(nativeCapture) nativeCapture->finish();
                 else if(consumerFence) {
                     const uint64_t held=scheduler.nowNs();

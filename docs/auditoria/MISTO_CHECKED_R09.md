@@ -1,5 +1,10 @@
 # Circuito FPGA/CLP/MCU checked — R04/R09
 
+Continuação: o [primeiro ensaio misto com áudio e instrumentos](AUDIO_MISTO_NATIVO_R09.md)
+passou em serviço/Livre, com retenção e Stop da cauda completa. A matriz dos
+fatores com todos esses consumidores e o desempenho sustentado seguem abertos;
+os 14 cenários descritos abaixo são a campanha anterior sem áudio.
+
 O corpus misto agora exercita também o MCU checked, em modo exclusivo e pelo serviço de um core. Os 14 cenários passaram nos seis fatores e na troca em execução, com 112 amostras iguais e 28 retenções respeitadas. É um avanço de validação da composição atual; desempenho sustentado, áudio e o objetivo integral continuam abertos.
 
 ## Circuito e execução

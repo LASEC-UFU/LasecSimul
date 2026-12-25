@@ -22,7 +22,10 @@ def main():
         p.add_argument('--' + name, type=Path, required=True)
     p.add_argument('--cycles', type=int, choices=range(1,17), default=1)
     p.add_argument('--peers',type=int,choices=[1,2],default=1)
+    p.add_argument('--audio',action='store_true',help='Native audio/scope/logic consumers with slow-reader retention')
+    p.add_argument('--smoke',action='store_true',help='One service/Livre positive before the full factor matrix')
     a = p.parse_args(); out = a.output.resolve(); out.mkdir(parents=True, exist_ok=False)
+    assert not a.audio or (a.cycles==1 and a.peers==1),'audio lifecycle/cohorts need a separate extension'
     core = json.loads(a.core_manifest.read_text()); native = json.loads(a.native_manifest.read_text())
     assert core['passed'] and native['passed']; verify_native(native)
     assert all(group in core for group in ('inputs', 'protected', 'artifacts'))
@@ -30,7 +33,8 @@ def main():
     source = ROOT / 'core/test/core/fpga/FpgaComponentRealGhdlTest.cpp'
     # These clients are outside the 80 common objects checked below. The idle
     # fixture has its own private GCC/MSVC build and strict query/activation gate.
-    test_sources={source,ROOT/'core/test/core/mcu/CheckedCpuServiceIdleTest.cpp'}
+    test_sources={source,ROOT/'core/test/core/mcu/CheckedCpuServiceIdleTest.cpp',
+                  ROOT/'core/test/core/mcu/CheckedCpuServiceSchedulerTest.cpp'}
     delta = {str(f): {'acceptedSha256': core['inputs'][str(f)], 'currentSha256': sha(f)} for f in test_sources}
 
     def verify_core():
@@ -39,7 +43,7 @@ def main():
                 if group == 'inputs' and Path(f) in test_sources: continue
                 assert sha(f) == h, f
 
-    verify_core(); build = Path(core['build'])
+    verify_core(); build = Path(core['build'] if 'build' in core else core['builds']['msvc']['path'])
     objects = sorted((build / 'CMakeFiles/lasecsimul_test_common.dir').rglob('*.obj'))
     ninja = (build / 'build.ninja').read_text()
     # Finite campaign builds retain the same common object library while
@@ -61,10 +65,14 @@ def main():
     assert sha(ghdl) in accepted_fpga['inputs'].values() and sha(vpi) in accepted_fpga['inputs'].values()
     fixture = ROOT / 'engine/tests/fixtures/st_f411_core.S'
     inputs = {str(f.resolve()): sha(f) for f in [a.core_manifest, a.native_manifest, a.worker, reference, source, fixture,
+              source.with_name('MixedAudioCapture.hpp'),source.with_name('NativeInstrumentCapture.hpp'),
               ghdl, cc, arm, vpi, archive, build / 'build.ninja', *objects, Path(__file__)]}
     commands = []; artifacts = {}; rows = []
     save(out / 'inputs.json', inputs)
     shutil.copyfile(source, out / 'FpgaComponentRealGhdlTest.cpp.txt')
+    own=out/'own-sources';own.mkdir()
+    for path in (source,source.with_name('MixedAudioCapture.hpp'),source.with_name('NativeInstrumentCapture.hpp'),Path(__file__).resolve()):
+        shutil.copy2(path,own/path.name)
 
     def run(name, cmd, *, expected_code=0, local_env=env, timeout=180):
         cmd = list(map(str, cmd))
@@ -107,15 +115,16 @@ def main():
 
     def case(mode, factor, dynamic=False, negative=False, broken_peer=False):
         current = dict(env, LASECSIMUL_TEST_MIXED_CHECKED=mode, LASECSIMUL_TEST_MIXED_MCU_RATE=str(factor),
-                  LASECSIMUL_TEST_MIXED_MCU_DYNAMIC=str(int(dynamic)), LASECSIMUL_TEST_CONSUMER_FENCE='1',
+                  LASECSIMUL_TEST_MIXED_MCU_DYNAMIC=str(int(dynamic)), LASECSIMUL_TEST_CONSUMER_FENCE='0' if a.audio and not negative else '1',
                   LASECSIMUL_TEST_CHECKED_LIBRARY=str(library), LASECSIMUL_TEST_CHECKED_DESCRIPTOR=str(descriptor),
                   LASECSIMUL_TEST_MIXED_MCU_FIRMWARE=str(out / ('broken.elf' if negative and not broken_peer else 'normal.elf')))
+        if a.audio and not negative:current['LASECSIMUL_TEST_MIXED_AUDIO']='1'
         if a.cycles>1: current['LASECSIMUL_TEST_MIXED_CHECKED_CYCLES']=str(a.cycles)
         if a.peers==2:
             current.update(LASECSIMUL_TEST_MIXED_CHECKED_PEERS='2',
                 LASECSIMUL_TEST_MIXED_PEER_FIRMWARE=str(out/('broken-peer.elf' if broken_peer else 'peer.elf')))
         name = mode + '-' + str(factor) + ('-switch' if dynamic else '') + ('-negative' if negative else '') + ('-peer' if broken_peer else '')
-        text = run(name, [exe], expected_code=1 if negative else 0, local_env=current, timeout=120)
+        text = run(name, [exe], expected_code=1 if negative else 0, local_env=current, timeout=300 if a.audio else 120)
         assert 'PULADO' not in text and 'quarantined' not in text and 'shutdown failed' not in text
         if negative:
             assert 'samples[i].plcAcknowledged == samples[i].plcOutput' in text, text[-2000:]
@@ -125,11 +134,20 @@ def main():
                    r'MCU_MIXED_SAMPLE .*? t=(\d+) count=(\d+) comb=(\d) scan=(\d+) plc=(\d) ack=(\d) mcu=(\d)', text)]
         fences = [dict(zip(['limit', 'core', 'position'], map(int, v))) for v in re.findall(
                   r'CHECKED_CONSUMER_FENCE limit=(\d+) core=(\d+) position=(\d+) commands=1 paused=1', text)]
-        assert len(samples) == 8*a.cycles and len(fences) == 2*a.cycles
+        audio=a.audio and not negative
+        assert len(samples) == 8*a.cycles and len(fences) == (0 if audio else 2*a.cycles)
         assert all(samples[i:i+8]==samples[:8] for i in range(0,len(samples),8))
-        assert [f['limit'] for f in fences] == [50000000, 250000000]*a.cycles
+        assert [f['limit'] for f in fences] == ([] if audio else [50000000, 250000000]*a.cycles)
         assert all(f['limit'] == f['core'] and f['position'] <= f['limit'] for f in fences)
-        assert text.count('MCU_CONSUMER_STOP t=805000001 now=805000001 stopped=1')==a.cycles
+        assert text.count('MCU_CONSUMER_STOP t=805000001 now=805000001 stopped=1')==(0 if audio else a.cycles)
+        audio_traces=[dict(kind=k,rows=int(n),first=int(f),last=int(l),sha256=h) for k,n,f,l,h in re.findall(
+            r'MIXED_AUDIO_TRACE kind=(\w+) rows=(\d+) first=(\d+) last=(\d+) sha=([0-9a-f]{64})',text)]
+        if audio:
+            assert [t['kind'] for t in audio_traces]==['audio','scope','logic']
+            assert audio_traces[0]['rows']==38641 and audio_traces[0]['first']==0 and audio_traces[0]['last']==805000000
+            assert all(t['rows']==8051 and t['first']==0 and t['last']==805000000 for t in audio_traces[1:])
+            assert re.search(r'MIXED_AUDIO_DONE rate=48000 rows=38641 holds=([4-9]|[1-9]\d+) fastSlowEqual=1 pause=1 stopSealed=1 finalBytes=1',text)
+        else:assert not audio_traces
         restarts=[dict(epoch=int(e),execution=int(x),generation=int(g)) for e,x,g in re.findall(
                   r'CHECKED_MIXED_RESTART epoch=(\d+) execution=(\d+) generation=(\d+) owner=stable leases=retired origin=zero',text)]
         if a.cycles>1:
@@ -149,15 +167,16 @@ def main():
             assert len(generations)==a.cycles and all(generations) and generations==sorted(set(generations))
         else:assert not peer_samples and not peer_fences
         return dict(name=name, mode=mode, factor=factor, dynamic=dynamic, samples=samples, fences=fences, restarts=restarts,
-                    peerSamples=peer_samples,peerFences=peer_fences,processWallSeconds=commands[-1]['elapsedSeconds'],passed=True)
+                    peerSamples=peer_samples,peerFences=peer_fences,audioTraces=audio_traces,processWallSeconds=commands[-1]['elapsedSeconds'],passed=True)
 
-    modes=['service'] if a.cycles>1 or a.peers==2 else ['exclusive','service']
+    modes=['service'] if a.smoke or a.cycles>1 or a.peers==2 else ['exclusive','service']
     negatives = [case(mode, 0, negative=True) for mode in modes]
     if a.peers==2:negatives.append(case('service',0,negative=True,broken_peer=True))
     for mode in modes:
-        for factor, dynamic in [(r, False) for r in [1, 1.5, 2, 2.5, 3, 0]] + [(1, True)]:
+        for factor, dynamic in ([(0,False)] if a.smoke else [(r, False) for r in [1, 1.5, 2, 2.5, 3, 0]] + [(1, True)]):
             rows.append(case(mode, factor, dynamic)); save(out / 'runs.json', rows)
     assert all(r['samples'] == rows[0]['samples'] for r in rows)
+    if a.audio:assert all(r['audioTraces']==rows[0]['audioTraces'] for r in rows)
     # Exercise the unchanged no-MCU FPGA/PLC cases on the same newly linked client.
     text = run('fpga-plc-regression', [exe], timeout=240)
     assert 'PULADO' not in text and 'FPGA_PLC_PACING' in text and 'FPGA_PACING' in text
@@ -165,10 +184,10 @@ def main():
     for f, h in {**inputs, **artifacts}.items(): assert sha(f) == h, f
     save(out / 'report.json', dict(passed=True, inputs=inputs, artifacts=artifacts, commands=commands, rows=rows,
          negatives=negatives, coreTestOnlySourceDelta=delta, coreObjectsReused=80, cycles=a.cycles,peers=a.peers,
-         samples=8*len(rows)*a.cycles, fences=2*len(rows)*a.cycles,
+         samples=8*len(rows)*a.cycles, fences=0 if a.audio else 2*len(rows)*a.cycles,audio=a.audio,smoke=a.smoke,
          peerSamples=8*len(rows)*a.cycles if a.peers==2 else 0,peerFences=2*len(rows)*a.cycles if a.peers==2 else 0,
-         workerReused=True, vpiReused=True, scope='Real GHDL/PLC and one/two checked F411; selected resident mixed restarts when cycles>1; no audio, sustained throughput, hardware or long soak acceptance'))
-    print(json.dumps(dict(passed=True, output=str(out), cases=len(rows), cycles=a.cycles,peers=a.peers, samples=8*len(rows)*a.cycles, fences=2*len(rows)*a.cycles)))
+         workerReused=True, vpiReused=True, scope='Real GHDL/PLC and one/two checked F411; optional native audio/scope/logic consumers; no browser/audio playback, sustained throughput, hardware or long soak acceptance'))
+    print(json.dumps(dict(passed=True, output=str(out), cases=len(rows), cycles=a.cycles,peers=a.peers, samples=8*len(rows)*a.cycles, fences=0 if a.audio else 2*len(rows)*a.cycles)))
 
 
 if __name__ == '__main__': main()
