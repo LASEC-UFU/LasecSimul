@@ -50,11 +50,22 @@ def main():
     file=clone/key;before=sha(file);file.write_bytes(file.read_bytes()+b'\n/* deliberate source fingerprint control */\n')
     argv,target=build_args(path=clone,name='altered-template');run('altered-template',argv,1,b'provider_version.rc',target)
     mutations.append(dict(kind='source template fingerprint',file=str(file),beforeSha256=before,afterSha256=sha(file)))
+    if recipe['version']==3:
+        for name,marker in (('profile-unit',b'archive profile units changed'),('profile-explicit',b'archive profile explicit set changed'),
+                ('profile-archive',b'archive profile archive set changed'),('profile-map',b'archive profile parent map changed')):
+            clone=out/name;shutil.copytree(original,clone,copy_function=shutil.copy2);r=json.loads((clone/'recipe.json').read_text(encoding='utf-8'))
+            if name=='profile-unit':r['units'].pop()
+            elif name=='profile-explicit':r['explicit'].pop()
+            elif name=='profile-archive':r['archives'][0].pop()
+            else:
+                file=clone/r['archiveProfile']['parentMap'];file.write_bytes(file.read_bytes()+b'\nchanged map control\n')
+            save(clone/'recipe.json',r);(clone/'recipe.sha256').write_text(sha(clone/'recipe.json')+'\n',encoding='utf-8')
+            argv,target=build_args(path=clone,name=name);run(name,argv,1,marker,target)
     empty=out/'incomplete-sdk';empty.mkdir();argv,target=build_args(root=empty,name='incomplete-sdk');run('incomplete-sdk',argv,1,b'SDK prerequisite',target)
     run('positive-verify-after',[sys.executable,original/'replay.py','verify','--packet',original,'--sdk-root',sdk],0,b'packet and SDK verified')
     for f,h in {**inputs,**bound}.items():assert sha(f)==h,f
     assert sha(original/'recipe.json')==inputs[str(original/'recipe.json')]
-    negative=sum(row['expected']!=0 for row in commands);assert negative==8
+    negative=sum(row['expected']!=0 for row in commands);assert negative==(12 if recipe['version']==3 else 8)
     save(out/'report.json',dict(passed=True,inputs=inputs,external=bound,commands=commands,cases=cases,negativeControls=negative,mutations=mutations,
         protectedPacket=str(original),protectedRecipeSha256=sha(original/'recipe.json'),sdkRoot=str(sdk),nativeCompilersInvoked=False,fullAuditComplete=False))
     print(json.dumps(dict(passed=True,negativeControls=negative,cases=len(cases))))

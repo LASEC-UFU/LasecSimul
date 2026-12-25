@@ -39,12 +39,37 @@ def packet(path):
     assert sha(path/'recipe.json')==(path/'recipe.sha256').read_text().strip()
     assert sha(path/'replay.py')==recipe['replaySha256']
     for name,row in recipe['files'].items():assert sha(child(path,name))==row['templateSha256'],name
+    for name in recipe.get('sdkFiles',{}):child(path,name)
+    if recipe['version']==3:validate_archive_profile(path,recipe)
     return recipe
 def sdk_files(recipe,sdk):
-    assert recipe['version']==2 and sdk.is_dir()
+    assert recipe['version'] in (2,3) and sdk.is_dir()
     for name,digest in recipe['sdkFiles'].items():
         path=child(sdk,name);assert path.is_file() and sha(path)==digest,('SDK prerequisite',name)
     return {str(child(sdk,name)):digest for name,digest in recipe['sdkFiles'].items()}
+
+
+def validate_archive_profile(path,recipe):
+    profile=recipe['archiveProfile'];parent_file=child(path,profile['parentRecipe']);map_file=child(path,profile['parentMap'])
+    assert sha(parent_file)==profile['parentRecipeSha256'],'archive profile parent recipe changed'
+    assert sha(map_file)==profile['parentMapSha256'],'archive profile parent map changed'
+    parent=json.loads(parent_file.read_text(encoding='utf-8'));assert parent['version']==2 and len(parent['units'])==916
+    found={}
+    for archive,member in re.findall(r'(native-\d+\.a)\(([^)]+)\)',map_file.read_text(encoding='utf-8',errors='replace')):found.setdefault(archive,set()).add(member)
+    assert set(found)=={'native-%d.a'%i for i in range(len(parent['archives']))}
+    groups=[]
+    for i,members in enumerate(parent['archives']):
+        names={parent['units'][n]['output'].replace('\\','/').rsplit('/',1)[-1]:n for n in members}
+        assert len(names)==len(members) and found['native-%d.a'%i]<=set(names)
+        groups.append([n for n in members if n in {names[name] for name in found['native-%d.a'%i]}])
+    selected=sorted(set(parent['explicit']).union(*(set(group) for group in groups)));index={old:new for new,old in enumerate(selected)}
+    assert selected==profile['selectedOriginalIndices'] and len(selected)==722
+    assert recipe['units']==[parent['units'][i] for i in selected],'archive profile units changed'
+    assert recipe['explicit']==[index[i] for i in parent['explicit']],'archive profile explicit set changed'
+    assert recipe['archives']==[[index[i] for i in group] for group in groups],'archive profile archive set changed'
+    link=list(parent['link']);assert not any('--image-base' in value for value in link);link.insert(1,'-Wl,--image-base='+hex(profile['preferredImageBase']))
+    assert recipe['link']==link and recipe['files']==parent['files'] and recipe['sdkFiles']==parent['sdkFiles']
+    assert recipe['sdkToolObservations']==parent['sdkToolObservations'] and recipe['sdkSysrootExplicit'] and recipe['preprocessorFromBoundPath']
 
 
 def prepare(args):
@@ -140,7 +165,7 @@ def clone(args):
 
 def build(args):
     p=args.packet.resolve();sdk=args.sdk_root.resolve();out=args.output.resolve();recipe=packet(p);external=sdk_files(recipe,sdk)
-    assert len(recipe['units'])==916
+    assert len(recipe['units'])==(722 if recipe['version']==3 else 916)
     env=environment(sdk);observations={}
     assert Path(shutil.which('cc.exe',path=env['PATH'])).resolve()==child(sdk,'bin/cc.exe')
     for name,row in recipe['sdkToolObservations'].items():
@@ -207,7 +232,7 @@ def build(args):
         sdkRoot=str(sdk),recipeSha256=sha(p/'recipe.json'),provider=str(dll),providerSha256=sha(dll),sourceHashes=source_hashes,dependencyHashes=frozen,
         externalHashes=external,objectHashes={row['output']:sha(row['output']) for row in rows},linkInputHashes=linked,commands=rows,executions=commands,
         linkCommand=link,archiveCommands=archive_commands,toolObservations=observations,systemRuntimeImports=recipe['systemRuntimeImports'],
-        sdkSourcesCorresponding=False,configurationGeneratorsReplayed=False,systemCallClosureProved=False,licenseApproval=False,fullAuditComplete=False))
+        archiveProfile=recipe.get('archiveProfile'),sdkSourcesCorresponding=False,configurationGeneratorsReplayed=False,systemCallClosureProved=False,licenseApproval=False,fullAuditComplete=False))
     print(json.dumps(dict(passed=True,sourceUnits=len(rows),sdkRelocated=str(sdk)!=recipe['sdkOriginalRoot'],providerSha256=sha(dll))),flush=True)
 
 

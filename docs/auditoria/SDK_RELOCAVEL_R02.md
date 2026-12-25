@@ -1,5 +1,11 @@
 # SDK relocado para reconstrução nativa
 
+Continuação posterior: o [perfil ARM derivado do mapa de link](PERFIL_LINK_ARM_R02.md)
+recompilou 722 das 916 unidades, preservando todos os fontes e requisitos
+de SDK deste ensaio. Passaram os 147 processos funcionais e os controles
+de integridade do perfil. Essa redução é específica da DLL congelada e
+não fecha os gates de distribuição, geradores e CI descritos abaixo.
+
 Continuação de [R02](RECONSTRUCAO_NATIVA_R02.md) e do
 [recurso próprio](RECURSO_PROVEDOR_R02.md). O objetivo desta campanha é
 remover o vínculo do build nativo com o endereço absoluto do SDK instalado.

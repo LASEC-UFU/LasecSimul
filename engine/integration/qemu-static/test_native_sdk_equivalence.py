@@ -28,7 +28,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('native','parent-native','core-baseline','baseline-archive','sdk-root','output'):p.add_argument('--'+name,type=Path,required=True)
     a=p.parse_args();out=a.output.resolve();sdk=a.sdk_root.resolve();native=json.loads(a.native.read_text(encoding='utf-8'));parent=json.loads(a.parent_native.read_text(encoding='utf-8'))
-    assert native['passed'] and native['sdkRelocated'] and native['sourceUnits']==916 and not native['nativeObjectReuse'];verify(native);verify(parent)
+    assert native['passed'] and native['sdkRelocated'] and native['sourceUnits']==len(native['commands'])==len(native['objectHashes']) and not native['nativeObjectReuse'];verify(native);verify(parent)
     provider=Path(native['provider']).resolve();old=Path(parent['provider']).resolve();assert provider!=old
     core=json.loads(a.core_baseline.read_text(encoding='utf-8'));assert core['passed'] and core['providerSha256']==parent['providerSha256']
     with ZipFile(a.baseline_archive) as archive:
