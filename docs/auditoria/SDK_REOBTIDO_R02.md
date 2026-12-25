@@ -1,5 +1,10 @@
 # SDK de configuração sem cópias da instalação local
 
+Continuação: os [pacotes-fonte do SDK](FONTES_SDK_R02.md) foram recuperados
+e suas 59 receitas vinculadas aos 61 pacotes binários, com assinaturas,
+inputs declarados e cinco exports Git conferidos. Entrega correspondente,
+rebuild, notices/licenças e CI permanecem pendentes.
+
 Continuação do [SDK de configuração restaurado](SDK_CONFIGURACAO_R02.md).
 Os 61 archives e suas assinaturas foram reobtidos nas versões exatas dos
 índices oficiais [MSYS](https://repo.msys2.org/msys/x86_64/) e

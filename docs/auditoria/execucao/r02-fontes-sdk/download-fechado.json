@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "field": "archive",
+      "receipt": {
+        "url": "https://repo.msys2.org/mingw/sources/mingw-w64-windows-default-manifest-20260815-1.src.tar.zst",
+        "finalUrl": "https://repo.msys2.org/mingw/sources/mingw-w64-windows-default-manifest-20260815-1.src.tar.zst",
+        "bytes": 1973,
+        "status": 200,
+        "lastModified": "Sun, 16 Aug 2026 09:37:45 GMT",
+        "sha256": "bed6d206e13c6ef0149f59fb7ed0a20c8665b8f39297247aded467860830f954"
+      },
+      "matchedSealedPayload": true
+    },
+    {
+      "field": "signature",
+      "receipt": {
+        "url": "https://repo.msys2.org/mingw/sources/mingw-w64-windows-default-manifest-20260815-1.src.tar.zst.sig",
+        "finalUrl": "https://repo.msys2.org/mingw/sources/mingw-w64-windows-default-manifest-20260815-1.src.tar.zst.sig",
+        "bytes": 566,
+        "status": 200,
+        "lastModified": "Mon, 17 Aug 2026 21:36:58 GMT",
+        "sha256": "91c02f120a4e199e014c36134737ae85e0928e6b36f28ec63c4ddc1c76336796"
+      },
+      "matchedSealedPayload": true
+    }
+  ],
+  "toolSha256": "0b81e8fddd4092e462f53489981c7dd8312ef01b3d9f87f3ba39cd1a4876e17c",
+  "bufferedFileRegressionCheckedWithFreshHttps": true
+}

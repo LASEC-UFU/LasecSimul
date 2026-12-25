@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "archiveSha256": "1b0ff5a02d553f086658f3cfeeb84f87ea919af873343c6075dd4371330cc554",
+  "files": {
+    "download-fechado.json": "5b5f7cc3a03a7e2efaac9acf8b3239d4c01bfa58b6c81b4a336ba2978927074c",
+    "assinaturas-primeira-tentativa.json": "3870aa75da4bd495be9c7e074f91be47e1f218496549223f0c79e0a9636f9ea9"
+  },
+  "receiptHashCorrections": 64,
+  "rawSourceBodiesPublished": false
+}
