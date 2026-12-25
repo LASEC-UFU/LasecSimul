@@ -37,6 +37,36 @@ def substitute(raw, source, output, sdk):
     return raw
 
 
+def auxiliary(name):
+    return name.startswith('fs/native/out-module/ui/input-keymap-') or name in (
+        'fs/native/out-module/block/module_block.h', 'fs/native/out-module/block/block-gen.c',
+        'fs/native/out-module/arm-softmmu-gdbstub-xml.c')
+
+
+def auxiliary_commands(text, targets):
+    result = []
+    for line in text.splitlines():
+        if not line.startswith(' COMMAND = '):
+            continue
+        parts = shlex.split(line.split(' = ', 1)[1])
+        capture = '--capture' in parts
+        if capture:
+            output = parts[parts.index('--capture')+1]
+            start = parts.index('--')+1
+            args = parts[start+1:]
+        else:
+            args = parts[1:]
+            output = args[-1] if any('decodetree.py' in v for v in args) else args[1] if len(args) > 1 else ''
+        name = 'fs/native/out-module/'+output
+        if name not in targets:
+            continue
+        script = args[0]
+        kind = 'decoder' if 'decodetree.py' in script else 'keymap' if 'keymap-gen' in script else 'gdb-xml' if 'feature_to_c.py' in script else 'block'
+        result.append(dict(kind=kind, arguments=args, output=output, capture=capture))
+    assert len(result) == 20 and len({r['output'] for r in result}) == 20
+    return result
+
+
 def validate(packet, recipe):
     plan_file = child(packet, recipe['generation']['plan'])
     assert sha(plan_file) == recipe['generation']['planSha256'], 'generator plan fingerprint changed'
@@ -47,21 +77,25 @@ def validate(packet, recipe):
     assert parent['version'] == 3 and len(parent['units']) == 722
     for key in ('units', 'archives', 'explicit', 'link', 'sdkFiles', 'archiveProfile', 'sdkToolObservations'):
         assert recipe[key] == parent[key], ('generator changed parent build', key)
+    extended = recipe['version'] == 5
     targets = {n: row['templateSha256'] for n, row in parent['files'].items()
-        if n.startswith(('fs/native/out-module/qapi/', 'fs/native/out-module/trace/'))}
-    assert len(targets) == 604 and plan['targets'] == targets
+        if n.startswith(('fs/native/out-module/qapi/', 'fs/native/out-module/trace/')) or (extended and auxiliary(n))}
+    assert len(targets) == (624 if extended else 604) and plan['targets'] == targets
     expected = {n: row for n, row in parent['files'].items() if n not in targets}
     expected.update(plan['addedInputs'])
     assert recipe['files'] == expected
     assert not set(targets).intersection(recipe['files']), 'generated snapshots must be absent'
-    assert plan['relativePathStyle'] == 'posix' and len(plan['commands']) == 259
+    assert plan['relativePathStyle'] == 'posix' and len(plan['commands']) == (279 if extended else 259)
     assert plan['commands'][0]['kind'] == 'qapi'
     traces = []
-    for row in plan['commands'][1:]:
+    for row in plan['commands'][1:259]:
         assert row['kind'] == 'trace' and row['arguments'][0] == '../src-module/scripts/tracetool.py'
         traces.append('fs/native/out-module/'+row['arguments'][-1])
     assert len(set(traces)) == len(traces) == 258
     assert set(traces) == {n for n in targets if n.startswith('fs/native/out-module/trace/')}
+    if extended:
+        text = (packet/'fs/native/out-module/build.ninja').read_text(encoding='utf-8')
+        assert plan['commands'][259:] == auxiliary_commands(text, targets)
     assert sha(child(packet, 'native_generator_driver.py')) == recipe['generation']['driverSha256']
     assert sha(child(packet, 'native_generators.py')) == recipe['generation']['moduleSha256']
     return plan
@@ -98,7 +132,14 @@ def generate(packet, recipe, source, sdk, output, python, observe=False):
             child(cwd, args[-1]).parent.mkdir(parents=True, exist_ok=True)
         report = logdir/('%03d.json' % index)
         command = [str(python), '-I', '-S', '-B', str(packet/'native_generator_driver.py'), '--source', str(source),
-            '--report', str(report), '--script', args[0], '--', *args[1:]]
+            '--report', str(report), '--script', args[0]]
+        if 'output' in row:
+            dest = child(cwd, row['output'])
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            command += ['--output-file', str(dest)]
+            if row['capture']:
+                command += ['--capture', str(dest)]
+        command += ['--', *args[1:]]
         result = subprocess.run(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
         (logdir/('%03d.stderr' % index)).write_bytes(result.stderr)
         data = json.loads(report.read_text()) if report.is_file() else {}
@@ -112,7 +153,7 @@ def generate(packet, recipe, source, sdk, output, python, observe=False):
             assert name in allowed and allowed[name] == digest, ('unbound generator read', index, name)
         for name, digest in data['sourceWrites'].items():
             path = Path(name)
-            assert path.is_relative_to(cwd/'qapi') or path.is_relative_to(cwd/'trace')
+            assert path.is_relative_to(cwd/'qapi') or path.is_relative_to(cwd/'trace') or ('output' in row and path == child(cwd, row['output']))
             allowed[name] = digest
             generated[name] = digest
         for name, digest in data['runtimeFiles'].items():
@@ -128,6 +169,7 @@ def generate(packet, recipe, source, sdk, output, python, observe=False):
         assert hashlib.sha256(substitute(path.read_bytes(), source, output, sdk)).hexdigest() == expected, ('generated output differs', name)
     result = dict(passed=True, requiredOutputs=len(plan['targets']), commands=executed, generatedHashes=generated,
         generatorSourceHashes=initial, pythonRuntime=dict(executableSha256=sha(python), version=version, files=dict(sorted(requirements.items()))),
+        auxiliaryGeneratorsReplayed=recipe['version']==5,
         pythonPrefix=str(prefix), generatedSnapshotsReused=False, qapiAndTraceRegenerated=True, configurationGeneratorsReplayed=False,
         pythonReadAudit=True, syscallClosureProved=False)
     save(output/'generation-report.json', result)
@@ -145,8 +187,9 @@ def prepare(args):
     old_out = Path(parent['files']['fs/native/out-module/config-host.h']['origin']).parent
     old_src = old_out.parent/'src-module'
     text = (parent_dir/'fs/native/out-module/build.ninja').read_text(encoding='utf-8')
+    extended = args.profile == 'arm-auxiliary'
     targets = {n: row['templateSha256'] for n, row in parent['files'].items()
-        if n.startswith(('fs/native/out-module/qapi/', 'fs/native/out-module/trace/'))}
+        if n.startswith(('fs/native/out-module/qapi/', 'fs/native/out-module/trace/')) or (extended and auxiliary(n))}
     commands, events, transitive = [], set(), set()
     for line in text.splitlines():
         if not line.startswith(' COMMAND = '):
@@ -168,6 +211,21 @@ def prepare(args):
     kit = sorted(set([old_src/'scripts/qapi-gen.py', old_src/'scripts/tracetool.py',
         *(old_src/'scripts/qapi').rglob('*.py'), *(old_src/'scripts/tracetool').rglob('*.py'),
         *(old_src/'qapi').rglob('*.json'), *events]))
+    if extended:
+        extra_commands = auxiliary_commands(text, targets)
+        commands += extra_commands
+        additions = []
+        for row in extra_commands:
+            for value in row['arguments']:
+                if value == row['output']:
+                    continue
+                expanded = value.replace('@@SOURCE@@/native/src-module', old_src.as_posix()).replace('@@SOURCE@@/native/out-module', old_out.as_posix())
+                path = Path(expanded)
+                path = path.resolve() if path.is_absolute() else (old_out/path).resolve()
+                if path.is_file():
+                    assert path.is_relative_to(old_src), ('auxiliary input outside source', path)
+                    additions.append(path)
+        kit = sorted(set([*kit, *additions]))
     extra = {}
     for path in kit:
         name = 'fs/native/src-module/'+path.relative_to(old_src).as_posix()
@@ -178,7 +236,7 @@ def prepare(args):
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     recipe = copy.deepcopy(parent)
-    recipe['version'] = 4
+    recipe['version'] = 5 if extended else 4
     recipe['files'] = {n: row for n, row in parent['files'].items() if n not in targets}
     recipe['files'].update(extra)
     for name, row in recipe['files'].items():
@@ -200,7 +258,7 @@ def prepare(args):
         parentRecipe='generation-parent-recipe.json', parentRecipeSha256=sha(out/'generation-parent-recipe.json'),
         moduleSha256=sha(out/'native_generators.py'), driverSha256=sha(out/'native_generator_driver.py'))
     recipe['replaySha256'] = sha(out/'replay.py')
-    recipe['scope'] = 'Frozen 722-unit ARM profile with QAPI/trace generated from bound sources; remaining snapshots, Python/SDK provisioning/sources/notices, distribution and full audit remain open.'
+    recipe['scope'] = 'Frozen 722-unit ARM profile with bound QAPI/trace and optional keymap/block/GDB generators; remaining snapshots, Python/SDK provisioning/sources/notices, distribution and full audit remain open.'
     save(out/'recipe.json', recipe)
     (out/'recipe.sha256').write_text(sha(out/'recipe.json')+'\n')
     # Observe the isolated runtime using a fresh source tree with no target
@@ -234,4 +292,5 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('packet', 'sdk-root', 'output'):
         parser.add_argument('--'+name, type=Path, required=True)
+    parser.add_argument('--profile', choices=('qapi-trace', 'arm-auxiliary'), default='qapi-trace')
     prepare(parser.parse_args())

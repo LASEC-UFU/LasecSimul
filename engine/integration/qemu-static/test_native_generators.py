@@ -22,7 +22,8 @@ def main():
     original, sdk, out = a.packet.resolve(), a.sdk_root.resolve(), a.output.resolve()
     original_files = {f.relative_to(original).as_posix():sha(f) for f in original.rglob('*') if f.is_file()}
     recipe = packet(original)
-    assert recipe['version'] == 4
+    assert recipe['version'] in (4,5)
+    target_count, command_count = (624,279) if recipe['version']==5 else (604,259)
     prerequisites = sdk_files(recipe, sdk)
     out.mkdir(parents=True, exist_ok=False)
     inputs = {str(Path(__file__).resolve()):sha(__file__), str(original/'recipe.json'):sha(original/'recipe.json')}
@@ -67,10 +68,10 @@ def main():
 
     relocated = clone('relocated packet with spaces')
     generated = out/'fresh generated source with spaces'
-    run('relocated-generation', replay(relocated, generated), marker=b'"generatedOutputs": 604')
+    run('relocated-generation', replay(relocated, generated), marker=('"generatedOutputs": '+str(target_count)).encode())
     positive = json.loads((generated/'generation-report.json').read_text())
-    assert positive['passed'] and not positive['generatedSnapshotsReused'] and positive['requiredOutputs'] == 604
-    assert len(positive['commands']) == 259
+    assert positive['passed'] and not positive['generatedSnapshotsReused'] and positive['requiredOutputs'] == target_count
+    assert len(positive['commands']) == command_count
     cached = clone('ignored-bytecode-cache')
     cache = cached/'__pycache__'/('native_generators.cpython-%d%d.pyc' % sys.version_info[:2])
     cache.parent.mkdir()
@@ -124,6 +125,22 @@ def main():
     failed = out/'wrong-output-build'
     run('wrong-generated-output', replay(wrong, failed, mode='build'), expected=1, marker=b'generated output differs')
     assert not (failed/'prebuild.json').exists() and not list(failed.glob('*.obj'))
+    if recipe['version']==5:
+        wrong_aux = clone('wrong-auxiliary-driver')
+        file = wrong_aux/'native_generator_driver.py'
+        text = file.read_text(encoding='utf-8')
+        anchor = '    modules = {}\n'
+        assert text.count(anchor) == 1
+        replacement = ('    if script.name == "keymap-gen":\n'
+            '        for path in output_files:\n'
+            '            with open(path, "ab") as stream:stream.write(b"\\n/* deliberate bad keymap output */\\n")\n'+anchor)
+        file.write_bytes(text.replace(anchor,replacement).encode())
+        changed = copy.deepcopy(recipe)
+        changed['generation']['driverSha256'] = sha(file)
+        rewrite(wrong_aux, changed)
+        failed_aux = out/'wrong-auxiliary-build'
+        run('wrong-auxiliary-output', replay(wrong_aux, failed_aux, mode='build'), expected=1, marker=b'generated output differs')
+        assert not (failed_aux/'prebuild.json').exists() and not list(failed_aux.rglob('*.obj'))
     probes = out/'audit-probes'
     probes.mkdir()
     source = probes/'source'
@@ -141,12 +158,18 @@ def main():
         'write-escape': ('open('+repr(str(protected))+', "w").write("bad")', 'GENERATOR_WRITE_ESCAPE'),
         'spawn': ('import subprocess; subprocess.run([sys.executable, "-c", "pass"])', 'GENERATOR_PROCESS_OR_NETWORK_DENIED'),
     }
+    if recipe['version']==5:
+        neighbor = source/'native/out-module/qapi/neighbor.h'
+        neighbor.parent.mkdir()
+        snippets['write-undeclared-output'] = ('open('+repr(str(neighbor))+', "w").write("bad")', 'GENERATOR_WRITE_ESCAPE')
     for name, (body, marker) in snippets.items():
         script = scripts/(name+'.py')
         script.write_text('import sys\n'+body+'\n', encoding='utf-8', newline='\n')
         report = probes/(name+'.json')
         command = [sys.executable, '-I', '-S', '-B', str(relocated/'native_generator_driver.py'), '--source', str(source),
             '--report', str(report), '--script', str(script)]
+        if name=='write-undeclared-output':
+            command += ['--output-file',str(source/'native/out-module/ui/only.c.inc')]
         run('audit-'+name, command, expected=1, marker=marker.encode())
         data = json.loads(report.read_text())
         assert data['denied'] and not data['passed']
@@ -156,10 +179,12 @@ def main():
     assert original_files == {f.relative_to(original).as_posix():sha(f) for f in original.rglob('*') if f.is_file()}
     save(out/'report.json', dict(passed=True, inputs=inputs, prerequisites=prerequisites, cases=cases, commands=commands,
         relocatedPacket=str(relocated), generatedReport=str(generated/'generation-report.json'),
-        generatedReportSha256=sha(generated/'generation-report.json'), requiredOutputs=604, generatorCommands=259,
-        wrongOutputRejectedBeforeCompiler=True, pythonAuditProbes=3, nativeObjectReuse=False, nativeBuildPerformed=False,
+        generatedReportSha256=sha(generated/'generation-report.json'), requiredOutputs=target_count, generatorCommands=command_count,
+        wrongOutputRejectedBeforeCompiler=True, auxiliaryOutputOracleRejected=recipe['version']==5,
+        exactOutputWritePolicyChecked=recipe['version']==5, pythonAuditProbes=4 if recipe['version']==5 else 3,
+        nativeObjectReuse=False, nativeBuildPerformed=False,
         packetUnchangedIncludingFileSet=True, boundModuleBytecodeCacheIgnored=True, syscallClosureProved=False, fullAuditComplete=False))
-    print(json.dumps(dict(passed=True, cases=len(cases), requiredOutputs=604)), flush=True)
+    print(json.dumps(dict(passed=True, cases=len(cases), requiredOutputs=target_count)), flush=True)
 
 
 if __name__ == '__main__':

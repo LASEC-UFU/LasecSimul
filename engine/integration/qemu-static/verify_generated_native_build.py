@@ -29,7 +29,7 @@ def main():
     manifest = json.loads(manifest_file.read_text())
     assert sha(a.reference_equivalence) == manifest['entrySha256']['reports/equivalence.json']
     assert sha(a.parent_native) == manifest['entrySha256']['reports/native.json']
-    assert new['passed'] and old['passed'] and reference['passed'] and recipe['version'] == 4
+    assert new['passed'] and old['passed'] and reference['passed'] and recipe['version'] in (4,5)
     assert not new['nativeObjectReuse'] and new['sourceUnits'] == len(new['objectHashes']) == 722
     assert new['qapiAndTraceRegenerated'] and not new['configurationGeneratorsReplayed']
     assert new['recipeSha256'] == sha(a.packet/'recipe.json')
@@ -50,7 +50,8 @@ def main():
     assert all(Path(name).resolve().is_relative_to(new_output) for name in new['objectHashes'])
     generation_file = new_output/'generation-report.json'
     generation = json.loads(generation_file.read_text())
-    assert generation['passed'] and generation['requiredOutputs'] == 604 and not generation['generatedSnapshotsReused']
+    target_count = 624 if recipe['version']==5 else 604
+    assert generation['passed'] and generation['requiredOutputs'] == target_count and not generation['generatedSnapshotsReused']
     assert sha(generation_file) == new['generationReportSha256']
     parent_recipe = json.loads((a.packet/recipe['generation']['parentRecipe']).read_text())
     for name, row in parent_recipe['files'].items():
@@ -89,7 +90,8 @@ def main():
     save(out/'report.json', dict(passed=True, inputs=inputs, recipeSha256=sha(a.packet/'recipe.json'),
         nativeProviderSha256=new['providerSha256'], generationReportSha256=sha(generation_file),
         nativeUnitsFreshlyCompiled=722, compilerCommandGraphEqual=True, compilerDependencySetEqual=True,
-        parentTemplatesReproduced=len(parent_recipe['files']), qapiTraceOutputsRegenerated=604,
+        parentTemplatesReproduced=len(parent_recipe['files']), generatedOutputs=target_count, qapiTraceOutputsRegenerated=604,
+        auxiliaryOutputsRegenerated=20 if recipe['version']==5 else 0,
         corpusReport=str(out/'corpus/report.json'), corpusReportSha256=sha(out/'corpus/report.json'),
         corpusProcesses=147, diagnosticWitnessProcesses=16, normalizerNegativeControls=8,
         currentCoreRebuilt=False, allBuildVariantsAccepted=False, fullAuditComplete=False))

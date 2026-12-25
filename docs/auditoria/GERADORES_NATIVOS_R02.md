@@ -1,5 +1,9 @@
 # Geradores QAPI/trace no replay ARM
 
+Continuação: a [receita v5](GERADORES_AUXILIARES_R02.md) acrescenta 20 saídas
+auxiliares regeneradas. Os números e resultados abaixo registram a
+campanha v4, preservada como referência histórica.
+
 A receita nativa v4 substitui 604 templates prontos de QAPI/trace pela
 execução dos geradores e schemas correspondentes. Preserva as 722 unidades,
 archives, conjunto explícito, link e requisitos GCC do

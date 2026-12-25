@@ -19,14 +19,19 @@ def main():
     p.add_argument('--source', type=Path, required=True)
     p.add_argument('--report', type=Path, required=True)
     p.add_argument('--script', required=True)
+    p.add_argument('--output-file', type=Path, action='append', default=[])
+    p.add_argument('--capture', type=Path)
     p.add_argument('arguments', nargs=argparse.REMAINDER)
     a = p.parse_args()
     source = a.source.resolve()
     prefix = Path(sys.base_prefix).resolve()
     script = Path(a.script).resolve()
-    assert script.is_relative_to(source/'native/src-module/scripts')
+    assert script.is_relative_to(source/'native/src-module/scripts') or script.is_relative_to(source/'native/src-module/subprojects/keycodemapdb/tools')
     assert a.report.resolve().is_relative_to(source.parent) and not a.report.resolve().is_relative_to(source)
-    output_roots = (source/'native/out-module/qapi', source/'native/out-module/trace')
+    output_files = {path.resolve() for path in a.output_file}
+    assert all(path.is_relative_to(source/'native/out-module') for path in output_files)
+    output_roots = () if output_files else (source/'native/out-module/qapi', source/'native/out-module/trace')
+    writable = lambda path: path in output_files or any(path.is_relative_to(root) for root in output_roots)
     reads, writes, denied = set(), set(), []
     enabled = True
 
@@ -43,7 +48,7 @@ def main():
         flags = args[2]
         write = (isinstance(mode, str) and any(c in mode for c in 'wax+')) or bool(flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))
         if write:
-            if not any(path.is_relative_to(root) for root in output_roots):
+            if not writable(path):
                 denied.append(dict(event=event, path=str(path), operation='write'))
                 raise PermissionError('GENERATOR_WRITE_ESCAPE')
             writes.add(path)
@@ -62,15 +67,24 @@ def main():
     sys.argv = [str(script), *arguments]
     sys.addaudithook(audit)
     status, error = 0, None
+    original_stdout, capture = sys.stdout, None
     try:
+        if a.capture:
+            assert a.capture.resolve() in output_files
+            capture = open(a.capture, 'w', encoding='utf-8')
+            sys.stdout = capture
         try:
-            runpy.run_path(str(script), run_name='__main__')
+            runpy.run_path(str(script), run_name='__main__', init_globals={'exit':sys.exit, 'quit':sys.exit})
         except SystemExit as exc:
             status = exc.code if isinstance(exc.code, int) else 1 if exc.code else 0
     except BaseException as exc:
         status = 1
         error = dict(type=type(exc).__name__, message=str(exc))
     finally:
+        if capture:
+            capture.flush()
+            capture.close()
+            sys.stdout = original_stdout
         enabled = False
     # tracetool keeps its output stream alive in module state until process
     # exit. Record the completed bytes, rather than a partially flushed file.
@@ -78,7 +92,7 @@ def main():
     for stream in gc.get_objects():
         if isinstance(stream, io.IOBase) and not stream.closed and stream.writable() and isinstance(getattr(stream, 'name', None), str):
             path = Path(stream.name).resolve()
-            if any(path.is_relative_to(root) for root in output_roots):
+            if writable(path):
                 stream.flush()
                 flushed += 1
     modules = {}
@@ -105,6 +119,7 @@ def main():
         pythonPrefix=str(prefix), pythonExecutable=str(Path(sys.executable).resolve()), pythonVersion=list(sys.version_info[:3]),
         outputStreamsFlushed=flushed,
         frozenAndBuiltinModules=modules, relativePathStyle='posix', isolated=bool(sys.flags.isolated), siteDisabled=bool(sys.flags.no_site),
+        siteExitAliasesProvided=True,
         syscallClosureProved=False)
     a.report.parent.mkdir(parents=True, exist_ok=True)
     a.report.write_bytes((json.dumps(report, indent=2)+'\n').encode())

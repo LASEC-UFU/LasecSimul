@@ -30,8 +30,12 @@ def main():
     recipe = json.loads((packet/'recipe.json').read_text())
     assert all(r['passed'] for r in (native, controls, verification, corpus, generation))
     assert native['sourceUnits'] == 722 and not native['nativeObjectReuse'] and native['qapiAndTraceRegenerated']
-    assert generation['requiredOutputs'] == 604 and len(generation['commands']) == 259
-    assert len(controls['cases']) == 12 and verification['corpusProcesses'] == 147
+    plan = json.loads((packet/'generator-plan.json').read_text())
+    remaining_native = sorted(n for n in recipe['files'] if n.startswith('fs/native/out-module/'))
+    extended = recipe['version'] == 5
+    outputs, commands, cases = (624, 279, 14) if extended else (604, 259, 12)
+    assert generation['requiredOutputs'] == outputs and len(generation['commands']) == commands
+    assert len(controls['cases']) == cases and verification['corpusProcesses'] == 147
     assert verification['compilerCommandGraphEqual'] and verification['compilerDependencySetEqual']
     assert sha(packet/'recipe.json') == native['recipeSha256'] == verification['recipeSha256']
     payload, transcoded = {}, []
@@ -80,21 +84,26 @@ def main():
     add('corpus-command.json', verification_dir/'command.json')
     # Private failed packets retain raw SDK bodies locally. Only their own
     # replay scripts, metadata and structured audit reports are published.
-    for phase in ('packet-v4', 'packet-v4-buffer-fixed', 'packet-v4-final'):
+    for phase in ('packet-v4', 'packet-v4-buffer-fixed', 'packet-v4-final', 'packet-v5', 'packet-v5-exit-fixed'):
         directory = root/phase
         for name in ('recipe.json', 'generator-plan.json', 'replay.py', 'native_generators.py', 'native_generator_driver.py'):
             if (directory/name).exists():
                 add('history/'+phase+'/'+name, directory/name)
     for name in ('prototype-commands.json', 'prototype-retry-commands.json', 'prototype-complete-report.json',
-                 'preflight-order-stop.json', 'launch.json'):
+                 'preflight-order-stop.json', 'launch.json', 'decoder-comparison.json'):
         if (root/name).exists():
             add('history/'+name, root/name)
     for phase in ('packet-v4-preparation-validation', 'packet-v4-buffer-fixed-preparation-validation',
-                  'packet-v4-final-preparation-validation'):
+                  'packet-v4-final-preparation-validation', 'packet-v5-preparation-validation',
+                  'packet-v5-exit-fixed-preparation-validation'):
         directory = root/phase
         for name in ('generation-report.json', 'generator-commands.json'):
             if (directory/name).exists():
                 add('history/'+phase+'/'+name, directory/name)
+        if phase == 'packet-v5-preparation-validation':
+            failure = directory/'generator-logs/279.json'
+            if failure.exists():
+                add('history/'+phase+'/failed-generator-audit.json', failure)
     for name, digest in verification['inputs'].items():
         assert sha(name) == digest, name
     for name, digest in controls['inputs'].items():
@@ -114,13 +123,14 @@ def main():
         entrySha256={name: hashlib.sha256(raw).hexdigest() for name, raw in sorted(payload.items())}, transcodedLogs=transcoded,
         reports={name:dict(path=str(path), sha256=sha(path)) for name, path in
             (('native', native_dir/'report.json'), ('verification', verification_dir/'report.json'), ('controls', controls_dir/'report.json'))},
-        sourcePacketVersion=4, nativeProviderSha256=native['providerSha256'], nativeSourceUnits=722, nativeObjectReuse=False,
-        compilerDependencies=2161, originalTemplates=2099, remainingTemplates=1658, generatorInputsAdded=163,
-        outputsRegenerated=604, generatorCommands=259, transitiveGeneratedTraceFiles=len(generation['generatedHashes'])-604,
-        pythonRuntimeFiles=len(generation['pythonRuntime']['files']), controls=12, corpusProcesses=147,
+        sourcePacketVersion=recipe['version'], nativeProviderSha256=native['providerSha256'], nativeSourceUnits=722, nativeObjectReuse=False,
+        compilerDependencies=2161, originalTemplates=2099, remainingTemplates=len(recipe['files']), generatorInputsAdded=len(plan['addedInputs']),
+        outputsRegenerated=outputs, auxiliaryOutputsRegenerated=20 if extended else 0,
+        remainingFrozenNativeOutputs=remaining_native, generatorCommands=commands, transitiveGeneratedTraceFiles=len(generation['generatedHashes'])-outputs,
+        pythonRuntimeFiles=len(generation['pythonRuntime']['files']), controls=cases, corpusProcesses=147,
         diagnosticWitnessProcesses=16, normalizerNegativeControls=8, exports=203, compilerJobs=2, testsSequential=True,
         thirdPartySourceAndSdkBodiesIncluded=False, ownReplaySourceBodiesIncluded=True, binariesIncluded=False, privatePcLogsIncluded=False,
-        sourcePacketPublished=False, configurationGeneratorsReplayed=False, fullSdkProvisioned=False, currentCoreRebuilt=False,
+        sourcePacketPublished=False, auxiliaryGeneratorsReplayed=extended, decoderGeneratorsReplayed=False, configurationGeneratorsReplayed=False, fullSdkProvisioned=False, currentCoreRebuilt=False,
         licenseApproval=False, performanceGainMeasured=False, fullAuditComplete=False))
     print(json.dumps(dict(passed=True, entries=len(payload), archiveSha256=sha(archive))), flush=True)
 
