@@ -47,3 +47,5 @@ Os fatores 1,00x–3,00x e Livre continuam sendo requisitos globais para CPU/FPG
 O [manifesto final](execucao/r10-io-admission-final/manifesto.json) e o [pacote textual final](execucao/r10-io-admission-final/evidencia-texto.zip) contêm 382 entradas, fontes próprios, hashes, comandos, relatórios e logs funcionais selecionados. SHA-256 do ZIP final: `45083b4c0ea02ddab1a8cefab8f37648a58900dd64361e3e8e35deb55afeca79`. O pacote inicial permanece preservado; o final normaliza BOM/fim de linha do publicador, sem repetir campanhas ou alterar seus resultados. Nenhum inclui executáveis, objetos, fontes SDK ou logs privados do PC.
 
 Tentativas intermediárias de include, errno/ESTALE e expectativas do teste de snapshot/clock foram corrigidas e conservadas na campanha privada. Somente os resultados finais descritos foram aceitos.
+
+Evolução posterior: a [integração discreta no Scheduler](SCHEDULER_ADMISSAO_MMIO_R10.md) foi validada com a capacidade opcional; a reserva de entradas contínuas permanece pendente.

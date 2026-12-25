@@ -115,6 +115,9 @@ private:
     bool m_idlePlanning=false;
     bool m_idleWaiting=false;
     bool m_skipEmptyPump=false; // continuous ARM, exclusive or a one-core service
+    // Opt-in for the existing discrete-input contract only. Continuous boards
+    // still need a producer/solver reservation before they can run ahead.
+    bool m_discreteAdmission=false;
     bool m_stepPlanning=false,m_planPending=false;
     LqCpuStepPlan m_plan{};
     std::atomic<bool> m_wakeTaskPending{false};
@@ -134,6 +137,7 @@ private:
     void pump() noexcept;
     void step();
     void stepPlanned();
+    int runAdmitted(uint64_t budget,LqCpuCheckedRun&,LqCpuIoAdmissionState&);
     void account(uint64_t cycles,uint64_t instructions,uint64_t budget,bool wakeJoin=false);
     void complete();
     void fail(int status,std::exception_ptr error={});
