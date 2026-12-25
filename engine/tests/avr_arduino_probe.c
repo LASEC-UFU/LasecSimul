@@ -18,7 +18,7 @@ static int timer1_address(uint16_t address){return address==0x36 || address==0x6
 static int timer3_address(const Bus* b,uint16_t address){return b->leonardo && (address==0x38 || address==0x71 || (address>=0x90 && address<=0x9d));}
 static int timer2_address(const Bus* b,uint16_t a){return !b->leonardo && (a==0x37 || a==0x70 || (a>=0xb0 && a<=0xb6));}
 static int timer4_address(const Bus* b,uint16_t a){return b->leonardo && (a==0x39 || a==0x72 || (a>=0xbe && a<=0xc4) || (a>=0xcf && a<=0xd4));}
-static int adc_address(const Bus* b,uint16_t a){return !b->leonardo && a>=0x78 && a<=0x7e;}
+static int adc_address(const Bus* b,uint16_t a){(void)b;return a>=0x78 && a<=0x7e;}
 static int timer_address(uint16_t address){return address==0x35 || address==0x43 || (address>=0x44 && address<=0x48) || address==0x6e;}
 static int read_io(void *opaque,uint16_t address,uint64_t cycle,uint8_t *value)
 {Bus *b=opaque;b->last_address=address;
@@ -43,8 +43,8 @@ int main(int argc,char **argv)
     Bus bus={0};bus.leonardo=leonardo;LqAvrPrototype cpu;memset(flash,0xff,sizeof(flash));memset(ram,0xa5,sizeof(ram));
     FILE *file=fopen(argv[1],"rb");if(!file)return 2;
     size_t bytes=fread(flash,1,sizeof(flash),file);if(ferror(file) || !bytes || fgetc(file)!=EOF){fclose(file);return 2;}fclose(file);
-    if(lq_avr_prototype_init(&cpu,argv[2],ram,leonardo?2560:2048,0) || lq_avr_gpio_init(&bus.gpio,argv[2]) || lq_avr_timer0_init(&bus.timer,argv[2]) || lq_avr_timer1_init(&bus.timer1,argv[2]) ||
-        (leonardo?(lq_avr_timer3_init(&bus.timer3,argv[2]) || lq_avr_timer4_init(&bus.timer4,argv[2])):(lq_avr_timer2_init(&bus.timer2,argv[2]) || lq_avr_adc_init(&bus.adc,argv[2]) || lq_avr_usart_init(&bus.usart,argv[2]))) ||
+    if(lq_avr_prototype_init(&cpu,argv[2],ram,leonardo?2560:2048,0) || lq_avr_gpio_init(&bus.gpio,argv[2]) || lq_avr_timer0_init(&bus.timer,argv[2]) || lq_avr_timer1_init(&bus.timer1,argv[2]) || lq_avr_adc_init(&bus.adc,argv[2]) ||
+        (leonardo?(lq_avr_timer3_init(&bus.timer3,argv[2]) || lq_avr_timer4_init(&bus.timer4,argv[2])):(lq_avr_timer2_init(&bus.timer2,argv[2]) || lq_avr_usart_init(&bus.usart,argv[2]))) ||
         lq_avr_gpio_inputs(&bus.gpio,port,(uint8_t)mask,(uint8_t)mask))return 2;
     unsigned input=(unsigned)strtoul(argv[3],NULL,0),output=(unsigned)strtoul(argv[4],NULL,0),results=(unsigned)strtoul(argv[5],NULL,0);
     if(input<0x800100 || output<0x800100 || results<0x800100 || input-0x800100>=cpu.sram_size ||

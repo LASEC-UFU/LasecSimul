@@ -15,7 +15,7 @@ int main(int argc,char** argv){try{
     CHECK(argc==4);CheckedFirmwareFile file;file.library=argv[1];file.descriptor=argv[2];file.firmware=argv[3];
     auto image=loadCheckedFirmwareFile(file);CHECK(image.model=="atmega32u4");
     auto adapter=makeCheckedAvrGpioAdapter(image.descriptor);auto modules=adapter->createModules();
-    CHECK(modules.size()==18 && adapter->memoryRegions().size()==18);
+    CHECK(modules.size()==19 && adapter->memoryRegions().size()==19);
     auto* epoch=dynamic_cast<CheckedEpochSource*>(adapter.get());auto* irqs=dynamic_cast<CheckedIrqSource*>(adapter.get());
     auto* accept=dynamic_cast<CheckedIrqAcceptance*>(adapter.get());CHECK(epoch && irqs && accept);
     auto ns=[](uint64_t c){return (c*125+1)/2;};
@@ -24,7 +24,7 @@ int main(int argc,char** argv){try{
     auto read=[&](unsigned a,uint64_t cycle){auto* m=dynamic_cast<CheckedSubwordModule*>(module(a));CHECK(m);return m->readCheckedWidth(0x800000+a,1,origin+ns(cycle));};
     auto write=[&](unsigned a,unsigned v,uint64_t cycle){auto* m=dynamic_cast<CheckedSubwordModule*>(module(a));CHECK(m);m->writeCheckedWidth(0x800000+a,v,1,origin+ns(cycle));};
     auto reset=[&]{for(auto& m:modules)m->reset();epoch->startCheckedEpoch(origin);};
-    auto level=[&](unsigned id,uint64_t cycle){auto values=irqs->sampleCheckedIrqs(origin+ns(cycle));CHECK(values.size()==17);auto it=std::find_if(values.begin(),values.end(),[&](auto& v){return v.line==id;});CHECK(it!=values.end());return it->level;};
+    auto level=[&](unsigned id,uint64_t cycle){auto values=irqs->sampleCheckedIrqs(origin+ns(cycle));CHECK(values.size()==18);auto it=std::find_if(values.begin(),values.end(),[&](auto& v){return v.line==id;});CHECK(it!=values.end());return it->level;};
     refused([&]{read(0x94,0);});reset();
     write(0x85,0x12,0);write(0x95,0x34,0);write(0x84,0x56,0);write(0x94,0x78,0);
     CHECK(read(0x84,0)==0x56 && read(0x85,0)==0x12 && read(0x94,0)==0x78 && read(0x95,0)==0x34);

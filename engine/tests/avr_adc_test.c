@@ -82,7 +82,7 @@ int main(void){
     CHECK(lq_avr_adc_read(&s,0x7a,6,&value)==-ERANGE && value==99 && !memcmp(&s,&before,sizeof(s)));
     CHECK(lq_avr_adc_accept_irq(&s,1,9999)==-ENOTSUP && !memcmp(&s,&before,sizeof(s)));
     W(0x7a,0,9);CHECK(!s.stage && s.cold && !s.phase && !(s.control&64));
-    CHECK(lq_avr_adc_init(&s,"atmega32u4")==-ENOTSUP);W(0x7c,0x40,9);
+    CHECK(lq_avr_adc_init(&s,"atmega2560")==-ENOTSUP);W(0x7c,0x40,9);
     const LqAvrAdc last=s;CHECK(lq_avr_adc_write(&s,0x7a,0xc7,UINT64_MAX-2)==-ERANGE && !memcmp(&s,&last,sizeof(s)));
     printf("AVR ADC: codeCases=%u normalTimingCases=%u thresholds=4096 domainPartitions=%u internalCases=4 equivalentDivisorCases=1 sample=separate ADCL=locks ADCH=unlocks mux=startEdge IRQ=20 freeRun=bounded failures=atomic\n",codes,normal,partitions);
     return 0;

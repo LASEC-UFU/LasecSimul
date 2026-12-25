@@ -41,7 +41,7 @@ def main():
     names += ['engine/tests/avr_indirect_flow_test.c']
     names += ['engine/tests/avr_timer1_test.c','engine/cpu/avr/timer1.c','engine/cpu/avr/timer1.h']
     names += ['engine/tests/avr_timer2_test.c','engine/cpu/avr/timer2.c','engine/cpu/avr/timer2.h']
-    names += ['engine/tests/avr_adc_test.c','engine/cpu/avr/adc.c','engine/cpu/avr/adc.h']
+    names += ['engine/tests/avr_adc32u4_test.c','engine/tests/avr_adc_test.c','engine/cpu/avr/adc.c','engine/cpu/avr/adc.h']
     names += ['engine/tests/avr_usart_test.c','engine/cpu/avr/usart.c','engine/cpu/avr/usart.h']
     names += ['engine/tests/avr_unary_test.c']
     names += ['engine/tests/avr_timer4_test.c','engine/cpu/avr/timer4.c','engine/cpu/avr/timer4.h']

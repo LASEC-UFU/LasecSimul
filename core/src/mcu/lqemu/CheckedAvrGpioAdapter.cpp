@@ -45,10 +45,16 @@ struct Signals {
     std::array<std::array<double,8>,5> acceptedVoltage{};
     std::array<std::array<uint64_t,8>,5> stamped{};
     uint64_t accepted=0;bool observed=false;
-    explicit Signals(const std::string& name):model(name){if(lq_avr_gpio_init(&gpio,model.c_str()) || lq_avr_timer0_init(&timer,model.c_str()) || lq_avr_timer1_init(&timer1,model.c_str()) || (model=="atmega32u4"?(lq_avr_timer3_init(&timer3,model.c_str()) || lq_avr_timer4_init(&timer4,model.c_str())):(lq_avr_timer2_init(&timer2,model.c_str()) || lq_avr_adc_init(&adc,model.c_str()) || lq_avr_usart_init(&usart,model.c_str()))))throw std::runtime_error("invalid AVR GPIO/peripheral model");}
-    std::array<uint32_t,6> analogInputs(const std::array<std::array<double,8>,5>& volts) const {
-        std::array<uint32_t,6> uv{};
-        for(unsigned ch=0;ch<6;++ch)uv[ch]=uint32_t(std::llround(std::clamp(volts[1][ch],0.0,supply)*1000000));
+    explicit Signals(const std::string& name):model(name){if(lq_avr_gpio_init(&gpio,model.c_str()) || lq_avr_timer0_init(&timer,model.c_str()) || lq_avr_timer1_init(&timer1,model.c_str()) || lq_avr_adc_init(&adc,model.c_str()) || (model=="atmega32u4"?(lq_avr_timer3_init(&timer3,model.c_str()) || lq_avr_timer4_init(&timer4,model.c_str())):(lq_avr_timer2_init(&timer2,model.c_str()) || lq_avr_usart_init(&usart,model.c_str()))))throw std::runtime_error("invalid AVR GPIO/peripheral model");}
+    std::array<uint32_t,14> analogInputs(const std::array<std::array<double,8>,5>& volts) const {
+        std::array<uint32_t,14> uv{};
+        auto sample=[&](unsigned port,unsigned bit){return uint32_t(std::llround(std::clamp(volts[port][bit],0.0,supply)*1000000));};
+        if(model=="atmega328p")for(unsigned ch=0;ch<6;++ch)uv[ch]=sample(1,ch);
+        else {
+            for(unsigned ch:{0u,1u,4u,5u,6u,7u})uv[ch]=sample(4,ch);
+            uv[8]=sample(2,4);uv[9]=sample(2,6);uv[10]=sample(2,7);
+            for(unsigned ch=11;ch<14;++ch)uv[ch]=sample(0,ch-7);
+        }
         return uv;
     }
     void reserveUsart(const LqAvrUsart& next){
@@ -113,7 +119,8 @@ public:
         // Physical pad feedback, including outputs and loaded pullups, is the
         // last accepted solve. The isolated digital model's latch readback is
         // intentionally not used for PIN in this electrical adapter.
-        const uint8_t disabled=m_port==1 && s.model=="atmega328p"?s.adc.didr:0;
+        uint8_t disabled=m_port==1 && s.model=="atmega328p"?s.adc.didr:0;
+        if(s.model=="atmega32u4")disabled=m_port==4?s.adc.didr:m_port==0?uint8_t((s.adc.didr2&0x38)<<1):m_port==2?uint8_t(((s.adc.didr2&1)<<4)|((s.adc.didr2&6)<<5)):0;
         return at==memStart()?s.pads[m_port]&s.gpio.mask[m_port]&~disabled:value;
     }
     void writeCheckedWidth(uint64_t at,uint32_t value,unsigned size,uint64_t ns) override {
@@ -406,6 +413,7 @@ public:
             m_regions.push_back({dataTag+0xcf,dataTag+0xd4,ModuleKind::Timer,10});
             m_regions.push_back({dataTag+0x39,dataTag+0x39,ModuleKind::Timer,11});
             m_regions.push_back({dataTag+0x72,dataTag+0x72,ModuleKind::Timer,12});
+            m_regions.push_back({dataTag+0x78,dataTag+0x7e,ModuleKind::Adc,0});
         }else{
             m_regions.push_back({dataTag+0xb0,dataTag+0xb6,ModuleKind::Timer,6});
             m_regions.push_back({dataTag+0x37,dataTag+0x37,ModuleKind::Timer,7});
@@ -435,6 +443,7 @@ public:
             modules.push_back(std::make_unique<TimerFourModule>(state,10,0xcf,0xd4));
             modules.push_back(std::make_unique<TimerFourModule>(state,11,0x39,0x39));
             modules.push_back(std::make_unique<TimerFourModule>(state,12,0x72,0x72));
+            modules.push_back(std::make_unique<AdcModule>(state));
         }else{
             modules.push_back(std::make_unique<TimerTwoModule>(state,6,0xb0,0xb6));
             modules.push_back(std::make_unique<TimerTwoModule>(state,7,0x37,0x37));
@@ -452,9 +461,9 @@ public:
             (m_model=="atmega32u4"?lq_avr_timer3_init(&s->timer3,m_model.c_str()):lq_avr_timer2_init(&s->timer2,m_model.c_str())))throw std::runtime_error("AVR timer epoch reset failed");
         s->origin=origin;s->timerActive=true;
         if(m_model=="atmega32u4" && lq_avr_timer4_init(&s->timer4,m_model.c_str()))throw std::runtime_error("AVR Timer4 epoch reset failed");
+        auto uv=s->analogInputs(s->acceptedVoltage);
+        if(lq_avr_adc_init(&s->adc,m_model.c_str()) || lq_avr_adc_channels_at(&s->adc,uv.data(),m_model=="atmega32u4"?14:6,0))throw std::runtime_error("AVR ADC epoch reset failed");
         if(m_model=="atmega328p"){
-            auto uv=s->analogInputs(s->acceptedVoltage);
-            if(lq_avr_adc_init(&s->adc,m_model.c_str()) || lq_avr_adc_inputs_at(&s->adc,uv.data(),0))throw std::runtime_error("AVR ADC epoch reset failed");
             if(lq_avr_usart_init(&s->usart,m_model.c_str()) || lq_avr_usart_input(&s->usart,true,(s->pads[2]&1)!=0,0))throw std::runtime_error("AVR USART epoch reset failed");
             for(auto& q:s->usartMonitor)q.clear();
         }
@@ -463,11 +472,12 @@ public:
     std::vector<CheckedIrq> sampleCheckedIrqs(uint64_t ns) override {
         auto s=m_signals.lock();if(!s || !s->timerActive)return {};
         auto adc=s->adc;auto usart=s->usart;
+        if(lq_avr_adc_advance(&adc,s->cycleAt(ns)))throw std::runtime_error("AVR ADC IRQ time failed");
         if(m_model=="atmega328p"){
-            if(lq_avr_adc_advance(&adc,s->cycleAt(ns)) || lq_avr_usart_advance(&usart,s->cycleAt(ns)))throw std::runtime_error("AVR ADC/USART IRQ time failed");s->reserveUsart(usart);
+            if(lq_avr_usart_advance(&usart,s->cycleAt(ns)))throw std::runtime_error("AVR ADC/USART IRQ time failed");s->reserveUsart(usart);
         }
         s->advanceTimers(ns);uint64_t levels=0,other=0;
-        if(m_model=="atmega328p"){s->commitUsart(usart);s->adc=adc;}
+        if(m_model=="atmega328p")s->commitUsart(usart);s->adc=adc;
         if(lq_avr_timer0_irqs(&s->timer,&levels) || lq_avr_timer1_irqs(&s->timer1,&other))throw std::runtime_error("AVR timer IRQ sample failed");
         std::vector<CheckedIrq> result;
         for(auto line:s->timer.irq)result.push_back({line,bool(levels&(UINT64_C(1)<<line))});
@@ -477,6 +487,8 @@ public:
             for(auto line:s->timer3.irq)result.push_back({line,bool(other&(UINT64_C(1)<<line))});
             if(lq_avr_timer4_irqs(&s->timer4,&other))throw std::runtime_error("AVR Timer4 IRQ sample failed");
             for(auto line:{37u,38u,39u,40u})result.push_back({line,bool(other&(UINT64_C(1)<<line))});
+            if(lq_avr_adc_irqs(&s->adc,&other))throw std::runtime_error("AVR ADC IRQ sample failed");
+            result.push_back({28,bool(other)});
         }else{
             if(lq_avr_timer2_irqs(&s->timer2,&other))throw std::runtime_error("AVR Timer2 IRQ sample failed");
             for(auto line:{8u,6u,7u})result.push_back({line,bool(other&(UINT64_C(1)<<line))});
@@ -489,6 +501,7 @@ public:
     }
     void acceptCheckedIrq(uint32_t line,uint64_t ns) override {
         auto s=m_signals.lock();if(!s)throw std::runtime_error("AVR timer IRQ source absent");
+        if(m_model=="atmega32u4" && line==28){if(lq_avr_adc_accept_irq(&s->adc,line,s->cycleAt(ns)))throw std::runtime_error("AVR ADC IRQ acknowledgment failed");return;}
         if(m_model=="atmega32u4" && line>=37 && line<=40){if(lq_avr_timer4_accept_irq(&s->timer4,line,s->halfAt(ns)))throw std::runtime_error("AVR Timer4 IRQ acknowledgment failed");return;}
         if(m_model=="atmega328p" && line>=17 && line<=19){
             auto next=s->usart;if(lq_avr_usart_accept_irq(&next,line,s->cycleAt(ns)))throw std::runtime_error("AVR USART IRQ acknowledgment failed");s->commitUsart(next);return;
@@ -512,11 +525,14 @@ public:
                 if(s.voltage[p][b]>=threshold)pads|=uint8_t(1u<<b);else pads&=uint8_t(~(1u<<b));}
             changed|=pads!=s.pads[p];acceptedPads[p]=pads;
         }
-        if(m_model=="atmega328p" && s.timerActive){
+        if(s.timerActive){
             const auto before=s.adc.control;auto uv=s.analogInputs(volts);auto adc=s.adc;auto usart=s.usart;uint64_t oldIrqs=0,newIrqs=0;
-            if(lq_avr_adc_inputs_at(&adc,uv.data(),s.cycleAt(ns)) || lq_avr_usart_irqs(&usart,&oldIrqs) ||
-               lq_avr_usart_input(&usart,true,(acceptedPads[2]&1)!=0,s.cycleAt(ns)) || lq_avr_usart_irqs(&usart,&newIrqs))throw std::runtime_error("AVR ADC/USART accepted input time failed");
-            s.commitUsart(usart);s.adc=adc;changed|=before!=s.adc.control || oldIrqs!=newIrqs;
+            if(lq_avr_adc_channels_at(&adc,uv.data(),m_model=="atmega32u4"?14:6,s.cycleAt(ns)))throw std::runtime_error("AVR ADC accepted input time failed");
+            if(m_model=="atmega328p"){
+                if(lq_avr_usart_irqs(&usart,&oldIrqs) || lq_avr_usart_input(&usart,true,(acceptedPads[2]&1)!=0,s.cycleAt(ns)) || lq_avr_usart_irqs(&usart,&newIrqs))throw std::runtime_error("AVR USART accepted input time failed");
+                s.commitUsart(usart);
+            }
+            s.adc=adc;changed|=before!=s.adc.control || oldIrqs!=newIrqs;
         }
         s.pads=acceptedPads;s.acceptedVoltage=volts;s.pending={};
         s.accepted=ns;s.observed=true;return changed;

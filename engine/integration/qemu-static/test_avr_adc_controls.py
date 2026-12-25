@@ -25,7 +25,7 @@ def main():
         'w1c-ignored':('uint8_t flag=(uint8_t)((old&16)&~v);','uint8_t flag=(uint8_t)(old&16);'),
         'start-no-phase':('divisor(&n)-((n.phase+divisor(&n)/2)%divisor(&n))','divisor(&n)/2'),
         'start-full-period':('divisor(&n)-((n.phase+divisor(&n)/2)%divisor(&n))','divisor(&n)-n.phase%divisor(&n)'),
-        'free-run-adif':('if(n.control&32){if(!convertible(n.mux))','if((n.control&32) && !(n.control&16)){if(!convertible(n.mux))'),
+        'free-run-adif':('if(n.control&32){if(!convertible(&n,n.mux,n.control_b))','if((n.control&32) && !(n.control&16)){if(!convertible(&n,n.mux,n.control_b))'),
     }
     def run(name,cmd,env,expected=0):
         log=out/(name+'.log')
