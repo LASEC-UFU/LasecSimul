@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "productionCoreResolverUsed": true,
+  "selectedCore": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-runtime-pair-0e002e12bb4847888ee02f2f246b3269\\extension with spaces\\bundled\\core\\build\\Release\\lasecsimul-core.exe",
+  "equalsCoreExecutedInSevenIpcCases": true,
+  "inputs": {
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-runtime-pair-0e002e12bb4847888ee02f2f246b3269\\report.json": "e3405b13e04059c503ef96867189108a94b859e66b601a7891477766f1a48a40",
+    "C:\\SourceCode\\LasecSimul\\extension\\out\\core\\coreExecutable.js": "86ae5c96973d5a048603fd95076b2c34e03468215f5f627bb4fa647a0b440fcc",
+    "C:\\SourceCode\\LasecSimul\\extension\\src\\core\\coreExecutable.ts": "2559c0cd66c239ac6640af1d2913833e7a92dea1c6e144270f0a13827157c10e",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-runtime-pair-0e002e12bb4847888ee02f2f246b3269\\extension with spaces\\bundled\\core\\build\\Release\\lasecsimul-core.exe": "4ed9d33024c2c65aff0af65d30c46aea1413267588306ede146d4ef0ca57f13e"
+  }
+}

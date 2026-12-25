@@ -7,6 +7,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 const { stagePlcToolchain } = require("./stage-plc-toolchain");
 const { stageCom0comPayload } = require("./com0com-payload");
+const { verifyPair: verifyFpgaRuntimePair, receiptPath: fpgaReceiptPath } = require("./fpga-runtime-pair");
 
 const repoRoot = path.resolve(__dirname, "..");
 const extensionDir = path.join(repoRoot, "extension");
@@ -685,8 +686,11 @@ function stageBundledAssets() {
     validateWindowsAdapterDependencies(path.join(repoRoot, ...chip.adapter.split("/"), "build", "win-x64", "adapter.dll"));
   }
   const coreExecutable = resolveCoreExecutable();
+  verifyFpgaRuntimePair(repoRoot, coreExecutable, resolveBundledFpgaVpiModule().modulePath);
   const coreRelative = path.relative(path.join(repoRoot, "core", "build"), coreExecutable);
-  copyFileTo(coreExecutable, path.join(bundledRoot, "core", "build", coreRelative));
+  const stagedCore = path.join(bundledRoot, "core", "build", coreRelative);
+  copyFileTo(coreExecutable, stagedCore);
+  copyFileTo(fpgaReceiptPath(coreExecutable), fpgaReceiptPath(stagedCore));
 
   // CLP IEC 61131-3: STruCpp, runtime, driver e (Windows) g++ mínimo; verificado com o Core
   // empacotado compilando um programa de teste (PATH limpo no Windows).
@@ -695,13 +699,14 @@ function stageBundledAssets() {
     coreExecutable: path.join(bundledRoot, "core", "build", coreRelative),
   });
 
-  stageBundledFpgaVpiModule();
+  const stagedVpi = stageBundledFpgaVpiModule();
+  verifyFpgaRuntimePair(repoRoot, stagedCore, stagedVpi);
   stageBundledGhdlRuntime();
 }
 
 /** Módulo VPI do GHDL (`npm run build:fpga-vpi`). Suporte FPGA/VHDL faz parte do produto, logo a
  * ausência do artefato nativo é erro de empacotamento, não uma degradação opcional silenciosa. */
-function stageBundledFpgaVpiModule() {
+function resolveBundledFpgaVpiModule() {
   const sourceDir = path.join(repoRoot, "fpga", "ghdl-vpi", "build");
   if (!fs.existsSync(sourceDir)) {
     throw new Error(
@@ -714,7 +719,14 @@ function stageBundledFpgaVpiModule() {
   if (!fs.existsSync(modulePath)) {
     throw new Error(`módulo VPI obrigatório ausente para ${platformDir}: ${modulePath}`);
   }
-  copyDirFiltered(path.join(sourceDir, platformDir), path.join(bundledRoot, "fpga", "ghdl-vpi", "build", platformDir), new Set());
+  return { sourceDir, platformDir, modulePath, moduleName };
+}
+
+function stageBundledFpgaVpiModule() {
+  const { sourceDir, platformDir, moduleName } = resolveBundledFpgaVpiModule();
+  const destination = path.join(bundledRoot, "fpga", "ghdl-vpi", "build", platformDir);
+  copyDirFiltered(path.join(sourceDir, platformDir), destination, new Set());
+  return path.join(destination, moduleName);
 }
 
 /** Empacota o runtime GHDL usado no próprio gate da release. Assim como o QEMU, a ferramenta de

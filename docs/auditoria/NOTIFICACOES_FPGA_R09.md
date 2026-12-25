@@ -1,5 +1,10 @@
 # Notificações Core/GHDL e matriz mista — R09/R10 parcial
 
+Continuação: o [par Core/VPI no fluxo de build](PAR_CORE_VPI_R02.md)
+acrescenta recibos e conferência de staging, com montagem privada do main
+real e sete cenários IPC. O instalador completo e o runtime instalado
+continuam fora desse aceite.
+
 Em 25/12/2026, o transporte FPGA ganhou notificações de comando/resposta no
 Windows. No circuito misto com áudio, o primeiro processo serviço/Livre
 passou de **156,95 s para 2,11 s observados**, conservando todos os hashes

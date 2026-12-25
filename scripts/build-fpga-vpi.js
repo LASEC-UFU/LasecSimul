@@ -21,6 +21,7 @@
 const { spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const { sourceState, writeReceipt } = require("./fpga-runtime-pair");
 
 const repoRoot = path.resolve(__dirname, "..");
 const vpiDir = path.join(repoRoot, "fpga", "ghdl-vpi");
@@ -77,7 +78,10 @@ const vpiCflags = ghdlFlag(ghdl, "--vpi-cflags");
 const vpiLdflags = ghdlFlag(ghdl, "--vpi-ldflags");
 const vpiLibraryDir = ghdlFlag(ghdl, "--vpi-library-dir");
 
-const destDir = path.join(vpiDir, "build", platformTarget.dir);
+const outputIndex = process.argv.indexOf("--out-dir");
+if (outputIndex >= 0 && !process.argv[outputIndex + 1]) throw new Error("--out-dir requer um diretório");
+const destDir = outputIndex >= 0 ? path.resolve(process.argv[outputIndex + 1]) : path.join(vpiDir, "build", platformTarget.dir);
+const sourcesBefore = sourceState(repoRoot);
 fs.mkdirSync(destDir, { recursive: true });
 const destPath = path.join(destDir, platformTarget.file);
 
@@ -126,4 +130,5 @@ if (process.platform === "win32") {
   }
 }
 
+writeReceipt(repoRoot, "vpi", destPath, sourcesBefore);
 console.log(`[build-fpga-vpi] ${sourcePath} -> ${destPath}`);

@@ -26,9 +26,10 @@ function run(command, args, cwd = repoRoot) {
 }
 
 const node = process.execPath;
+run(node, [path.join("scripts", "build-fpga-vpi.js")]);
 run(node, [path.join("scripts", "build-core.js"), "--config", "Release", "--target", "lasecsimul-core"]);
 run(node, [path.join("scripts", "build-devices.js"), "--config", "Release"]);
 run(node, [path.join("scripts", "build-mcu-adapters.js"), "--config", "Release"]);
 run(node, [path.join("scripts", "compile.js")], path.join(repoRoot, "extension"));
 
-console.log("[build-development] F5 pronto: Core, devices, adaptadores e extensão estão atualizados.");
+console.log("[build-development] F5 pronto: Core, VPI, devices, adaptadores e extensão estão atualizados.");

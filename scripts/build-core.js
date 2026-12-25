@@ -18,6 +18,7 @@
 const { spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const { sourceState, writeReceipt } = require("./fpga-runtime-pair");
 
 const repoRoot = path.resolve(__dirname, "..");
 const buildDir = path.join(repoRoot, "core", "build");
@@ -35,6 +36,7 @@ const targetIndex = process.argv.indexOf("--target");
 const buildTarget =
   (targetArg ? targetArg.slice("--target=".length) : undefined) ??
   (targetIndex >= 0 ? process.argv[targetIndex + 1] : undefined);
+const sourcesBefore = sourceState(repoRoot);
 
 function resolveCmakeCommand() {
   if (process.platform !== "win32") return "cmake";
@@ -109,8 +111,15 @@ if (config) buildArgs.push("--config", config);
 if (buildTarget) buildArgs.push("--target", buildTarget);
 // O projeto possui dezenas de executáveis de teste. Um limite pequeno evita recompilá-los
 // estritamente em série sem esgotar a RAM de runners/estações com paralelismo irrestrito.
-buildArgs.push("--parallel", "4");
+buildArgs.push("--parallel", "2");
 if (keepGoing && process.platform !== "win32") buildArgs.push("--", "-k");
 
 run(cmakeCommand, configureArgs, repoRoot);
 run(cmakeCommand, buildArgs, repoRoot);
+if (!buildTarget || buildTarget === "lasecsimul-core") {
+  const name = process.platform === "win32" ? "lasecsimul-core.exe" : "lasecsimul-core";
+  const candidates = [path.join(buildDir, config || "Debug", name), path.join(buildDir, name)];
+  const binary = candidates.find(file => fs.existsSync(file));
+  if (!binary) throw new Error("Core compilado não encontrado para registrar o par FPGA");
+  writeReceipt(repoRoot, "core", binary, sourcesBefore);
+}

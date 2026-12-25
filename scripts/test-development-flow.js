@@ -48,6 +48,7 @@ const developmentBuild = fs.readFileSync(
 );
 for (const requiredBuild of [
   "build-core.js",
+  "build-fpga-vpi.js",
   "build-devices.js",
   "build-mcu-adapters.js",
   "compile.js",

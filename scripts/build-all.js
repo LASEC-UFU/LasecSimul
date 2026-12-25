@@ -26,5 +26,6 @@ function runScript(scriptName) {
 
 runScript("build-extension.js");
 runScript("build-core.js");
+runScript("build-fpga-vpi.js");
 
-console.log("[build-all] Extension e Core buildados com sucesso.");
+console.log("[build-all] Extension, Core e VPI buildados com sucesso.");
