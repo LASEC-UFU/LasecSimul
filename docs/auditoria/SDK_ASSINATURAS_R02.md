@@ -1,5 +1,10 @@
 # Verificação das assinaturas antes de provisionar o SDK
 
+Continuação: o [SDK de configuração restaurado](SDK_CONFIGURACAO_R02.md)
+reproduz configure/Meson com Bash, SDK e Python base em área nova,
+combinando 45 archives verificados e 16 conjuntos locais explícitos.
+Reobtenção, fontes/notices, confiança e CI continuam pendentes.
+
 Continuação do [SDK por pacotes MSYS2](SDK_PACOTES_R02.md). O novo caminho
 `provision_signed_native_sdk.py` verifica as assinaturas de todos os archives
 antes de criar o diretório do SDK. As 19 assinaturas passaram contra o
