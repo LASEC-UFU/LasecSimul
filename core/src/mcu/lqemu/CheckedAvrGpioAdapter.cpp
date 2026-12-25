@@ -12,6 +12,7 @@ extern "C" {
 #include "gpio.h"
 #include "timer0.h"
 #include "timer1.h"
+#include "timer2.h"
 }
 #include <array>
 #include <cerrno>
@@ -27,13 +28,14 @@ struct Signals {
     LqAvrTimer0 timer{};
     LqAvrTimer1 timer1{};
     LqAvrTimer1 timer3{};
+    LqAvrTimer2 timer2{};
     std::string model;
     uint64_t origin=0;bool timerActive=false;
     std::array<uint8_t,5> pads{},pending{};
     std::array<std::array<double,8>,5> voltage{};
     std::array<std::array<uint64_t,8>,5> stamped{};
     uint64_t accepted=0;bool observed=false;
-    explicit Signals(const std::string& name):model(name){if(lq_avr_gpio_init(&gpio,model.c_str()) || lq_avr_timer0_init(&timer,model.c_str()) || lq_avr_timer1_init(&timer1,model.c_str()) || (model=="atmega32u4" && lq_avr_timer3_init(&timer3,model.c_str())))throw std::runtime_error("invalid AVR GPIO/timer model");}
+    explicit Signals(const std::string& name):model(name){if(lq_avr_gpio_init(&gpio,model.c_str()) || lq_avr_timer0_init(&timer,model.c_str()) || lq_avr_timer1_init(&timer1,model.c_str()) || (model=="atmega32u4"?lq_avr_timer3_init(&timer3,model.c_str()):lq_avr_timer2_init(&timer2,model.c_str())))throw std::runtime_error("invalid AVR GPIO/timer model");}
     uint64_t cycleAt(uint64_t ns) const {
         if(!timerActive || ns<origin)throw std::runtime_error("AVR Timer0 requires an active monotonic execution epoch");
         const auto elapsed=ns-origin;
@@ -49,9 +51,9 @@ struct Signals {
         return origin+ns+fraction;
     }
     void advanceTimers(uint64_t ns){
-        auto a=timer;auto b=timer1;auto c=timer3;const auto at=cycleAt(ns);
-        if(lq_avr_timer0_advance(&a,at) || lq_avr_timer1_advance(&b,at) || (model=="atmega32u4" && lq_avr_timer1_advance(&c,at)))throw std::runtime_error("AVR timer time moved backwards");
-        timer=a;timer1=b;timer3=c;
+        auto a=timer;auto b=timer1;auto c=timer3;auto d=timer2;const auto at=cycleAt(ns);
+        if(lq_avr_timer0_advance(&a,at) || lq_avr_timer1_advance(&b,at) || (model=="atmega32u4"?lq_avr_timer1_advance(&c,at):lq_avr_timer2_advance(&d,at)))throw std::runtime_error("AVR timer time moved backwards");
+        timer=a;timer1=b;timer3=c;timer2=d;
     }
 };
 class Module final:public QemuModule,public CheckedSubwordModule,public CheckedTimedModule {
@@ -127,17 +129,23 @@ public:
     bool supportsCheckedWidth(uint64_t at,unsigned size,bool) const override {return owns(at) && size==1;}
     uint32_t readCheckedWidth(uint64_t at,unsigned size,uint64_t ns) override {
         address(at,size);uint8_t value=0;auto& s=*m_signals;
+        if(at==dataTag+0x43 && s.model=="atmega328p"){
+            auto a=s.timer;auto b=s.timer2;uint8_t other=0;const auto cycle=s.cycleAt(ns);
+            if(lq_avr_timer0_read(&a,0x43,cycle,&value) || lq_avr_timer2_read(&b,0x43,cycle,&other))throw std::runtime_error("invalid shared AVR GTCCR read");
+            s.timer=a;s.timer2=b;return value|other;
+        }
         if(lq_avr_timer0_read(&s.timer,uint16_t(at-dataTag),s.cycleAt(ns),&value))throw std::runtime_error("unsupported AVR Timer0 read/time");
         return value;
     }
     void writeCheckedWidth(uint64_t at,uint32_t value,unsigned size,uint64_t ns) override {
         address(at,size);auto& s=*m_signals;
         if(at==dataTag+0x43){
-            auto a=s.timer;auto b=s.timer1;auto c=s.timer3;const auto cycle=s.cycleAt(ns);
-            if(value>255 || lq_avr_timer0_write(&a,0x43,uint8_t(value),cycle) || lq_avr_timer1_write(&b,0x43,uint8_t(value),cycle) ||
-                (s.model=="atmega32u4" && lq_avr_timer1_write(&c,0x43,uint8_t(value),cycle)))
+            auto a=s.timer;auto b=s.timer1;auto c=s.timer3;auto d=s.timer2;const auto cycle=s.cycleAt(ns);
+            if(value>255 || (value&0x7c) || (s.model=="atmega32u4" && (value&2)) ||
+                lq_avr_timer0_write(&a,0x43,uint8_t(value&0x81),cycle) || lq_avr_timer1_write(&b,0x43,uint8_t(value&0x81),cycle) ||
+                (s.model=="atmega32u4"?lq_avr_timer1_write(&c,0x43,uint8_t(value&0x81),cycle):lq_avr_timer2_write(&d,0x43,uint8_t(value&0x82),cycle)))
                 throw std::runtime_error("unsupported shared AVR GTCCR write");
-            s.timer=a;s.timer1=b;s.timer3=c;return;
+            s.timer=a;s.timer1=b;s.timer3=c;s.timer2=d;return;
         }
         if(value>255 || lq_avr_timer0_write(&s.timer,uint16_t(at-dataTag),uint8_t(value),s.cycleAt(ns)))
             throw std::runtime_error("unsupported AVR Timer0 mode/source/output/write/time");
@@ -160,6 +168,35 @@ public:
         return due==UINT64_MAX?kNoWakeup:due>now?due-now:0;
     }
     void onWakeup(uint64_t ns) override {if(!index() && m_signals->timerActive)m_signals->advanceTimers(ns);}
+};
+class TimerTwoModule final:public QemuModule,public CheckedSubwordModule,public CheckedTimedModule {
+    std::shared_ptr<Signals> m_signals;
+    void address(uint64_t at,unsigned size) const {if(size!=1 || !owns(at))throw std::runtime_error("AVR Timer2 requires a mapped byte register");}
+public:
+    TimerTwoModule(std::shared_ptr<Signals> s,unsigned index,uint32_t first,uint32_t last):QemuModule(ModuleKind::Timer,index,dataTag+first,dataTag+last),m_signals(std::move(s)){}
+    void reset() override {if(index()==6 && lq_avr_timer2_init(&m_signals->timer2,m_signals->model.c_str()))throw std::runtime_error("AVR Timer2 reset failed");}
+    bool supportsCheckedWidth(uint64_t at,unsigned size,bool) const override {return owns(at) && size==1;}
+    uint32_t readCheckedWidth(uint64_t at,unsigned size,uint64_t ns) override {
+        address(at,size);uint8_t value=0;auto& s=*m_signals;
+        if(lq_avr_timer2_read(&s.timer2,uint16_t(at-dataTag),s.cycleAt(ns),&value))throw std::runtime_error("unsupported AVR Timer2 read/time");
+        return value;
+    }
+    void writeCheckedWidth(uint64_t at,uint32_t value,unsigned size,uint64_t ns) override {
+        address(at,size);auto& s=*m_signals;
+        if(value>255 || lq_avr_timer2_write(&s.timer2,uint16_t(at-dataTag),uint8_t(value),s.cycleAt(ns)))throw std::runtime_error("unsupported AVR Timer2 mode/source/output/write/time");
+    }
+    uint64_t readCheckedAt(uint64_t at,uint64_t ns) override {return readCheckedWidth(at,1,ns);}
+    uint64_t readRegister(uint64_t) override {throw std::runtime_error("AVR Timer2 read requires accepted time");}
+    void writeRegister(uint64_t,uint64_t) override {throw std::runtime_error("AVR Timer2 write requires accepted time");}
+    void writeRegisterAt(uint64_t at,uint64_t value,uint64_t ns) override {if(value>255)throw std::runtime_error("AVR Timer2 value exceeds byte");writeCheckedWidth(at,uint32_t(value),1,ns);}
+    uint64_t nextWakeupDelayNs(uint64_t now) const override {
+        const auto& s=*m_signals;if(index()!=6 || !s.timerActive)return kNoWakeup;auto timer=s.timer2;
+        if(lq_avr_timer2_advance(&timer,s.cycleAt(now)))throw std::runtime_error("AVR Timer2 deadline moved backwards");
+        if(timer.flags!=s.timer2.flags)return 0;
+        uint64_t cycle=UINT64_MAX;if(lq_avr_timer2_deadline(&timer,&cycle))throw std::runtime_error("AVR Timer2 deadline failed");
+        const auto due=cycle==UINT64_MAX?UINT64_MAX:s.timeAt(cycle);return due==UINT64_MAX?kNoWakeup:due>now?due-now:0;
+    }
+    void onWakeup(uint64_t ns) override {if(index()==6 && m_signals->timerActive)m_signals->advanceTimers(ns);}
 };
 class Timer16Module final:public QemuModule,public CheckedSubwordModule,public CheckedTimedModule {
     std::shared_ptr<Signals> m_signals;
@@ -233,6 +270,10 @@ public:
             m_regions.push_back({dataTag+0x90,dataTag+0x9d,ModuleKind::Timer,6});
             m_regions.push_back({dataTag+0x38,dataTag+0x38,ModuleKind::Timer,7});
             m_regions.push_back({dataTag+0x71,dataTag+0x71,ModuleKind::Timer,8});
+        }else{
+            m_regions.push_back({dataTag+0xb0,dataTag+0xb6,ModuleKind::Timer,6});
+            m_regions.push_back({dataTag+0x37,dataTag+0x37,ModuleKind::Timer,7});
+            m_regions.push_back({dataTag+0x70,dataTag+0x70,ModuleKind::Timer,8});
         }
     }
     const char* chipId() const override {return m_name.c_str();}
@@ -252,6 +293,10 @@ public:
             modules.push_back(std::make_unique<Timer16Module>(state,6,0x90,0x9d));
             modules.push_back(std::make_unique<Timer16Module>(state,7,0x38,0x38));
             modules.push_back(std::make_unique<Timer16Module>(state,8,0x71,0x71));
+        }else{
+            modules.push_back(std::make_unique<TimerTwoModule>(state,6,0xb0,0xb6));
+            modules.push_back(std::make_unique<TimerTwoModule>(state,7,0x37,0x37));
+            modules.push_back(std::make_unique<TimerTwoModule>(state,8,0x70,0x70));
         }
         m_signals=state;return modules;
     }
@@ -260,7 +305,7 @@ public:
         // A new firmware execution starts its peripheral state at local zero,
         // even when the global circuit has advanced since the last execution.
         if(lq_avr_timer0_init(&s->timer,m_model.c_str()) || lq_avr_timer1_init(&s->timer1,m_model.c_str()) ||
-            (m_model=="atmega32u4" && lq_avr_timer3_init(&s->timer3,m_model.c_str())))throw std::runtime_error("AVR timer epoch reset failed");
+            (m_model=="atmega32u4"?lq_avr_timer3_init(&s->timer3,m_model.c_str()):lq_avr_timer2_init(&s->timer2,m_model.c_str())))throw std::runtime_error("AVR timer epoch reset failed");
         s->origin=origin;s->timerActive=true;
     }
     void stopCheckedEpoch() override {if(auto s=m_signals.lock())s->timerActive=false;}
@@ -274,6 +319,9 @@ public:
         if(m_model=="atmega32u4"){
             if(lq_avr_timer1_irqs(&s->timer3,&other))throw std::runtime_error("AVR Timer3 IRQ sample failed");
             for(auto line:s->timer3.irq)result.push_back({line,bool(other&(UINT64_C(1)<<line))});
+        }else{
+            if(lq_avr_timer2_irqs(&s->timer2,&other))throw std::runtime_error("AVR Timer2 IRQ sample failed");
+            for(auto line:{8u,6u,7u})result.push_back({line,bool(other&(UINT64_C(1)<<line))});
         }
         return result;
     }
@@ -283,7 +331,7 @@ public:
         bool timer1=false;for(auto source:s->timer1.irq)timer1|=source==line;
         const int status=timer0?lq_avr_timer0_accept_irq(&s->timer,line,s->cycleAt(ns)):
             timer1?lq_avr_timer1_accept_irq(&s->timer1,line,s->cycleAt(ns)):
-            m_model=="atmega32u4"?lq_avr_timer1_accept_irq(&s->timer3,line,s->cycleAt(ns)):-ENOTSUP;
+            m_model=="atmega32u4"?lq_avr_timer1_accept_irq(&s->timer3,line,s->cycleAt(ns)):lq_avr_timer2_accept_irq(&s->timer2,line,s->cycleAt(ns));
         if(status)throw std::runtime_error("AVR timer IRQ acknowledgment failed");
     }
     bool usesAcceptedInputs() const override {return true;}

@@ -15,7 +15,7 @@ template<class F> static void refused(F action){bool caught=false;try{action();}
 int main(int argc,char** argv){try{
     CHECK(argc==4);CheckedFirmwareFile file;file.library=argv[1];file.descriptor=argv[2];file.firmware=argv[3];
     auto image=loadCheckedFirmwareFile(file);const bool u4=image.model=="atmega32u4";const unsigned ports=u4?5:3;
-    auto adapter=makeCheckedAvrGpioAdapter(image.descriptor);CHECK(adapter->memoryRegions().size()==ports+(u4?9u:6u));
+    auto adapter=makeCheckedAvrGpioAdapter(image.descriptor);CHECK(adapter->memoryRegions().size()==ports+9);
     auto modules=adapter->createModules();auto* epoch=dynamic_cast<CheckedEpochSource*>(adapter.get());
     auto* irqs=dynamic_cast<CheckedIrqSource*>(adapter.get());auto* accept=dynamic_cast<CheckedIrqAcceptance*>(adapter.get());CHECK(epoch && irqs && accept);
     auto* zero=dynamic_cast<CheckedSubwordModule*>(modules[ports].get());auto* one=dynamic_cast<CheckedSubwordModule*>(modules[ports+3].get());
@@ -27,7 +27,7 @@ int main(int argc,char** argv){try{
     auto reset=[&]{for(auto& module:modules)module->reset();epoch->startCheckedEpoch(0);};
     refused([&]{r1(0x84,0);});reset();w0(0x45,2,7);w1(0x81,3,7);w0(0x43,0x81,101);
     CHECK(zero->readCheckedWidth(0x800046,1,ns(10001))==12 && r1(0x84,10001)==1);
-    refused([&]{w0(0x43,2,20000);});CHECK(zero->readCheckedWidth(0x800046,1,ns(10001))==12 && r1(0x84,10001)==1);
+    refused([&]{w0(0x43,4,20000);});CHECK(zero->readCheckedWidth(0x800046,1,ns(10001))==12 && r1(0x84,10001)==1);
     w0(0x43,0,10001);CHECK(zero->readCheckedWidth(0x800046,1,ns(10065))==20 && r1(0x84,10065)==2);
     refused([&]{one->readCheckedWidth(0x800084,2,ns(10066));});refused([&]{w1(0x80,0x80,20000);});CHECK(r1(0x84,10065)==2);
     epoch->stopCheckedEpoch();reset();w1(0x89,1,0);w1(0x88,0x23,0);w1(0x85,0,0);w1(0x84,0,0);

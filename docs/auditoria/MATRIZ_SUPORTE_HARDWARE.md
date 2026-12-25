@@ -1,5 +1,14 @@
 # Suporte prioritário e lacunas
 
+Atualização R07: [Timer2 síncrono do Uno](AVR_TIMER2_CORE_R07.md) tem modelo
+próprio de 8 bits, modos 0/1/2/3/7, sete divisores e PSRASY separado de
+Timer0/1, com 168 processos/336 épocas GCC/MSVC. O perfil Uno passa a 12
+regiões/dez fontes de IRQ; Leonardo conserva 14/13. O startup original do
+Uno agora é recusado em ADCSRA (0x7a), enquanto Leonardo continua em Timer4B.
+Modo 5, clock assíncrono, PWM em pads, ADC e demais recursos/placas/frameworks
+completos continuam pendentes. As lacunas históricas das linhas AVR abaixo
+devem ser lidas com esta atualização e as evidências por recurso.
+
 Atualização R07: [Timer3 do Leonardo](AVR_TIMER3_CORE_R07.md) possui instância
 própria do contador de 16 bits, modos internos 0–7, TEMP e vetores separados,
 com 168 processos/336 épocas e contratos Timer0/1/3 GCC/MSVC. O perfil 32U4
