@@ -1,5 +1,12 @@
 # Desempenho, precisão e custo
 
+Atualização funcional: o [trace integral de MMIO IRQ100k](TRACE_MMIO_IRQ_R10.md)
+comparou 20.006 escritas aceitas pelo Core em seis modos exclusivo/serviço,
+com guarda de pump desligada, ligada e padrão. Sequência, timestamps e RAM
+coincidiram; sete controles negativos passaram. O firmware não lê MMIO e
+o trace não cobre NVIC interno ou entrega completa de IRQ. A instrumentação
+não mede ganho de throughput nem resolve a regressão histórica.
+
 Atualização posterior: a [comparação dos caminhos da ABI por grant](CAMINHOS_GRANTS_NATIVOS_R10.md)
 amplia o ensaio isolado anterior para GCC/MSVC e serviço de um core, com
 196 janelas de execução, 28 consultas e controles de contador incorreto.
