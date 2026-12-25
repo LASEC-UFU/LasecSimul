@@ -1,5 +1,9 @@
 # STM32F411CE experimental no editor — R03/R09 parcial
 
+Atualização posterior: [HAL e instrumentos após reinícios](F411_HAL_EDITOR_R03.md)
+amplia esta rota com o ELF HAL identificado e prefixos analógicos/digitais.
+As pendências e resultados abaixo conservam o escopo deste primeiro marco.
+
 O editor agora permite inserir o perfil `stm32f411ce`, escolher firmware,
 salvar o projeto e reconstruir o circuito pelo Core principal real. A
 entrada aparece na paleta digital experimental e no comando

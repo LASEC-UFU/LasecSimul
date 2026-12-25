@@ -1,5 +1,11 @@
 # Suporte prioritário e lacunas
 
+Atualização R03/R09: [HAL F411 no editor e históricos](F411_HAL_EDITOR_R03.md)
+valida alternância HAL/GPIO em 28 épocas. As 14 capturas HAL mantiveram
+os mesmos prefixos digitais/analógicos de 12 ms, em sete fatores/troca,
+com timestamps e níveis conferidos e controle negativo sem pulsos.
+Não mede throughput nem lê clock/RAM via IPC ou certifica placa/HAL inteiro.
+
 Atualização R03/R09: [STM32F411CE experimental no editor](F411_EDITOR_R03.md)
 acrescenta inserção, projeto portátil, seleção de firmware e 36 GPIOs lógicos
 CE/UFQFPN48 no Core principal. Passaram 14 épocas de Stop/Start e 56

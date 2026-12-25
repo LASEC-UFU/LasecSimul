@@ -3,6 +3,9 @@ import * as assert from "assert";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { createHash } from "crypto";
+import { decodeInstrumentHistory } from "../core/instrumentHistoryDecoder";
+import type { InstrumentHistoryPayload } from "../ui/webview/messages";
 import { CoreClient } from "../ipc/CoreClient";
 import { CoreProcess } from "../ipc/CoreProcess";
 import { ProjectSerializer } from "../project/ProjectSerializer";
@@ -13,6 +16,7 @@ const host=required("LQEMU_F411_EDITOR_CORE"),provider=required("LQEMU_F411_EDIT
 const descriptor=required("LQEMU_F411_EDITOR_DESCRIPTOR"),firmware=required("LQEMU_F411_EDITOR_FIRMWARE");
 const bad=required("LQEMU_F411_EDITOR_BAD_DESCRIPTOR"),mismatchDescriptor=required("LQEMU_F411_EDITOR_MISMATCH_DESCRIPTOR");
 const badMemory=required("LQEMU_F411_EDITOR_BAD_MEMORY_DESCRIPTOR");
+const halFirmware=process.env.LQEMU_F411_EDITOR_HAL_FIRMWARE;
 const rate=process.env.LQEMU_F411_EDITOR_RATE??"0";let selected="";
 const Module=require("module") as {_load:(name:string,parent:NodeModule|null,main:boolean)=>unknown},load=Module._load;
 Module._load=function(name,parent,main):unknown{
@@ -29,7 +33,7 @@ const {state,coreInstanceIdByComponentId}=require("../state") as typeof import("
 Module._load=load;
 (async()=>{
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"f411-editor-")),old=path.join(folder,"old"),moved=path.join(folder,"moved with spaces");
-  fs.mkdirSync(old);fs.mkdirSync(moved);const descriptorName="F411-á.lqchip",firmwareName="GPIO-é.elf";
+  fs.mkdirSync(old);fs.mkdirSync(moved);const descriptorName="F411-ÃƒÆ’Ã‚Â¡.lqchip",firmwareName="GPIO-ÃƒÆ’Ã‚Â©.elf";
   fs.copyFileSync(descriptor,path.join(old,descriptorName));fs.copyFileSync(firmware,path.join(old,firmwareName));
   const serializer=new ProjectSerializer(),project=createEmptyProject(),oldFile=path.join(old,"circuit.lsproj");
   await serializer.save(oldFile,project);state.currentProjectFilePath=oldFile;state.schematicState=projects.projectToWebviewState(await serializer.load(oldFile),old);
@@ -67,7 +71,21 @@ Module._load=load;
     const ground=(await client.addComponent("other.ground",{})).instanceId;
     await client.connectWire(id,"PA0",source,"out");await client.connectWire(id,"PC13",resistor,"p1");await client.connectWire(resistor,"p2",ground,"pin");
     const output=async()=>(await client.getNodeVoltages([{key:"out",instanceId:id,pinId:"PC13"}])).out!;
-    for(let epoch=0;epoch<2;++epoch){
+    const histories:Array<{epoch:number;generation:number;rows:number;sha256:string;analogSha256:string;analogRows:number;transitions:Array<{ns:number;value:string}>}>=[];
+    const logic=halFirmware?(await client.addComponent("meters.logic_analyzer",{},Array.from({length:8},(_,i)=>({id:`d${i}`,x:0,y:0})))).instanceId:undefined;
+    if(logic){
+      await client.setProperty(logic,"sampleIntervalNs",20000);await client.connectWire(id,"PC13",logic,"d0");
+      for(let i=1;i<8;++i)await client.connectWire(logic,`d${i}`,ground,"pin");
+    }
+    const scope=halFirmware?(await client.addComponent("meters.oscope",{},["ch1","ch2","ch3","ch4","G"].map(id=>({id,x:0,y:0})))).instanceId:undefined;
+    if(scope){
+      await client.setProperty(scope,"sampleIntervalNs",20000);await client.connectWire(id,"PC13",scope,"ch1");
+      for(const pin of ["ch2","ch3","ch4","G"])await client.connectWire(scope,pin,ground,"pin");
+    }
+    const epochs=halFirmware?4:2;
+    for(let epoch=0;epoch<epochs;++epoch){
+      const hal=!!halFirmware&&epoch%2===0;
+      fs.copyFileSync(hal?halFirmware!:firmware,path.join(moved,firmwareName));
       await client.setProperty(source,"voltage",0);await client.setSimulationConfig({realTimeRate:rate==="switch"?1:Number(rate)});
       await client.run({startPaused:true});state.simulationStatus="running";const execution=(await client.getExecutionIdentity()).sessionExecutionId;
       assert.notStrictEqual(execution,"0");assert.strictEqual((await client.getSimulationTime()).simulatedNs,0);
@@ -76,6 +94,54 @@ Module._load=load;
       assert.deepStrictEqual(await commands.ensureAllMcuFirmwareUpToDate(options),{ok:true});assert.strictEqual(receipts.length,epoch+1);
       assert.strictEqual(receipts[epoch]!.sessionExecutionId,execution);assert.strictEqual((await client.getSimulationTime()).simulatedNs,0);
       assert.deepStrictEqual(await commands.ensureAllMcuFirmwareUpToDate(options),{ok:true});assert.strictEqual(receipts.length,epoch+1);
+      if(hal){
+        // Retain the first history window until inspected; Livre cannot overwrite it.
+        const captureKey=`f411-hal-${epoch}`,scopeKey=captureKey+"-scope";
+        await client.subscribeInstrumentHistory(logic!,captureKey);await client.subscribeInstrumentHistory(scope!,scopeKey);
+        await client.resume();
+        if(rate==="switch"){
+          await wait(async()=>(await client.getSimulationTime()).simulatedNs>=4000000);
+          await client.setSimulationConfig({realTimeRate:3});
+        }
+        await wait(async()=>(await client.getSimulationTime()).simulatedNs>=12020000);
+        await client.pause();state.simulationStatus="paused";
+        const chunk=await client.getInstrumentHistory(logic!,{maxRows:601});
+        assert.strictEqual(chunk.lost,0);assert.strictEqual(chunk.overwritten,0);
+        assert.strictEqual(chunk.fromSeq,chunk.totalRecorded-chunk.bufferedSamples);
+        const decoded=decodeInstrumentHistory("meters.logic_analyzer",chunk.state) as InstrumentHistoryPayload["logic"];
+        assert.ok(decoded);assert.strictEqual(decoded.channels.length,8);assert.strictEqual(decoded.timestampsNs[0],0);
+        assert.strictEqual(decoded.timestampsNs.length,601);
+        const transitions:Array<{ns:number;value:string}>=[];let previous="0";
+        decoded.timestampsNs.forEach((ns,index)=>{
+          assert.strictEqual(ns,index*20000);
+          const row=decoded.values[index]!;assert.ok(row.slice(1).every(value=>value==="0"));
+          if(row[0]!==previous){previous=row[0]!;transitions.push({ns,value:previous});}
+        });
+        assert.deepStrictEqual(transitions.map(edge=>edge.value),["1","0","1","0"]);
+        assert.ok(transitions[0]!.ns>0&&transitions[0]!.ns<2000000);
+        for(let i=1;i<4;++i){const delta=transitions[i]!.ns-transitions[i-1]!.ns;
+          assert.ok(delta>=(i===3?1000000:2000000)&&delta<=(i===3?3000000:4000000),`HAL delay ${i}: ${delta}`);}
+        const analog=await client.getInstrumentHistory(scope!,{maxRows:601});
+        assert.strictEqual(analog.lost,0);assert.strictEqual(analog.overwritten,0);
+        const voltageHistory=decodeInstrumentHistory("meters.oscope",analog.state) as InstrumentHistoryPayload["oscope"];
+        assert.ok(voltageHistory);assert.strictEqual(voltageHistory.channels.length,4);
+        for(let channel=0;channel<4;++channel){const series:{timestampsNs:number[];values:number[]}=voltageHistory.channels[channel]!;
+          assert.deepStrictEqual(series.timestampsNs,decoded.timestampsNs);
+          series.values.forEach((value,index)=>{const expected=channel===0&&decoded.values[index]![0]==="1"?3.3*1000/1040:0;
+            assert.ok(Math.abs(value-expected)<1e-5,`analog/digital mismatch ${channel}/${index}: ${value}`);});}
+        histories.push({epoch,generation:chunk.generation,rows:decoded.timestampsNs.length,
+          sha256:createHash("sha256").update(chunk.state).digest("hex"),analogSha256:createHash("sha256").update(analog.state).digest("hex"),
+          analogRows:voltageHistory.channels[0]!.timestampsNs.length,transitions});
+        await client.stopSimulation();state.simulationStatus="stopped";
+        const sealed=await client.getInstrumentHistory(logic!,{maxRows:601});
+        assert.strictEqual(sealed.generation,chunk.generation);assert.strictEqual(sealed.sealedToSeq,chunk.availableToSeq);
+        assert.deepStrictEqual(sealed.state,chunk.state,"Stop must seal the acquired bytes without a new sample");
+        assert.strictEqual((await client.getExecutionIdentity()).sessionExecutionId,"0");
+        const analogSealed=await client.getInstrumentHistory(scope!,{maxRows:601});
+        assert.strictEqual(analogSealed.generation,analog.generation);assert.deepStrictEqual(analogSealed.state,analog.state);
+        await client.unsubscribeInstrumentHistory(captureKey);await client.unsubscribeInstrumentHistory(scopeKey);
+        continue;
+      }
       await client.resume();await wait(async()=>(await client.getSimulationTime()).simulatedNs>=10000);
       if(rate==="switch")await client.setSimulationConfig({realTimeRate:3});
       for(const voltage of [3.3,0,3.3,0]){await client.setProperty(source,"voltage",voltage);await wait(async()=>voltage?await output()>3:await output()<0.1);}
@@ -85,8 +151,14 @@ Module._load=load;
       assert.strictEqual((await client.getSimulationTime()).simulatedNs,paused);fs.writeFileSync(file,bytes);
       await client.stopSimulation();state.simulationStatus="stopped";assert.strictEqual((await client.getExecutionIdentity()).sessionExecutionId,"0");
     }
-    assert.notStrictEqual(receipts[0]!.sessionExecutionId,receipts[1]!.sessionExecutionId);assert.ok(BigInt(receipts[1]!.launchGeneration)>BigInt(receipts[0]!.launchGeneration));
+    assert.strictEqual(receipts.length,epochs);
+    for(let i=1;i<receipts.length;++i){assert.notStrictEqual(receipts[i-1]!.sessionExecutionId,receipts[i]!.sessionExecutionId);
+      assert.ok(BigInt(receipts[i]!.launchGeneration)>BigInt(receipts[i-1]!.launchGeneration));}
+    if(halFirmware){assert.strictEqual(histories.length,2);assert.ok(histories[1]!.generation>histories[0]!.generation);
+      assert.strictEqual(histories[1]!.sha256,histories[0]!.sha256,"HAL history changed after GPIO firmware and Stop/Start");
+      assert.strictEqual(histories[1]!.analogSha256,histories[0]!.analogSha256,"HAL analog history changed after GPIO firmware and Stop/Start");}
+    if(process.env.LQEMU_F411_EDITOR_HISTORY_OUT)fs.writeFileSync(process.env.LQEMU_F411_EDITOR_HISTORY_OUT,JSON.stringify({rate,epochs,histories},null,2)+"\n");
     await client.stop();await wait(async()=>exitCode!==undefined);assert.strictEqual(exitCode,0);
-    console.log(`F411 EDITOR passed=1 epochs=2 rate=${rate} pins=36 moved=1 restart=fresh descriptors=bound firmwareChanges=refused GPIO=8 shutdown=clean`);
+    console.log(`F411 EDITOR passed=1 epochs=${epochs} HAL=${histories.length} rate=${rate} pins=36 moved=1 restart=fresh descriptors=bound firmwareChanges=refused GPIO=8 shutdown=clean`);
   }finally{state.coreClient=undefined;await client.stop().catch(()=>{});if(processHost.isRunning)processHost.forceKill();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
