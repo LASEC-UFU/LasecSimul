@@ -738,7 +738,8 @@ int main() {
     }
 
     const fs::path repoRoot = fs::path(__FILE__).parent_path().parent_path().parent_path().parent_path().parent_path();
-    const fs::path vpiModule = fs::path(repoRoot.string() + kVpiModuleRelativePath);
+    const char* overrideVpi=std::getenv("LASECSIMUL_TEST_VPI_LIBRARY");
+    const fs::path vpiModule = overrideVpi ? fs::path(overrideVpi) : fs::path(repoRoot.string() + kVpiModuleRelativePath);
     if (!fs::exists(vpiModule)) {
         std::printf("PULADO: modulo VPI nao encontrado em %s -- rode 'npm run build:fpga-vpi' primeiro.\n",
                    vpiModule.string().c_str());

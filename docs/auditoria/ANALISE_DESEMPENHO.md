@@ -1,5 +1,12 @@
 # Desempenho, precisão e custo
 
+Atualização FPGA: as [notificações Core/GHDL](NOTIFICACOES_FPGA_R09.md)
+observaram mediana pareada de 201,001x no transporte isolado e reduziram
+um processo misto de 156,95 s para 2,11 s, incluindo partida/pausas/ACKs/Stop.
+Os 14 cenários de fatores/troca preservaram os hashes de áudio e instrumentos.
+São escopos diferentes: não representam ganho de IRQ100k nem aprovação
+de 3x sustentado na aplicação inteira.
+
 Atualização experimental: [reutilizar a posição contabilizada](CONTABILIZACAO_POSICAO_R10.md)
 preservou MMIO/RAM no fixture, mas não mostrou ganho consistente. Em 14 pares
 por caminho, a mediana das razões candidata/referência foi 1,017044 no

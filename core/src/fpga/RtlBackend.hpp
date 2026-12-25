@@ -4,6 +4,8 @@
 #include <span>
 #include <string>
 #include <vector>
+#include <chrono>
+#include <thread>
 
 #include "fpga/GhdlArenaTypes.hpp"
 
@@ -45,6 +47,9 @@ public:
     virtual GhdlAdvanceReply pollReply() = 0;
 
     virtual std::string logs() const = 0;
+    /** Bounded host wait hint only: callers still poll sequence and watchdog.
+     * Appended after existing virtuals; backends without notifications keep polling. */
+    virtual void waitForReply() { std::this_thread::sleep_for(std::chrono::milliseconds(1)); }
 };
 
 } // namespace lasecsimul::fpga

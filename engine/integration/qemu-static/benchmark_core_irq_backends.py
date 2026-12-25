@@ -27,7 +27,8 @@ def main():
     p.add_argument('--duration-ms', type=int, default=100)
     p.add_argument('--compare-empty-pump', action='store_true', help='Compare disabled/enabled one-core service in the same executable')
     p.add_argument('--core-target', action='append', choices=('checked_xtensa_service_mcu_test', 'checked_sam3x_arduino_adc_corpus_test',
-        'checked_cpu_service_scheduler_test', 'checked_cpu_service_idle_test'), default=[],
+        'checked_cpu_service_scheduler_test', 'checked_cpu_service_idle_test', 'ghdl_arena_bridge_test',
+        'ghdl_backend_real_ghdl_test', 'ghdl_lockstep_real_ghdl_test', 'fpga_component_real_ghdl_test'), default=[],
         help='Also rebuild this Core executable for subsequent functional regressions')
     a = p.parse_args()
     assert 2 <= a.pairs <= 30 and 100 <= a.duration_ms <= 1000

@@ -3,6 +3,8 @@
 #include <atomic>
 #include <cstring>
 #include <stdexcept>
+#include <chrono>
+#include <thread>
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -53,6 +55,18 @@ public:
         }
         if (!m_handle) throw std::runtime_error("Failed to open GHDL shared memory: " + name);
         mapView(createIfMissing ? createSize : sizeof(LsdnFpgaArenaDescriptor));
+        const auto openEvent=[createIfMissing](const std::string& eventName) {
+            const std::wstring wide(eventName.begin(),eventName.end());
+            return createIfMissing ? CreateEventW(nullptr,FALSE,FALSE,wide.c_str()) :
+                OpenEventW(SYNCHRONIZE|EVENT_MODIFY_STATE,FALSE,wide.c_str());
+        };
+        m_commandEvent=openEvent(name+LSDN_FPGA_COMMAND_EVENT_SUFFIX);
+        m_replyEvent=openEvent(name+LSDN_FPGA_REPLY_EVENT_SUFFIX);
+        if(!m_commandEvent || !m_replyEvent) {
+            if(m_commandEvent)CloseHandle(m_commandEvent);
+            if(m_replyEvent)CloseHandle(m_replyEvent);
+            m_commandEvent=m_replyEvent=nullptr;
+        }
 #else
         const std::string shmName = posixSharedMemoryName(name);
         m_name = shmName;
@@ -81,6 +95,8 @@ public:
 
     ~SharedMemory() {
 #if defined(_WIN32)
+        if(m_commandEvent)CloseHandle(m_commandEvent);
+        if(m_replyEvent)CloseHandle(m_replyEvent);
         if (m_view) UnmapViewOfFile(m_view);
         if (m_handle) CloseHandle(m_handle);
 #else
@@ -92,6 +108,17 @@ public:
 
     void* data() const { return m_view; }
     size_t size() const { return m_size; }
+    void notifyCommand() const {
+#if defined(_WIN32)
+        if(m_commandEvent)SetEvent(m_commandEvent); // hint; timeout polling covers failure
+#endif
+    }
+    void waitForReply() const {
+#if defined(_WIN32)
+        if(m_replyEvent && WaitForSingleObject(m_replyEvent,1)!=WAIT_FAILED)return;
+#endif
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
 
     /** No-op fora do Windows (o construtor já mapeou o tamanho real via `fstat`). No Windows,
      * troca a view pequena inicial (usada só pra ler o descriptor no caso de anexar) pela view
@@ -134,6 +161,7 @@ private:
     bool m_owner = false;
 #if defined(_WIN32)
     HANDLE m_handle = nullptr;
+    HANDLE m_commandEvent = nullptr,m_replyEvent = nullptr;
 #else
     int m_fd = -1;
     std::string m_name;
@@ -255,6 +283,7 @@ void GhdlArenaBridge::requestAdvanceTo(uint64_t targetNs, std::span<const GhdlCh
     // QemuArenaBridge::poll()/queueWriteIndex).
     std::atomic_ref<uint64_t>(m_transport->commandSeq)
         .store(m_transport->commandSeq + 1, std::memory_order_release);
+    m_sharedMemory->notifyCommand();
 }
 
 void GhdlArenaBridge::requestReset() {
@@ -263,6 +292,7 @@ void GhdlArenaBridge::requestReset() {
     m_transport->command = LSDN_FPGA_CMD_RESET;
     std::atomic_ref<uint64_t>(m_transport->commandSeq)
         .store(m_transport->commandSeq + 1, std::memory_order_release);
+    m_sharedMemory->notifyCommand();
 }
 
 void GhdlArenaBridge::requestStop() {
@@ -271,6 +301,11 @@ void GhdlArenaBridge::requestStop() {
     m_transport->command = LSDN_FPGA_CMD_STOP;
     std::atomic_ref<uint64_t>(m_transport->commandSeq)
         .store(m_transport->commandSeq + 1, std::memory_order_release);
+    m_sharedMemory->notifyCommand();
+}
+
+void GhdlArenaBridge::waitForReply() const {
+    if(m_sharedMemory)m_sharedMemory->waitForReply();
 }
 
 GhdlAdvanceReply GhdlArenaBridge::pollReply() const {

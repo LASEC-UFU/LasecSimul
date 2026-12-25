@@ -39,6 +39,11 @@ extern "C" {
 #define LSDN_FPGA_ARENA_ABI_MAJOR 1
 #define LSDN_FPGA_ARENA_ABI_MINOR 0
 
+/* Optional Windows wake hints, outside the mapped ABI. Sequences remain the
+ * authority; old peers or unavailable events retain bounded polling. */
+#define LSDN_FPGA_COMMAND_EVENT_SUFFIX ".command-ready"
+#define LSDN_FPGA_REPLY_EVENT_SUFFIX ".reply-ready"
+
 #define LSDN_FPGA_ARENA_LOG_QUEUE_DEPTH 8
 #define LSDN_FPGA_ARENA_LOG_MESSAGE_MAX 256
 

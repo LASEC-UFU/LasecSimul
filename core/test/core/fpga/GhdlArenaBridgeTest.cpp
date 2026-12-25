@@ -10,6 +10,12 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 // assert() é a verificação deste teste. Em Release o CMake define NDEBUG e cada assert() viraria
 // no-op: o baseline noturno (Release) aprovava o teste sem checar nada. <assert.h> redefine
 // assert() conforme NDEBUG a cada inclusão; por isso vem depois dos outros includes.
@@ -241,7 +247,53 @@ void testLogQueueDrainsInOrder() {
 
 } // namespace
 
+#if defined(_WIN32)
+static void testWakeHintsDoNotReplaceSequences() {
+    const auto name=uniqueArenaName();
+    GhdlArenaBridge bridge;bridge.open({name,true,8,16});
+    const auto commandName=name+LSDN_FPGA_COMMAND_EVENT_SUFFIX;
+    const auto replyName=name+LSDN_FPGA_REPLY_EVENT_SUFFIX;
+    HANDLE command=OpenEventA(SYNCHRONIZE,FALSE,commandName.c_str());
+    HANDLE reply=OpenEventA(SYNCHRONIZE|EVENT_MODIFY_STATE,FALSE,replyName.c_str());
+    assert(command && reply);
+    bridge.requestAdvanceTo(100,{});
+    assert(WaitForSingleObject(command,0)==WAIT_OBJECT_0);
+    assert(WaitForSingleObject(command,0)==WAIT_TIMEOUT); // auto reset, not a persistent permission
+    assert(SetEvent(reply));bridge.waitForReply();
+    assert(!bridge.pollReply().ready); // stale wake cannot acknowledge a command
+    simulateGhdlReply(*bridge.transport(),8,100,{},false);
+    assert(SetEvent(reply));bridge.waitForReply(); // signal before wait is retained
+    assert(bridge.pollReply().ready && bridge.pollReply().reachedTimeNs==100);
+    bridge.requestReset();assert(WaitForSingleObject(command,0)==WAIT_OBJECT_0);
+    bridge.requestStop();assert(WaitForSingleObject(command,0)==WAIT_OBJECT_0);
+    bridge.waitForReply();assert(!bridge.pollReply().ready); // timeout is not a reply
+    CloseHandle(command);CloseHandle(reply);bridge.close();
+    assert(!OpenEventA(SYNCHRONIZE,FALSE,commandName.c_str()));
+    assert(!OpenEventA(SYNCHRONIZE,FALSE,replyName.c_str()));
+    std::printf("OK: event hints retain early signals, reject stale wakes, auto-reset and close handles\n");
+}
+static void testUnavailableEventsRetainPolling() {
+    const auto name=uniqueArenaName();
+    const auto commandName=name+LSDN_FPGA_COMMAND_EVENT_SUFFIX;
+    const auto replyName=name+LSDN_FPGA_REPLY_EVENT_SUFFIX;
+    // A kernel object of another type makes CreateEvent fail deterministically.
+    HANDLE collision=CreateFileMappingA(INVALID_HANDLE_VALUE,nullptr,PAGE_READWRITE,0,4096,commandName.c_str());
+    assert(collision);
+    GhdlArenaBridge bridge;bridge.open({name,true,8,16});
+    assert(!OpenEventA(SYNCHRONIZE,FALSE,replyName.c_str())); // partial event pair was closed
+    bridge.requestAdvanceTo(50,{});bridge.waitForReply();assert(!bridge.pollReply().ready);
+    simulateGhdlReply(*bridge.transport(),8,50,{},false);
+    bridge.waitForReply();assert(bridge.pollReply().ready && bridge.pollReply().reachedTimeNs==50);
+    bridge.close();CloseHandle(collision);
+    std::printf("OK: unavailable event pair preserves bounded polling and authoritative reply sequence\n");
+}
+#endif
+
 int main() {
+#if defined(_WIN32)
+    testWakeHintsDoNotReplaceSequences();
+    testUnavailableEventsRetainPolling();
+#endif
     testOpenCreatesValidDescriptor();
     testAttachDiscoversCapacitiesFromExistingArena();
     testRequestAdvanceToPublishesInputsAndCommand();

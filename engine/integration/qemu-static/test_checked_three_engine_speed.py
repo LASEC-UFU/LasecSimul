@@ -24,6 +24,8 @@ def main():
     p.add_argument('--peers',type=int,choices=[1,2],default=1)
     p.add_argument('--audio',action='store_true',help='Native audio/scope/logic consumers with slow-reader retention')
     p.add_argument('--smoke',action='store_true',help='One service/Livre positive before the full factor matrix')
+    p.add_argument('--vpi-report',type=Path,help='Verified private VPI build; default keeps the accepted installed module')
+    p.add_argument('--reuse-core-client',action='store_true',help='Use the exact FPGA executable rebuilt and hashed by the supplied Core report')
     a = p.parse_args(); out = a.output.resolve(); out.mkdir(parents=True, exist_ok=False)
     assert not a.audio or (a.cycles==1 and a.peers==1),'audio lifecycle/cohorts need a separate extension'
     core = json.loads(a.core_manifest.read_text()); native = json.loads(a.native_manifest.read_text())
@@ -60,13 +62,24 @@ def main():
         if key.startswith('LASECSIMUL_TEST_'): env.pop(key)
     env.update(LASECSIMUL_LQEMU_CLOCK='rational', LASECSIMUL_LQEMU_IDLE_HORIZON='1', LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP='0')
     ghdl = Path(shutil.which('ghdl', path=env['PATH'])); cc = Path(shutil.which('cl', path=env['PATH']))
-    arm = Path(shutil.which('arm-none-eabi-gcc', path=env['PATH'])); vpi = ROOT / 'fpga/ghdl-vpi/build/win-x64/lasecsimul_vpi.dll'
+    arm = Path(shutil.which('arm-none-eabi-gcc', path=env['PATH'])); original_vpi = ROOT / 'fpga/ghdl-vpi/build/win-x64/lasecsimul_vpi.dll'
+    vpi=original_vpi
     reference = ROOT / 'docs/auditoria/execucao/r09-plc-fpga/manifesto.json'; accepted_fpga = json.loads(reference.read_text())
-    assert sha(ghdl) in accepted_fpga['inputs'].values() and sha(vpi) in accepted_fpga['inputs'].values()
+    assert sha(ghdl) in accepted_fpga['inputs'].values() and sha(original_vpi) in accepted_fpga['inputs'].values()
+    custom_vpi={}
+    if a.vpi_report:
+        custom_vpi=json.loads(a.vpi_report.read_text())
+        assert custom_vpi['passed'] and not custom_vpi['productionVpiOverwritten']
+        for group in ('inputs','artifacts'):
+            for name,digest in custom_vpi[group].items():assert sha(name)==digest,name
+        vpi=Path(custom_vpi['vpi']);assert sha(vpi)==custom_vpi['vpiSha256']
+        env['LASECSIMUL_TEST_VPI_LIBRARY']=str(vpi)
     fixture = ROOT / 'engine/tests/fixtures/st_f411_core.S'
     inputs = {str(f.resolve()): sha(f) for f in [a.core_manifest, a.native_manifest, a.worker, reference, source, fixture,
               source.with_name('MixedAudioCapture.hpp'),source.with_name('NativeInstrumentCapture.hpp'),
               ghdl, cc, arm, vpi, archive, build / 'build.ninja', *objects, Path(__file__)]}
+    inputs[str(original_vpi.resolve())]=sha(original_vpi)
+    if a.vpi_report:inputs[str(a.vpi_report.resolve())]=sha(a.vpi_report)
     commands = []; artifacts = {}; rows = []
     save(out / 'inputs.json', inputs)
     shutil.copyfile(source, out / 'FpgaComponentRealGhdlTest.cpp.txt')
@@ -93,9 +106,19 @@ def main():
              'target_include_directories(mixed PRIVATE ' + ' '.join(map(q, includes)) + ')',
              'target_link_libraries(mixed PRIVATE ' + q(archive) + ')']) + '\n'
     (project / 'CMakeLists.txt').write_bytes(cmake.encode())
-    run('configure', ['cmake', '-S', project, '-B', out / 'build', '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_CXX_COMPILER=' + str(cc)])
-    run('build', ['cmake', '--build', out / 'build', '--parallel', '2'])
-    exe = out / 'build/mixed.exe'; artifacts[str(exe)] = sha(exe)
+    if a.reuse_core_client:
+        exe=build/'fpga_component_real_ghdl_test.exe'
+        assert sha(exe)==core['artifacts'][str(exe)]
+        assert a.worker.resolve()==(build/'plc_worker_driver_hello.exe').resolve()
+        for f in (source,source.with_name('MixedAudioCapture.hpp'),source.with_name('NativeInstrumentCapture.hpp')):
+            assert sha(f)==core['inputs'][str(f)],f
+        commands.append(dict(name='reuse-core-client',command=[],returncode=0,expected=0,path=str(exe),sha256=sha(exe)))
+        save(out/'commands.json',commands)
+    else:
+        run('configure', ['cmake', '-S', project, '-B', out / 'build', '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_CXX_COMPILER=' + str(cc)])
+        run('build', ['cmake', '--build', out / 'build', '--parallel', '2'])
+        exe = out / 'build/mixed.exe'
+    artifacts[str(exe)] = sha(exe)
     descriptor = out / 'stm32f411ce.lqchip'
     run('descriptor', [sys.executable, ROOT / 'engine/tools/compile_chip.py', ROOT / 'engine/chips/stm32f411ce.xml', '--format', '3', '--output', descriptor])
     broken = out / 'broken-echo.S'; text = fixture.read_text(); anchor = '    str r1, [r2, #24]'; assert text.count(anchor) == 1
@@ -186,7 +209,8 @@ def main():
          negatives=negatives, coreTestOnlySourceDelta=delta, coreObjectsReused=80, cycles=a.cycles,peers=a.peers,
          samples=8*len(rows)*a.cycles, fences=0 if a.audio else 2*len(rows)*a.cycles,audio=a.audio,smoke=a.smoke,
          peerSamples=8*len(rows)*a.cycles if a.peers==2 else 0,peerFences=2*len(rows)*a.cycles if a.peers==2 else 0,
-         workerReused=True, vpiReused=True, scope='Real GHDL/PLC and one/two checked F411; optional native audio/scope/logic consumers; no browser/audio playback, sustained throughput, hardware or long soak acceptance'))
+         workerReused=True,coreClientReused=a.reuse_core_client, vpiReused=not bool(a.vpi_report),customVpiReport=str(a.vpi_report.resolve()) if a.vpi_report else None,
+         scope='Real GHDL/PLC and one/two checked F411; optional native audio/scope/logic consumers; no browser/audio playback, sustained throughput, hardware or long soak acceptance'))
     print(json.dumps(dict(passed=True, output=str(out), cases=len(rows), cycles=a.cycles,peers=a.peers, samples=8*len(rows)*a.cycles, fences=0 if a.audio else 2*len(rows)*a.cycles)))
 
 

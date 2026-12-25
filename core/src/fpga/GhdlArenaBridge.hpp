@@ -48,6 +48,9 @@ public:
      * responsabilidade de `QemuArenaBridge::poll()`: quem decide ESPERAR com timeout/watchdog é
      * FpgaComponent, não esta classe). */
     GhdlAdvanceReply pollReply() const;
+    /** At most one millisecond requested wait; never acknowledges a reply.
+     * A notification, timeout or stale wake always returns to pollReply(). */
+    void waitForReply() const;
 
     std::optional<GhdlLogMessage> pollLog();
     void acknowledgeLog();

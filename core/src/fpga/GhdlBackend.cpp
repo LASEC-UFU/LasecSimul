@@ -611,6 +611,8 @@ GhdlAdvanceReply GhdlBackend::pollReply() {
     return m_arena.pollReply();
 }
 
+void GhdlBackend::waitForReply() { m_arena.waitForReply(); }
+
 void GhdlBackend::drainArenaLogs() {
     while (const std::optional<GhdlLogMessage> message = m_arena.pollLog()) {
         std::lock_guard<std::mutex> lock(m_protocolLogMutex);

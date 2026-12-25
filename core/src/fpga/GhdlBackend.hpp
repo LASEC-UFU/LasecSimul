@@ -75,6 +75,7 @@ public:
     GhdlAdvanceReply pollReply() override;
 
     std::string logs() const override;
+    void waitForReply() override;
 
 private:
     std::string computeCacheKey(const RtlCompileRequest& request) const;

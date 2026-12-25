@@ -74,6 +74,7 @@ static int g_portCount = 0;
 typedef struct ArenaHandle {
 #if defined(_WIN32)
     HANDLE mapping;
+    HANDLE commandEvent,replyEvent;
 #else
     int fd;
 #endif
@@ -110,6 +111,17 @@ static int descriptorCompatible(const LsdnFpgaArenaDescriptor* descriptor) {
  * o mesmo raciocínio em GhdlArenaBridge.cpp (Core, C++), aqui reimplementado em C puro porque o
  * módulo VPI não tem acesso a essa classe C++.
  * ------------------------------------------------------------------------------------------- */
+#if defined(_WIN32)
+static HANDLE arenaEvent(const char* name,const char* suffix) {
+    const size_t size=strlen(name)+strlen(suffix)+1;
+    char* full=(char*)malloc(size);
+    if(!full)return NULL;
+    snprintf(full,size,"%s%s",name,suffix);
+    HANDLE handle=OpenEventA(SYNCHRONIZE|EVENT_MODIFY_STATE,FALSE,full);
+    free(full);return handle;
+}
+#endif
+
 static int arenaAttach(ArenaHandle* out, const char* name) {
     memset(out, 0, sizeof(*out));
 #if defined(_WIN32)
@@ -186,6 +198,15 @@ static int arenaAttach(ArenaHandle* out, const char* name) {
     out->transport = (LsdnFpgaArenaTransport*)((unsigned char*)out->base + sizeof(LsdnFpgaArenaDescriptor));
     out->inputChanges = lsdnFpgaArenaInputChanges(out->transport);
     out->outputChanges = lsdnFpgaArenaOutputChanges(out->transport, out->descriptor->inputChangeCapacity);
+#if defined(_WIN32)
+    out->commandEvent=arenaEvent(name,LSDN_FPGA_COMMAND_EVENT_SUFFIX);
+    out->replyEvent=arenaEvent(name,LSDN_FPGA_REPLY_EVENT_SUFFIX);
+    if(!out->commandEvent || !out->replyEvent) {
+        if(out->commandEvent)CloseHandle(out->commandEvent);
+        if(out->replyEvent)CloseHandle(out->replyEvent);
+        out->commandEvent=out->replyEvent=NULL;
+    }
+#endif
     return 1;
 }
 
@@ -212,10 +233,19 @@ static uint64_t currentSimTimeNs(void) {
 }
 
 #if defined(_WIN32)
-static void sleepBriefly(void) { Sleep(1); }
+static void sleepBriefly(void) {
+    if(g_arena.commandEvent && WaitForSingleObject(g_arena.commandEvent,1)!=WAIT_FAILED)return;
+    Sleep(1);
+}
 #else
 static void sleepBriefly(void) { usleep(500); }
 #endif
+
+static void notifyReply(void) {
+#if defined(_WIN32)
+    if(g_arena.replyEvent)SetEvent(g_arena.replyEvent);
+#endif
+}
 
 /* ---------------------------------------------------------------------------------------------
  * Descoberta de portas -- compartilhada entre os dois modos (discover imprime; run usa pra saber
@@ -479,6 +509,7 @@ static PLI_INT32 onAdvanceTargetReached(p_cb_data cb) {
     // TIME_REACHED: publica a resposta só DEPOIS de reachedTimeNs/outputChange* estarem prontos
     // -- mesmo princípio de "confirma por último" de QemuArenaBridge.
     __atomic_store_n(&g_arena.transport->replySeq, g_pendingCommandSeq, __ATOMIC_RELEASE);
+    notifyReply();
     replyAndWaitForNextCommand();
     return 0;
 }
@@ -504,6 +535,7 @@ static void replyAndWaitForNextCommand(void) {
         if (command == LSDN_FPGA_CMD_RESET || command == LSDN_FPGA_CMD_STOP) {
             __atomic_store_n(&g_arena.transport->state, LSDN_FPGA_STATE_STOPPED, __ATOMIC_RELEASE);
             __atomic_store_n(&g_arena.transport->replySeq, commandSeq, __ATOMIC_RELEASE);
+            notifyReply();
             vpi_control(vpiFinish, 0);
             return;
         }
@@ -611,6 +643,12 @@ static PLI_INT32 onEndOfSimulation(p_cb_data cb) {
     (void)cb;
     if (g_arenaAttached) {
         __atomic_store_n(&g_arena.transport->state, LSDN_FPGA_STATE_STOPPED, __ATOMIC_RELEASE);
+        notifyReply();
+#if defined(_WIN32)
+        if(g_arena.commandEvent)CloseHandle(g_arena.commandEvent);
+        if(g_arena.replyEvent)CloseHandle(g_arena.replyEvent);
+        g_arena.commandEvent=g_arena.replyEvent=NULL;
+#endif
     }
     return 0;
 }

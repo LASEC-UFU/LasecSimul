@@ -142,7 +142,7 @@ void FpgaComponent::advanceLockstep(uint64_t /*previousNs*/, uint64_t nextNs) {
             transitionToFaulted();
             return;
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        m_controller.waitForReply();
     }
 
     if (reply.overflow) {

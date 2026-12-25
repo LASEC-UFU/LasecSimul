@@ -1,5 +1,10 @@
 # Áudio e instrumentos no circuito misto — R09 parcial
 
+Continuação: as [notificações Core/GHDL](NOTIFICACOES_FPGA_R09.md) reduziram
+o tempo observado e completaram depois a matriz funcional de 14 cenários,
+com os mesmos hashes. Os dados abaixo conservam a rodada inicial de um
+cenário; interface/monitor e throughput sustentado continuam pendentes.
+
 Em 25/12/2026, passou o primeiro cenário com **F411 checked, CLP e GHDL
 reais, AudioOut, osciloscópio e analisador lógico**. O caminho é serviço de
 um core em Livre. É um ensaio inicial finito; não aprova os outros fatores,

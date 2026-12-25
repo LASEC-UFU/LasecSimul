@@ -38,6 +38,7 @@ public:
         m_backend->requestAdvanceTo(targetNs, inputs);
     }
     GhdlAdvanceReply pollReply() { return m_backend->pollReply(); }
+    void waitForReply() { m_backend->waitForReply(); }
 
     std::string logs() const { return m_backend->logs(); }
 
