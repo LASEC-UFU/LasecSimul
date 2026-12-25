@@ -305,6 +305,14 @@ void GhdlArenaBridge::requestStop() {
 }
 
 void GhdlArenaBridge::waitForReply() const {
+#if defined(_WIN32)
+    if (m_transport) {
+        for (unsigned spin = 0; spin < 128; ++spin) {
+            if (std::atomic_ref<uint64_t>(m_transport->replySeq).load(std::memory_order_acquire) == m_transport->commandSeq) return;
+            YieldProcessor();
+        }
+    }
+#endif
     if(m_sharedMemory)m_sharedMemory->waitForReply();
 }
 

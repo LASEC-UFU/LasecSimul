@@ -8,14 +8,16 @@ const {CoreClient}=require(path.join(extension,'out/ipc/CoreClient.js'));
 const pair=require(path.join(repo,'scripts/fpga-runtime-pair.js'));
 const profiling=process.argv.includes('--profile');
 const productionPoll=process.argv.includes('--production-poll');
+const directAudio=process.argv.includes('--direct-audio');
 const pumpFile=path.join(extension,'out/visual/AudioHistoryPump.js');
 const {audioHistoryPollMs}=require(pumpFile);
 const assemblyFile=path.resolve(process.argv[2]),assembly=JSON.parse(fs.readFileSync(assemblyFile,'utf8')),output=path.resolve(process.argv[3]);
 assert(assembly.passed&&assembly.realApplicationEntrypoint);fs.mkdirSync(output);
-pair.verifyPair(repo,assembly.core,assembly.vpi);
+const pairSourceRoot=assembly.sourceRoot?path.resolve(assembly.sourceRoot):repo;
+pair.verifyPair(pairSourceRoot,assembly.core,assembly.vpi);
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms)),digest=data=>crypto.createHash('sha256').update(data).digest('hex');
 const resolverFile=path.join(extension,'out/fpga/fpgaToolchain.js');
-const watched=[__filename,require.resolve('./audio-live-timing.cjs'),assemblyFile,assembly.core,assembly.vpi,require.resolve(path.join(repo,'scripts/fpga-runtime-pair.js')),resolverFile,pumpFile,path.join(extension,'src/visual/AudioHistoryPump.ts'),path.join(extension,'out/ipc/CoreClient.js'),path.join(extension,'out/pathUtils.js')];
+const watched=[__filename,require.resolve('./audio-live-timing.cjs'),assemblyFile,assembly.core,assembly.vpi,require.resolve(path.join(repo,'scripts/fpga-runtime-pair.js')),resolverFile,pumpFile,path.join(extension,'src/visual/AudioHistoryPump.ts'),path.join(extension,'out/ipc/CoreClient.js'),path.join(extension,'out/pathUtils.js'),...pair.SOURCES.map(file=>path.join(pairSourceRoot,file))];
 const inputs=Object.fromEntries(watched.map(file=>[file,digest(fs.readFileSync(file))]));
 fs.mkdirSync(path.join(output,'source'));fs.copyFileSync(__filename,path.join(output,'source',path.basename(__filename)));
 const results=[];
@@ -42,19 +44,22 @@ async function scenario(rate,audioEnabled){
   const client=new CoreClient(pipe,{connectTimeoutMs:10000,requestTimeoutMs:10000});
   try{
     await client.start();
-    const analyzed=await client.analyzeFpga({...cfg,sources:[source],topEntity:'cadence',standard:'08'});
-    const fpga=await client.addComponent('digital.generic_fpga',{},[],'',[],{...cfg,sources:[source],top:'cadence',standard:'08',ports:analyzed.ports});
+    let fpga;
+    if(!directAudio){
+      const analyzed=await client.analyzeFpga({...cfg,sources:[source],topEntity:'cadence',standard:'08'});
+      fpga=await client.addComponent('digital.generic_fpga',{},[],'',[],{...cfg,sources:[source],top:'cadence',standard:'08',ports:analyzed.ports});
+    }
     const clock=await client.addComponent('sources.clock',{freqHz:50,voltage:3.3,alwaysOn:true});
-    await client.connectWire(clock.instanceId,'out',fpga.instanceId,'a');
+    if(fpga)await client.connectWire(clock.instanceId,'out',fpga.instanceId,'a');
     let audio;
     if(audioEnabled){
       const ground=await client.addComponent('sources.rail',{voltage:0});
       audio=await client.addComponent('outputs.audio_out',{frequency:48000,impedance:1000000});
-      await client.connectWire(fpga.instanceId,'y',audio.instanceId,'in');
+      await client.connectWire(fpga?fpga.instanceId:clock.instanceId,fpga?'y':'out',audio.instanceId,'in');
       await client.connectWire(ground.instanceId,'out',audio.instanceId,'gnd');
     }
     await client.setSimulationConfig({maximumStepNs:100000,initialStepNs:100000,adaptiveTimeStep:false,targetStepUs:0,realTimeRate:rate,performanceProfiling:profiling});
-    await client.runFpga(fpga.instanceId);await client.run({startPaused:true});
+    if(fpga)await client.runFpga(fpga.instanceId);await client.run({startPaused:true});
     const id=audioEnabled?await client.subscribeInstrumentHistory(audio.instanceId,'cadence'):undefined;
     let cursor=0,generation,reads=0,empty=0,maxUnread=0,high=0,low=0;
     const hash=crypto.createHash('sha256');
@@ -83,7 +88,7 @@ async function scenario(rate,audioEnabled){
     pumping=false;if(pump)await pump;if(pumpError)throw pumpError;
     await client.pause();await client.stopSimulation();
     if(audioEnabled){while(await read()){}assert(high>100&&low>100);await client.unsubscribeInstrumentHistory('cadence');}
-    const row={rate,audioEnabled,pollMs,productionPoll,profiling,metrics,passed:true,warmupMs:500,windows,rows:cursor,reads,empty,maxUnread,high,low,audioSha256:audioEnabled?hash.digest('hex'):null};
+    const row={rate,audioEnabled,directAudio,pollMs,productionPoll,profiling,metrics,passed:true,warmupMs:500,windows,rows:cursor,reads,empty,maxUnread,high,low,audioSha256:audioEnabled?hash.digest('hex'):null};
     results.push(row);console.log(JSON.stringify({rate,audioEnabled,rates:windows.map(w=>w.achievedRate),rows:cursor}));
   }finally{
     pumping=false;if(pump)await pump;
@@ -92,7 +97,7 @@ async function scenario(rate,audioEnabled){
   }
 }
 (async()=>{
-  for(const rate of (process.argv.includes('--free-only')?[0]:[1,1.5,2,2.5,3,0]))for(const audio of [false,true]){
+  for(const rate of (process.argv.includes('--free-only')?[0]:[1,1.5,2,2.5,3,0]))for(const audio of (directAudio?[true]:[false,true])){
     await scenario(rate,audio);fs.writeFileSync(path.join(output,'runs.json'),JSON.stringify(results,null,2)+'\n');
   }
   for(const [file,hash] of Object.entries(inputs))assert.equal(digest(fs.readFileSync(file)),hash,file);

@@ -1,5 +1,7 @@
 # Cadência sustentada do Core com FPGA e áudio
 
+Continuação: [consulta limitada Core/GHDL](CONSULTA_LIMITADA_FPGA_R10.md) investiga esta limitação e incorpora uma candidata após novos gates. Os números abaixo permanecem como medição anterior à mudança.
+
 Avanço parcial de R09/R10. O executável principal real, com o par Core/VPI validado em [R02](PAR_CORE_VPI_R02.md), acompanhou os fatores de 1x a 3x no circuito FPGA sem áudio. Com aquisição de áudio a 48 kHz, ficou abaixo de 2x e 3x. O gate de velocidade do sistema completo permanece aberto.
 
 ## Método e escopo

@@ -233,12 +233,16 @@ static uint64_t currentSimTimeNs(void) {
 }
 
 #if defined(_WIN32)
-static void sleepBriefly(void) {
+static void sleepBriefly(uint64_t lastSeenCommandSeq) {
+    for (unsigned spin = 0; spin < 128; ++spin) {
+        if (__atomic_load_n(&g_arena.transport->commandSeq, __ATOMIC_ACQUIRE) != lastSeenCommandSeq) return;
+        YieldProcessor();
+    }
     if(g_arena.commandEvent && WaitForSingleObject(g_arena.commandEvent,1)!=WAIT_FAILED)return;
     Sleep(1);
 }
 #else
-static void sleepBriefly(void) { usleep(500); }
+static void sleepBriefly(uint64_t lastSeenCommandSeq) { usleep(500); }
 #endif
 
 static void notifyReply(void) {
@@ -526,7 +530,7 @@ static void replyAndWaitForNextCommand(void) {
     for (;;) {
         const uint64_t commandSeq = __atomic_load_n(&g_arena.transport->commandSeq, __ATOMIC_ACQUIRE);
         if (commandSeq == lastSeenCommandSeq) {
-            sleepBriefly();
+            sleepBriefly(lastSeenCommandSeq);
             continue;
         }
         g_pendingCommandSeq = commandSeq;

@@ -26,6 +26,7 @@ def main():
     p.add_argument('--smoke',action='store_true',help='One service/Livre positive before the full factor matrix')
     p.add_argument('--vpi-report',type=Path,help='Verified private VPI build; default keeps the accepted installed module')
     p.add_argument('--reuse-core-client',action='store_true',help='Use the exact FPGA executable rebuilt and hashed by the supplied Core report')
+    p.add_argument('--pair-candidate',type=Path,help='Verified private actual-main assembly: replace only its bridge object and VPI')
     a = p.parse_args(); out = a.output.resolve(); out.mkdir(parents=True, exist_ok=False)
     assert not a.audio or (a.cycles==1 and a.peers==1),'audio lifecycle/cohorts need a separate extension'
     core = json.loads(a.core_manifest.read_text()); native = json.loads(a.native_manifest.read_text())
@@ -56,6 +57,17 @@ def main():
     section = ninja.split('build '+target+'.exe:')[1].split('\nbuild ')[0]
     expected = re.findall(r'CMakeFiles\\lasecsimul_test_common.dir\\[^ ]+\.obj', section.splitlines()[0])
     assert len(objects) == 80 and {str(f.relative_to(build)) for f in objects} == set(expected)
+    candidate={}
+    if a.pair_candidate:
+        assert not a.reuse_core_client and not a.vpi_report
+        candidate=json.loads(a.pair_candidate.read_text())
+        assert candidate['passed'] and candidate['privateCandidate'] and not candidate['promoted']
+        for group in ('inputs','protected','artifacts'):
+            for name,digest in candidate[group].items():assert sha(name)==digest,name
+        replacement=Path(candidate['sourceRoot']).parent/'GhdlArenaBridge.obj'
+        assert sha(replacement)==candidate['artifacts'][str(replacement)]
+        assert sum(f.name=='GhdlArenaBridge.cpp.obj' for f in objects)==1
+        objects=[replacement if f.name=='GhdlArenaBridge.cpp.obj' else f for f in objects]
     archive = build / 'lqemu_checked_host.lib'
     env = vc_environment(); env['PATH'] = 'C:/SourceCode/tools/msys64/ucrt64/bin;C:/Program Files/CMake/bin;' + env['PATH']
     for key in list(env):
@@ -74,12 +86,18 @@ def main():
             for name,digest in custom_vpi[group].items():assert sha(name)==digest,name
         vpi=Path(custom_vpi['vpi']);assert sha(vpi)==custom_vpi['vpiSha256']
         env['LASECSIMUL_TEST_VPI_LIBRARY']=str(vpi)
+    if candidate:
+        vpi=Path(candidate['vpi']);assert sha(vpi)==candidate['artifacts'][str(vpi)]
+        env['LASECSIMUL_TEST_VPI_LIBRARY']=str(vpi)
     fixture = ROOT / 'engine/tests/fixtures/st_f411_core.S'
     inputs = {str(f.resolve()): sha(f) for f in [a.core_manifest, a.native_manifest, a.worker, reference, source, fixture,
               source.with_name('MixedAudioCapture.hpp'),source.with_name('NativeInstrumentCapture.hpp'),
               ghdl, cc, arm, vpi, archive, build / 'build.ninja', *objects, Path(__file__)]}
     inputs[str(original_vpi.resolve())]=sha(original_vpi)
     if a.vpi_report:inputs[str(a.vpi_report.resolve())]=sha(a.vpi_report)
+    if candidate:
+        inputs[str(a.pair_candidate.resolve())]=sha(a.pair_candidate)
+        inputs.update(candidate['inputs']);inputs.update(candidate['artifacts'])
     commands = []; artifacts = {}; rows = []
     save(out / 'inputs.json', inputs)
     shutil.copyfile(source, out / 'FpgaComponentRealGhdlTest.cpp.txt')
@@ -206,10 +224,11 @@ def main():
     verify_core(); verify_native(native)
     for f, h in {**inputs, **artifacts}.items(): assert sha(f) == h, f
     save(out / 'report.json', dict(passed=True, inputs=inputs, artifacts=artifacts, commands=commands, rows=rows,
-         negatives=negatives, coreTestOnlySourceDelta=delta, coreObjectsReused=80, cycles=a.cycles,peers=a.peers,
+         negatives=negatives, coreTestOnlySourceDelta=delta, coreObjectsReused=79 if candidate else 80,
+         candidateBridgeObjects=1 if candidate else 0,candidatePairReport=str(a.pair_candidate.resolve()) if candidate else None,cycles=a.cycles,peers=a.peers,
          samples=8*len(rows)*a.cycles, fences=0 if a.audio else 2*len(rows)*a.cycles,audio=a.audio,smoke=a.smoke,
          peerSamples=8*len(rows)*a.cycles if a.peers==2 else 0,peerFences=2*len(rows)*a.cycles if a.peers==2 else 0,
-         workerReused=True,coreClientReused=a.reuse_core_client, vpiReused=not bool(a.vpi_report),customVpiReport=str(a.vpi_report.resolve()) if a.vpi_report else None,
+         workerReused=True,coreClientReused=a.reuse_core_client, vpiReused=not bool(a.vpi_report or candidate),customVpiReport=str(a.vpi_report.resolve()) if a.vpi_report else None,
          scope='Real GHDL/PLC and one/two checked F411; optional native audio/scope/logic consumers; no browser/audio playback, sustained throughput, hardware or long soak acceptance'))
     print(json.dumps(dict(passed=True, output=str(out), cases=len(rows), cycles=a.cycles,peers=a.peers, samples=8*len(rows)*a.cycles, fences=0 if a.audio else 2*len(rows)*a.cycles)))
 
