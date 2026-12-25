@@ -52,6 +52,12 @@ O inventário nativo aceito `engine/build/audit/p5-host-audio-inventory.json` re
 
 ## Origem e licenciamento: resultado efetivamente disponível
 
+Atualização posterior: a [triagem vinculada ao artefato](NOTICES_ARTEFATO_R02.md)
+mede o perfil ARM de 722 unidades e 2.161 dependências, incluindo SDK, e
+identifica nove pacotes com membros/startup no link. São 641 entradas para
+revisão mecânica em escopo diferente do histórico abaixo. O recurso próprio
+está rastreado nesse perfil; a evidência não aprova distribuição/licenças.
+
 `engine/integration/qemu-static/results/2026-12-19-host-audio-full-notice-audit.json` tem escopo explícito de classificação de avisos, não aprovação completa de distribuição. Registra 1.154 entradas sem atenção adicional, 46 em revisão, 139 dependentes de herança, 56 geradas e seis expressões a revisar: total de 247 pendências. Há ainda o objeto de recurso `version.rc_version.o` sem resolução. A flag passed desse relatório não elimina essas pendências.
 
 Os rótulos encontrados incluem GPL-2.0-or-later, GPL-3.0-or-later, LGPL em várias versões, MIT/BSD e expressões alternativas/mistas. Não reduzir todos a “GPL2 incompatível”. Para cada objeto que será distribuído, obter caminho/commit de origem, concessão completa, notices, modificações e gerador, dependências linkadas e obrigação aplicável. O provedor ARM de frequência e os overlays de teardown são composições posteriores ao notice-audit; requerem delta de proveniência antes de promoção.
