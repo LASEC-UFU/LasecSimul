@@ -1,0 +1,98 @@
+{
+  "passed": true,
+  "archiveSha256": "b7fe49a03cb94484fa71cb17cdf44215e673aeddcaf84b8e505ab59c4c248e84",
+  "entries": [
+    {
+      "path": "attempt/before-spdx-whitespace-fix.py",
+      "sha256": "2b27dc4c9f69d9f95080ba359412321dfea187e14e77de48cfbaa9b357735cc3",
+      "bytes": 10496
+    },
+    {
+      "path": "attempt/failure.json",
+      "sha256": "151a7676c90cf86c2f91b6d186de5ffc72cf9dfae49dad130e8824df288e8ad6",
+      "bytes": 281
+    },
+    {
+      "path": "baseline/certificate.json",
+      "sha256": "b8bc6cf489ca238c6339e038ab829a0cd0138700620ddd197e99ed075262b3c2",
+      "bytes": 212
+    },
+    {
+      "path": "baseline/previous_classifier.py",
+      "sha256": "b955a4bc14bdc3cd57035801f4ab0a03b3e23a9dbe577992d4c7dea53d5092a3",
+      "bytes": 4443
+    },
+    {
+      "path": "controls/report.json",
+      "sha256": "abbaa90f16995ca658f3c5f3eb7765ed9012cea7cb3d0c01f6b6463b721bda79",
+      "bytes": 1133
+    },
+    {
+      "path": "owned-tools/arm-v8-notice-policy.json",
+      "sha256": "87aeb488464a4eb9a125a2326755a46fb190221cfa40aef65bc6e5bc9a0b9443",
+      "bytes": 1804
+    },
+    {
+      "path": "owned-tools/collect_notice_review.py",
+      "sha256": "f70824aafb577b2fd9d460960ca386a8ea8a5d388b60e2d9af708d2611fda91e",
+      "bytes": 3829
+    },
+    {
+      "path": "owned-tools/license_notices.py",
+      "sha256": "c532c788786c022eaadd4d7d7e0cbb3256e8ab0656168660ad879bb85f43d3fc",
+      "bytes": 6635
+    },
+    {
+      "path": "owned-tools/license_notices_test.py",
+      "sha256": "11255fcbb9045e065f024e596481e62f7f81a5dc9532c43297ba8e021812800b",
+      "bytes": 8320
+    },
+    {
+      "path": "owned-tools/probe_notice_review.py",
+      "sha256": "2def395c642779dbc4dae30226489c33712bdb6117ad36150edff1a81510e2dd",
+      "bytes": 2850
+    },
+    {
+      "path": "owned-tools/review_artifact_notices.py",
+      "sha256": "17cd398e144761ac2a4c5adc90ca8760e68fc4edec66f776d592028143d814b9",
+      "bytes": 10520
+    },
+    {
+      "path": "review/changes.json",
+      "sha256": "5ed00f088723ea7fafbac72e119b35b875411b9d05b9b033ffe4b2b2abc15e46",
+      "bytes": 127026
+    },
+    {
+      "path": "review/elections.json",
+      "sha256": "271eb9a596ddbe50f427675d326d4a1393601ab351fb90ee3d38b12c17102e93",
+      "bytes": 3047
+    },
+    {
+      "path": "review/notice-inputs.json",
+      "sha256": "c58427788aa35c2f5dfbec33c71c1180c3d3b6ba5748742d76113bbb8294451c",
+      "bytes": 782305
+    },
+    {
+      "path": "review/report.json",
+      "sha256": "2f2ad1f39f7abdeaece7191ea1652615e1c84ce53dd88543ddf486ea8ac0c4bd",
+      "bytes": 4732
+    },
+    {
+      "path": "tests/report.json",
+      "sha256": "9e29b1f2dc25646f40cd40e1f1b4a9ebedf508148ebe9ff6162a3fd50abafb0e",
+      "bytes": 318
+    },
+    {
+      "path": "tests/tests.log",
+      "sha256": "15f53ada6678ce5a5fb624a7cd5183f7e289b052d3ca9497dbceffd816eeaf27",
+      "bytes": 121
+    }
+  ],
+  "vendorBodiesPublished": false,
+  "privateNoticePreviewsPublished": false,
+  "binariesPublished": false,
+  "pcTelemetryPublished": false,
+  "licenseApproval": false,
+  "distributionApproval": false,
+  "fullAuditComplete": false
+}

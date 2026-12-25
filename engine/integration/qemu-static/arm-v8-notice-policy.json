@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "profile": "frozen-arm-v8",
+  "baselineAuditSha256": "90bed98ffc749f8d00beeb26e6c5eb70739158016cf5099ed84b398ce95f3d69",
+  "licenseApproval": false,
+  "distributionApproval": false,
+  "libfdt": {
+    "choice": "BSD-2-Clause",
+    "requiredExpression": "(GPL-2.0-or-later OR BSD-2-Clause)",
+    "licenseFileSha256": "6313108c23efffa36948f8b2cff1560a5935373b527b0e1a837cc77e6ed1bacd",
+    "policyFileSha256": "78e1e1ce5728a990d59c7de61d4741c49185d5129daf783b386380a214328d68",
+    "files": {
+      "native/src-module/subprojects/dtc/libfdt/fdt.c": "4f3b3ca6da6bd0a7608b767e9988020950f71924878318d13f1a0a3928ceeeb3",
+      "native/src-module/subprojects/dtc/libfdt/fdt.h": "0841a268996ad929ee062303409b9f1bd536c1dfce8516fc121bed3331e41f4e",
+      "native/src-module/subprojects/dtc/libfdt/fdt_ro.c": "8fbd21bb76940dfe5b32091025172ecbe6105e22f0c63bd400454006f7d39c44",
+      "native/src-module/subprojects/dtc/libfdt/fdt_rw.c": "dd7c00cd8c23638a934b20f902ac94dbd75c752455549f55b6a7baf30d51daea",
+      "native/src-module/subprojects/dtc/libfdt/fdt_strerror.c": "6eccc76d37f8789c6af9a50d6bfc7cbc5c281edc95ee93100294d6ada039d931",
+      "native/src-module/subprojects/dtc/libfdt/fdt_sw.c": "e9d193f023880f4359c3ed9954d678b51a87b1d66b783318a9d69a8122378122",
+      "native/src-module/subprojects/dtc/libfdt/fdt_wip.c": "a26966b2d991b432473f5c7f6740a3db97ae51313da0ad9eba56048d56c06c73",
+      "native/src-module/subprojects/dtc/libfdt/libfdt.h": "5d0c45df7f5b21e3a3e79e42b61c7c92b4be5683fe3776d317274d4bc343e6bc",
+      "native/src-module/subprojects/dtc/libfdt/libfdt_env.h": "273bb264cacd60bb005cfa558bee084558469b9107eaf40d7e1362571ed1bc94",
+      "native/src-module/subprojects/dtc/libfdt/libfdt_internal.h": "7c29a6e30115cdd0a30fb4014c7674ead0d4bd39b9989bed46acb4f838bbd4e8"
+    }
+  }
+}

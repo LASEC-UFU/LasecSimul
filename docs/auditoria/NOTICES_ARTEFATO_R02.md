@@ -1,5 +1,10 @@
 # Triagem de notices vinculada à DLL ARM medida
 
+Continuação: a [revisão de grants e escolhas](REVISAO_NOTICES_R02.md)
+esclarece 110 das 641 entradas no mesmo conjunto de arquivos e mantém 531
+sinalizadas. O quadro abaixo conserva o resultado inicial; não é aprovação
+de licenças ou distribuição.
+
 Esta etapa usa a DLL experimental do [build com fontes reconstruídos](BUILD_FONTES_RECONSTRUIDOS_R02.md),
 SHA-256 `53f70dc15377636dd6c91a38b4cffe240e0ebab4207f22afd896bfe9113ffabb`,
 e a procedência dos [pacotes-fonte do SDK](FONTES_SDK_R02.md). Produz uma

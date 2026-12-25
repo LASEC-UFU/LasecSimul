@@ -4,11 +4,43 @@ SPDX-License-Identifier: GPL-3.0-or-later
 import re
 
 
+def referenced_leading_notice(text,identifiers):
+    leading=re.match(r'\s*/\*.*?\*/',text,re.S)
+    if not leading:return None
+    flat=' '.join(re.sub(r'[*/#]',' ',leading[0]).split())
+    rest=text[leading.end():]
+    extra=bool(re.search(r'\bcopyright\b|SPDX-License-Identifier|\blicen[cs]ed\b|\bGPL\b|'
+        r'permission is hereby granted|redistribution and use|public domain',rest,re.I))
+    pd=('This file has no copyright assigned and is placed in the Public Domain. '
+        'This file is part of the mingw-w64 runtime package. '
+        'No warranty is given; refer to the file DISCLAIMER.PD within this package.')
+    if flat==pd:
+        return dict(license='mixed-public-domain-notices' if extra else 'public-domain-declaration',
+            attention='review' if extra else 'none',identifiers=identifiers,
+            referencedNotices=['DISCLAIMER.PD'],additionalNoticeDetected=extra)
+    gcc_grant=('GCC is free software; you can redistribute it and or modify it under the terms of '
+        'the GNU General Public License as published by the Free Software Foundation; either '
+        'version 3, or (at your option) any later version.')
+    gcc_exception=('Under Section 7 of GPL version 3, you are granted additional permissions described '
+        'in the GCC Runtime Library Exception, version 3.1, as published by the Free Software Foundation.')
+    if 'GCC Runtime Library Exception' in flat:
+        residual=flat.replace(gcc_grant,'').replace(gcc_exception,'')
+        another_grant=bool(re.search(r'This (?:code|program|work|library) is (?:free software|licensed)|'
+            r'permission is hereby granted|redistribution and use',residual,re.I))
+        if gcc_grant in flat and gcc_exception in flat and not extra and not identifiers and not another_grant:
+            return dict(license='GPL-3.0-or-later WITH GCC-exception-3.1',attention='review-expression',
+                referencedNotices=['COPYING3','COPYING.RUNTIME'])
+        return dict(license='unresolved-GCC-runtime-notice',attention='review',identifiers=identifiers)
+    return None
+
+
 def classify(text):
     flat = ' '.join(re.sub(r'[*/#]', ' ', text).split())
     identifiers = sorted(set(s.strip() for s in re.findall(r'SPDX-License-Identifier:\s*([^\r\n*]+)', text)))
     if re.search(r'contributions\s+after\s+2012-01-13', flat, re.I):
         return {'license': 'historical-contributions', 'attention': 'historical-gpl2', 'identifiers': identifiers}
+    referenced=referenced_leading_notice(text,identifiers)
+    if referenced is not None:return referenced
     if identifiers:
         if len(identifiers) != 1:
             return {'license': 'multiple-SPDX-notices', 'attention': 'review', 'identifiers': identifiers}
