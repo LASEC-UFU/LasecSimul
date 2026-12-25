@@ -1,5 +1,13 @@
 # R02: reconstrução nativa e pacote de fontes relocável
 
+Continuação em [SDK relocado](SDK_RELOCAVEL_R02.md): a composição ARM
+posterior foi reconstruída nas 916 unidades com fontes e SDK copiados
+para outros diretórios, removendo o vínculo absoluto dos requisitos do
+SDK e explicitando o sysroot. Passaram 147 processos do corpus; os quatro
+contadores diagnósticos variáveis de idle são registrados separadamente
+dos 143 traces brutos idênticos. A entrega não fecha os gates de geradores,
+fontes/notices correspondentes, disponibilização do pacote e CI limpa.
+
 Em 22/12/2026, o provedor checked ARM de referência foi recompilado a partir de fontes em dois diretórios novos: primeiro com as receitas recuperadas do build antigo; depois com um pacote de fontes copiado para outro caminho. Foram recompiladas **916 unidades em cada execução**, incluindo todos os membros dos dois arquivos nativos e o recurso Windows. Nenhum objeto nativo antigo foi reutilizado.
 
 Esta entrega avança R02 e a rastreabilidade técnica de A08. Não conclui a auditoria, não aprova distribuição/licenças e não demonstra sessões reutilizáveis no mesmo processo.
