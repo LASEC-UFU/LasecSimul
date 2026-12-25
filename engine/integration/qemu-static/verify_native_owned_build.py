@@ -15,6 +15,7 @@ def main():
     if not __debug__:raise SystemExit('verification requires Python without -O')
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('native','parent-native','packet','update','output'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--executed-loader',type=Path,help='Relocated loader; its bytes must match the trusted current loader')
     a=p.parse_args();native=json.loads(a.native.read_text());parent=json.loads(a.parent_native.read_text())
     assert native['passed'] and parent['passed'];verify(native);verify(parent)
     root=a.packet.resolve();recipe=packet(root);owned=load(root,recipe,a.update)
@@ -27,7 +28,12 @@ def main():
     assert native['recipeSha256']==sha(output/'build-recipe.json')
     assert json.loads((output/'build-recipe.json').read_text())==native['ownedUpdate']==owned['identity']
     assert native['baseRecipeSha256']==sha(root/'recipe.json')
-    assert native['ownedUpdateInputs']==owned['inputs']
+    executed_inputs=dict(owned['inputs'])
+    if a.executed_loader:
+        trusted=Path(__file__).with_name('native_owned_update.py').resolve();executed=a.executed_loader.resolve()
+        assert sha(executed)==executed_inputs.pop(str(trusted))
+        executed_inputs[str(executed)]=sha(executed)
+    assert native['ownedUpdateInputs']==executed_inputs
     assert native['buildDriverSha256']==sha(Path(__file__).with_name('native_packet_sdk.py'))
     for name,raw in owned['payloads'].items():
         file=output/'source'/Path(name).relative_to('fs')
@@ -42,6 +48,7 @@ def main():
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     inputs={str(file.resolve()):sha(file) for file in (a.native,a.parent_native,root/'recipe.json',Path(__file__))}
     inputs.update(owned['inputs'])
+    inputs.update(executed_inputs)
     for name in ('native_packet_sdk.py','provider_resource_info.py','test_context_retirement.py'):
         file=Path(__file__).with_name(name).resolve();inputs[str(file)]=sha(file)
     tool=Path(native['sdkRoot'])/'bin/objdump.exe';inputs[str(tool)]=sha(tool)

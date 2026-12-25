@@ -219,7 +219,8 @@ def build(args):
         if owned:
             for name,digest in owned['inputs'].items():assert sha(name)==digest,'owned update changed during generation'
         assert sha(Path(__file__).resolve())==driver_sha,'build driver changed during generation'
-        save(out/'report.json',dict(passed=True,recipeSha256=recipe_sha,baseRecipeSha256=sha(p/'recipe.json'),ownedUpdateInputs=owned['inputs'] if owned else {},sourceHashes=source_hashes,
+        save(out/'report.json',dict(passed=True,recipeSha256=recipe_sha,baseRecipeSha256=sha(p/'recipe.json'),ownedUpdateInputs=owned['inputs'] if owned else {},
+            ownedUpdate=owned['identity'] if owned else None,buildDriverSha256=driver_sha,sourceHashes=source_hashes,
             externalHashes=external,generationReportSha256=sha(out/'generation-report.json'),
             generatedSnapshotsReused=False,compilerInvoked=bool(configuration_hashes),nativeProviderObjectsBuilt=False,configurationReportSha256=sha(out/'configuration-report.json') if configuration_hashes else None,fullAuditComplete=False))
         print(json.dumps(dict(passed=True,generatedOutputs=generation['requiredOutputs']+len(configuration_hashes),compilerInvoked=bool(configuration_hashes),nativeProviderObjectsBuilt=False)),flush=True)
@@ -249,7 +250,7 @@ def build(args):
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
         for found,record in pool.map(dependencies,enumerate(rows)):closure.update(found);commands.append(record)
     frozen={f:sha(f) for f in sorted(closure)}
-    save(out/'prebuild.json',dict(recipeSha256=sha(p/'recipe.json'),sourceHashes=source_hashes,dependencies=frozen,units=rows,externalHashes=external,toolObservations=observations))
+    save(out/'prebuild.json',dict(recipeSha256=recipe_sha,baseRecipeSha256=sha(p/'recipe.json'),sourceHashes=source_hashes,dependencies=frozen,units=rows,externalHashes=external,toolObservations=observations))
     print('relocated SDK closure verified:',len(rows),'units,',len(closure),'dependencies',flush=True)
     resource=next(row for row in rows if row['resource']);preflight=list(resource['command'])
     preflight[preflight.index('-o')+1]=str(out/'preflight-resource.obj')

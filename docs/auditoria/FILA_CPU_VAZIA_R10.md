@@ -1,5 +1,10 @@
 # Admissão de trabalho da CPU sem locks para fila vazia
 
+Atualização posterior: o [replay relocável do perfil v2](PACOTE_REPLAY_PROPRIO_R02.md)
+concluiu a reconstrução de 722 unidades sem objetos nativos reutilizados
+e passou novamente nos 147 processos do corpus. A medição incremental
+descrita abaixo permanece distinta dessa reconstrução completa.
+
 O caminho contínuo preserva a fronteira de um ciclo do circuito. Em vez
 de ampliar o grant, esta mudança evita adquirir BQL e o mutex da fila de
 trabalho quando a consulta atômica `cpu_work_list_empty(cpu)` indica fila

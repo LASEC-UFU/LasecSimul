@@ -40,6 +40,12 @@ As estimativas da auditoria principal referem-se apenas a piloto delimitado. Nã
 
 ## Progresso posterior: serviço público/Core
 
+O [replay relocável do perfil v2](PACOTE_REPLAY_PROPRIO_R02.md) congela as
+ferramentas e cinco fontes, preserva o pacote-base e conclui 722 compilações
+novas pela entrada empacotada, mais 147 processos do corpus com a DLL
+resultante. SDK, fontes de configuração e runtimes continuam explícitos e
+externos; checkout/CI independentes e distribuição/licenças seguem abertos.
+
 A [atualização dos fontes próprios na reconstrução ARM](ATUALIZACAO_FONTES_PROPRIOS_R02.md)
 integra a recuperação de falhas parciais de dois cores e o orçamento de
 cache de 64 MiB à receita de reconstrução completa, por um perfil fechado
