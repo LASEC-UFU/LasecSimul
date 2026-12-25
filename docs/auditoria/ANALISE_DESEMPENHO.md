@@ -1,5 +1,11 @@
 # Desempenho, precisão e custo
 
+Atualização experimental: [reutilizar a posição contabilizada](CONTABILIZACAO_POSICAO_R10.md)
+preservou MMIO/RAM no fixture, mas não mostrou ganho consistente. Em 14 pares
+por caminho, a mediana das razões candidata/referência foi 1,017044 no
+exclusivo e 0,995254 no serviço, com dispersão alta e piora no segundo bloco.
+A candidata privada não foi incorporada ao produto; IRQ100k continua aberto.
+
 Atualização funcional: o [trace integral de MMIO IRQ100k](TRACE_MMIO_IRQ_R10.md)
 comparou 20.006 escritas aceitas pelo Core em seis modos exclusivo/serviço,
 com guarda de pump desligada, ligada e padrão. Sequência, timestamps e RAM
