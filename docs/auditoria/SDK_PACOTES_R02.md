@@ -1,5 +1,10 @@
 # SDK de compilação reconstruído de pacotes MSYS2
 
+Continuação: a [verificação de assinaturas](SDK_ASSINATURAS_R02.md) acrescenta
+um fluxo integrado que verifica os 19 archives com GnuPG antes de restaurar
+o SDK. O resultado abaixo conserva a campanha inicial, limitada aos hashes
+e à procedência local; confiança externa, fontes/notices e CI seguem abertos.
+
 Esta etapa continua o [build com fontes reconstruídos](BUILD_FONTES_RECONSTRUIDOS_R02.md).
 O subconjunto de SDK de 442 arquivos agora pode ser provisionado a partir
 de 19 pacotes binários fixados por identidade e hash, sem copiar arquivos
