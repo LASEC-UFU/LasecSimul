@@ -1,5 +1,10 @@
 # Fontes ARM reconstruídos de bases Git e patch
 
+Continuação: [compilação a partir do pacote de fontes](BUILD_FONTES_RECONSTRUIDOS_R02.md)
+integra posteriormente esta restauração ao build limpo de 722 unidades e
+ao corpus de 147 processos. Os resultados abaixo conservam o escopo da
+primeira campanha, limitada à restauração e configuração.
+
 Este avanço continua a [receita v8](METADADOS_GERADOS_R02.md).
 O novo provedor reconstrói a árvore completa de configuração usando três
 arquivos Git exportados de commits explícitos e um patch binário portátil.
