@@ -1,5 +1,10 @@
 # Perfil de fases IRQ100k - R10 parcial
 
+Continuação: o [ensaio isolado de grants nativos](CAMINHOS_GRANTS_NATIVOS_R10.md)
+executou o comparador sem MMIO/IRQ de guest proposto abaixo. Confirma forte
+amortização por slice e vincula a interpretação dos contadores históricos,
+sem ampliar o grant do Core ou demonstrar ganho de IRQ100k.
+
 O runner `profile_checked_irq.py` compila copias privadas instrumentadas de
 CheckedCpuSession, CheckedCpuScheduler e McuComponentChecked, ligadas aos objetos
 comuns do Core aceito. Nenhum fonte de producao, provider, instalacao, clock ou

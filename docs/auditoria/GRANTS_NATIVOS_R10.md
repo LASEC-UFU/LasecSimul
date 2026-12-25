@@ -1,5 +1,10 @@
 # Custo de entrada nativa por grant - R10 parcial
 
+Continuação: a [comparação dos caminhos da ABI](CAMINHOS_GRANTS_NATIVOS_R10.md)
+acrescenta GCC, serviço de um core, consultas sem execução e a leitura dos
+contadores da amostra 1,714x. O runner e os casos MMIO desta campanha anterior
+permanecem preservados, com sua interface original.
+
 `benchmark_native_grants.py` compila um cliente MSVC independente da DLL
 checked, usando apenas headers publicos e lookup dinamico. O codigo proprio
 Thumb consiste em `adds r0,#1; b back`, sem MMIO, RAM, WFI, IRQ ou perifericos.

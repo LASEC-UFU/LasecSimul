@@ -1,0 +1,9 @@
+{
+  "historicalOnly": true,
+  "reason": "First completed series ran before separating the new tool from the pre-existing benchmark_native_grants.py. Original CLI and MMIO tests were restored; the current tool is benchmark_native_grant_paths.py. Source paths in this preserved archive describe that executed historical epoch, not the current Git tree.",
+  "currentRunner": "engine/integration/qemu-static/benchmark_native_grant_paths.py",
+  "nativeProviderUnchanged": true,
+  "measuredClientSourceUnchanged": true,
+  "finalSeries": "r10-native-grant-paths",
+  "notCombinedWithFinalMedians": true
+}

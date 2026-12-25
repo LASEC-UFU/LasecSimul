@@ -1,5 +1,14 @@
 # Desempenho, precisão e custo
 
+Atualização posterior: a [comparação dos caminhos da ABI por grant](CAMINHOS_GRANTS_NATIVOS_R10.md)
+amplia o ensaio isolado anterior para GCC/MSVC e serviço de um core, com
+196 janelas de execução, 28 consultas e controles de contador incorreto.
+O custo por slice pequeno permanece alto; a consulta simples à DLL é muito
+mais barata que run. Esses custos não são uma decomposição exata nem taxas
+do circuito. A leitura vinculada ao fonte original de 1,714x confirma
+6,705873 instruções por slice e que `native` conta despacho de timers.
+A causa exata da amostra histórica e IRQ100k em tempo real seguem abertos.
+
 Atualização posterior: a [comparação exata/fonte canônico do relógio](COMPARACAO_RELOGIOS_R04.md)
 passou no oráculo e nas regressões, mas não demonstrou ganho de IRQ100k.
 Em 14 repetições das quatro composições Core/provedor, a combinação nova
