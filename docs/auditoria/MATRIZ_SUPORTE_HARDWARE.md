@@ -1,5 +1,19 @@
 # Suporte prioritário e lacunas
 
+Atualização R07: [ADC nominal do Uno](AVR_ADC_CORE_R07.md) acrescenta
+PC0–PC5, AVCC/interna ideais, prescaler, amostra/conclusão distintas,
+byte lock e IRQ/free-running. Passaram 424 cenários Core GCC/MSVC, com
+384 épocas de circuito ADC, 112 da biblioteca original analogRead(A0–A3)
+com entrada própria e 320 de regressões selecionadas. O Uno passa a 13
+regiões/11 fontes de IRQ; Leonardo conserva 14/13 e não recebe ADC nesta
+entrega. A fase inicial de um período inteiro foi superada e a campanha
+completa repetida com primeira subida após meio período. A precisão é
+nominal; AREF externo, ADC6/7, temperatura, demais triggers, ADC do 32U4
+e comparação física continuam pendentes. O startup original do Uno agora
+chega à UART0, UCSR0B (0xc1, ciclo 140); Leonardo continua em Timer4B.
+As atualizações abaixo mantêm o histórico das etapas, sem aprovar placas
+ou frameworks completos.
+
 Atualização R07: [Timer2 síncrono do Uno](AVR_TIMER2_CORE_R07.md) tem modelo
 próprio de 8 bits, modos 0/1/2/3/7, sete divisores e PSRASY separado de
 Timer0/1, com 168 processos/336 épocas GCC/MSVC. O perfil Uno passa a 12

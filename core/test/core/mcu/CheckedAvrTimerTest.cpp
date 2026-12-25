@@ -26,7 +26,7 @@ template<class F> static void refused(F action){bool caught=false;try{action();}
 static void module_contract(const std::vector<uint8_t>& descriptor,bool u4){
     auto a=makeCheckedAvrGpioAdapter(descriptor);auto modules=a->createModules();const unsigned n=u4?5:3;
     auto* epoch=dynamic_cast<CheckedEpochSource*>(a.get());auto* irq=dynamic_cast<CheckedIrqSource*>(a.get());
-    auto* ack=dynamic_cast<CheckedIrqAcceptance*>(a.get());CHECK(epoch && irq && ack && modules.size()==n+9);
+    auto* ack=dynamic_cast<CheckedIrqAcceptance*>(a.get());CHECK(epoch && irq && ack && modules.size()==n+(u4?9u:10u));
     auto* counter=dynamic_cast<CheckedSubwordModule*>(modules[n].get());
     auto* flags=dynamic_cast<CheckedSubwordModule*>(modules[n+1].get());
     auto* mask=dynamic_cast<CheckedSubwordModule*>(modules[n+2].get());CHECK(counter && flags && mask);
@@ -49,7 +49,7 @@ static void module_contract(const std::vector<uint8_t>& descriptor,bool u4){
     refused([&]{counter->writeCheckedWidth(0x800044,0x80,1,2000);});CHECK(read(1000)==0);
     refused([&]{counter->writeCheckedWidth(0x800046,0,2,1000);});
     modules[n]->onWakeup(1063);modules[n]->onWakeup(1063);
-    const auto levels=irq->sampleCheckedIrqs(1063);CHECK(levels.size()==(u4?13u:10u) && !levels[0].level && !levels[1].level && levels[2].level);
+    const auto levels=irq->sampleCheckedIrqs(1063);CHECK(levels.size()==(u4?13u:11u) && !levels[0].level && !levels[1].level && levels[2].level);
     for(size_t i=3;i<levels.size();++i)CHECK(!levels[i].level);
     CHECK(flags->readCheckedWidth(0x800035,1,1063)==4);
     ack->acceptCheckedIrq(u4?21:14,1063);CHECK(flags->readCheckedWidth(0x800035,1,1063)==0);

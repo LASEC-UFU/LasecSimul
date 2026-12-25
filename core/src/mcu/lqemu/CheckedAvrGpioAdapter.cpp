@@ -13,7 +13,9 @@ extern "C" {
 #include "timer0.h"
 #include "timer1.h"
 #include "timer2.h"
+#include "adc.h"
 }
+#include <algorithm>
 #include <array>
 #include <cerrno>
 #include <cmath>
@@ -29,13 +31,20 @@ struct Signals {
     LqAvrTimer1 timer1{};
     LqAvrTimer1 timer3{};
     LqAvrTimer2 timer2{};
+    LqAvrAdc adc{};
     std::string model;
     uint64_t origin=0;bool timerActive=false;
     std::array<uint8_t,5> pads{},pending{};
     std::array<std::array<double,8>,5> voltage{};
+    std::array<std::array<double,8>,5> acceptedVoltage{};
     std::array<std::array<uint64_t,8>,5> stamped{};
     uint64_t accepted=0;bool observed=false;
-    explicit Signals(const std::string& name):model(name){if(lq_avr_gpio_init(&gpio,model.c_str()) || lq_avr_timer0_init(&timer,model.c_str()) || lq_avr_timer1_init(&timer1,model.c_str()) || (model=="atmega32u4"?lq_avr_timer3_init(&timer3,model.c_str()):lq_avr_timer2_init(&timer2,model.c_str())))throw std::runtime_error("invalid AVR GPIO/timer model");}
+    explicit Signals(const std::string& name):model(name){if(lq_avr_gpio_init(&gpio,model.c_str()) || lq_avr_timer0_init(&timer,model.c_str()) || lq_avr_timer1_init(&timer1,model.c_str()) || (model=="atmega32u4"?lq_avr_timer3_init(&timer3,model.c_str()):(lq_avr_timer2_init(&timer2,model.c_str()) || lq_avr_adc_init(&adc,model.c_str()))))throw std::runtime_error("invalid AVR GPIO/peripheral model");}
+    std::array<uint32_t,6> analogInputs() const {
+        std::array<uint32_t,6> uv{};
+        for(unsigned ch=0;ch<6;++ch)uv[ch]=uint32_t(std::llround(std::clamp(acceptedVoltage[1][ch],0.0,supply)*1000000));
+        return uv;
+    }
     uint64_t cycleAt(uint64_t ns) const {
         if(!timerActive || ns<origin)throw std::runtime_error("AVR Timer0 requires an active monotonic execution epoch");
         const auto elapsed=ns-origin;
@@ -66,7 +75,7 @@ public:
     Module(std::shared_ptr<Signals> signals,unsigned port):QemuModule(ModuleKind::Gpio,port,dataTag+0x23+3*port,dataTag+0x25+3*port),m_signals(std::move(signals)),m_port(port){}
     void reset() override {
         auto& s=*m_signals;s.gpio.ddr[m_port]=s.gpio.port[m_port]=s.gpio.external_mask[m_port]=s.gpio.external_level[m_port]=0;
-        s.pads[m_port]=s.pending[m_port]=0;s.voltage[m_port]={};s.stamped[m_port]={};s.observed=false;s.accepted=0;
+        s.pads[m_port]=s.pending[m_port]=0;s.voltage[m_port]={};s.acceptedVoltage[m_port]={};s.stamped[m_port]={};s.observed=false;s.accepted=0;
         // The shared register model only compares these stamps for ordering;
         // this instance consistently uses Core nanoseconds, not CPU cycles.
         s.gpio.observed=false;s.gpio.last_cycle=0;
@@ -78,7 +87,8 @@ public:
         // Physical pad feedback, including outputs and loaded pullups, is the
         // last accepted solve. The isolated digital model's latch readback is
         // intentionally not used for PIN in this electrical adapter.
-        return at==memStart()?s.pads[m_port]&s.gpio.mask[m_port]:value;
+        const uint8_t disabled=m_port==1 && s.model=="atmega328p"?s.adc.didr:0;
+        return at==memStart()?s.pads[m_port]&s.gpio.mask[m_port]&~disabled:value;
     }
     void writeCheckedWidth(uint64_t at,uint32_t value,unsigned size,uint64_t ns) override {
         address(at,size);
@@ -112,6 +122,31 @@ public:
     }
     void setInputLevelAt(uint32_t bit,bool high,uint64_t ns) override {setInputVoltageAt(bit,high?supply:0,ns);}
     void setInputLevel(uint32_t bit,bool high) override {setInputLevelAt(bit,high,m_signals->accepted);}
+};
+class AdcModule final:public QemuModule,public CheckedSubwordModule,public CheckedTimedModule {
+    std::shared_ptr<Signals> state;
+    void address(uint64_t at,unsigned size) const {if(size!=1 || !owns(at))throw std::runtime_error("AVR ADC requires a mapped byte register");}
+public:
+    explicit AdcModule(std::shared_ptr<Signals> s):QemuModule(ModuleKind::Adc,0,dataTag+0x78,dataTag+0x7e),state(std::move(s)){}
+    void reset() override {if(lq_avr_adc_init(&state->adc,state->model.c_str()))throw std::runtime_error("AVR ADC reset failed");}
+    bool supportsCheckedWidth(uint64_t at,unsigned size,bool) const override {return owns(at) && size==1;}
+    uint32_t readCheckedWidth(uint64_t at,unsigned size,uint64_t ns) override {
+        address(at,size);uint8_t value=0;
+        if(lq_avr_adc_read(&state->adc,uint16_t(at-dataTag),state->cycleAt(ns),&value))throw std::runtime_error("unsupported AVR ADC read/time");return value;
+    }
+    void writeCheckedWidth(uint64_t at,uint32_t value,unsigned size,uint64_t ns) override {
+        address(at,size);if(value>255 || lq_avr_adc_write(&state->adc,uint16_t(at-dataTag),uint8_t(value),state->cycleAt(ns)))throw std::runtime_error("unsupported AVR ADC mode/reference/channel/write/time");
+    }
+    uint64_t readCheckedAt(uint64_t at,uint64_t ns) override {return readCheckedWidth(at,1,ns);}
+    uint64_t readRegister(uint64_t) override {throw std::runtime_error("AVR ADC read requires accepted time");}
+    void writeRegister(uint64_t,uint64_t) override {throw std::runtime_error("AVR ADC write requires accepted time");}
+    void writeRegisterAt(uint64_t at,uint64_t value,uint64_t ns) override {if(value>255)throw std::runtime_error("AVR ADC exceeds byte");writeCheckedWidth(at,uint32_t(value),1,ns);}
+    uint64_t nextWakeupDelayNs(uint64_t now) const override {
+        if(!state->timerActive)return kNoWakeup;uint64_t due=UINT64_MAX;
+        if(lq_avr_adc_deadline(&state->adc,&due))throw std::runtime_error("AVR ADC deadline failed");
+        const auto ns=due==UINT64_MAX?UINT64_MAX:state->timeAt(due);return ns==UINT64_MAX?kNoWakeup:ns>now?ns-now:0;
+    }
+    void onWakeup(uint64_t ns) override {if(state->timerActive && lq_avr_adc_advance(&state->adc,state->cycleAt(ns)))throw std::runtime_error("AVR ADC wakeup failed");}
 };
 class TimerModule final:public QemuModule,public CheckedSubwordModule,public CheckedTimedModule {
     std::shared_ptr<Signals> m_signals;
@@ -274,6 +309,7 @@ public:
             m_regions.push_back({dataTag+0xb0,dataTag+0xb6,ModuleKind::Timer,6});
             m_regions.push_back({dataTag+0x37,dataTag+0x37,ModuleKind::Timer,7});
             m_regions.push_back({dataTag+0x70,dataTag+0x70,ModuleKind::Timer,8});
+            m_regions.push_back({dataTag+0x78,dataTag+0x7e,ModuleKind::Adc,0});
         }
     }
     const char* chipId() const override {return m_name.c_str();}
@@ -297,6 +333,7 @@ public:
             modules.push_back(std::make_unique<TimerTwoModule>(state,6,0xb0,0xb6));
             modules.push_back(std::make_unique<TimerTwoModule>(state,7,0x37,0x37));
             modules.push_back(std::make_unique<TimerTwoModule>(state,8,0x70,0x70));
+            modules.push_back(std::make_unique<AdcModule>(state));
         }
         m_signals=state;return modules;
     }
@@ -307,11 +344,18 @@ public:
         if(lq_avr_timer0_init(&s->timer,m_model.c_str()) || lq_avr_timer1_init(&s->timer1,m_model.c_str()) ||
             (m_model=="atmega32u4"?lq_avr_timer3_init(&s->timer3,m_model.c_str()):lq_avr_timer2_init(&s->timer2,m_model.c_str())))throw std::runtime_error("AVR timer epoch reset failed");
         s->origin=origin;s->timerActive=true;
+        if(m_model=="atmega328p"){
+            auto uv=s->analogInputs();
+            if(lq_avr_adc_init(&s->adc,m_model.c_str()) || lq_avr_adc_inputs_at(&s->adc,uv.data(),0))throw std::runtime_error("AVR ADC epoch reset failed");
+        }
     }
     void stopCheckedEpoch() override {if(auto s=m_signals.lock())s->timerActive=false;}
     std::vector<CheckedIrq> sampleCheckedIrqs(uint64_t ns) override {
         auto s=m_signals.lock();if(!s || !s->timerActive)return {};
+        auto adc=s->adc;
+        if(m_model=="atmega328p" && lq_avr_adc_advance(&adc,s->cycleAt(ns)))throw std::runtime_error("AVR ADC IRQ time failed");
         s->advanceTimers(ns);uint64_t levels=0,other=0;
+        if(m_model=="atmega328p")s->adc=adc;
         if(lq_avr_timer0_irqs(&s->timer,&levels) || lq_avr_timer1_irqs(&s->timer1,&other))throw std::runtime_error("AVR timer IRQ sample failed");
         std::vector<CheckedIrq> result;
         for(auto line:s->timer.irq)result.push_back({line,bool(levels&(UINT64_C(1)<<line))});
@@ -322,6 +366,8 @@ public:
         }else{
             if(lq_avr_timer2_irqs(&s->timer2,&other))throw std::runtime_error("AVR Timer2 IRQ sample failed");
             for(auto line:{8u,6u,7u})result.push_back({line,bool(other&(UINT64_C(1)<<line))});
+            if(lq_avr_adc_irqs(&s->adc,&other))throw std::runtime_error("AVR ADC IRQ sample failed");
+            result.push_back({20,bool(other)});
         }
         return result;
     }
@@ -331,7 +377,8 @@ public:
         bool timer1=false;for(auto source:s->timer1.irq)timer1|=source==line;
         const int status=timer0?lq_avr_timer0_accept_irq(&s->timer,line,s->cycleAt(ns)):
             timer1?lq_avr_timer1_accept_irq(&s->timer1,line,s->cycleAt(ns)):
-            m_model=="atmega32u4"?lq_avr_timer1_accept_irq(&s->timer3,line,s->cycleAt(ns)):lq_avr_timer2_accept_irq(&s->timer2,line,s->cycleAt(ns));
+            m_model=="atmega32u4"?lq_avr_timer1_accept_irq(&s->timer3,line,s->cycleAt(ns)):
+            line==20?lq_avr_adc_accept_irq(&s->adc,line,s->cycleAt(ns)):lq_avr_timer2_accept_irq(&s->timer2,line,s->cycleAt(ns));
         if(status)throw std::runtime_error("AVR timer IRQ acknowledgment failed");
     }
     bool usesAcceptedInputs() const override {return true;}
@@ -341,8 +388,14 @@ public:
         bool changed=false;
         for(unsigned p=0;p<s.gpio.ports;++p){uint8_t pads=s.pads[p];
             for(unsigned b=0;b<8;++b)if((s.pending[p]&(1u<<b)) && s.stamped[p][b]<=ns){
+                s.acceptedVoltage[p][b]=s.voltage[p][b];
                 if(s.voltage[p][b]>=threshold)pads|=uint8_t(1u<<b);else pads&=uint8_t(~(1u<<b));}
             changed|=pads!=s.pads[p];s.pads[p]=pads;s.pending[p]=0;
+        }
+        if(m_model=="atmega328p" && s.timerActive){
+            const auto before=s.adc.control;auto uv=s.analogInputs();
+            if(lq_avr_adc_inputs_at(&s.adc,uv.data(),s.cycleAt(ns)))throw std::runtime_error("AVR ADC accepted input time failed");
+            changed|=before!=s.adc.control;
         }
         s.accepted=ns;s.observed=true;return changed;
     }
