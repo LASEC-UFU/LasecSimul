@@ -13,6 +13,7 @@ struct LqCpuService {
     unsigned count,made,booted,owner,closed;
     int status,shutdown_status;
     bool started,building,ready,closing,converted,returned,owner_exited,stop_prepared;
+    bool failed_cleanup_ready;
     void *host_fiber,*owner_fiber;
     QemuThread io;QemuSemaphore initialized,close_io,cleanup_ready,shutdown_request,shutdown_ready;
 };
@@ -86,10 +87,26 @@ static void service_board(MachineState *machine)
         s->status=s->instances[i]?lq_tcg_arm_instance_realize(s->instances[i],&error):-ENOMEM;
         if(error)error_free(error);
         if(s->status) {
-            /* Never publish an incomplete graph as ready or free it blindly.
-             * Partial native-realization recovery remains explicitly refused. */
-            if(s->instances[i] && lq_tcg_arm_core_failed_cpu(lq_tcg_arm_instance_core(s->instances[i])))
-                lq_tcg_arm_instance_prepare_failed(s->instances[i]);
+            bool supported=s->count==1 && !strcmp(s->config[0].model,"cortex-m4f");
+            CPUState *failed=s->instances[i]?lq_tcg_arm_core_failed_cpu(lq_tcg_arm_instance_core(s->instances[i])):NULL;
+            if(failed) {
+                int prepared=lq_tcg_arm_instance_prepare_failed(s->instances[i]);
+                /* The existing failed-CPU protocol validates a single M4
+                 * graph. A partial multi-core bootstrap remains owned. */
+                if(supported && !prepared) {
+                    s->cpus[i]=failed;++s->made;s->failed_cleanup_ready=true;
+                }
+            } else if(supported) {
+                while(s->instances[i]) {
+                    int status=lq_tcg_arm_instance_phase(s->instances[i])==LQ_ARM_INSTANCE_FRESH?
+                        lq_tcg_arm_instance_discard_fresh(&s->instances[i]):
+                        lq_tcg_arm_instance_rollback_registered(&s->instances[i]);
+                    if(!status)break;
+                    if(status!=-EBUSY && status!=-EAGAIN)break;
+                    bql_unlock();g_usleep(1000);bql_lock();
+                }
+                s->failed_cleanup_ready=s->instances[i]==NULL;
+            }
             break;
         }
         s->cpus[i]=lq_tcg_arm_core_cpu(lq_tcg_arm_instance_core(s->instances[i]));++s->made;
@@ -115,10 +132,18 @@ static void *service_io(void *opaque)
     for(unsigned i=0;i<G_N_ELEMENTS(words);++i)argv[i]=words[i];
     argv[G_N_ELEMENTS(words)]=NULL;
     lqemu_rcu_attach_main();qemu_init(G_N_ELEMENTS(words),argv);
-    if(!s->status){runtime_require(lqemu_inproc_negotiate_stop_protocol()!=2,"service stop negotiation");vm_start();}
+    if(first_cpu && (!s->status || s->failed_cleanup_ready)) {
+        runtime_require(lqemu_inproc_negotiate_stop_protocol()!=2,"service stop negotiation");vm_start();
+    }
     bql_unlock();qemu_sem_post(&s->initialized);qemu_sem_wait(&s->close_io);bql_lock();
-    g_assert(lqemu_inproc_vcpu_quiescent());lqemu_inproc_io_cleanup_begin();qemu_cleanup(0);
-    qemu_sem_post(&s->cleanup_ready);lqemu_inproc_io_cleanup_done();bql_unlock();
+    if(first_cpu) {
+        g_assert(lqemu_inproc_vcpu_quiescent());lqemu_inproc_io_cleanup_begin();qemu_cleanup(0);
+        qemu_sem_post(&s->cleanup_ready);lqemu_inproc_io_cleanup_done();
+    } else {
+        runtime_require(lq_tcg_empty_io_cleanup_begin(),"begin empty service IO cleanup");qemu_cleanup(0);
+        runtime_require(lq_tcg_empty_io_cleanup_done(),"finish empty service IO cleanup");qemu_sem_post(&s->cleanup_ready);
+    }
+    bql_unlock();
     do {
         qemu_sem_wait(&s->shutdown_request);bql_lock();LqTcgRuntimeShutdown progress={0};
         s->shutdown_status=lq_tcg_runtime_shutdown(&progress);bql_unlock();qemu_sem_post(&s->shutdown_ready);
@@ -136,7 +161,8 @@ int lq_tcg_arm_service_exec(CPUState *cpu)
     while(i<s->count && cpu!=s->cpus[i])++i;
     g_assert(i<s->count);icount_process_data(cpu);bql_lock();
     if(!(s->booted&(1u<<i))) {
-        int status=lq_tcg_arm_instance_attach(s->instances[i]);
+        int status=lq_tcg_arm_instance_phase(s->instances[i])==LQ_ARM_INSTANCE_FAILED?
+            0:lq_tcg_arm_instance_attach(s->instances[i]);
         if(status && !s->status)s->status=status;
         s->booted|=1u<<i;
     }
@@ -180,7 +206,11 @@ int lq_tcg_arm_service_start(LqCpuService *s)
         active_service=s;s->started=true;lqemu_rcu_detach_current();
         lqemu_inproc_set_fiber_mode(true);lqemu_inproc_set_host(s->host_fiber,runtime_wake,s);
         qemu_thread_create(&s->io,"lqemu-service-io",service_io,s,QEMU_THREAD_JOINABLE);qemu_sem_wait(&s->initialized);
-        if(s->status)return s->status;
+        if(!lqemu_inproc_vcpu_arg()) {
+            DeleteFiber(s->owner_fiber);s->owner_fiber=NULL;
+            return s->status?s->status:-EIO;
+        }
+        if(s->status && !s->failed_cleanup_ready)return s->status;
         while(s->booted!=((1u<<s->count)-1))SwitchToFiber(s->owner_fiber);
     }
     if(s->status)return s->status;
@@ -262,12 +292,14 @@ int lq_tcg_arm_service_close(LqCpuService **slot)
     if(s->started && s->owner!=qemu_get_thread_id())return -EPERM;
     for(unsigned i=0;i<s->count;++i)if(s->reserved[i])return -EBUSY;
     if(s->started) {
-        if(s->status)return -ENOTSUP;
+        if(s->status && !s->failed_cleanup_ready)return -ENOTSUP;
         s->closing=true;s->ready=false;
-        if(!s->owner_exited) {
+        if(s->owner_fiber && !s->owner_exited) {
             for(unsigned i=0;i<s->count;++i)if(!(s->closed&(1u<<i))) {
-                int status=lq_tcg_arm_session_prepare(s->instances[i]);if(status)return status;
-                current_cpu=s->cpus[i];bql_lock();status=lq_tcg_arm_instance_close_owner(s->instances[i]);bql_unlock();
+                int status=0;
+                if(!s->status){status=lq_tcg_arm_session_prepare(s->instances[i]);if(status)return status;}
+                current_cpu=s->cpus[i];bql_lock();
+                status=s->status?lq_tcg_arm_instance_close_failed_owner(s->instances[i]):lq_tcg_arm_instance_close_owner(s->instances[i]);bql_unlock();
                 if(status)return status;
                 s->closed|=1u<<i;
             }
@@ -276,6 +308,8 @@ int lq_tcg_arm_service_close(LqCpuService **slot)
             qemu_sem_post(&s->close_io);qemu_sem_wait(&s->cleanup_ready);bql_lock();bql_unlock();
             while(!s->returned)SwitchToFiber(s->owner_fiber);
             g_assert(!current_cpu && lqemu_inproc_vcpu_exited());DeleteFiber(s->owner_fiber);s->owner_fiber=NULL;s->owner_exited=true;
+        } else if(!s->owner_exited) {
+            qemu_sem_post(&s->close_io);qemu_sem_wait(&s->cleanup_ready);s->owner_exited=true;
         }
         bool pending=false;
         for(unsigned i=0;i<s->count;++i) {

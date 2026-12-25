@@ -58,3 +58,9 @@ o owner e o módulo carregado. Também evita publicar capacidades opcionais
 parciais após validação recusada. Passaram fixtures GCC/MSVC e 780 sessões
 lógicas com a DLL ARM intacta. Essa recuperação da fronteira do Core não
 aprova rollback de bootstrap nativo, restart ou unload do serviço.
+
+O [fechamento de bootstrap M4 falho](FALHA_BOOTSTRAP_SERVICO_R01.md)
+posteriormente conectou ao serviço de um core as formas de rollback já
+validadas da instância. Passaram 50 fechamentos com falhas injetadas e a
+regressão Core final de 792 sessões lógicas. O serviço continua terminal
+após cleanup; falhas de dois cores/M3 e restart/unload permanecem abertos.
