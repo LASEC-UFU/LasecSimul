@@ -3,17 +3,23 @@
 #include "prototype.h"
 #include "gpio.h"
 #include "timer0.h"
+#include "timer1.h"
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 static uint8_t flash[32768],ram[2560];
-typedef struct {LqAvrGpio gpio;LqAvrTimer0 timer;unsigned output_writes,last_address;} Bus;
+typedef struct {LqAvrGpio gpio;LqAvrTimer0 timer;LqAvrTimer1 timer1;unsigned output_writes,last_address;} Bus;
+static int timer1_address(uint16_t address){return address==0x36 || address==0x6f || (address>=0x80 && address<=0x8d);}
 static int timer_address(uint16_t address){return address==0x35 || address==0x43 || (address>=0x44 && address<=0x48) || address==0x6e;}
 static int read_io(void *opaque,uint16_t address,uint64_t cycle,uint8_t *value)
-{Bus *b=opaque;b->last_address=address;return timer_address(address)?lq_avr_timer0_read(&b->timer,address,cycle,value):lq_avr_gpio_read(&b->gpio,address,cycle,value);}
+{Bus *b=opaque;b->last_address=address;return timer_address(address)?lq_avr_timer0_read(&b->timer,address,cycle,value):timer1_address(address)?lq_avr_timer1_read(&b->timer1,address,cycle,value):lq_avr_gpio_read(&b->gpio,address,cycle,value);}
 static int write_io(void *opaque,uint16_t address,uint8_t value,uint64_t cycle)
-{Bus *b=opaque;b->last_address=address;int status=timer_address(address)?lq_avr_timer0_write(&b->timer,address,value,cycle):lq_avr_gpio_write(&b->gpio,address,value,cycle);if(!status && address==0x25)++b->output_writes;return status;}
+{Bus *b=opaque;b->last_address=address;int status;
+ if(address==0x43){LqAvrTimer0 a=b->timer;LqAvrTimer1 c=b->timer1;status=lq_avr_timer0_write(&a,address,value,cycle);if(!status)status=lq_avr_timer1_write(&c,address,value,cycle);if(!status){b->timer=a;b->timer1=c;}}
+ else status=timer_address(address)?lq_avr_timer0_write(&b->timer,address,value,cycle):timer1_address(address)?lq_avr_timer1_write(&b->timer1,address,value,cycle):lq_avr_gpio_write(&b->gpio,address,value,cycle);
+ if(!status && address==0x25)++b->output_writes;
+ return status;}
 int main(int argc,char **argv)
 {
     if(argc!=6)return 2;
@@ -21,7 +27,7 @@ int main(int argc,char **argv)
     Bus bus={0};LqAvrPrototype cpu;memset(flash,0xff,sizeof(flash));memset(ram,0xa5,sizeof(ram));
     FILE *file=fopen(argv[1],"rb");if(!file)return 2;
     size_t bytes=fread(flash,1,sizeof(flash),file);if(ferror(file) || !bytes || fgetc(file)!=EOF){fclose(file);return 2;}fclose(file);
-    if(lq_avr_prototype_init(&cpu,argv[2],ram,leonardo?2560:2048,0) || lq_avr_gpio_init(&bus.gpio,argv[2]) || lq_avr_timer0_init(&bus.timer,argv[2]) ||
+    if(lq_avr_prototype_init(&cpu,argv[2],ram,leonardo?2560:2048,0) || lq_avr_gpio_init(&bus.gpio,argv[2]) || lq_avr_timer0_init(&bus.timer,argv[2]) || lq_avr_timer1_init(&bus.timer1,argv[2]) ||
         lq_avr_gpio_inputs(&bus.gpio,port,(uint8_t)mask,(uint8_t)mask))return 2;
     unsigned input=(unsigned)strtoul(argv[3],NULL,0),output=(unsigned)strtoul(argv[4],NULL,0),results=(unsigned)strtoul(argv[5],NULL,0);
     if(input<0x800100 || output<0x800100 || results<0x800100 || input-0x800100>=cpu.sram_size ||

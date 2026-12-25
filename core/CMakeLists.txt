@@ -178,7 +178,7 @@ add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp src/mc
     src/mcu/lqemu/SessionChecked.cpp src/mcu/lqemu/CheckedFirmwareLoader.cpp src/app/CheckedMcuGroupIpc.cpp
     src/mcu/lqemu/CheckedMemoryBus.cpp
     src/mcu/lqemu/CheckedEsp32InterruptAdapter.cpp ../engine/ip/src/esp_irq.c ../engine/ip/src/esp_gpio.c
-    src/mcu/lqemu/CheckedAvrGpioAdapter.cpp ../engine/cpu/avr/gpio.c ../engine/cpu/avr/timer0.c
+    src/mcu/lqemu/CheckedAvrGpioAdapter.cpp ../engine/cpu/avr/gpio.c ../engine/cpu/avr/timer0.c ../engine/cpu/avr/timer1.c
     src/mcu/lqemu/CheckedSam3xAdapter.cpp ../engine/ip/src/sam_pio.c ../engine/ip/src/sam_pmc.c ../engine/ip/src/sam_uotghs.c ../engine/ip/src/sam_adc.c ../engine/ip/src/sam_uart.c
     src/mcu/lqemu/CheckedMcuFactory.cpp
     src/mcu/lqemu/CheckedStm32GpioAdapter.cpp ../engine/ip/src/st_gpio.c ../engine/ip/src/st_exti.c ../engine/ip/src/st_rcc.c ../engine/ip/src/st_rcc_clock.c
@@ -504,6 +504,12 @@ if(WIN32)
     add_executable(checked_stm32_gpio_test test/core/mcu/CheckedStm32GpioTest.cpp ${TEST_COMMON_SOURCES})
     add_executable(checked_avr_gpio_test test/core/mcu/CheckedAvrGpioTest.cpp ${TEST_COMMON_SOURCES})
     add_executable(checked_avr_timer_test test/core/mcu/CheckedAvrTimerTest.cpp ${TEST_COMMON_SOURCES})
+    add_executable(checked_avr_timer1_test test/core/mcu/CheckedAvrTimer1Test.cpp ${TEST_COMMON_SOURCES})
+    target_include_directories(checked_avr_timer1_test PRIVATE include src)
+    target_link_libraries(checked_avr_timer1_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
+    add_executable(checked_avr_timer1_contract_test test/core/mcu/CheckedAvrTimer1ContractTest.cpp ${TEST_COMMON_SOURCES})
+    target_include_directories(checked_avr_timer1_contract_test PRIVATE include src)
+    target_link_libraries(checked_avr_timer1_contract_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     add_executable(checked_avr_clock_c_test test/core/mcu/CheckedAvrClockCTest.cpp ${TEST_COMMON_SOURCES})
     target_include_directories(checked_avr_clock_c_test PRIVATE include src)
     target_link_libraries(checked_avr_clock_c_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)

@@ -1,5 +1,13 @@
 # Suporte prioritário e lacunas
 
+Atualização R07: [Timer1 interno no Core](AVR_TIMER1_CORE_R07.md) passou para
+ATmega328P/32U4 nos modos 0–7, com TEMP de 16 bits, flags, IRQs e sincronismo
+GTCCR com Timer0. São 136 processos/272 épocas Timer1 e 176 épocas de
+regressão, com GCC/MSVC. Nas linhas AVR abaixo, a lacuna histórica “Timer1”
+fica restrita aos recursos ainda ausentes: modos 8–15, saídas OC/PWM físicas,
+clock externo, filtro e captura por pad. O startup original preservado agora
+é recusado em Timer2B (Uno) e Timer3B (Leonardo). As placas continuam parciais.
+
 “Referência legada” e “motor Light checked” são colunas separadas. Ausência de evidência abaixo não afirma impossibilidade nem ausência em todos os forks externos; impede certificar suporte no artefato auditado.
 
 Avanço LX6/LX7: o [loader ELF direto do Core](XTENSA_ELF_CORE_R06.md) valida
