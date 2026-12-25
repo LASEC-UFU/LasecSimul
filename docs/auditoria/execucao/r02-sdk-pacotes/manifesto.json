@@ -1,0 +1,188 @@
+{
+  "passed": true,
+  "archiveSha256": "e4ac6c103ee39ea9e228eed59eb211cf68313c37fd2f3911213a3e120fce843e",
+  "entries": [
+    {
+      "path": "attempts/smoke-lean/commands.json",
+      "sha256": "db95d4b2916e26e354050915e04c6dacd6eb38b9a26f744cb6e2fcc7b0297eed",
+      "bytes": 7561
+    },
+    {
+      "path": "attempts/smoke-lean/failure.json",
+      "sha256": "9c91a8eb863943df9f1cdd8cd03a60e89d9da146abec3e730e275cdf23d060a0",
+      "bytes": 260
+    },
+    {
+      "path": "attempts/smoke-lean/owned-tool-before-correction.py",
+      "sha256": "092ba6d2921c3813ee46b6152e5438caf440850618555a5a7f3300e1ab48994d",
+      "bytes": 4592
+    },
+    {
+      "path": "attempts/smoke-provider-headers/commands.json",
+      "sha256": "2dc7e774bf0e5d6983ed29bae4c35521f12f280573b6c12ae101075d557e9829",
+      "bytes": 7590
+    },
+    {
+      "path": "attempts/smoke-provider-headers/failure.json",
+      "sha256": "f29587bede8e34eb4d71ec08e93fdf6cb246e7e1c79d840908b573f825750e28",
+      "bytes": 268
+    },
+    {
+      "path": "attempts/smoke-provider-headers/owned-tool-before-correction.py",
+      "sha256": "61a02b2f044e59a06dbdf2ccf7cf385b832d483f42444e4e6c163be7593a4f28",
+      "bytes": 4568
+    },
+    {
+      "path": "attempts/smoke/commands.json",
+      "sha256": "5c9eda7939537e654570b294b33ebcac42b32947b4cbdb0f721d9549512f5a86",
+      "bytes": 3681
+    },
+    {
+      "path": "attempts/smoke/failure.json",
+      "sha256": "bbdd1b9bc50c225a86950836afaa84c2262c9c6e5274435aab940fea539f6793",
+      "bytes": 313
+    },
+    {
+      "path": "attempts/smoke/owned-tool-before-correction.py",
+      "sha256": "68ec38d6bfbb526ba2567ef151f0f0db7b4993766cda6e4bec57a146e86e02d3",
+      "bytes": 4495
+    },
+    {
+      "path": "controls/archive-escape/result.log",
+      "sha256": "1089c9ae8f28888e7665ae9a7b7499379bf3d969eced5fd0fe0f57e64c0b4ed3",
+      "bytes": 1378
+    },
+    {
+      "path": "controls/archive/result.log",
+      "sha256": "a16772e87bef19f4452d3d62261b8df0297b0d75f3e49b79bdc6d94ea5a931a6",
+      "bytes": 732
+    },
+    {
+      "path": "controls/descriptor/result.log",
+      "sha256": "74f94538e8d229fbb761b8027bf2320cc0899a2af98863769860d50b3580f41e",
+      "bytes": 806
+    },
+    {
+      "path": "controls/duplicate/result.log",
+      "sha256": "e9102415ddbe72dbdc33433d0eb2e68823f9f088bb6035c7525c09daa2b99840",
+      "bytes": 688
+    },
+    {
+      "path": "controls/escape/result.log",
+      "sha256": "2c25280414dd1a14151be217c73f261bd21c195ab333e9ca98faf14e7d1a1cfb",
+      "bytes": 993
+    },
+    {
+      "path": "controls/existing-output/result.log",
+      "sha256": "f865028a45607d43cd58eb1a0be77305eb45f657b3978a7651bb2b40aaf4e0c3",
+      "bytes": 708
+    },
+    {
+      "path": "controls/link-cycle/result.log",
+      "sha256": "1a5b90e3c3df1250e974a74af20ab2a44267e3d88e6ac2fd3e91d74825efb96a",
+      "bytes": 1496
+    },
+    {
+      "path": "controls/metadata/result.log",
+      "sha256": "8fb32bff007ae6f6485e85d6200364984180db76a4d75af61c351d5f40229b91",
+      "bytes": 1073
+    },
+    {
+      "path": "controls/optimized-python/result.log",
+      "sha256": "525f035869a8f992e02b59ae7b48c435eff0fbb75d851009b94ea2694328673a",
+      "bytes": 41
+    },
+    {
+      "path": "controls/selection/result.log",
+      "sha256": "9e89566d2694d4f9bcd5b8890995b9160ac46e897d0c76438893f9ca2ce84732",
+      "bytes": 726
+    },
+    {
+      "path": "controls/valid/result.log",
+      "sha256": "89a000a16153845546f647df61aa35fc0dda3f052b4f22737053f1bfbb513500",
+      "bytes": 27
+    },
+    {
+      "path": "controls/wrong-bytes/result.log",
+      "sha256": "11e2ce6c605fc2193fd56c214b5c70a53efed4ae41a8fc0728ccbf0a1e773dea",
+      "bytes": 1103
+    },
+    {
+      "path": "owned-tools/collect_native_sdk_packages.py",
+      "sha256": "737233d5e7e403d2ade070354a7081e78a8543fd6aaf13608a5f9bf42c04583e",
+      "bytes": 4316
+    },
+    {
+      "path": "owned-tools/native_sdk_packages.py",
+      "sha256": "2c881072bc7d0f09d90dbdcfdb9d4240d6fe3b3c9747f97d687827a3b3e5f602",
+      "bytes": 10234
+    },
+    {
+      "path": "owned-tools/probe_native_sdk_packages.py",
+      "sha256": "b7f00d05572125abe8eb73ef123a556e7d7bd5b756afb30932e6b962e864c708",
+      "bytes": 5379
+    },
+    {
+      "path": "owned-tools/smoke_native_sdk_packages.py",
+      "sha256": "8d36b1bb6c17a86cf4594dda3360df5de1906e9211aa1382b0337bd66ae3f7f1",
+      "bytes": 4952
+    },
+    {
+      "path": "package/recipe.json",
+      "sha256": "6f72183172a7a1b901fd8298a07f085ce696660acd33ddb023a2098d621a5478",
+      "bytes": 137313
+    },
+    {
+      "path": "package/recipe.sha256",
+      "sha256": "70e27409a914807427ac6d8a013ebca6a32d7ad7d6e88337d86258d8610787f7",
+      "bytes": 66
+    },
+    {
+      "path": "reports/capture.json",
+      "sha256": "eb5a99fd90689ca1787a13d5d66f054b502853ac02cd669dad205a9abaa0d82e",
+      "bytes": 7645
+    },
+    {
+      "path": "reports/controls.json",
+      "sha256": "9109c67e2fcd778ab679951f41007930a1a71ab8631a82b2d8d53ffb7898807e",
+      "bytes": 2913
+    },
+    {
+      "path": "reports/native-reference.json",
+      "sha256": "2e02da56b09964931c359ea3a3fb5cd0926a65d78e91fd4a25ac223ac01cda39",
+      "bytes": 461
+    },
+    {
+      "path": "reports/restoration.json",
+      "sha256": "5eda24e8ad70e5b8b130c4ae888f24fe9b26ae3b198e04c408089a89c2ec011c",
+      "bytes": 523
+    },
+    {
+      "path": "reports/smoke.json",
+      "sha256": "98a618dbfa06ee54d42d9ad181dad70d7c3a1c0e9a0b213bf72d29ae31ac6dbc",
+      "bytes": 11267
+    },
+    {
+      "path": "smoke/commands.json",
+      "sha256": "2b6d66473b4babbc4dd69d4f7165aa296ca162a41b57ac1e02fe8ebed0b9ab53",
+      "bytes": 9064
+    },
+    {
+      "path": "smoke/probe.c",
+      "sha256": "eaaf651a20c63e9c76582fa417b281ee404d22e135bd3b0be332d813037a62cc",
+      "bytes": 530
+    },
+    {
+      "path": "smoke/probe.rc",
+      "sha256": "1e2c87181743e312d6ba44ea149b7177631bb5d8d30e8bddb7ac869de808bf54",
+      "bytes": 176
+    }
+  ],
+  "thirdPartyBodiesPublished": false,
+  "packageArchivesPublished": false,
+  "binariesPublished": false,
+  "pcTelemetryPublished": false,
+  "signatureValidationPerformed": false,
+  "licenseApproval": false,
+  "fullAuditComplete": false
+}

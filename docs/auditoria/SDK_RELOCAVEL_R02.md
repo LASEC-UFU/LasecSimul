@@ -1,5 +1,10 @@
 # SDK relocado para reconstrução nativa
 
+Continuação posterior: o [SDK por pacotes MSYS2](SDK_PACOTES_R02.md)
+reproduz os mesmos 442 arquivos a partir de 19 archives de pacote fixados,
+dispensando a instalação local durante a restauração. Isso ainda não
+encerra fontes correspondentes, notices/licenças, SDK de configure ou CI.
+
 Continuação posterior: o [perfil ARM derivado do mapa de link](PERFIL_LINK_ARM_R02.md)
 recompilou 722 das 916 unidades, preservando todos os fontes e requisitos
 de SDK deste ensaio. Passaram os 147 processos funcionais e os controles
