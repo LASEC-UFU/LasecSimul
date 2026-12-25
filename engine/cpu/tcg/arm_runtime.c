@@ -82,7 +82,7 @@ type_init(runtime_register_machine)
 static void *runtime_io(void *opaque)
 {
     LqTcgArmRuntime *r=opaque;
-    char words[][48]={"lqemu-runtime","-M","lqemu-owned-arm","-S","-nodefaults","-display","none","-monitor","none","-serial","null","-accel","tcg,thread=single","-icount","shift=0,align=off,sleep=off"};
+    char words[][48]={"lqemu-runtime","-M","lqemu-owned-arm","-S","-nodefaults","-display","none","-monitor","none","-serial","null","-accel","tcg,thread=single,tb-size=64","-icount","shift=0,align=off,sleep=off"};
     char *argv[G_N_ELEMENTS(words)+1];
     for(unsigned i=0;i<G_N_ELEMENTS(words);++i)argv[i]=words[i];
     argv[G_N_ELEMENTS(words)]=NULL;

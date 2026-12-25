@@ -149,7 +149,7 @@ type_init(service_register_machine)
 static void *service_io(void *opaque)
 {
     LqCpuService *s=opaque;
-    char words[][48]={"lqemu-service","-M","lqemu-arm-service","-smp","1","-S","-nodefaults","-display","none","-monitor","none","-serial","null","-accel","tcg,thread=single","-icount","shift=0,align=off,sleep=off"};
+    char words[][48]={"lqemu-service","-M","lqemu-arm-service","-smp","1","-S","-nodefaults","-display","none","-monitor","none","-serial","null","-accel","tcg,thread=single,tb-size=64","-icount","shift=0,align=off,sleep=off"};
     snprintf(words[4],sizeof(words[4]),"%u",s->count);char *argv[G_N_ELEMENTS(words)+1];
     for(unsigned i=0;i<G_N_ELEMENTS(words);++i)argv[i]=words[i];
     argv[G_N_ELEMENTS(words)]=NULL;

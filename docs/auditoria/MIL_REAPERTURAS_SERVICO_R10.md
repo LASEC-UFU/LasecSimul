@@ -1,5 +1,7 @@
 # Mil reaberturas de binding com peer persistente
 
+Continuação: [cache ARM de 64 MiB](ORCAMENTO_CACHE_ARM_R10.md) confirmou a redução de compromisso privado em comparações diretas e incorporou o orçamento nos fontes após corpus/pressão/IRQ. Os dados abaixo conservam o provider anterior de cache padrão; não houve substituição da DLL instalada.
+
 Avanço parcial de R01/R10: passaram **6.000 reaberturas**, distribuídas por seis processos, cada um com mil reaberturas de um slot enquanto uma segunda CPU emulada permaneceu ativa. São 6.006 sessões lógicas contando os peers. O ensaio valida essa modalidade de reuso; não demonstra mil reinicializações do runtime nativo, unload ou ciclo completo da aplicação.
 
 ## Implementação e composição
