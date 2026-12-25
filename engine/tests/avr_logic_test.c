@@ -74,7 +74,7 @@ int main(void)
         base.cycles=UINT64_MAX;s=base;CHECK(lq_avr_prototype_step(&s,flash,sizeof(flash),1,&used)==-ERANGE && used==99 && !memcmp(&s,&base,sizeof(s)));
         base.cycles=0;base.instructions=UINT64_MAX;s=base;CHECK(lq_avr_prototype_step(&s,flash,sizeof(flash),1,&used)==-ERANGE && used==99 && !memcmp(&s,&base,sizeof(s)));
     }
-    opcode(0x9401);LqAvrPrototype base={0},s=base;unsigned used=99;
+    opcode(0x940b);LqAvrPrototype base={0},s=base;unsigned used=99;
     CHECK(lq_avr_prototype_step(&s,flash,sizeof(flash),1,&used)==-ENOTSUP && used==99 && !memcmp(&s,&base,sizeof(s)));
     opcode(0x9400);flash[32766]=flash[0];flash[32767]=flash[1];base.pc=16383;s=base;
     CHECK(!lq_avr_prototype_step(&s,flash,sizeof(flash),1,&used) && s.pc==0 && s.r[0]==255 && used==1);

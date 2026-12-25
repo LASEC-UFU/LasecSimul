@@ -56,6 +56,7 @@ int lq_avr_prototype_reset_cpu(LqAvrPrototype*,uint16_t);
  * this is the checked-profile policy, not a silicon exception claim.
  * MOV/MOVW preserve SREG; ADIW/SBIW are two-cycle 16-bit operations.
  * AND/OR/EOR/ANDI/ORI/COM/SWAP are one-cycle byte operations.
+ * NEG/INC/DEC/ASR/LSR/ROR cover all byte operands and SREG states, one cycle.
  * PUSH/POP/RCALL/RET and IN/OUT of CPU registers are experimental.
  * Data 0..31 aliases r[], 0x5d/0x5e SP, 0x5f SREG; other I/O needs callbacks.
  * IO cycle is the zero-based last instruction cycle. Callbacks must not

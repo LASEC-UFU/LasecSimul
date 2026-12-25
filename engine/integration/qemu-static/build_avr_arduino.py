@@ -19,7 +19,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--sdk',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
     p.add_argument('--sketch',type=Path,default=ROOT/'engine/tests/fixtures/avr_arduino_digital.cpp')
-    p.add_argument('--symbol-prefix',choices=('digital','adc'),default='digital')
+    p.add_argument('--symbol-prefix',choices=('digital','adc','uart'),default='digital')
     p.add_argument('--library-entry',action='store_true');p.add_argument('--circuit',action='store_true');a=p.parse_args()
     assert not a.circuit or a.library_entry
     assert subprocess.check_output(['git','-C',str(a.sdk),'rev-parse','HEAD'],text=True).strip()==SDK_COMMIT
@@ -60,9 +60,9 @@ def main():
         run(model+'-link',[tools['g++'],*flags,'-Wl,--gc-sections','-Wl,-Map,'+str(directory/'firmware.map'),client,library,'-lm','-o',elf])
         symbol_text=run(model+'-symbols',[tools['nm'],'-n',elf]);symbols={}
         for line in symbol_text.splitlines():
-            match=re.fullmatch(r'([0-9a-fA-F]+)\s+\w\s+(avr_digital_\w+|avr_adc_\w+|avr_ctor_\w+)',line)
+            match=re.fullmatch(r'([0-9a-fA-F]+)\s+\w\s+(avr_digital_\w+|avr_adc_\w+|avr_ctor_\w+|avr_uart_\w+)',line)
             if match:symbols[match[2]]=int(match[1],16)
-        required={'avr_digital_input_pin','avr_digital_output_pin','avr_digital_results'} if a.symbol_prefix=='digital' else {'avr_adc_results','avr_adc_count'}
+        required={'avr_digital_input_pin','avr_digital_output_pin','avr_digital_results'} if a.symbol_prefix=='digital' else {'avr_'+a.symbol_prefix+'_results','avr_'+a.symbol_prefix+'_count'}
         assert required<=set(symbols)
         if sketch.name=='avr_arduino_ctor.cpp':
             assert {'avr_ctor_cookie','avr_ctor_calls'}<=set(symbols)

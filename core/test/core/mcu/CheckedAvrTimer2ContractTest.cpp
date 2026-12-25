@@ -14,7 +14,7 @@ template<class F> static void refused(F action){bool caught=false;try{action();}
 int main(int argc,char** argv){try{
     CHECK(argc==4);CheckedFirmwareFile file;file.library=argv[1];file.descriptor=argv[2];file.firmware=argv[3];
     auto image=loadCheckedFirmwareFile(file);CHECK(image.model=="atmega328p");auto adapter=makeCheckedAvrGpioAdapter(image.descriptor);auto modules=adapter->createModules();
-    CHECK(modules.size()==13 && adapter->memoryRegions().size()==13);
+    CHECK(modules.size()==14 && adapter->memoryRegions().size()==14);
     auto* epoch=dynamic_cast<CheckedEpochSource*>(adapter.get());auto* irqs=dynamic_cast<CheckedIrqSource*>(adapter.get());
     auto* accept=dynamic_cast<CheckedIrqAcceptance*>(adapter.get());CHECK(epoch && irqs && accept);
     auto ns=[](uint64_t c){return (c*125+1)/2;};uint64_t origin=0;
@@ -22,7 +22,7 @@ int main(int argc,char** argv){try{
     auto read=[&](unsigned a,uint64_t c){return dynamic_cast<CheckedSubwordModule*>(module(a))->readCheckedWidth(0x800000+a,1,origin+ns(c));};
     auto write=[&](unsigned a,unsigned v,uint64_t c){dynamic_cast<CheckedSubwordModule*>(module(a))->writeCheckedWidth(0x800000+a,v,1,origin+ns(c));};
     auto reset=[&]{for(auto& m:modules)m->reset();epoch->startCheckedEpoch(origin);};
-    auto level=[&](unsigned id,uint64_t c){auto values=irqs->sampleCheckedIrqs(origin+ns(c));CHECK(values.size()==11);auto it=std::find_if(values.begin(),values.end(),[&](auto& v){return v.line==id;});CHECK(it!=values.end());return it->level;};
+    auto level=[&](unsigned id,uint64_t c){auto values=irqs->sampleCheckedIrqs(origin+ns(c));CHECK(values.size()==14);auto it=std::find_if(values.begin(),values.end(),[&](auto& v){return v.line==id;});CHECK(it!=values.end());return it->level;};
     refused([&]{read(0xb2,0);});reset();write(0x45,2,7);write(0x81,2,7);write(0xb1,2,7);write(0x43,0x81,101);
     CHECK(read(0x46,10001)==12 && read(0x84,10001)==12 && read(0xb2,10001)==226 && read(0x43,10001)==0x81);
     write(0x43,0,10001);CHECK(read(0x46,10009)==13 && read(0x84,10009)==13 && read(0xb2,10009)==227);

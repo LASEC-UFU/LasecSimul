@@ -1,5 +1,18 @@
 # Suporte prioritário e lacunas
 
+Atualização R07: [USART0 do Uno e operações unárias](AVR_USART_CORE_R07.md)
+acrescenta transmissão/recepção assíncronas em PD1/PD0, buffers, IRQs
+RX/UDRE/TX e recuperação RX por três amostras. NEG/INC/DEC/ASR/LSR/ROR
+passaram em 12.582.912 casos por compilador; o Engine passou em 82/82.
+O Uno passa a 14 regiões/14 fontes de IRQ; Leonardo mantém 14/13 e continua
+sem USART própria. A imagem digital preservada do SDK Uno agora atravessa
+main/init e chega às duas escritas, ciclo 510; isso não certifica o framework
+inteiro. Passaram 596 cenários cruzados Core/HardwareSerial/startup e
+regressões ADC, com 1156 épocas; cada matriz nova tem 56 processos/112 épocas.
+Timer4/ADC/USART/USB do Leonardo, modos síncronos/MSPI/MPCM e mudanças de
+taxa/formato ativas, corpus e comparação física continuam pendentes. As
+linhas e atualizações anteriores abaixo conservam o histórico por recurso.
+
 Atualização R07: [ADC nominal do Uno](AVR_ADC_CORE_R07.md) acrescenta
 PC0–PC5, AVCC/interna ideais, prescaler, amostra/conclusão distintas,
 byte lock e IRQ/free-running. Passaram 424 cenários Core GCC/MSVC, com

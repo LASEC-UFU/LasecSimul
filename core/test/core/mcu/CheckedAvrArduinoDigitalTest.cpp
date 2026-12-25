@@ -69,6 +69,6 @@ int main(int argc,char** argv){try{
 #endif
     }
     std::cout<<"AVR Arduino digital/Core: model="<<(u4?"atmega32u4":"atmega328p")<<" rate="<<rate<<" origin="<<origin
-             <<" epochs=2 SDK=digitalAPI entry=own inputPin=7 outputPin=8 samples=1,1;0,0 GPIO=4.807692,0 leases=retired dll=unloaded"
+             <<" epochs=2 SDK=digitalAPI entry="<<(control=="framework"?"sdkMain":"own")<<" inputPin=7 outputPin=8 samples=1,1;0,0 GPIO=4.807692,0 leases=retired dll=unloaded"
              <<(constructor?" constructor=109 indirectCalls=2":"")<<'\n';return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

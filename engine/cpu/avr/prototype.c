@@ -77,7 +77,7 @@ int lq_avr_prototype_next_cycles(const LqAvrPrototype *s,const uint8_t *flash,si
     const bool branch=family==0xf000 || family==0xf400;
     const bool move=family==0x2c00 || (op&0xff00)==0x0100;
     const bool logical=family==0x2000 || family==0x2400 || family==0x2800 || imm==0x6000 || imm==0x7000;
-    const bool unary_bits=shape==0x9400 || shape==0x9402;
+    const bool unary_bits=shape==0x9400 || shape==0x9402 || shape==0x9401 || shape==0x9403 || shape==0x940a || shape==0x9405 || shape==0x9406 || shape==0x9407;
     const bool word_math=(op&0xfe00)==0x9600;
     const bool taken=branch && (((s->sreg>>(op&7))&1)==(family==0xf000));
     if(register_skip(op))cost=1+skipped_words(s,flash,op);
@@ -248,6 +248,17 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
         next.sreg=(uint8_t)((s->sreg&0xe0)|1|(value&0x80?20:0)|(!value?2:0));
     }else if(shape==0x9402){
         next.r[d]=(uint8_t)((s->r[d]<<4)|(s->r[d]>>4));
+    }else if(shape==0x9401){
+        const uint8_t a=s->r[d],value=(uint8_t)(0u-a);const bool n=(value&128)!=0,v=value==128;
+        next.r[d]=value;next.sreg=(uint8_t)((s->sreg&0xc0)|(((a|value)&8)?32:0)|((n!=v)?16:0)|(v?8:0)|(n?4:0)|(!value?2:0)|(value?1:0));
+    }else if(shape==0x9403 || shape==0x940a){
+        const uint8_t a=s->r[d],value=(uint8_t)(shape==0x9403?a+1:a-1);
+        const bool n=(value&128)!=0,v=shape==0x9403?a==127:a==128;
+        next.r[d]=value;next.sreg=(uint8_t)((s->sreg&0xe1)|((n!=v)?16:0)|(v?8:0)|(n?4:0)|(!value?2:0));
+    }else if(shape==0x9405 || shape==0x9406 || shape==0x9407){
+        const uint8_t a=s->r[d],value=(uint8_t)((a>>1)|(shape==0x9405?(a&128):shape==0x9407?((s->sreg&1)<<7):0));
+        const bool n=(value&128)!=0,c=(a&1)!=0,v=n!=c;
+        next.r[d]=value;next.sreg=(uint8_t)((s->sreg&0xe0)|((n!=v)?16:0)|(v?8:0)|(n?4:0)|(!value?2:0)|(c?1:0));
     }else if(status_bit){
         const unsigned mask=1u<<((op>>4)&7);
         if(op&0x80)next.sreg=(uint8_t)(s->sreg&~mask);
