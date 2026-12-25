@@ -28,7 +28,7 @@ static void module_contract(const std::vector<uint8_t>& descriptor,bool u4){
     auto copy=descriptor;auto adapter=makeCheckedAvrGpioAdapter(copy);copy.assign(copy.size(),0);
     auto* accepted=dynamic_cast<CheckedAcceptedInputs*>(adapter.get());auto* profile=dynamic_cast<CheckedFirmwareProfile*>(adapter.get());
     CHECK(accepted && profile && accepted->usesAcceptedInputs() && profile->acceptsCheckedDescriptor(descriptor) && !profile->acceptsCheckedDescriptor(copy));
-    CHECK(profile->independentCheckedSessions() && adapter->memoryRegions().size()==(u4?11u:9u) && adapter->pinMap().size()==(u4?26u:23u));
+    CHECK(profile->independentCheckedSessions() && adapter->memoryRegions().size()==(u4?14u:9u) && adapter->pinMap().size()==(u4?26u:23u));
     refused([&]{adapter->buildLaunchArgs("unused");});
     auto modules=adapter->createModules();auto* gpio=dynamic_cast<CheckedSubwordModule*>(modules[0].get());CHECK(gpio);
     CHECK(gpio->supportsCheckedWidth(0x800023,1,false) && !gpio->supportsCheckedWidth(0x800023,2,false));

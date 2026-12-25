@@ -6,6 +6,41 @@
 #include <stdio.h>
 #include <string.h>
 #define CHECK(x) do{if(!(x)){fprintf(stderr,"line %d: %s\n",__LINE__,#x);return 1;}}while(0)
+/* The waveform oracle below uses symbolic Timer1 coordinates. Translation is
+ * confined to this harness; production Timer3 must reject those aliases. */
+static unsigned test_unit=1;
+static int init_profile(LqAvrTimer1* t,const char* name){return test_unit==3?lq_avr_timer3_init(t,name):lq_avr_timer1_init(t,name);}
+static uint16_t native_address(const LqAvrTimer1* t,uint16_t a){
+    if(t->unit!=3)return a;
+    return a==0x36?0x38:a==0x6f?0x71:a>=0x80 && a<=0x8d?(uint16_t)(a+0x10):a;
+}
+static int read_profile(void* opaque,uint16_t a,uint64_t cycle,uint8_t* v){return lq_avr_timer1_read(opaque,native_address(opaque,a),cycle,v);}
+static int write_profile(void* opaque,uint16_t a,uint8_t v,uint64_t cycle){return lq_avr_timer1_write(opaque,native_address(opaque,a),v,cycle);}
+static int native_contract(void){
+    LqAvrTimer1 a,b,before;uint8_t v=99;
+    CHECK(!lq_avr_timer1_init(&a,"atmega32u4") && !lq_avr_timer3_init(&b,"atmega32u4"));
+    const uint8_t expected[]={34,31,32,33,30};CHECK(!memcmp(b.irq,expected,sizeof(expected)));
+    CHECK(!lq_avr_timer1_write(&a,0x85,0x12,0));CHECK(!lq_avr_timer1_write(&b,0x95,0x34,0));
+    CHECK(!lq_avr_timer1_write(&a,0x84,0x56,0));CHECK(!lq_avr_timer1_write(&b,0x94,0x78,0));
+    CHECK(a.counter==0x1256 && b.counter==0x3478 && a.temp==0x12 && b.temp==0x34);
+    const unsigned refused[]={0x36,0x6f,0x80,0x81,0x84,0x8d,0x93,0x9e};before=b;
+    for(unsigned i=0;i<sizeof(refused)/sizeof(*refused);++i){
+        CHECK(lq_avr_timer1_read(&b,(uint16_t)refused[i],100,&v)==-ENOTSUP && v==99 && !memcmp(&b,&before,sizeof(b)));
+        CHECK(lq_avr_timer1_write(&b,(uint16_t)refused[i],1,100)==-ENOTSUP && !memcmp(&b,&before,sizeof(b)));
+    }
+    CHECK(lq_avr_timer3_init(&b,"atmega328p")==-ENOTSUP && !memcmp(&b,&before,sizeof(b)));
+    for(unsigned i=0;i<5;++i){
+        const unsigned masks[]={1,2,4,8,32};uint64_t lines=0;b.flags=b.mask=0x2f;
+        CHECK(!lq_avr_timer1_accept_irq(&b,expected[i],0) && b.flags==(0x2f&~masks[i]));
+        CHECK(!lq_avr_timer1_irqs(&b,&lines));uint64_t want=0;
+        for(unsigned j=0;j<5;++j)if(i!=j)want|=UINT64_C(1)<<expected[j];
+        CHECK(lines==want);
+    }
+    return 0;
+}
+#define lq_avr_timer1_init init_profile
+#define lq_avr_timer1_read read_profile
+#define lq_avr_timer1_write write_profile
 #define W(a,v,c) CHECK(!lq_avr_timer1_write(&t,a,(uint8_t)(v),c))
 static int word_write(LqAvrTimer1* t,unsigned a,unsigned value,uint64_t cycle)
 {return lq_avr_timer1_write(t,(uint16_t)(a+1),(uint8_t)(value/256),cycle) || lq_avr_timer1_write(t,(uint16_t)a,(uint8_t)value,cycle);}
@@ -30,9 +65,10 @@ static unsigned flags_at(unsigned m,unsigned start,unsigned limit,const unsigned
 }
 int main(void)
 {
+    CHECK(!native_contract());
     const unsigned divisors[]={1,8,64,256,1024},samples[]={0,1,2,255,510,1025,65536,65537};
     unsigned waves=0,latches=0,deadlines=0,partitions=0;
-    for(unsigned model=0;model<2;++model){const char* name=model?"atmega32u4":"atmega328p";
+    for(unsigned model=0;model<3;++model){const char* name=model?"atmega32u4":"atmega328p";test_unit=model==2?3:1;
         for(unsigned m=0;m<8;++m)for(unsigned d=0;d<5;++d){
             unsigned limit=m==0?65535:m==4?291:(1u<<(8+(m-1)%4))-1;
             const unsigned starts[]={0,1,2,limit/2,limit-1,limit};
@@ -116,5 +152,5 @@ int main(void)
         W(0x43,0,10001);CHECK(!lq_avr_timer0_write(&a,0x43,0,10001));unsigned old=t.counter,old0=a.counter;
         CHECK(!lq_avr_timer1_advance(&t,10065) && !lq_avr_timer0_advance(&a,10065) && t.counter==old+1 && a.counter==old0+8 && t.phase==a.phase);
     }
-    printf("AVR Timer1: waveformCases=%u wordLatchCases=%u deadlines=%u domainPartitions=%u modes=0..7 channels=2,3 TEMP=shared captures=edge IRQ=entry W1C=byte GTCCR=shared failures=atomic\n",waves,latches,deadlines,partitions);return 0;
+    printf("AVR Timer16: waveformCases=%u wordLatchCases=%u deadlines=%u domainPartitions=%u units=1,3 modes=0..7 channels=2,3 TEMP=independent captures=edge IRQ=native W1C=byte GTCCR=shared failures=atomic\n",waves,latches,deadlines,partitions);return 0;
 }

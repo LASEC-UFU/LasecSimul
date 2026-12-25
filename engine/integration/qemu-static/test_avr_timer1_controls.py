@@ -17,6 +17,9 @@ def main():
     inputs={str(f):sha(f) for f in [source,test,other,ROOT/'engine/cpu/avr/timer1.h',ROOT/'engine/cpu/avr/timer0.h',Path(__file__).resolve(),ROOT/'engine/integration/qemu-static/test_service_api.py']}
     text=source.read_text(encoding='utf-8');commands=[];artifacts={};tools={}
     variants={
+        'timer3-irq-map':('const uint8_t irqs[]={34,31,32,33,30};','const uint8_t irqs[]={19,16,17,18,15};'),
+        'timer3-address-alias':('return UINT16_MAX;','return a;'),
+        'timer3-mask-address':('if(a==0x71)return 0x6f;','if(a==0x71)return 0x36;'),
         'high-write-immediate':('else if(a&1)n.temp=value;','else if(a&1){*word(&n,a)=(uint16_t)((unsigned)value<<8);n.temp=value;}'),
         'ocr-read-temp':('else value=(uint8_t)(a&1?v>>8:v);','else value=(uint8_t)(a&1?n.temp:v);'),
         'bottom-overflow-late':('if(n>=p-pos)t->flags|=1;','if(n>p-pos)t->flags|=1;'),

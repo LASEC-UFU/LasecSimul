@@ -1,5 +1,14 @@
 # Suporte prioritário e lacunas
 
+Atualização R07: [Timer3 do Leonardo](AVR_TIMER3_CORE_R07.md) possui instância
+própria do contador de 16 bits, modos internos 0–7, TEMP e vetores separados,
+com 168 processos/336 épocas e contratos Timer0/1/3 GCC/MSVC. O perfil 32U4
+passa a 14 regiões/13 fontes de IRQ; o Uno permanece com nove/sete. Os
+recursos avançados, PWM físico e captura por pad continuam ausentes. O
+startup Arduino original do Leonardo agora é recusado em Timer4B (0xc1),
+enquanto Uno continua em Timer2B (0xb1). Isso atualiza as lacunas históricas
+das linhas AVR abaixo, sem aprovar placas ou frameworks completos.
+
 Atualização R07: [Timer1 interno no Core](AVR_TIMER1_CORE_R07.md) passou para
 ATmega328P/32U4 nos modos 0–7, com TEMP de 16 bits, flags, IRQs e sincronismo
 GTCCR com Timer0. São 136 processos/272 épocas Timer1 e 176 épocas de

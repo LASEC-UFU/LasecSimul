@@ -18,10 +18,12 @@
 using namespace lasecsimul;using namespace lasecsimul::registry;
 #define CHECK(x) do{if(!(x))throw std::runtime_error("line "+std::to_string(__LINE__)+": " #x);}while(0)
 int main(int argc,char** argv){try{
-    CHECK(argc==8);mcu::CheckedFirmwareFile file;file.library=argv[1];file.descriptor=argv[2];file.firmware=argv[3];
+    CHECK(argc==8 || argc==9);const unsigned unit=argc==9?std::stoul(argv[8]):1;CHECK(unit==1 || unit==3);
+    mcu::CheckedFirmwareFile file;file.library=argv[1];file.descriptor=argv[2];file.firmware=argv[3];
     const std::string rate=argv[4];const uint64_t origin=std::stoull(argv[5]);const unsigned mode=std::stoul(argv[6]),firstFlag=std::stoul(argv[7]);
     CHECK(mode==0 || mode==1 || mode==4);const unsigned period=mode==0?524288:mode==1?4080:2336,count=mode==0?1:5;
     auto first=mcu::loadCheckedFirmwareFile(file);auto adapter=mcu::lqemu::makeCheckedAvrGpioAdapter(first.descriptor);
+    CHECK(unit!=3 || first.model=="atmega32u4");
     plugins::GlobalPluginCache cache;session::SimulationSession session(cache);
     session.components().registerFactory("avr",[&](const ComponentParams&){return std::make_unique<mcu::McuComponent>(std::move(adapter),session.scheduler());});
     session.components().registerFactory("r",[](const ComponentParams&){return std::make_unique<components::Resistor>(std::array<Pin,2>{Pin{"p"},Pin{"n"}},1000);});
@@ -56,6 +58,6 @@ int main(int argc,char** argv){try{
         CHECK(!GetModuleHandleA(argv[1]));
 #endif
     }
-    std::cout<<"AVR Timer1/Core: mode="<<mode<<" rate="<<rate<<" origin="<<origin<<" firstFlag="<<firstFlag<<" period="<<period
+    std::cout<<"AVR Timer"<<unit<<"/Core: mode="<<mode<<" rate="<<rate<<" origin="<<origin<<" firstFlag="<<firstFlag<<" period="<<period
              <<" epochs=2 IRQs="<<count<<" counter16=checked GPIO=verified leases=retired dll=unloaded\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

@@ -12,9 +12,10 @@ static unsigned div_value(const LqAvrTimer1* t){const unsigned d[]={0,1,8,64,256
 static unsigned bits(const LqAvrTimer1* t){return t->channels==3?0x2f:0x27;}
 static unsigned auto_bits(const LqAvrTimer1* t){return t->channels==3?15:7;}
 static bool valid(const LqAvrTimer1* t){
-    return t && (t->channels==2 || t->channels==3) && t->irq[0]==(t->channels==2?12:19) &&
-        t->irq[1]==(t->channels==2?10:16) && t->irq[2]==(t->channels==2?11:17) &&
-        t->irq[3]==(t->channels==2?255:18) && t->irq[4]==(t->channels==2?9:15) &&
+    return t && (t->unit==1 || (t->unit==3 && t->channels==3)) &&
+        (t->channels==2 || t->channels==3) && t->irq[0]==(t->unit==3?34:t->channels==2?12:19) &&
+        t->irq[1]==(t->unit==3?31:t->channels==2?10:16) && t->irq[2]==(t->unit==3?32:t->channels==2?11:17) &&
+        t->irq[3]==(t->unit==3?33:t->channels==2?255:18) && t->irq[4]==(t->unit==3?30:t->channels==2?9:15) &&
         !(t->control_a&0xfc) && !(t->control_b&0xb0) && (t->control_b&7)<6 && mode(t)<8 &&
         t->phase<1024 && !(t->flags&~bits(t)) && !(t->mask&~bits(t)) && !(t->gtccr&0x7e) &&
         (!(t->gtccr&1) || (t->gtccr&0x80)) && (!pwm(mode(t)) || t->counter<=top(t)) &&
@@ -22,11 +23,17 @@ static bool valid(const LqAvrTimer1* t){
 }
 int lq_avr_timer1_init(LqAvrTimer1* t,const char* name){
     if(!t || !name)return -EINVAL;
-    LqAvrTimer1 n={0};
+    LqAvrTimer1 n={0};n.unit=1;
     if(!strcmp(name,"atmega328p")){const uint8_t irqs[]={12,10,11,255,9};n.channels=2;memcpy(n.irq,irqs,sizeof(irqs));}
     else if(!strcmp(name,"atmega32u4")){const uint8_t irqs[]={19,16,17,18,15};n.channels=3;memcpy(n.irq,irqs,sizeof(irqs));}
     else return -ENOTSUP;
     *t=n;return 0;
+}
+int lq_avr_timer3_init(LqAvrTimer1* t,const char* name){
+    if(!t || !name)return -EINVAL;
+    if(strcmp(name,"atmega32u4"))return -ENOTSUP;
+    LqAvrTimer1 n={0};const uint8_t irqs[]={34,31,32,33,30};
+    n.unit=3;n.channels=3;memcpy(n.irq,irqs,sizeof(irqs));*t=n;return 0;
 }
 static bool pending(const LqAvrTimer1* t){for(unsigned i=0;i<t->channels;++i)if(t->active[i]!=t->ocr[i])return true;return false;}
 static unsigned position(const LqAvrTimer1* t){return t->down?2*top(t)-t->counter:t->counter;}
@@ -104,9 +111,19 @@ int lq_avr_timer1_advance(LqAvrTimer1* t,uint64_t cycle){
     }t->cycle=cycle;return 0;
 }
 static bool mapped(const LqAvrTimer1* t,uint16_t a){return a==0x36 || a==0x43 || a==0x6f || (a>=0x80 && a<=0x82) || (a>=0x84 && a<=(t->channels==3?0x8d:0x8b));}
+/* Translate only the actual Timer3 bytes. Return an unmapped sentinel for
+ * Timer1's native addresses, including holes in either register block. */
+static uint16_t canonical(const LqAvrTimer1* t,uint16_t a){
+    if(t->unit!=3)return a;
+    if(a==0x38)return 0x36;
+    if(a==0x71)return 0x6f;
+    if(a==0x43)return a;
+    if(a>=0x90 && a<=0x9d)return (uint16_t)(a-0x10);
+    return UINT16_MAX;
+}
 static uint16_t* word(LqAvrTimer1* t,uint16_t a){return a<0x86?&t->counter:a<0x88?&t->capture:&t->ocr[(a-0x88)/2];}
 int lq_avr_timer1_read(void* opaque,uint16_t a,uint64_t cycle,uint8_t* out){
-    LqAvrTimer1* t=opaque;if(!valid(t) || !out)return -EINVAL;if(!mapped(t,a))return -ENOTSUP;
+    LqAvrTimer1* t=opaque;if(!valid(t) || !out)return -EINVAL;a=canonical(t,a);if(!mapped(t,a))return -ENOTSUP;
     LqAvrTimer1 n=*t;int status=lq_avr_timer1_advance(&n,cycle);if(status)return status;uint8_t value=0;
     if(a==0x36)value=n.flags;else if(a==0x43)value=n.gtccr;else if(a==0x6f)value=n.mask;
     else if(a==0x80)value=n.control_a;else if(a==0x81)value=n.control_b;
@@ -114,7 +131,7 @@ int lq_avr_timer1_read(void* opaque,uint16_t a,uint64_t cycle,uint8_t* out){
     *t=n;*out=value;return 0;
 }
 int lq_avr_timer1_write(void* opaque,uint16_t a,uint8_t value,uint64_t cycle){
-    LqAvrTimer1* t=opaque;if(!valid(t))return -EINVAL;if(!mapped(t,a))return -ENOTSUP;
+    LqAvrTimer1* t=opaque;if(!valid(t))return -EINVAL;a=canonical(t,a);if(!mapped(t,a))return -ENOTSUP;
     LqAvrTimer1 n=*t;int status=lq_avr_timer1_advance(&n,cycle);if(status)return status;unsigned before=mode(&n);
     if(a==0x36)n.flags&=(uint8_t)~(value&bits(&n));
     else if(a==0x6f)n.mask=(uint8_t)(value&bits(&n));

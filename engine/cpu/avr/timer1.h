@@ -7,10 +7,14 @@
 typedef struct LqAvrTimer1 {
     uint64_t cycle;
     uint16_t phase,counter,ocr[3],active[3],prior[3],capture;
-    uint8_t control_a,control_b,flags,mask,temp,gtccr,channels,irq[5];
+    uint8_t control_a,control_b,flags,mask,temp,gtccr,channels,unit,irq[5];
     bool down,block_compare,hold;
 } LqAvrTimer1;
 int lq_avr_timer1_init(LqAvrTimer1*,const char*);
+/* Timer3 is a separate 32U4 instance of this counter engine. Every non-init
+ * operation uses that instance's native register map and interrupt vectors;
+ * no Timer1 address aliases or shared TEMP/state are introduced. */
+int lq_avr_timer3_init(LqAvrTimer1*,const char*);
 int lq_avr_timer1_advance(LqAvrTimer1*,uint64_t);
 int lq_avr_timer1_read(void*,uint16_t,uint64_t,uint8_t*);
 int lq_avr_timer1_write(void*,uint16_t,uint8_t,uint64_t);
