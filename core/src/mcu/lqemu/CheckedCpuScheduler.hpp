@@ -114,7 +114,7 @@ private:
     bool m_wakeJoin=false;
     bool m_idlePlanning=false;
     bool m_idleWaiting=false;
-    bool m_skipEmptyPump=false; // explicit experiment; exclusive continuous ARM only
+    bool m_skipEmptyPump=false; // continuous ARM, exclusive or a one-core service
     bool m_stepPlanning=false,m_planPending=false;
     LqCpuStepPlan m_plan{};
     std::atomic<bool> m_wakeTaskPending{false};

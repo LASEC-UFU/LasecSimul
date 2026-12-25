@@ -25,7 +25,9 @@ int wmain(int argc,wchar_t** argv)
         CHECK(argc==5);std::ifstream file(std::filesystem::path(argv[2]),std::ios::binary);
         std::vector<uint8_t> descriptor((std::istreambuf_iterator<char>(file)),{});CHECK(!descriptor.empty());
         LqChipCpuConfig config{};CHECK(lq_chip_cpu_config(descriptor.data(),descriptor.size(),&config));
-        const std::wstring mode=argv[4];const bool cancel=mode==L"cancel",readThrow=mode==L"read-throw",commitThrow=mode==L"commit-throw",idleRefused=mode==L"idle-refused";
+        // Retain the old CLI spelling; service idle is now supported, so the
+        // former refusal case checks cancellation at the frontier after WFI.
+        const std::wstring mode=argv[4];const bool cancel=mode==L"cancel",readThrow=mode==L"read-throw",commitThrow=mode==L"commit-throw",idleRefused=mode==L"idle-refused" || mode==L"idle-cancel" || mode==L"frontier-cancel";
         const bool epochRefused=mode==L"epoch-refused";
         CHECK(mode==L"normal" || cancel || readThrow || commitThrow || idleRefused || epochRefused);
         Scheduler *self=nullptr;Scheduler scheduler(8,[&]{self->dirtySet().clear();return false;});self=&scheduler;
@@ -51,6 +53,7 @@ int wmain(int argc,wchar_t** argv)
                 return origin+ps/1000+(ps%1000!=0 || phase%own.denominator!=0);
             };
             const auto firstWrite=std::min(edge(0,3),edge(1,3)),externalAt=std::min(edge(0,4),edge(1,4));
+            const auto idleStopNs=edge(0,6);
             for(unsigned i=0;i<2;++i) {
                 const auto writeNs=edge(i,3),readNs=edge(i,4),ackNs=edge(i,5);
                 drivers[i]=std::make_unique<CheckedCpuScheduler>(scheduler,epoch,i,CheckedCpuScheduler::Board{
@@ -68,13 +71,13 @@ int wmain(int argc,wchar_t** argv)
                             wire[i]=value;trace+="w"+std::to_string(i)+"="+std::to_string(value)+"@"+std::to_string(at-origin)+";";
                         }else {CHECK(address==0x40000004 && at==ackNs && value==(i?99:18));ack[i]=value;trace+="a"+std::to_string(i)+"="+std::to_string(value)+"@"+std::to_string(at-origin)+";";}
                     }},
-                    [&,i,writeNs,readNs,ackNs](const CheckedCpuScheduler::Result& result){
+                    [&,i,writeNs,readNs,ackNs,idleStopNs](const CheckedCpuScheduler::Result& result){
                         try {
                             if(result.exception){try{std::rethrow_exception(result.exception);}catch(const std::exception& error){std::cerr<<"CPU_ERROR: "<<error.what()<<'\n';}}
                             if(result.status || result.cancelled)std::cout<<"CPU_RESULT core="<<i<<" status="<<result.status<<" cancelled="<<result.cancelled<<" cycles="<<result.cycles<<" instructions="<<result.instructions<<" stop="<<result.stop<<'\n';
                             if(!i && cancel)CHECK(result.cancelled && !result.status && result.cycles==3);
                             else if(!i && (readThrow || commitThrow))CHECK(result.status==-ECANCELED && result.exception && result.cycles==(readThrow?4:3));
-                            else if(!i && idleRefused)CHECK(result.status==-ENOTSUP && result.cycles==4);
+                            else if(!i && idleRefused)CHECK(!result.status && result.cancelled && result.cycles==4 && result.instructions==4 && scheduler.nowNs()==idleStopNs);
                             else {
                                 CHECK(!result.status && !result.cancelled && result.hasStop && result.stop==LQ_STOP_BREAKPOINT && result.cycles==5 && result.instructions==5);
                                 CHECK(receipt[i]==(i?99:18) && ack[i]==receipt[i]);
@@ -106,13 +109,23 @@ int wmain(int argc,wchar_t** argv)
             }
             bool refused=false;try{CheckedCpuScheduler::serviceEpoch(scheduler,service);}catch(const std::runtime_error&){refused=true;}CHECK(refused);++busyRefused;
             scheduler.scheduleAt(origin+1,guard([&,epoch]{
-                CheckedCpuScheduler late(scheduler,epoch,0,{[](uint32_t,unsigned,uint64_t){return CheckedCpuScheduler::Read{};},[](uint32_t,uint32_t,unsigned,uint64_t){}},[](const auto&){});
-                CHECK(late.start([](auto&){return 0;})==-EINVAL);++lateRefused;
+                // The cohort now reserves driver slots at construction. A
+                // duplicate late driver is refused before start() is reached.
+                bool duplicate=false;
+                try {CheckedCpuScheduler late(scheduler,epoch,0,{[](uint32_t,unsigned,uint64_t){return CheckedCpuScheduler::Read{};},[](uint32_t,uint32_t,unsigned,uint64_t){}},[](const auto&){});}
+                catch(const std::invalid_argument& error){duplicate=std::string(error.what())=="service epoch core already has a driver";}
+                CHECK(duplicate);++lateRefused;
             }));
             scheduler.scheduleAt(firstWrite-1,guard([&]{CHECK(!wire[0] && !wire[1] && !receipt[0] && !receipt[1]);}),LockstepSync::Quiet);
             scheduler.scheduleAt(externalAt,guard([&,externalAt]{
                 trace+="input@"+std::to_string(externalAt-origin)+";";
                 scheduler.scheduleAt(externalAt,guard([&,externalAt]{wire[0]=99;trace+="nested@"+std::to_string(externalAt-origin)+";";if(cancel)drivers[0]->requestStop();}));
+            }));
+            if(idleRefused)scheduler.scheduleAt(edge(0,6),guard([&]{
+                uint64_t pc=0;unsigned bits=0;
+                CHECK(!drivers[0]->session().getReg(15,pc,bits) && bits==32 && pc==0x108);
+                CHECK(drivers[0]->result().cycles==4 && drivers[0]->result().instructions==4);
+                CHECK(drivers[0]->requestStop());
             }));
         };
         scheduler.scheduleAt(1000,guard([&]{
@@ -124,6 +137,8 @@ int wmain(int argc,wchar_t** argv)
         scheduler.stop();if(failure)std::rethrow_exception(failure);
         if(epochRefused){std::cout<<"SERVICE_EPOCH refused=1 terminalClosed=1\n";return 0;}
         CHECK(total==6 && busyRefused==3 && lateRefused==3);
-        std::cout<<"SERVICE_SCHEDULER cohorts=3 sessions=6 busyEpochRefused=3 lateStartRefused=3 mappingsReleased=1 terminalClosed=1 hz="<<config.reset_hz<<" trace="<<allTrace<<'\n';return 0;
+        // Keep the old output field for existing collectors; it counts the
+        // earlier constructor rejection of these late duplicate launches.
+        std::cout<<"SERVICE_SCHEDULER cohorts=3 sessions=6 busyEpochRefused=3 lateStartRefused=3 mappingsReleased=1 terminalClosed=1 duplicateDriverRefused=3 hz="<<config.reset_hz<<" trace="<<allTrace<<'\n';return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
 }

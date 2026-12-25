@@ -1,5 +1,10 @@
 # Rearme sem trabalho habilitado no perfil exclusivo
 
+Continuação posterior: a [elisão no serviço de um core](PUMP_SERVICO_R10.md)
+amplia o guarda para épocas com exatamente um slot. O texto e os resultados
+abaixo conservam a promoção anterior do perfil exclusivo; coortes com dois
+slots continuam sem esse atalho.
+
 O Scheduler checked passa a dispensar por padrão o pump que apenas
 reencontraria orçamento zero depois de uma instrução por orçamento. A
 alteração aplica-se ao perfil exclusivo contínuo. Serviço/coortes e a

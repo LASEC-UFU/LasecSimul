@@ -53,6 +53,8 @@ CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,std::s
     if(!m_epoch || m_epoch->scheduler!=&scheduler || core>=m_epoch->initial.size())throw std::invalid_argument("invalid checked service epoch/core");
     const char* retained=std::getenv("LASECSIMUL_LQEMU_IDLE_HORIZON");
     m_idlePlanning=idlePlanning && (!retained || std::string_view(retained)!="0");
+    const char* emptyPump=std::getenv("LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP");
+    m_skipEmptyPump=m_epoch->participants.size()==1 && (!emptyPump || std::string_view(emptyPump)=="1");
     m_hz=m_epoch->initial[core].own.frequency_hz;initializeTimer();
     if(m_epoch->participants[core])throw std::invalid_argument("service epoch core already has a driver");
     m_epoch->participants[core]=this;
@@ -493,11 +495,13 @@ void CheckedCpuScheduler::step()
     else if(run.result.stop!=LQ_STOP_EXIT && run.result.stop!=LQ_STOP_BUDGET)m_terminal=true;
     // The retained same-time pump normally observes no available cycle and
     // rearms at the next edge. Do not elide it when it can drain a commit,
-    // apply a clock boundary, retire, catch up time, or coordinate a service.
+    // apply a clock boundary, retire, catch up time, or coordinate peers.
+    // A one-core epoch has no peer FIFO/frontier to coordinate here; its
+    // native clock and binding were still checked by account().
     // Quiet observers also retain their FIFO position before the next edge.
     // Planned AVR instructions retain their separate admission/completion path.
     const auto completedEdge=edgeNs(0);
-    if(m_skipEmptyPump && m_continuous && !m_epoch && !m_terminal && !m_result.status &&
+    if(m_skipEmptyPump && m_continuous && (!m_epoch || m_epoch->participants.size()==1) && !m_terminal && !m_result.status &&
        !status && run.has_stop && run.result.cycles && run.result.stop==LQ_STOP_BUDGET &&
        completedEdge==now && m_scheduler.nextEventSnapshotNs()>now &&
        (!m_board.boundaryPending || !m_board.boundaryPending()))arm(edgeNs(1));

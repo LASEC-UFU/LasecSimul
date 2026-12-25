@@ -1,5 +1,9 @@
 # IRQ100k no Core: exclusivo e serviço
 
+Continuação: o [guarda para serviço de um core](PUMP_SERVICO_R10.md)
+foi implementado e medido depois desta comparação. Os resultados abaixo
+permanecem como referência anterior, sem misturar as duas séries.
+
 Em 25/12/2026, o serviço de um core não reproduziu no circuito completo a
 vantagem observada no [microbenchmark de grants nativos](CAMINHOS_GRANTS_NATIVOS_R10.md).
 Nos 14 pares por compilador, a mediana das razões serviço/exclusivo foi
