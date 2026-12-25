@@ -1,0 +1,202 @@
+{
+  "passed": true,
+  "entries": {
+    "audio-0/cadence.vhd": "e87a456325a1c8031027d97a65fff4a4c2f518e1b89676b31b036b57b9464a72",
+    "audio-0/core.log": "94b3ae28b05162057473dfae1875b79d52045f00b80fc7c42f7c40f89c2a4a96",
+    "audio-3/cadence.vhd": "e87a456325a1c8031027d97a65fff4a4c2f518e1b89676b31b036b57b9464a72",
+    "audio-3/core.log": "9fd9645ca3c812f1db4dec1a20d892221ae78ff55943fb266efe57314b8bdf12",
+    "campaign/executed-source/benchmark-fpga-cadence.cjs": "dc129d757bdb3a766bfdac70c1c9ca435368d397e932d75e5b199496b3a7a34e",
+    "campaign/executed-source/monitor_simulation_processes.py": "d7d1b5b4b1989e2d0aedfe443bdb0e29d8171635488039b4966272abf744cac3",
+    "campaign/report.json": "619ecce3df32750904a794da56177276ee42a5a091e12ea96171771b98b5b8ab",
+    "campaign/runs.json": "620082b5c8fe2bc23253784c1dc0aa964e15b351dc38db6332e61df485194853",
+    "journal-control/mid-run-journal.json": "6a0135dac8342964cf0d2a50e238b13ea53d3b4c962729a6e3809add93e2e759",
+    "journal-control/report.json": "92845a83b0fd8f52dd805ee9432a1a5e4ad333b38689c5c516d1325f07f2aa25",
+    "source/engine/integration/qemu-static/monitor_simulation_processes.py": "445b3790f7fa7fb4fe199019f0a2e8fa2e955de91cf581196228edc778a0f20a",
+    "source/engine/integration/qemu-static/publish_fpga_soak.py": "d6681bf4393ac2fb345c6115695a9a1c16665b4df3bd1c394fafc383bf712235",
+    "source/engine/integration/qemu-static/verify_monitor_journal.py": "21aa55c036add9d68514226c38f410bfeb7d4fb3f758fda3523bd88f0c065bcb",
+    "source/extension/test/e2e/audio-live-timing.cjs": "5902117bbeaa4decb706f5d00778eef985f8a3031db3564ef15aea5873ade198",
+    "source/extension/test/e2e/benchmark-fpga-cadence.cjs": "c90bba1c1824ef50a1be5c147ee2906054548108ec4a74ffa6e7cc87dd935c16",
+    "summary.json": "acaa0c911dc2d6c99fd562f4bb3e147b41a6de502f17e8ea5030dc1ea560cb19"
+  },
+  "archiveSha256": "bc35d9dbd740f13cc5024ac1a15fe030ed0540953848194a3b27b8d57ed1ce58",
+  "summary": {
+    "passed": true,
+    "rows": [
+      {
+        "rate": 3,
+        "rows": 18024789,
+        "windows": 60,
+        "wallSeconds": 120.0418942,
+        "virtualSeconds": 360.12545,
+        "weightedRate": 2.9999980623431384,
+        "lowerBound": 2.999964944292389,
+        "upperBound": 3.0000311811251077,
+        "minWindowRate": 2.9955973260918287,
+        "medianWindowRate": 3.0000339193678833,
+        "maxWindowRate": 3.0060132891652884,
+        "firstTenMedianRate": 2.99994811415619,
+        "lastTenMedianRate": 3.00045765436936,
+        "maxUnread": 2739,
+        "audioSha256": "99aa2ae8a11ed35fb04487fff34d1a417edf500d4a8ba4f064543f01e2b41089",
+        "resources": {
+          "core": {
+            "samples": 59,
+            "elapsedSeconds": 117.2789926000114,
+            "firstWorkingSetBytes": 11726848,
+            "lastWorkingSetBytes": 12509184,
+            "peakWorkingSetBytes": 12857344,
+            "workingSetDeltaBytes": 782336,
+            "firstPrivateBytes": 11120640,
+            "lastPrivateBytes": 12218368,
+            "peakPrivateBytes": 12234752,
+            "privateDeltaBytes": 1097728,
+            "cpuSeconds": 66.15625,
+            "cpuCoreEquivalent": 0.5640929251978718,
+            "privateQuarterMedianBytes": [
+              11407360.0,
+              11788288,
+              11763712,
+              12218368
+            ],
+            "workingSetQuarterMedianBytes": [
+              12128256.0,
+              12435456,
+              12410880,
+              12509184
+            ]
+          },
+          "ghdl": {
+            "samples": 59,
+            "elapsedSeconds": 117.2789926000114,
+            "firstWorkingSetBytes": 13053952,
+            "lastWorkingSetBytes": 13000704,
+            "peakWorkingSetBytes": 13053952,
+            "workingSetDeltaBytes": -53248,
+            "firstPrivateBytes": 5201920,
+            "lastPrivateBytes": 5099520,
+            "peakPrivateBytes": 5201920,
+            "privateDeltaBytes": -102400,
+            "cpuSeconds": 56.21875,
+            "cpuCoreEquivalent": 0.47935908003352456,
+            "privateQuarterMedianBytes": [
+              5201920.0,
+              5169152,
+              5099520,
+              5099520
+            ],
+            "workingSetQuarterMedianBytes": [
+              13053952.0,
+              13037568,
+              13000704,
+              13000704
+            ]
+          }
+        }
+      },
+      {
+        "rate": 0,
+        "rows": 41346001,
+        "windows": 60,
+        "wallSeconds": 120.04180455000001,
+        "virtualSeconds": 832.129041667,
+        "weightedRate": 6.931993773222563,
+        "lowerBound": 6.931988388365849,
+        "upperBound": 6.931999158087643,
+        "minWindowRate": 5.9861370862208005,
+        "medianWindowRate": 6.954436263884356,
+        "maxWindowRate": 7.8840110391071425,
+        "firstTenMedianRate": 6.876706150728917,
+        "lastTenMedianRate": 7.111295896862885,
+        "maxUnread": 1,
+        "audioSha256": "f9e26aed75de9f4ef4e71b5b0828f758855b839fd448598af7f5d6d3c303e239",
+        "resources": {
+          "core": {
+            "samples": 59,
+            "elapsedSeconds": 117.27622559998417,
+            "firstWorkingSetBytes": 12611584,
+            "lastWorkingSetBytes": 13082624,
+            "peakWorkingSetBytes": 13082624,
+            "workingSetDeltaBytes": 471040,
+            "firstPrivateBytes": 12386304,
+            "lastPrivateBytes": 12558336,
+            "peakPrivateBytes": 12558336,
+            "privateDeltaBytes": 172032,
+            "cpuSeconds": 134.5625,
+            "cpuCoreEquivalent": 1.1473979428616448,
+            "privateQuarterMedianBytes": [
+              12384256.0,
+              12333056,
+              12271616,
+              12292096
+            ],
+            "workingSetQuarterMedianBytes": [
+              12609536.0,
+              12746752,
+              12795904,
+              12906496
+            ]
+          },
+          "ghdl": {
+            "samples": 59,
+            "elapsedSeconds": 117.27622559998417,
+            "firstWorkingSetBytes": 13049856,
+            "lastWorkingSetBytes": 13000704,
+            "peakWorkingSetBytes": 13049856,
+            "workingSetDeltaBytes": -49152,
+            "firstPrivateBytes": 5226496,
+            "lastPrivateBytes": 5128192,
+            "peakPrivateBytes": 5226496,
+            "privateDeltaBytes": -98304,
+            "cpuSeconds": 107.421875,
+            "cpuCoreEquivalent": 0.9159731603778225,
+            "privateQuarterMedianBytes": [
+              5226496.0,
+              5226496,
+              5128192,
+              5128192
+            ],
+            "workingSetQuarterMedianBytes": [
+              13049856.0,
+              13049856,
+              13000704,
+              13000704
+            ]
+          }
+        }
+      }
+    ],
+    "resourceSampleSha256": {
+      "audio-3": "3104301a0e2c35110774a4ef73da8df6aa601afe7629518b9712703e0a69720d",
+      "audio-0": "c202003cb8ebc8757f4f2eecd8d83f8670948ba18953fe934e05096832480adb"
+    },
+    "scope": "Two 120-second actual-main FPGA/audio cases. Core/GHDL resource aggregates only; raw samples remain private.",
+    "historicalSourceBindings": [
+      {
+        "original": "C:\\SourceCode\\LasecSimul\\extension\\test\\e2e\\benchmark-fpga-cadence.cjs",
+        "executedSnapshot": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-fpga-soak-b5d05264d39c4737887887993c1a1b1b\\source\\benchmark-fpga-cadence.cjs",
+        "sha256": "dc129d757bdb3a766bfdac70c1c9ca435368d397e932d75e5b199496b3a7a34e"
+      },
+      {
+        "original": "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\monitor_simulation_processes.py",
+        "executedSnapshot": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-fpga-soak-b5d05264d39c4737887887993c1a1b1b\\source\\monitor_simulation_processes.py",
+        "sha256": "d7d1b5b4b1989e2d0aedfe443bdb0e29d8171635488039b4966272abf744cac3"
+      }
+    ],
+    "journalControl": {
+      "passed": true,
+      "beforeFinalReport": true,
+      "bytes": 683,
+      "rows": 2,
+      "prefixSha256": "5e058541f35488213b855a970034ecacf357aa4956858b16ed0039f0608f708e"
+    },
+    "limits": [
+      "No MCU/PLC, browser or playback in this fixture; no whole-application or seven-platform acceptance.",
+      "One process per case, no independent repeats; 120 seconds is not a long soak or proof against memory leaks.",
+      "Resource samples every approximately two seconds, excluding first five seconds; extrema are sampled, not instantaneous.",
+      "CPU expressed as CPU-seconds per wall-second for each process, not percentage of the whole PC.",
+      "Consumer Node memory/CPU, thermal sensors and host health are not measured by this campaign.",
+      "The 120-second campaign used the initial buffered sampler; the subsequent short control verifies the journal version before final report creation, not recovery after power loss.",
+      "No build or installed-runtime replacement; uses the accepted private Core/VPI pair."
+    ]
+  }
+}

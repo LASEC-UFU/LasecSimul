@@ -1,5 +1,7 @@
 # Desempenho, precisão e custo
 
+Atualização FPGA/áudio: a [consulta limitada](CONSULTA_LIMITADA_FPGA_R10.md) foi incorporada após gates de protocolo e dados. A [medição de 120 segundos por fator](SUSTENTACAO_FPGA_AUDIO_R10.md) observou 2,999998x solicitado a 3x e 6,931994x em Livre, com 59.370.790 amostras e agregados Core/GHDL. Não representa ganho de IRQ100k nem soak prolongado/throughput do sistema completo.
+
 Atualização FPGA: as [notificações Core/GHDL](NOTIFICACOES_FPGA_R09.md)
 observaram mediana pareada de 201,001x no transporte isolado e reduziram
 um processo misto de 156,95 s para 2,11 s, incluindo partida/pausas/ACKs/Stop.
