@@ -1,5 +1,10 @@
 # Perfil ARM derivado do mapa de link
 
+Continuação: a [receita v4 com geradores QAPI/trace](GERADORES_NATIVOS_R02.md)
+preserva este perfil de 722 unidades e regenera 604 de suas entradas de
+out-module. Os resultados abaixo conservam a receita v3 anterior; os demais
+geradores/configurações, provisionamento, fontes/notices e CI seguem abertos.
+
 Continuação do [SDK relocado](SDK_RELOCAVEL_R02.md). A receita congelada
 compilava 916 unidades: 457 explícitas e 459 membros de dois arquivos
 estáticos. O mapa da DLL aceita seleciona 259 de 449 membros do primeiro
