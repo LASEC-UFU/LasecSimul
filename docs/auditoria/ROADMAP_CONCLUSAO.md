@@ -40,4 +40,10 @@ As estimativas da auditoria principal referem-se apenas a piloto delimitado. Nã
 
 ## Progresso posterior: serviço público/Core
 
+A [atualização dos fontes próprios na reconstrução ARM](ATUALIZACAO_FONTES_PROPRIOS_R02.md)
+integra a recuperação de falhas parciais de dois cores e o orçamento de
+cache de 64 MiB à receita de reconstrução completa, por um perfil fechado
+de quatro arquivos. O pacote v8 anterior permanece intacto. Este avanço
+de R02 não encerra os gates restantes de produto e distribuição.
+
 A [entrega parcial R01](SERVICO_PUBLICO_CORE_R01.md) implementou a capacidade de serviço opcional, o bootstrap próprio e o host de baixo nível no Core. Reconstrução nativa completa, 390 sessões lógicas GCC/MSVC, ABI para um e dois cores e regressões do caminho legado passaram. R01 continua aberto para Scheduler/tempo, falhas parciais, corpus e lifecycle; R03–R10 mantêm seus gates. Este marco não encerra a auditoria, não aprova novos chips e não mede a vazão de IRQ 100 kHz ou fatores/Livre.

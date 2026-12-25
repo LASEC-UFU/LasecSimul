@@ -26,6 +26,7 @@ def main():
     if not __debug__:raise SystemExit('Run without Python -O')
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('candidate','native','service','corpus','benchmark','output'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--historical-driver',type=Path,help='Exact preserved SDK driver referenced by the frozen corpus')
     args=p.parse_args();out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
     loaded={name:json.loads(getattr(args,name).read_text()) for name in ('candidate','native','service','corpus','benchmark')}
     candidate,native,service,corpus,bench=[loaded[name] for name in ('candidate','native','service','corpus','benchmark')]
@@ -35,10 +36,17 @@ def main():
     inputs={str(getattr(args,name).resolve()):sha(getattr(args,name)) for name in loaded}
     for name in ('test_arm_cache_candidate.py','test_native_sdk_equivalence.py','compare_irq_mmio_trace.py','test_service_api.py','test_context_retirement.py'):
         file=Path(__file__).with_name(name).resolve();inputs[str(file)]=sha(file)
-    protected={};artifacts={};commands=[];memory=[];replays=[];measured=[]
+    protected={};artifacts={};commands=[];memory=[];replays=[];measured=[];historical_bindings=[]
     for report in (candidate,service,corpus,bench):
         for group in ('inputs','protected','artifacts'):
-            for file,digest in report.get(group,{}).items():assert sha(file)==digest,file;protected[file]=digest
+            for file,digest in report.get(group,{}).items():
+                if sha(file)!=digest:
+                    assert report is corpus and group=='inputs' and args.historical_driver is not None,file
+                    assert Path(file).resolve()==Path(__file__).with_name('native_packet_sdk.py').resolve(),file
+                    snapshot=args.historical_driver.resolve();assert snapshot!=Path(file).resolve() and sha(snapshot)==digest
+                    protected[str(snapshot)]=digest
+                    historical_bindings.append(dict(recordedPath=file,snapshot=str(snapshot),sha256=digest,executed=False))
+                else:protected[file]=digest
     env=dict(os.environ);env['PATH']='C:/SourceCode/tools/msys64/ucrt64/bin;'+env['PATH']
     for key in list(env):
         if key.startswith(('LQEMU_','LASECSIMUL_TEST_','LASECSIMUL_LQEMU_')):env.pop(key)
@@ -114,7 +122,7 @@ def main():
     verify(native);verify(candidate_native)
     for file,digest in {**inputs,**protected,**artifacts}.items():assert sha(file)==digest,file
     save(out/'report.json',dict(passed=True,inputs=inputs,protected=protected,artifacts=artifacts,commands=commands,memory=memory,corpus=replays,performance=measured,statistics=stats,
-        normalizerControls=normalizer_controls,traceControls=trace_controls,mmioEqual=True,ramEqual=True,cacheMiB=64,promoted=False,fullAuditComplete=False))
+        historicalSourceBindings=historical_bindings,normalizerControls=normalizer_controls,traceControls=trace_controls,mmioEqual=True,ramEqual=True,cacheMiB=64,promoted=False,fullAuditComplete=False))
     print(json.dumps(dict(passed=True,corpus=len(replays),statistics=stats)))
 
 

@@ -187,6 +187,11 @@ def clone(args):
 
 def build(args):
     p=args.packet.resolve();sdk=args.sdk_root.resolve();out=args.output.resolve();recipe=packet(p);external=sdk_files(recipe,sdk)
+    driver_sha=sha(Path(__file__).resolve())
+    owned=None
+    if getattr(args,'owned_update',None):
+        from native_owned_update import load
+        owned=load(p,recipe,args.owned_update)
     assert len(recipe['units'])==(722 if recipe['version'] in (3,4,5,6,7,8) else 916)
     if args.mode=='generate' and recipe['version'] not in (4,5,6,7,8):raise ValueError('generate requires a generator packet')
     if recipe['version'] in (4,5,6,7,8):generator_module(p,recipe).runtime(args.generator_python.resolve(),recipe['generation']['pythonRuntime'])
@@ -194,10 +199,13 @@ def build(args):
     env=environment(sdk);observations={}
     assert Path(shutil.which('cc.exe',path=env['PATH'])).resolve()==child(sdk,'bin/cc.exe')
     out.mkdir(parents=True,exist_ok=False);source=out/'source';source.mkdir();source_hashes={};commands=[];logs=out/'logs';logs.mkdir()
+    recipe_sha=sha(p/'recipe.json')
+    if owned:
+        save(out/'build-recipe.json',owned['identity']);recipe_sha=sha(out/'build-recipe.json')
     def expand(value):return value.replace('@@SOURCE@@',source.as_posix()).replace('@@OUTPUT@@',out.as_posix()).replace('@@SDK@@',sdk.as_posix())
     for name,row in recipe['files'].items():
         dest=child(source,str(Path(name).relative_to('fs')));dest.parent.mkdir(parents=True,exist_ok=True)
-        raw=(p/name).read_bytes()
+        raw=owned['payloads'][name] if owned and name in owned['payloads'] else (p/name).read_bytes()
         for token,value in ((b'@@SOURCE@@',source.as_posix()),(b'@@OUTPUT@@',out.as_posix()),(b'@@SDK@@',sdk.as_posix())):raw=raw.replace(token,value.encode())
         dest.write_bytes(raw);source_hashes[str(dest)]=sha(dest)
     configuration_hashes=configuration_module(p,recipe).run(p,recipe,args,source,out,sdk) if recipe['version'] in (7,8) else {}
@@ -208,7 +216,10 @@ def build(args):
         source_hashes.update(generation['generatedHashes'])
     if args.mode=='generate':
         assert generation is not None,'generate requires a generator packet'
-        save(out/'report.json',dict(passed=True,recipeSha256=sha(p/'recipe.json'),sourceHashes=source_hashes,
+        if owned:
+            for name,digest in owned['inputs'].items():assert sha(name)==digest,'owned update changed during generation'
+        assert sha(Path(__file__).resolve())==driver_sha,'build driver changed during generation'
+        save(out/'report.json',dict(passed=True,recipeSha256=recipe_sha,baseRecipeSha256=sha(p/'recipe.json'),ownedUpdateInputs=owned['inputs'] if owned else {},sourceHashes=source_hashes,
             externalHashes=external,generationReportSha256=sha(out/'generation-report.json'),
             generatedSnapshotsReused=False,compilerInvoked=bool(configuration_hashes),nativeProviderObjectsBuilt=False,configurationReportSha256=sha(out/'configuration-report.json') if configuration_hashes else None,fullAuditComplete=False))
         print(json.dumps(dict(passed=True,generatedOutputs=generation['requiredOutputs']+len(configuration_hashes),compilerInvoked=bool(configuration_hashes),nativeProviderObjectsBuilt=False)),flush=True)
@@ -265,9 +276,13 @@ def build(args):
         assert file.is_relative_to(out) or file in allowed,('link input escaped relocated closure',str(file));linked[str(file)]=sha(file)
     for group in (source_hashes,external,frozen):
         for file,digest in group.items():assert sha(file)==digest,file
+    if owned:
+        for name,digest in owned['inputs'].items():assert sha(name)==digest,'owned update changed during build'
+    assert sha(Path(__file__).resolve())==driver_sha,'build driver changed during build'
     dll=Path(link[link.index('-o')+1])
     save(out/'report.json',dict(passed=True,sourceUnits=len(rows),nativeObjectReuse=False,sourceTreeRelocated=True,sdkRelocated=str(sdk)!=recipe['sdkOriginalRoot'],
-        sdkRoot=str(sdk),recipeSha256=sha(p/'recipe.json'),provider=str(dll),providerSha256=sha(dll),sourceHashes=source_hashes,dependencyHashes=frozen,
+        sdkRoot=str(sdk),recipeSha256=recipe_sha,baseRecipeSha256=sha(p/'recipe.json'),ownedUpdateInputs=owned['inputs'] if owned else {},ownedUpdate=owned['identity'] if owned else None,
+        buildDriverSha256=driver_sha,provider=str(dll),providerSha256=sha(dll),sourceHashes=source_hashes,dependencyHashes=frozen,
         externalHashes=external,objectHashes={row['output']:sha(row['output']) for row in rows},linkInputHashes=linked,commands=rows,executions=commands,
         linkCommand=link,archiveCommands=archive_commands,toolObservations=observations,systemRuntimeImports=recipe['systemRuntimeImports'],
         archiveProfile=recipe.get('archiveProfile'),generationReportSha256=sha(out/'generation-report.json') if generation else None,
@@ -284,6 +299,7 @@ def main():
         if name=='prepare':p.add_argument('--native',type=Path,required=True)
         if name in ('build','generate'):
             p.add_argument('--jobs',type=int,default=2)
+            p.add_argument('--owned-update',type=Path,help='Hash-bound reviewed own-source update, without changing the base packet')
             p.add_argument('--generator-python',type=Path,default=Path(sys.executable))
             for option in ('configuration-source-root','configuration-sdk-root','configuration-python','configuration-work-root'):
                 p.add_argument('--'+option,type=Path)
