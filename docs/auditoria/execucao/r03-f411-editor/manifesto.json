@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "3a992383428b530f798fcaae4f58d4cd2b9c3cde0f864ac968f6dd2c9c5eee26",
+  "textEntries": 60,
+  "scope": "Experimental STM32F411CE editor, portable project, descriptor binding and logical Stop/Start",
+  "executionEpochs": 14,
+  "gpioTransitions": 56,
+  "requestedRates": [
+    "0",
+    "1",
+    "1.5",
+    "2",
+    "2.5",
+    "3",
+    "switch"
+  ],
+  "unitSuites": 5,
+  "browserScenarios": 1,
+  "vscodeSurfaceMocked": true,
+  "compiledCppUnits": 2,
+  "reusedMainObjects": 85,
+  "nativeProviderSha256": "07754d767720afd56cf81ddcfe74a6548dcb53fa56da8d7720051462ceb71fc7",
+  "samRegressionEpochs": 2,
+  "currentAvrRegressionEpochs": 4,
+  "historicalAvrProviderRefusedByBothMains": true,
+  "binariesPublished": false,
+  "pcLogsPublished": false,
+  "throughputMeasured": false,
+  "fullBoardAccepted": false,
+  "fullNativeRestartUnloadAccepted": false,
+  "fullAuditComplete": false
+}

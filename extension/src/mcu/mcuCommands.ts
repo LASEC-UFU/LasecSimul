@@ -405,6 +405,13 @@ const FIRMWARE_DIAGNOSTIC_KEY = "firmware";
  * `debuggedTargetId`: este MCU fica para o depurador carregar (`mcuDebug.ts`), parado na primeira instrução. */
 export async function ensureAllMcuFirmwareUpToDate(options: McuCommandOptions, debuggedTargetId?: string): Promise<{ ok: true } | { ok: false; message: string }> {
   const entries = collectMcuHostEntries(options);
+  if (entries.some(entry => entry.checkedMcu?.profile === "stm32f411ce") &&
+      entries.filter(entry => entry.checkedMcu?.profile === "stm32f411ce" || entry.checkedMcu?.profile === "sam3x-pio-clock").length > 1) {
+    const message = "O perfil STM32F411CE experimental suporta um MCU ARM checked por execucao. Clocks independentes ainda nao estao disponiveis.";
+    logSimulation("error", message, { stage: "firmware" });
+    reportFirmwareDiagnostic(state.currentProjectFilePath, FIRMWARE_DIAGNOSTIC_KEY, message);
+    return { ok: false, message };
+  }
   if (entries.filter(entry => entry.checkedMcu?.profile === "sam3x-pio-clock").length > 1) {
     const message = "O perfil SAM3X experimental suporta um MCU por execucao. Clocks independentes de varios SAM3X ainda nao estao disponiveis.";
     logSimulation("error", message, { stage: "firmware" });

@@ -7,7 +7,7 @@ import type { ProjectCheckedMcuConfig } from "../project/ProjectTypes";
 import { validateCheckedMcuConfig } from "../project/checkedMcuProject";
 
 type Profile = ProjectCheckedMcuConfig["profile"];
-const setting = (profile: Profile) => profile === "sam3x-pio-clock" ? "sam3xProviderPath" : "avrProviderPath";
+const setting = (profile: Profile) => profile === "stm32f411ce" ? "stm32f411ProviderPath" : profile === "sam3x-pio-clock" ? "sam3xProviderPath" : "avrProviderPath";
 const loaded = new WeakMap<CoreClient, Map<string, { executionId: string; key: string }>>();
 
 function providerPath(profile: Profile): string {
@@ -16,7 +16,7 @@ function providerPath(profile: Profile): string {
 
 /** Environment configuration, never a path copied from a project into a DLL load. */
 export async function chooseCheckedProviderIfMissing(profile: Profile = "avr-gpio"): Promise<boolean> {
-  const configured = providerPath(profile), name = profile === "sam3x-pio-clock" ? "ARM SAM3X" : "AVR";
+  const configured = providerPath(profile), name = profile === "stm32f411ce" ? "ARM STM32F411CE" : profile === "sam3x-pio-clock" ? "ARM SAM3X" : "AVR";
   if (path.isAbsolute(configured) && fs.existsSync(configured)) return true;
   const selected = (await vscode.window.showOpenDialog({ canSelectMany: false,
     filters: { [`Provider ${name} experimental`]: ["dll"] }, title: `Selecionar provider ${name} experimental do LQEMU` }))?.[0];
@@ -54,7 +54,7 @@ export async function loadCheckedProjectFirmware(client: CoreClient, instanceId:
     throw new Error("O firmware, descritor ou provider mudou. Pare a simulacao antes de recarregar o MCU checked.");
   }
   const firmwareFormat = format === ".elf" ? "elf" as const : "bin" as const;
-  const result = profile.profile === "sam3x-pio-clock"
+  const result = profile.profile !== "avr-gpio"
     ? (await client.loadCheckedMcuFirmwareGroup([{ instanceId, cpuLibrary, chipDescriptor, firmwarePath, firmwareFormat }])).instances[0]!
     : await client.loadCheckedMcuFirmware(instanceId, firmwarePath, { cpuLibrary, chipDescriptor, firmwareFormat });
   if (result.runtimeIdentity.sessionExecutionId !== sessionExecutionId)

@@ -1,6 +1,6 @@
 /** Experimental root-circuit creation profile. Descriptor paths are relative
  * on disk and absolute in the editor. No native-library or firmware autoload. */
-export type CheckedMcuProfile = "avr-gpio" | "sam3x-pio-clock";
+export type CheckedMcuProfile = "avr-gpio" | "sam3x-pio-clock" | "stm32f411ce";
 export interface CheckedMcuSerialPort {label: string;usartIndex: number;canInjectRx: boolean;}
 /** Runtime inspection hint. It is refreshed from the Core and never saved in projects. */
 export function validatedCheckedSerialPorts(value: unknown): CheckedMcuSerialPort[] {

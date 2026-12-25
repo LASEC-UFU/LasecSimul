@@ -22,8 +22,8 @@ export async function insertCheckedMcuCommand(options: CheckedMcuInsertionOption
   if (pending) return false;
   pending = true;
   try {
-    const profile = options.profile ?? "avr-gpio", sam = profile === "sam3x-pio-clock";
-    const name = sam ? "SAM3X experimental" : "AVR experimental";
+    const profile = options.profile ?? "avr-gpio", sam = profile === "sam3x-pio-clock", f411 = profile === "stm32f411ce";
+    const name = f411 ? "STM32F411CE experimental" : sam ? "SAM3X experimental" : "AVR experimental";
     if (state.simulationStatus !== "stopped" || state.subcircuitEditingStack.length)
       throw new Error(`Insira o ${name} no circuito raiz com a simulacao parada.`);
     if (!(await options.ensureCoreConnected())) return false;
@@ -34,18 +34,18 @@ export async function insertCheckedMcuCommand(options: CheckedMcuInsertionOption
     const current = () => state.schematicState === original && state.currentProjectFilePath === projectPath &&
       !state.subcircuitEditingStack.length && state.simulationStatus === "stopped";
     const selected = (await vscode.window.showOpenDialog({ canSelectMany: false,
-      title: sam ? "Inserir SAM3X experimental: PIO e clock (3,3 V)" : "Inserir AVR experimental: descritor GPIO de laboratorio (5 V)", filters: { "Descritor LQEMU": ["lqchip"] } }))?.[0];
+      title: f411 ? "Inserir STM32F411CE experimental: descritor HAL/DMA (3,3 V)" : sam ? "Inserir SAM3X experimental: PIO e clock (3,3 V)" : "Inserir AVR experimental: descritor GPIO de laboratorio (5 V)", filters: { "Descritor LQEMU": ["lqchip"] } }))?.[0];
     if (!selected) return false;
     if (!client || state.coreClient !== client || !current()) throw new Error("O circuito mudou durante a selecao. Insira novamente no projeto atual.");
     const info = await client.inspectCheckedMcu({ profile, chipDescriptor: selected.fsPath });
-    if (info.profile !== profile || (sam ? info.model !== "cortex-m3" || info.pinIds.length !== 103 :
+    if (info.profile !== profile || (f411 ? info.model !== "cortex-m4f" || info.pinIds.length !== 36 : sam ? info.model !== "cortex-m3" || info.pinIds.length !== 103 :
         !["atmega328p", "atmega32u4"].includes(info.model) || info.pinIds.length !== (info.model === "atmega328p" ? 23 : 26)))
       throw new Error("Perfil MCU inesperado retornado pelo Core.");
     const properties = checkedMcuSymbolProperties({}, profile);
     const pins = info.pinIds.map((id, index) => ({ id, ...pinLocalPosition(id, index, info.pinIds.length, "mcu.checked", properties) }));
     const checkedMcu = validateCheckedMcuConfig("mcu.checked", { profile, chipDescriptor: selected.fsPath, pins })!;
     const component: WebviewComponentModel = { id: options.nextId(), typeId: "mcu.checked",
-      label: nextIndexedLabel("mcu.checked", sam ? "SAM3X8E (PIO/clock experimental)" : `AVR ${info.model} (GPIO experimental)`, original.components),
+      label: nextIndexedLabel("mcu.checked", f411 ? "STM32F411CE (experimental)" : sam ? "SAM3X8E (PIO/clock experimental)" : `AVR ${info.model} (GPIO experimental)`, original.components),
       x: 140 + original.components.length * 24, y: 140 + original.components.length * 24, rotation: 0,
       properties, pins, checkedMcu, checkedSerialPorts: validatedCheckedSerialPorts(info.serialPorts) };
     return await enqueueCoreMutation(async () => {

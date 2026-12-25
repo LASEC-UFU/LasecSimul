@@ -22,11 +22,12 @@ function toPipePath(name: string): string {
 
 type NotificationHandler = (n: NotificationEnvelope) => void;
 
-export type CheckedMcuCreationProfile = "avr-gpio" | "sam3x-pio-clock";
+export type CheckedMcuCreationProfile = "avr-gpio" | "sam3x-pio-clock" | "stm32f411ce";
 export interface CheckedMcuCreationOptions { profile: CheckedMcuCreationProfile; chipDescriptor: string }
 export type CheckedMcuInspection =
   | { profile: "avr-gpio"; model: "atmega328p" | "atmega32u4"; pinIds: string[]; serialPorts?: import("../ui/webview/checkedMcu").CheckedMcuSerialPort[] }
-  | { profile: "sam3x-pio-clock"; model: "cortex-m3"; pinIds: string[]; serialPorts?: import("../ui/webview/checkedMcu").CheckedMcuSerialPort[] };
+  | { profile: "sam3x-pio-clock"; model: "cortex-m3"; pinIds: string[]; serialPorts?: import("../ui/webview/checkedMcu").CheckedMcuSerialPort[] }
+  | { profile: "stm32f411ce"; model: "cortex-m4f"; pinIds: string[]; serialPorts?: import("../ui/webview/checkedMcu").CheckedMcuSerialPort[] };
 export interface CheckedMcuGroupMember {
   instanceId: string; cpuLibrary: string; chipDescriptor: string; firmwarePath: string;
   firmwareFormat?: "auto" | "elf" | "bin"; rawBase?: number | string;
@@ -316,7 +317,7 @@ export class CoreClient {
    * this is not an Arduino board selection or a native-library load. */
   async addCheckedMcu(options: CheckedMcuCreationOptions,
     pins: Array<{ id: string; x: number; y: number }> = [], instanceName = "") {
-    if (!["avr-gpio", "sam3x-pio-clock"].includes(options.profile) || !options.chipDescriptor.trim())
+    if (!["avr-gpio", "sam3x-pio-clock", "stm32f411ce"].includes(options.profile) || !options.chipDescriptor.trim())
       throw new Error("Perfil checked inválido ou descritor do chip vazio");
     return this.addComponent("mcu.checked", {}, pins, instanceName, [], undefined, options);
   }

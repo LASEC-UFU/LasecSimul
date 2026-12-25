@@ -62,6 +62,11 @@
         "icon": "$(circuit-board)"
       },
       {
+        "command": "lasecsimul.insertCheckedStm32F411",
+        "title": "LasecSimul: Inserir STM32F411CE experimental (3,3 V)",
+        "icon": "$(circuit-board)"
+      },
+      {
         "command": "lasecsimul.openCalculusLab",
         "title": "LasecSimul: Laboratório de Cálculo",
         "icon": "$(graph-line)"
@@ -468,6 +473,12 @@
           "default": "",
           "scope": "machine",
           "description": "Caminho absoluto da DLL ARM checked para o SAM3X8E experimental. O projeto conserva descritor e firmware; este perfil ainda não representa uma placa Due completa."
+        },
+        "lasecsimul.lqemu.stm32f411ProviderPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Caminho absoluto da DLL ARM checked para o STM32F411CE experimental. Usa o descritor HAL/DMA validado; não representa todos os periféricos ou uma revisão de placa Black Pill."
         },
         "lasecsimul.lqemu.avrProviderPath": {
           "type": "string",

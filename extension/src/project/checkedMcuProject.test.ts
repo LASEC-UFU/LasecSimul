@@ -24,11 +24,11 @@ const { state } = require("../state") as typeof import("../state");
 Module._load = load;
 
 (async () => {
- for (const profile of ["avr-gpio", "sam3x-pio-clock"] as const) {
+ for (const profile of ["avr-gpio", "sam3x-pio-clock", "stm32f411ce"] as const) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "lqemu-project-editor-"));
   const serializer = new ProjectSerializer(), project = createEmptyProject();
   const oldDirectory = path.join(directory, "old"), newDirectory = path.join(directory, "moved");
-  const pins = [{ id: profile === "avr-gpio" ? "PB0" : "PA29", x: 0, y: 0 }, { id: profile === "avr-gpio" ? "PB5" : "PB27", x: 64, y: 12 }];
+  const pins = [{ id: profile === "avr-gpio" ? "PB0" : profile === "stm32f411ce" ? "PA0" : "PA29", x: 0, y: 0 }, { id: profile === "avr-gpio" ? "PB5" : profile === "stm32f411ce" ? "PC13" : "PB27", x: 64, y: 12 }];
   const descriptor = path.join(oldDirectory, "chips", "chip-á.lqchip");
   project.components.push({ id: "avr", typeId: "mcu.checked", properties: { firmwarePath: path.join(oldDirectory, "firmware", "program.elf") }, label: "AVR laboratório",
     checkedMcu: { profile, chipDescriptor: descriptor, pins }, visual: { x: 23, y: 45, rotation: 90 } });

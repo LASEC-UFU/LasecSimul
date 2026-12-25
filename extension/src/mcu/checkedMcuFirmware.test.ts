@@ -7,15 +7,15 @@ import { MockCoreServer } from "../ipc/testSupport/MockCoreServer";
 import { PROTOCOL_VERSION, RequestEnvelope } from "../ipc/protocol";
 import type { McuCommandOptions } from "./mcuCommands";
 
-let provider = "", samProvider = "";const dialogs: string[] = [], notices: string[] = [], filters: unknown[] = [];
+let provider = "", samProvider = "", f411Provider = "";const dialogs: string[] = [], notices: string[] = [], filters: unknown[] = [];
 const Module = require("module") as { _load: (name: string, parent: NodeModule | null, main: boolean) => unknown };
 const load = Module._load;
 Module._load = function (name, parent, main): unknown {
   if (name === "vscode") return { env: { language: "pt-BR" }, ConfigurationTarget: { Global: 1 },
     workspace: { getConfiguration: (section: string) => ({
-      get: (key: string, fallback: unknown) => section === "lasecsimul.lqemu" ? key === "avrProviderPath" ? provider : key === "sam3xProviderPath" ? samProvider : fallback : fallback,
-      update: async (key: string, value: string, target: number) => { assert.ok(["avrProviderPath", "sam3xProviderPath"].includes(key));assert.strictEqual(target, 1);
-        if (key === "avrProviderPath") provider = value;else samProvider = value; },
+      get: (key: string, fallback: unknown) => section === "lasecsimul.lqemu" ? key === "avrProviderPath" ? provider : key === "sam3xProviderPath" ? samProvider : key === "stm32f411ProviderPath" ? f411Provider : fallback : fallback,
+      update: async (key: string, value: string, target: number) => { assert.ok(["avrProviderPath", "sam3xProviderPath", "stm32f411ProviderPath"].includes(key));assert.strictEqual(target, 1);
+        if (key === "avrProviderPath") provider = value;else if(key === "sam3xProviderPath") samProvider = value;else f411Provider = value; },
     }) },
     window: { showOpenDialog: async (options: { filters: unknown }) => { filters.push(options.filters);const file = dialogs.shift();return file ? [{ fsPath: file }] : undefined; },
       showErrorMessage: async (message: string) => { notices.push(message);return undefined; },
@@ -135,6 +135,16 @@ Module._load = load;
     state.schematicState.components.push({ ...state.schematicState.components[0]!, id: "sam-two" });
     assert.strictEqual((await commands.ensureAllMcuFirmwareUpToDate(options)).ok, false);
     assert.strictEqual(groups().length, groupCount, "unsupported independent SAM clocks must be refused before any partial load");
+    state.simulationStatus="stopped";
+    state.schematicState.components=[{id:"f411",typeId:"mcu.checked",label:"F411",properties:{},x:0,y:0,rotation:0,pins:[{id:"PC13",x:0,y:24}],
+      checkedMcu:{profile:"stm32f411ce",chipDescriptor:"chip.lqchip",pins:[{id:"PC13",x:0,y:24}]}}];
+    dialogs.push(elf,dll);await commands.chooseMcuFirmwareCommand("f411",options);assert.strictEqual(f411Provider,dll);
+    coreInstanceIdByComponentId.set("f411","9");await client.stopSimulation();await client.run({startPaused:true});
+    assert.strictEqual((await commands.ensureAllMcuFirmwareUpToDate(options)).ok,true);
+    assert.strictEqual(groups().length,groupCount+1);assert.strictEqual((await commands.ensureAllMcuFirmwareUpToDate(options)).ok,true);
+    assert.strictEqual(groups().length,groupCount+1);
+    state.schematicState.components.push({...state.schematicState.components[0]!,id:"f411-two"});
+    assert.strictEqual((await commands.ensureAllMcuFirmwareUpToDate(options)).ok,false);assert.strictEqual(groups().length,groupCount+1);
   } finally { state.coreClient = undefined;await client.stop();await server.stop(); }
   console.log("Checked firmware editor: selection/cancel/provider environment/startPaused/ELF-BIN/cache/content changes/Stop-Start/identity/failures/no QEMU fallback and legacy cache passed.");
 })().catch(error => { console.error(error);process.exitCode = 1; });

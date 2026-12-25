@@ -8,6 +8,7 @@
 #include "CheckedStm32UsartAdapter.hpp"
 #include "CheckedStm32DmaAdapter.hpp"
 #include "CheckedMemoryBus.hpp"
+#include "CheckedFirmwareProfile.hpp"
 #include "CheckedAcceptedInputs.hpp"
 #include "CheckedTimedModule.hpp"
 #include "CheckedSubwordModule.hpp"
@@ -723,9 +724,13 @@ public:
 };
 // Only DMA profiles advertise memory access. Other profiles keep the previous
 // CPU pump path, with no extra memory-drain mutex on every instruction.
-class DmaAdapter final:public Adapter,public CheckedMemorySource {
+class DmaAdapter final:public Adapter,public CheckedMemorySource,public CheckedFirmwareProfile {
+    std::vector<uint8_t> m_descriptor;
 public:
-    explicit DmaAdapter(std::span<const uint8_t> d):Adapter(d,true,true,true,true,true,true,true,true){}
+    explicit DmaAdapter(std::span<const uint8_t> d):Adapter(d,true,true,true,true,true,true,true,true),m_descriptor(d.begin(),d.end()){}
+    bool acceptsCheckedDescriptor(std::span<const uint8_t> d) const override {
+        return d.size()==m_descriptor.size() && std::equal(d.begin(),d.end(),m_descriptor.begin());
+    }
     void bindCheckedMemory(std::span<const CheckedMemoryRegion> regions) override {bindMemory(regions);}
     std::vector<CheckedMemoryRange> takeCheckedMemoryWrites() override {return takeMemoryWrites();}
     void releaseCheckedMemory() noexcept override {releaseMemory();}

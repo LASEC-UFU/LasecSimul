@@ -8,9 +8,9 @@ export function validateCheckedMcuConfig(typeId: string, value: unknown): Projec
   if (typeId !== "mcu.checked" || !value || typeof value !== "object" || Array.isArray(value)) return bad();
   const config = value as Record<string, unknown>;
   if (Object.keys(config).some(key => !["profile", "chipDescriptor", "pins"].includes(key)) ||
-      (config.profile !== "avr-gpio" && config.profile !== "sam3x-pio-clock") || typeof config.chipDescriptor !== "string" ||
+      (typeof config.profile !== "string" || !["avr-gpio", "sam3x-pio-clock", "stm32f411ce"].includes(config.profile)) || typeof config.chipDescriptor !== "string" ||
       !config.chipDescriptor.trim() || !Array.isArray(config.pins) ||
-      config.pins.length > (config.profile === "avr-gpio" ? 26 : 103)) return bad();
+      config.pins.length > (config.profile === "avr-gpio" ? 26 : config.profile === "stm32f411ce" ? 36 : 103)) return bad();
   const seen = new Set<string>();
   const pins = config.pins.map((value: unknown) => {
     if (!value || typeof value !== "object" || Array.isArray(value)) return bad();
@@ -27,6 +27,12 @@ export function validateCheckedMcuConfig(typeId: string, value: unknown): Projec
 
 function validPin(profile: unknown, id: string): boolean {
   if (profile === "avr-gpio") return /^P[B-F][0-7]$/.test(id);
+  if (profile === "stm32f411ce") {
+    const pin = /^P([ABCH])(0|[1-9][0-9]?)$/.exec(id);
+    if (!pin) return false;
+    const bit = Number(pin[2]);
+    return pin[1] === "A" ? bit <= 15 : pin[1] === "B" ? bit <= 15 && bit !== 11 : pin[1] === "C" ? bit >= 13 && bit <= 15 : bit <= 1;
+  }
   const match = /^P([A-D])(0|[1-9][0-9]?)$/.exec(id);
   if (!match) return false;
   const bit = Number(match[2]);

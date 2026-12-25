@@ -17,11 +17,13 @@ Module._load = load;
   const pinIds = [...Array.from({ length: 8 }, (_, i) => `PB${i}`), ...Array.from({ length: 7 }, (_, i) => `PC${i}`), ...Array.from({ length: 8 }, (_, i) => `PD${i}`)];
   const samPins = [...Array.from({ length: 30 }, (_, i) => `PA${i}`), ...Array.from({ length: 32 }, (_, i) => `PB${i}`),
     ...Array.from({ length: 30 }, (_, i) => `PC${i + 1}`), ...Array.from({ length: 11 }, (_, i) => `PD${i}`)];
+  const f411Pins = [...Array.from({ length: 16 }, (_, i) => `PA${i}`), ...Array.from({ length: 16 }, (_, i) => `PB${i}`).filter(id => id !== "PB11"), "PC13", "PC14", "PC15", "PH0", "PH1"];
   const received: RequestEnvelope[] = [], warnings: unknown[] = [];let refuse = false, stale = false, invalid = false, id = 0, serialPorts: unknown;
   const server = new MockCoreServer(`avr-insert-${process.pid}`, PROTOCOL_VERSION, msg => {
     received.push(msg);
     if (msg.type === "inspectCheckedMcu") {
-      const sam = (msg.payload as { profile: string }).profile === "sam3x-pio-clock";
+      const profile = (msg.payload as { profile: string }).profile, sam = profile === "sam3x-pio-clock";
+      if (profile === "stm32f411ce") return { id: msg.id, ok: true, payload: { profile, model: "cortex-m4f", pinIds: invalid ? [...f411Pins.slice(0, -1), "PB11"] : f411Pins, serialPorts } };
       return { id: msg.id, ok: true, payload: { profile: sam ? "sam3x-pio-clock" : "avr-gpio", model: sam ? "cortex-m3" : "atmega328p",
         pinIds: sam ? (invalid ? [...samPins.slice(0, -1), "PC0"] : samPins) : invalid ? [...pinIds.slice(0, -1), "PB0"] : pinIds, serialPorts } };
     }
@@ -69,6 +71,18 @@ Module._load = load;
       assert.deepStrictEqual({ x: pin.x, y: pin.y }, pinLocalPosition(pin.id, index, 103, sam.typeId, sam.properties));
       assert.ok(pin.y > 0 && pin.y < samBox.height);
       if (index >= 2) assert.ok(pin.y - sam.pins[index - 2]!.y >= 24);
+    });
+    assert.strictEqual(count("loadMcuFirmwareGroup"), 0);
+    const f411Options = { ...options, profile: "stm32f411ce" as const };
+    invalid = true;const beforeF411 = count("addComponent");
+    assert.strictEqual(await insertCheckedMcuCommand(f411Options), false);assert.strictEqual(count("addComponent"), beforeF411);invalid = false;
+    assert.strictEqual(await insertCheckedMcuCommand(f411Options), true);
+    const f411 = state.schematicState.components.at(-1)!;assert.strictEqual(f411.pins.length, 36);
+    assert.strictEqual(f411.checkedMcu!.profile, "stm32f411ce");
+    assert.strictEqual(componentBox(f411.typeId, f411.properties).height, 480);
+    f411.pins.forEach((pin,index) => {
+      assert.deepStrictEqual({x:pin.x,y:pin.y},pinLocalPosition(pin.id,index,36,f411.typeId,f411.properties));
+      if(index>=2)assert.ok(pin.y-f411.pins[index-2]!.y>=24);
     });
     assert.strictEqual(count("loadMcuFirmwareGroup"), 0);
     assert.deepStrictEqual(sam.checkedSerialPorts, []);

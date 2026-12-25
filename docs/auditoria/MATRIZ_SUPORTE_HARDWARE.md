@@ -1,5 +1,12 @@
 # Suporte prioritário e lacunas
 
+Atualização R03/R09: [STM32F411CE experimental no editor](F411_EDITOR_R03.md)
+acrescenta inserção, projeto portátil, seleção de firmware e 36 GPIOs lógicos
+CE/UFQFPN48 no Core principal. Passaram 14 épocas de Stop/Start e 56
+transições GPIO, sete opções de fator/troca e o navegador com bundles reais.
+Não certifica placa Black Pill, periféricos completos, monitor serial por
+bytes, HAL nesta rota do editor ou throughput. Demais lacunas abaixo continuam.
+
 Atualização R07: [ADC nominal do Leonardo](AVR_ADC32U4_CORE_R07.md)
 acrescenta os doze canais externos, MUX5, referências AVCC/2,56 V,
 DIDR0/2 e linha checked 28 (vetor 29), single/free-running. Passaram
