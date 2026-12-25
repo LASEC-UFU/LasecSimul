@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "configurationReportSha256": "31686ad8a4d32ed453a2b0512436237d9127d2a69c23bead164b23f18206580b",
+  "profileSha256": "869a93d229e96ff18433fc05d9c6a0483e5cea727c85c3a25a2be782914906a7",
+  "compilerDescriptorsSha256": "2550f56fe66efd57a63764f667f1a8adaf8c72cfb5e005cb98ab4ce3769f691d",
+  "excludedRoots": [
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\src-module",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-configure-55427cf688e84ff38d8222594a88968f\\src"
+  ],
+  "declaredMesonInputMatches": [],
+  "compilerDescriptorMatches": [],
+  "scope": "Declared Meson inputs and compile descriptors only; not an OS file-access audit"
+}

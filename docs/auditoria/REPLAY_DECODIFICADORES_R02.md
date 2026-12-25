@@ -1,5 +1,10 @@
 # Decodificadores determinísticos na receita ARM
 
+Continuação: a [configuração por fontes](CONFIGURACAO_POR_FONTES_R02.md)
+reproduz os seis headers restantes e o grafo completo do Meson. Sua
+integração à receita ainda está pendente; os números desta campanha v6
+permanecem preservados abaixo.
+
 A receita v6 integra a política de ordenação da
 [investigação anterior](ORDEM_DETERMINISTICA_DECODERS_R02.md) ao executor
 Python auditado. Regenera oito includes de decodificadores além das 624
