@@ -33,9 +33,9 @@ static _Thread_local unsigned char thread_token;
 static _Thread_local unsigned callback_depth;
 #endif
 #define DATA_TAG UINT32_C(0x800000)
-#define IO_LIMIT 16u
+#define IO_FIRST 0x20u
+#define IO_BYTES 0xe0u
 #define BREAK_LIMIT 8u
-typedef struct IoMap {uint32_t base,size;unsigned access;} IoMap;
 struct LqCpu {
     const void *owner;
     const LqAvrPrototypeProfile *profile;
@@ -48,7 +48,9 @@ struct LqCpu {
     uint32_t completed_irq;
     bool planning;
     uint8_t *flash,*ram;
-    IoMap io[IO_LIMIT];unsigned io_count;
+    /* Finite AVRe I/O space: exact per-byte permissions, no arbitrary
+     * window-count ceiling or range scan on every peripheral access. */
+    uint8_t io_access[IO_BYTES];
     uint32_t breaks[BREAK_LIMIT];unsigned break_count;
     uint64_t levels;
     bool started,initialized,busy,failed;
@@ -65,10 +67,7 @@ static int guard(LqCpu *cpu)
 }
 static bool io_allowed(LqCpu *cpu,uint16_t address,unsigned access)
 {
-    const uint32_t tagged=DATA_TAG+address;
-    for(unsigned i=0;i<cpu->io_count;++i)
-        if(tagged>=cpu->io[i].base && tagged-cpu->io[i].base<cpu->io[i].size && (cpu->io[i].access&access))return true;
-    return false;
+    return address>=IO_FIRST && address<0x100 && (cpu->io_access[address-IO_FIRST]&access);
 }
 static int io_read(void *opaque,uint16_t address,uint64_t cycle,uint8_t *value)
 {
@@ -141,10 +140,9 @@ static int map_cpu(LqCpu *cpu,uint32_t base,uint32_t size,void *host,unsigned ac
     if(!size || !access || (access&~7u) || (uint64_t)base+size>UINT64_C(0x100000000))return -EINVAL;
     if(!host){
         if(base<DATA_TAG+0x20 || (uint64_t)base+size>DATA_TAG+0x100 || (access&4))return -ENOTSUP;
-        for(unsigned i=0;i<cpu->io_count;++i)
-            if((uint64_t)base<cpu->io[i].base+cpu->io[i].size && (uint64_t)cpu->io[i].base<base+size)return -EEXIST;
-        if(cpu->io_count==IO_LIMIT)return -ENOSPC;
-        cpu->io[cpu->io_count++]=(IoMap){base,size,access};return 0;
+        const unsigned first=base-DATA_TAG-IO_FIRST;
+        for(unsigned i=0;i<size;++i)if(cpu->io_access[first+i])return -EEXIST;
+        memset(cpu->io_access+first,(int)access,size);return 0;
     }
     if(size>UINTPTR_MAX-(uintptr_t)host)return -EINVAL;
     if(overlap(host,size,cpu,sizeof(*cpu)) || overlap(host,size,cpu->flash,cpu->flash?cpu->profile->flash_bytes:0) ||

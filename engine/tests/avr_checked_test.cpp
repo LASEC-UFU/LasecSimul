@@ -38,8 +38,34 @@ static uint32_t read_host(void *opaque,uint32_t address,unsigned size,uint64_t c
 }
 static uint64_t reg(const LqCpuEngineChecked *api,LqCpu *cpu,unsigned index,unsigned width)
 {uint64_t value=UINT64_MAX;unsigned bits=0;CHECK(!api->get_reg(cpu,index,&value,&bits) && bits==width);return value;}
+static void io_space(Lookup lookup,const std::vector<uint8_t>& descriptor,const char* model){
+    const auto* api=lookup("avr-experimental",2);CHECK(api);LqCpu* cpu=nullptr;Bus bus;bus.api=api;LqCpuHost host{&bus,read_host,write_host};
+    LqCpuCreateInfo info{2,model,descriptor.data(),descriptor.size()};std::array<uint8_t,32768> flash{};std::vector<uint8_t> ram(std::string(model)=="atmega32u4"?2560:2048);
+    CHECK(!api->create(&info,&host,&cpu) && !api->start(cpu));bus.cpu=cpu;CHECK(!api->map(cpu,0,32768,flash.data(),5) && !api->map(cpu,0x800100,uint32_t(ram.size()),ram.data(),3));
+    CHECK(api->map(cpu,0x80001f,1,nullptr,3)==-ENOTSUP && api->map(cpu,0x8000ff,2,nullptr,3)==-ENOTSUP);
+    for(unsigned a=0x20;a<0x100;a+=2)CHECK(!api->map(cpu,0x800000+a,1,nullptr,1+a%3));
+    // A failed overlap must not claim the previously free prefix at 0x21.
+    CHECK(api->map(cpu,0x800021,3,nullptr,3)==-EEXIST);
+    for(unsigned a=0x21;a<0x100;a+=2)CHECK(!api->map(cpu,0x800000+a,1,nullptr,1+a%3));
+    CHECK(api->map(cpu,0x800020,224,nullptr,3)==-EEXIST);
+    unsigned accesses=0;
+    for(unsigned a=0x20;a<0x100;++a){
+        if(a==0x5d || a==0x5e || a==0x5f)continue; // CPU-owned SP/SREG aliases precede MMIO.
+        for(unsigned write=0;write<2;++write){
+            const unsigned op=(write?0x9200:0x9000)|((write?17:16)<<4);flash[0]=uint8_t(op);flash[1]=uint8_t(op>>8);flash[2]=uint8_t(a);flash[3]=0;
+            CHECK(!api->reset(cpu,LQ_RESET_SYSTEM) && !api->set_reg(cpu,17,0x73));bus.reads=bus.writes=0;LqCpuCheckedRun output{};
+            const int result=api->run(cpu,2,&output);const bool allowed=((1+a%3)&(write?2:1))!=0;
+            if(allowed){CHECK(!result && output.has_stop && output.result.stop==LQ_STOP_EXIT && output.result.cycles==2 && output.result.instructions==1 && output.result.pc==4);
+                CHECK(bus.address==0x800000+a && bus.size==1 && (write?bus.writes==1 && !bus.reads && bus.value==0x73:bus.reads==1 && !bus.writes && reg(api,cpu,16,8)==0x5a));
+            }else CHECK(result==LQ_CPU_RUN_SERVICE && output.native_service==-ENOTSUP && !output.has_stop && !output.result.cycles && !output.result.instructions && !bus.reads && !bus.writes);
+            ++accesses;
+        }
+    }
+    CHECK(!api->close(&cpu) && !cpu);std::cout<<"AVR checked IO: windows=224 accesses="<<accesses<<" permissions=perByte overlap=atomic CPUaliases=excluded\n";
+}
 static void suite(Lookup lookup,const std::vector<uint8_t>& descriptor,const char *model)
 {
+    io_space(lookup,descriptor,model);
     const auto *api=lookup("avr-experimental",LQ_CPU_CHECKED_API_VERSION);
     CHECK(api && api->api_version==2 && !api->exclusive_native_runtime && !api->cycles_per_instruction_exact);
     CHECK(!lookup("avr-experimental",1) && !lookup("avr-experimental",3) && !lookup(nullptr,2) && !lookup("avr",2));

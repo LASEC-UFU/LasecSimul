@@ -44,6 +44,7 @@ def main():
     names += ['engine/tests/avr_adc_test.c','engine/cpu/avr/adc.c','engine/cpu/avr/adc.h']
     names += ['engine/tests/avr_usart_test.c','engine/cpu/avr/usart.c','engine/cpu/avr/usart.h']
     names += ['engine/tests/avr_unary_test.c']
+    names += ['engine/tests/avr_timer4_test.c','engine/cpu/avr/timer4.c','engine/cpu/avr/timer4.h']
     names += ['engine/chips/'+model+'-16mhz-cpu.xml' for model in ('atmega328p', 'atmega32u4')]
     if args.avr_checked:
         names += ['engine/cpu/avr/checked.c', 'engine/cpu/avr/exports.def', 'engine/tests/avr_checked_test.cpp',
@@ -270,6 +271,10 @@ endif()
             # unchanged ABI test must reject semantic defects, not compiler errors.
             source=(ROOT/'engine/cpu/avr/checked.c').read_text(encoding='utf-8')
             variants={
+                'io-permission-mask':('(cpu->io_access[address-IO_FIRST]&access)',
+                    '((void)access,cpu->io_access[address-IO_FIRST]!=0)'),
+                'io-partial-overlap':('for(unsigned i=0;i<size;++i)if(cpu->io_access[first+i])return -EEXIST;',
+                    'for(unsigned i=0;i<size;++i){if(cpu->io_access[first+i])return -EEXIST;cpu->io_access[first+i]=(uint8_t)access;}'),
                 'pc-words':('answer.result.pc=2u*cpu->core.pc;cpu->busy=false;*out=answer;return status;',
                     'answer.result.pc=cpu->core.pc;cpu->busy=false;*out=answer;return status;'),
                 'io-no-yield':('if(cpu->core.io_events!=io){answer.result.stop=LQ_STOP_EXIT;take(&cpu->exit_requested);break;}',
