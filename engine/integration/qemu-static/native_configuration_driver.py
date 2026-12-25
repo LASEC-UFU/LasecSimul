@@ -21,7 +21,7 @@ def main():
     raw = (root/'recipe.json').read_bytes()
     assert hashlib.sha256(raw).hexdigest()==(root/'recipe.sha256').read_text().strip()
     recipe = json.loads(raw)
-    assert recipe['version']==7 and 1<=a.jobs<=2
+    assert recipe['version'] in (7,8) and 1<=a.jobs<=2
     config = recipe['configuration']
     for name,filename,digest in (
         ('native_packet_sdk','replay.py',recipe['replaySha256']),

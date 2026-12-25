@@ -14,7 +14,7 @@ import subprocess
 import sys
 import time
 from native_packet_sdk import packet,sdk_files,environment,save,sha
-from native_configuration_graph import compare
+from native_configuration_graph import compare,compiler_records,fingerprint,generator_records,FROZEN_COMPILER_SIGNATURE
 
 
 HEADERS = ('config-host.h','arm-softmmu-config-target.h','arm-softmmu-config-devices.h',
@@ -50,7 +50,7 @@ def main():
     a = p.parse_args()
     assert 1<=a.jobs<=2,'jobs must be between 1 and 2'
     recipe = packet(a.packet.resolve())
-    assert recipe['version'] in (6,7)
+    assert recipe['version'] in (6,7,8)
     sdk = a.sdk_root.resolve()
     prerequisites = sdk_files(recipe,sdk)
     assert bool(a.source_root)==bool(a.configuration_profile),'explicit source and profile must be supplied together'
@@ -58,7 +58,7 @@ def main():
     reference_inputs = {}
     if a.configuration_profile:
         profile = json.loads(a.configuration_profile.read_text())
-        assert profile['schema']==1 and profile['nativeRecipeSha256']==(recipe['configuration']['parentRecipeSha256'] if recipe['version']==7 else sha(a.packet/'recipe.json'))
+        assert profile['schema']==1 and profile['nativeRecipeSha256']==(recipe['configuration']['parentRecipeSha256'] if recipe['version'] in (7,8) else sha(a.packet/'recipe.json'))
         assert profile['fdtResolved']=='internal'
         args = profile['configureArguments']
         old_source = a.source_root.resolve()
@@ -151,7 +151,7 @@ def main():
     comparisons = []
     for name in HEADERS:
         path = build/name
-        table=recipe['configuration']['headers'] if recipe['version']==7 else recipe['files']
+        table=recipe['configuration']['headers'] if recipe['version'] in (7,8) else recipe['files']
         expected = table['fs/native/out-module/'+name]['templateSha256']
         digest = hashlib.sha256(normalized(path.read_bytes(),source,build,sdk)).hexdigest()
         comparisons.append(dict(name=name,actualSha256=sha(path),templateSha256=digest,expectedTemplateSha256=expected,
@@ -170,8 +170,20 @@ def main():
     forbidden = [old_source]+([old_build] if old_build else [])
     old_dependencies = [name for name in buildsystem if any(str(path).replace('\\','/').lower() in name.replace('\\','/').lower() for path in forbidden)]
     assert not old_dependencies,('old build/source retained in Meson input graph',old_dependencies)
-    graph = compare(json.loads((a.packet/'fs/native/out-module/compile_commands.json').read_text()),
-        json.loads((build/'compile_commands.json').read_text()),source,build,sdk)
+    if recipe['version']==8:
+        records=compiler_records(json.loads((build/'compile_commands.json').read_text()),source,build,sdk,True)
+        signature=fingerprint(records)
+        assert len(records)==2090 and signature==recipe['metadata']['compilerSignature']['normalizedSha256']==FROZEN_COMPILER_SIGNATURE,'fresh compiler descriptors differ'
+        save(out/'compiler-descriptors.json',records)
+        plan=json.loads((a.packet/'generator-plan.json').read_text())
+        generators=generator_records((build/'build.ninja').read_text(),source,build,sdk,plan['targets'])
+        assert generators==plan['commands'],'fresh generator descriptors differ'
+        save(out/'generator-descriptors.json',generators)
+        graph=dict(allCommandsEqual=True,matchingCommands=2090,compilerFlagsDropped=False,normalizedSha256=signature,
+            sourceCompilerDescriptorsSha256=sha(build/'compile_commands.json'),sourceNinjaSha256=sha(build/'build.ninja'))
+    else:
+        graph = compare(json.loads((a.packet/'fs/native/out-module/compile_commands.json').read_text()),
+            json.loads((build/'compile_commands.json').read_text()),source,build,sdk)
     save(out/'compile-graph.json',graph)
     assert graph['allCommandsEqual'],'Meson compiler graph differs; inspect compile-graph.json'
     save(out/'report.json',dict(passed=True,inputs=inputs,prerequisites=prerequisites,commands=commands,
@@ -181,6 +193,9 @@ def main():
         frozenSourceTemplatesChecked=selected_source_files,frozenSourcesOverlaid=len(overlaid),sourceSeedIsFrozenCompilationTree=not overlaid,
         mesonVersion='1.5.0',mesonBuildsystemFiles=buildsystem,oldSourceOrBuildInMesonGraph=False,
         compileGraph=str(out/'compile-graph.json'),compileGraphSha256=sha(out/'compile-graph.json'),allMesonCompilerCommandsEqual=True,
+        freshGeneratorCommandsMatched=287 if recipe['version']==8 else None,
+        generatorDescriptors=str(out/'generator-descriptors.json') if recipe['version']==8 else None,
+        generatorDescriptorsSha256=sha(out/'generator-descriptors.json') if recipe['version']==8 else None,
         explicitConfigurationProfile=bool(a.configuration_profile),configurationRecipeOriginsDereferenced=not bool(a.configuration_profile),
         pkgConfigSystemIncludePath=system_includes,
         offline=True,oldBuildArtifactsReused=False,compilerJobsLimit=a.jobs,

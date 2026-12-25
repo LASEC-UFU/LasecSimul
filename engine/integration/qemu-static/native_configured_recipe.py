@@ -18,6 +18,35 @@ EVIDENCE_SHA256 = '0ab6b22c4186e9e98dc1d5d87988508b2cbe9a3130a39cd417049a32a4408
 HEADERS = ('config-host.h','arm-softmmu-config-target.h','arm-softmmu-config-devices.h',
     'config-poison.h','qemu-version.h','qemu-options.def')
 TOOLS = ('native_configured_recipe.py','native_configuration_driver.py','probe_native_configuration.py','native_configuration_graph.py')
+METADATA_EVIDENCE_SHA256 = 'ab002526e4f2869a73bfacc9863d95c2a2caa7509602691fb7e2b7e0d038c132'
+COMPILER_SIGNATURE = '8000d657451d7daa6c25889f356dbc9319ce3e030230a2d91319b098482c704f'
+
+
+def validate_metadata(packet,recipe):
+    evidence=packet/'metadata-evidence.zip'
+    assert sha(evidence)==METADATA_EVIDENCE_SHA256,'metadata evidence fingerprint changed'
+    parent_file=packet/'metadata-parent-recipe.json'
+    with zipfile.ZipFile(evidence) as z:
+        assert parent_file.read_bytes()==z.read('packet/recipe.json'),'metadata parent changed'
+        published_plan=json.loads(z.read('packet/generator-plan.json'))
+        signature=hashlib.sha256(json.dumps(published_plan['commands'],sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        assert recipe['metadata']['generatorCommandsSignature']==signature,'generator signature changed'
+    parent=json.loads(parent_file.read_text())
+    assert parent['version']==7 and sha(parent_file)==recipe['metadata']['parentRecipeSha256']
+    names=('compile_commands.json','build.ninja','block.syms','qemu.syms')
+    removed={'fs/native/out-module/'+name:parent['files']['fs/native/out-module/'+name] for name in names}
+    assert recipe['metadata']['removed']==removed
+    assert all(not (packet/name).exists() and name not in recipe['files'] for name in removed),'generated metadata snapshot present'
+    assert not any(name.startswith('fs/native/out-module/') for name in recipe['files'])
+    signature=recipe['metadata']['compilerSignature']
+    assert signature==dict(schema=1,entries=2090,normalizedSha256=COMPILER_SIGNATURE,
+        sourceTemplateSha256=removed['fs/native/out-module/compile_commands.json']['templateSha256']),'compiler signature changed'
+    empty=hashlib.sha256(b'').hexdigest()
+    assert all(removed['fs/native/out-module/'+name]['templateSha256']==empty for name in ('block.syms','qemu.syms'))
+    assert recipe['files']=={name:row for name,row in parent['files'].items() if name not in removed}
+    assert recipe['link']==[value for value in parent['link'] if value not in ('@block.syms','@qemu.syms')]
+    for field in ('units','archives','explicit','sdkFiles','sdkToolObservations','archiveProfile'):
+        assert recipe[field]==parent[field],('metadata removal changed build',field)
 
 
 def sha(path):
@@ -39,11 +68,16 @@ def validate(packet,recipe):
     parent = json.loads(parent_file.read_text())
     assert parent['version']==6 and len(parent['units'])==722
     for field in ('units','archives','explicit','link','sdkFiles','sdkToolObservations','archiveProfile'):
-        assert recipe[field]==parent[field],('configuration changed frozen build',field)
+        expected=[value for value in parent[field] if value not in ('@block.syms','@qemu.syms')] if field=='link' and recipe['version']==8 else parent[field]
+        assert recipe[field]==expected,('configuration changed frozen build',field)
     targets = {'fs/native/out-module/'+name:parent['files']['fs/native/out-module/'+name] for name in HEADERS}
     assert spec['headers']==targets
     assert all(name not in recipe['files'] and not (packet/name).exists() for name in targets),'configuration snapshot present'
-    assert recipe['files']=={name:row for name,row in parent['files'].items() if name not in targets}
+    expected={name:row for name,row in parent['files'].items() if name not in targets}
+    if recipe['version']==8:
+        validate_metadata(packet,recipe)
+        expected={name:row for name,row in expected.items() if name not in recipe['metadata']['removed']}
+    assert recipe['files']==expected
     evidence = packet/'configuration-evidence.zip'
     assert sha(evidence)==EVIDENCE_SHA256,'configuration evidence fingerprint changed'
     with zipfile.ZipFile(evidence) as z:
@@ -100,6 +134,13 @@ def header_templates(report_root,recipe,configuration_sdk):
     assert sha(graph)==report['compileGraphSha256']
     info = json.loads(graph.read_text())
     assert info['allCommandsEqual'] and info['matchingCommands']==2090 and not info['compilerFlagsDropped']
+    if recipe['version']==8:
+        assert report['freshGeneratorCommandsMatched']==287
+        assert sha(report['generatorDescriptors'])==report['generatorDescriptorsSha256']
+        records=json.loads(Path(report['generatorDescriptors']).read_text())
+        signature=hashlib.sha256(json.dumps(records,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        assert signature==recipe['metadata']['generatorCommandsSignature'],'fresh generator signature differs'
+        assert info['normalizedSha256']==recipe['metadata']['compilerSignature']['normalizedSha256'],'fresh compiler signature differs'
     launch = json.loads((report_root/'launch.json').read_text())
     source,build = Path(launch['source']),Path(launch['build'])
     result = {}
@@ -137,6 +178,7 @@ def run(packet,recipe,args,source,output,sdk):
     save(output/'configuration-report.json',dict(passed=True,generatedHeaders=6,sourceHashes=hashes,
         upstreamReport=str(work/'report.json'),upstreamReportSha256=sha(work/'report.json'),
         evidenceSha256=EVIDENCE_SHA256,compilerDescriptorsEqual=2090,configuredHeaderSnapshotsReused=False,
+        freshGeneratorCommandsMatched=287 if recipe['version']==8 else None,generatedMetadataSnapshotsReused=False if recipe['version']==8 else None,
         fullSdkProvisioned=False,processAndFileClosureProved=False,fullAuditComplete=False))
     return hashes
 

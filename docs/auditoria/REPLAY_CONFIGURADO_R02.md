@@ -1,5 +1,9 @@
 # Configuração por fontes integrada ao replay ARM
 
+Continuação: a [receita v8](METADADOS_GERADOS_R02.md) retira as quatro
+entradas de metadados restantes e confere os outputs novos da configuração.
+Os números abaixo registram a campanha v7, preservada como referência.
+
 A receita v7 integra a [configuração por fontes](CONFIGURACAO_POR_FONTES_R02.md)
 à reconstrução do perfil ARM congelado. Os seis headers de configuração
 ficam ausentes da tabela de entradas e do pacote físico; reintroduzi-los

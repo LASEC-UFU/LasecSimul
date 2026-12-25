@@ -129,9 +129,10 @@ def validate(packet, recipe):
     parent = json.loads(parent_file.read_text(encoding='utf-8'))
     assert parent['version'] == 3 and len(parent['units']) == 722
     for key in ('units', 'archives', 'explicit', 'link', 'sdkFiles', 'archiveProfile', 'sdkToolObservations'):
-        assert recipe[key] == parent[key], ('generator changed parent build', key)
+        expected_parent=[v for v in parent[key] if v not in ('@block.syms','@qemu.syms')] if key=='link' and recipe['version']==8 else parent[key]
+        assert recipe[key] == expected_parent, ('generator changed parent build', key)
     extended = recipe['version'] >= 5
-    decoders = recipe['version'] in (6,7)
+    decoders = recipe['version'] in (6,7,8)
     targets = {n: row['templateSha256'] for n, row in parent['files'].items()
         if n.startswith(('fs/native/out-module/qapi/', 'fs/native/out-module/trace/')) or (extended and auxiliary(n)) or (decoders and decoder(n))}
     if decoders:
@@ -139,8 +140,10 @@ def validate(packet, recipe):
     assert len(targets) == (632 if decoders else 624 if extended else 604) and plan['targets'] == targets
     expected = {n: row for n, row in parent['files'].items() if n not in targets}
     expected.update(plan['addedInputs'])
-    if recipe['version']==7:
+    if recipe['version'] in (7,8):
         expected={n:row for n,row in expected.items() if n not in recipe['configuration']['headers']}
+    if recipe['version']==8:
+        expected={n:row for n,row in expected.items() if n not in recipe['metadata']['removed']}
     assert recipe['files'] == expected
     assert not set(targets).intersection(recipe['files']), 'generated snapshots must be absent'
     assert plan['relativePathStyle'] == 'posix' and len(plan['commands']) == (287 if decoders else 279 if extended else 259)
@@ -151,7 +154,12 @@ def validate(packet, recipe):
         traces.append('fs/native/out-module/'+row['arguments'][-1])
     assert len(set(traces)) == len(traces) == 258
     assert set(traces) == {n for n in targets if n.startswith('fs/native/out-module/trace/')}
-    if extended:
+    if recipe['version']==8:
+        evidence=packet/'metadata-evidence.zip'
+        assert sha(evidence)=='ab002526e4f2869a73bfacc9863d95c2a2caa7509602691fb7e2b7e0d038c132','metadata evidence fingerprint changed'
+        with zipfile.ZipFile(evidence) as z:
+            assert plan_file.read_bytes()==z.read('packet/generator-plan.json'),'published generator plan changed'
+    elif extended:
         text = (packet/'fs/native/out-module/build.ninja').read_text(encoding='utf-8')
         assert plan['commands'][259:] == auxiliary_commands(text, targets)
     assert sha(child(packet, 'native_generator_driver.py')) == recipe['generation']['driverSha256']
@@ -182,7 +190,7 @@ def generate(packet, recipe, source, sdk, output, python, observe=False):
     logdir = output/'generator-logs'
     logdir.mkdir(exist_ok=False)
     allowed = {str(child(source, n[3:])): sha(child(source, n[3:])) for n in recipe['files']}
-    if recipe['version']==7:
+    if recipe['version'] in (7,8):
         for name,row in recipe['configuration']['headers'].items():
             path=child(source,name[3:])
             assert hashlib.sha256(substitute(path.read_bytes(),source,output,sdk)).hexdigest()==row['templateSha256'],'configured generator input changed'
@@ -198,7 +206,7 @@ def generate(packet, recipe, source, sdk, output, python, observe=False):
         command = [str(python), '-I', '-S', '-B', str(packet/'native_generator_driver.py'), '--source', str(source),
             '--report', str(report), '--script', args[0]]
         if row['kind']=='decoder':
-            assert recipe['version'] in (6,7)
+            assert recipe['version'] in (6,7,8)
             command += ['--decoder-order-sha256',recipe['generation']['decoderPolicySha256']]
         if 'output' in row:
             dest = child(cwd, row['output'])
@@ -238,11 +246,11 @@ def generate(packet, recipe, source, sdk, output, python, observe=False):
         path = child(source, name[3:])
         assert str(path) in generated and sha(path) == generated[str(path)]
         assert hashlib.sha256(substitute(path.read_bytes(), source, output, sdk)).hexdigest() == expected, ('generated output differs', name)
-    assert decoder_graphs==(1427 if recipe['version'] in (6,7) else 0)
+    assert decoder_graphs==(1427 if recipe['version'] in (6,7,8) else 0)
     result = dict(passed=True, requiredOutputs=len(plan['targets']), commands=executed, generatedHashes=generated,
         generatorSourceHashes=initial, pythonRuntime=dict(executableSha256=sha(python), version=version, files=dict(sorted(requirements.items()))),
-        auxiliaryGeneratorsReplayed=recipe['version']>=5, decoderGeneratorsReplayed=recipe['version'] in (6,7),
-        decoderGraphsChecked=decoder_graphs,decoderCertificateSha256=DECODER_EVIDENCE_SHA256 if recipe['version'] in (6,7) else None,
+        auxiliaryGeneratorsReplayed=recipe['version']>=5, decoderGeneratorsReplayed=recipe['version'] in (6,7,8),
+        decoderGraphsChecked=decoder_graphs,decoderCertificateSha256=DECODER_EVIDENCE_SHA256 if recipe['version'] in (6,7,8) else None,
         pythonPrefix=str(prefix), generatedSnapshotsReused=False, qapiAndTraceRegenerated=True, configurationGeneratorsReplayed=False,
         pythonReadAudit=True, syscallClosureProved=False)
     save(output/'generation-report.json', result)

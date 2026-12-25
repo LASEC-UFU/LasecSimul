@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "parentPacket": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-native-configured-ddf7bf81fd804c66809062be72f2a9a9\\controls-build\\relocated packet with spaces",
+  "parentRecipeSha256": "ff83ea6cf451321c8efaf935d1a2b12e3ffb21750af16a6f270e05df316b8b9f",
+  "recipeSha256": "9fdcdd26bfc5624eca2b2396759f50f7d6224acf42a034ddd4ce9a3c865628ad",
+  "metadataInputsRemoved": 4,
+  "remainingTemplates": 1641,
+  "compilerSignature": {
+    "schema": 1,
+    "entries": 2090,
+    "normalizedSha256": "8000d657451d7daa6c25889f356dbc9319ce3e030230a2d91319b098482c704f",
+    "sourceTemplateSha256": "daf4394ca47ba1ebf16f262bf8825c674df3a95de2151df44777542d762cc0e2"
+  },
+  "emptyResponseArgumentsRemoved": 2,
+  "rawMetadataBodiesRetained": false,
+  "nativeBuildPerformed": false,
+  "fullAuditComplete": false
+}

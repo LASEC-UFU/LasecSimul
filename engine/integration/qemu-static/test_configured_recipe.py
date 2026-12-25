@@ -23,7 +23,7 @@ def main():
     a = p.parse_args()
     original = a.packet.resolve()
     recipe = packet(original)
-    assert recipe['version']==7
+    assert recipe['version'] in (7,8)
     original_files = {path.relative_to(original).as_posix():sha(path) for path in original.rglob('*') if path.is_file()}
     out = a.output.resolve()
     out.mkdir(parents=True,exist_ok=False)
@@ -102,7 +102,21 @@ def main():
     run('changed-python-runtime',command,marker=b'configuration runtime fingerprint changed',absent=out/'changed-python-runtime-absent')
     fixture = out/'header-fixture'
     fixture.mkdir()
-    shutil.copy2(a.configuration/'report.json',fixture/'report.json')
+    upstream=json.loads((a.configuration/'report.json').read_text())
+    if recipe['version']==8:
+        from native_configuration_graph import generator_records,fingerprint
+        original_launch=json.loads((a.configuration/'launch.json').read_text())
+        original_source,original_build=Path(original_launch['source']),Path(original_launch['build'])
+        plan=json.loads((original/'generator-plan.json').read_text())
+        records=generator_records((original_build/'build.ninja').read_text(),original_source,original_build,a.configuration_sdk_root.resolve(),plan['targets'])
+        assert records==plan['commands']
+        save(fixture/'generator-descriptors.json',records)
+        upstream.update(freshGeneratorCommandsMatched=287,generatorDescriptors=str(fixture/'generator-descriptors.json'),generatorDescriptorsSha256=sha(fixture/'generator-descriptors.json'))
+        old_graph=json.loads(Path(upstream['compileGraph']).read_text())
+        old_graph['normalizedSha256']=recipe['metadata']['compilerSignature']['normalizedSha256']
+        save(fixture/'compile-graph.json',old_graph)
+        upstream.update(compileGraph=str(fixture/'compile-graph.json'),compileGraphSha256=sha(fixture/'compile-graph.json'))
+    save(fixture/'report.json',upstream)
     launch = json.loads((a.configuration/'launch.json').read_text())
     old_source,old_build = Path(launch['source']),Path(launch['build'])
     new_source,new_build = fixture/'src',fixture/'out'
