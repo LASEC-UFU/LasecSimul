@@ -122,3 +122,44 @@ caminho e as épocas dos scripts também foram conservados. A prova de
 relink declara reutilização de objetos; a reconstrução limpa declara
 explicitamente sua ausência. Corpos nativos/SDK, binários e logs privados
 do computador não entram nesse arquivo.
+
+## Regeneração sem cópia manual das épocas
+
+A primeira campanha preservou manualmente `executed-source/` e
+`source-aliases.json`. A sonda passou a gerar esses arquivos por conta
+própria, antes do relink, registrando os três scripts Python de entrada
+como artefatos com hash. O preparador exige o conjunto exato, o caminho
+local de cada cópia e sua identidade, mesmo quando o arquivo de trabalho
+ainda coincide com a época registrada. Continua recusando alterações
+inesperadas nas entradas; a exceção histórica para o helper tem cópia e
+hash obrigatórios. Suas próprias dependências Python também entram no
+relatório da preparação.
+
+`test_native_archive_regeneration.py` executou uma nova sonda e uma nova
+preparação em diretórios novos, usando as entradas v2 preservadas. A
+receita v3 resultante, o replay, o mapa pai e os 2.099 arquivos copiados
+coincidiram com o pacote aceito. A identidade da receita liga essa prova
+à reconstrução limpa anterior; não houve outra compilação nativa nem
+outro aceite de corpus nesta campanha. O relink diagnóstico voltou a
+preservar a imagem nos termos já delimitados e recusou o membro usado
+ausente.
+
+Cinco controles, em cópias privadas dos metadados, recusaram o arquivo de
+épocas ausente, uma entrada ausente, uma cópia alterada, um caminho fora
+do diretório previsto e um hash divergente. Todos recusaram antes da
+criação do pacote de saída, sem compilador ou linker nos controles de
+metadados. Os pacotes, fontes e DLLs aceitos ficaram intactos.
+
+Com as entradas correspondentes aos hashes registrados e diretórios novos:
+
+```text
+python native_archive_profile.py --packet <pacote-v2> --native <relatorio-v2> --sdk-root <sdk-copiado> --output <prova-nova>
+python prepare_native_archive_profile.py --packet <pacote-v2> --native <relatorio-v2> --proof <prova-nova/report.json> --output <pacote-v3-novo>
+```
+
+O [manifesto da regeneração](execucao/r02-regeneracao-perfil-arm/manifesto.json)
+e seu [arquivo de texto](execucao/r02-regeneracao-perfil-arm/evidencia-texto.zip)
+conservam comandos, logs, scripts e metadados. Essa correção elimina uma
+etapa manual oculta do procedimento congelado; não regenera as
+configurações/snapshots nativos, não publica os corpos privados e não
+substitui os gates de fontes correspondentes, notices e CI limpa de R02.

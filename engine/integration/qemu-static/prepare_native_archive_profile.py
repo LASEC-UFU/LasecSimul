@@ -24,6 +24,12 @@ def main():
     assert proof['passed'] and proof['nativeObjectReuse'] and proof['usedForDiagnosisOnly'] and not proof['freshReducedBuildAccepted']
     assert proof['imageEqualExceptDeclaredMetadata'] and proof['negativeControlLinkRefused'] and proof['referenceProviderSha256']==native['providerSha256']
     aliases=json.loads((a.proof.parent/'source-aliases.json').read_text(encoding='utf-8'));used_aliases={}
+    expected={name:digest for name,digest in proof['inputs'].items() if Path(name).suffix=='.py'}
+    assert set(aliases)==set(expected),'source epoch set changed'
+    for name,digest in expected.items():
+        alias=aliases[name];snapshot=Path(alias['snapshot']).resolve()
+        assert snapshot==(a.proof.parent/'executed-source'/Path(name).name).resolve(),'source epoch path changed'
+        assert alias['sha256']==digest and sha(snapshot)==digest,'source epoch fingerprint changed'
     for group in ('inputs','protected','artifacts'):
         for name,digest in proof[group].items():
             if sha(name)==digest:continue
@@ -50,6 +56,7 @@ def main():
     replay=Path(__file__).with_name('native_packet_sdk.py');shutil.copy2(replay,out/'replay.py');recipe['replaySha256']=sha(out/'replay.py')
     save(out/'recipe.json',recipe);(out/'recipe.sha256').write_text(sha(out/'recipe.json')+'\n',encoding='utf-8');packet(out)
     inputs={str(Path(__file__).resolve()):sha(__file__),str(replay.resolve()):sha(replay),str(a.native.resolve()):sha(a.native),str(a.proof.resolve()):sha(a.proof)}
+    for name in ('native_archive_profile.py','test_context_retirement.py'):file=Path(__file__).with_name(name).resolve();inputs[str(file)]=sha(file)
     save(out/'archive-profile-change.json',dict(passed=True,inputs=inputs,inputAliases=used_aliases,sourcePacket=str(source),sourceRecipeSha256=sha(source/'recipe.json'),
         referenceNative=str(a.native.resolve()),referenceProviderSha256=native['providerSha256'],proofReport=str(a.proof.resolve()),proofSha256=sha(a.proof),
         recipeSha256=sha(out/'recipe.json'),sourceFiles=len(recipe['files']),sourceBodiesUnchanged=recipe['files']==old['files'],sdkRequirementsUnchanged=recipe['sdkFiles']==old['sdkFiles'],

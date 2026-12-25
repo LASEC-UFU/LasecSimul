@@ -68,6 +68,12 @@ def main():
     out.mkdir(parents=True,exist_ok=False);commands=[];protected={};artifacts={};env=environment(sdk)
     inputs={str(Path(__file__).resolve()):sha(__file__),str(a.native.resolve()):sha(a.native),str(source/'recipe.json'):sha(source/'recipe.json'),str(map_file):sha(map_file)}
     for name in ('native_packet_sdk.py','test_context_retirement.py'):file=Path(__file__).with_name(name).resolve();inputs[str(file)]=sha(file)
+    snapshots=out/'executed-source';snapshots.mkdir();aliases={}
+    for name,digest in inputs.items():
+        if Path(name).suffix!='.py':continue
+        snapshot=snapshots/Path(name).name;shutil.copy2(name,snapshot);assert sha(snapshot)==digest
+        aliases[name]=dict(sha256=digest,snapshot=str(snapshot));artifacts[str(snapshot)]=digest
+    save(out/'source-aliases.json',aliases);artifacts[str(out/'source-aliases.json')]=sha(out/'source-aliases.json')
     shutil.copytree(old/'source',out/'source',copy_function=shutil.copy2);objects={}
     for index in selected:
         original=native['commands'][index]['output'];old_file=Path(original);digest=native['objectHashes'][original];assert sha(old_file)==digest
