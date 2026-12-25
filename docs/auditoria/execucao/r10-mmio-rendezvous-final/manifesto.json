@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "eaf5c2a9629db3f08eb9f9ad78b9e34f76b798674d25085fcf8fca8eda81fd04",
+  "textEntries": 175,
+  "scope": "Private pre-MMIO restart proof, eight own Thumb patterns, two clocks and two owner paths",
+  "positiveProcesses": 96,
+  "negativeProcesses": 68,
+  "patterns": 8,
+  "frequenciesHz": [
+    16000000,
+    12000000
+  ],
+  "candidateSha256": "22954426e95d02aa397cdf0fee3a5bf5535a50362b799a0090d23394eee71405",
+  "recompiledNativeUnits": 1,
+  "reusedObjects": 721,
+  "registerStateAndFlagsCompared": true,
+  "finalRamBytesCompared": 4096,
+  "exactClockCompared": true,
+  "repeatedDenialTested": true,
+  "irqAtPendingIoTested": true,
+  "externalInputHorizonTested": true,
+  "diagnosticOnly": true,
+  "productionGrantsChanged": false,
+  "coreIntegration": false,
+  "throughputMeasured": false,
+  "publicAbiTablesChanged": false,
+  "privateProbeExports": 1,
+  "binaryPayloads": false,
+  "pcLogsPublished": false,
+  "fullAuditComplete": false
+}
