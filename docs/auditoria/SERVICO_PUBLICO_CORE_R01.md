@@ -1,5 +1,7 @@
 # R01: serviço público experimental e host real do Core
 
+Atualização de ciclos: [mil reaberturas por processo](MIL_REAPERTURAS_SERVICO_R10.md) amplia o cliente real para seis casos com 6.000 reaberturas e peer persistente, preservando o default de 64 rodadas. A DLL nativa permanece igual; há agregados de memória/handles e oito controles negativos. Esse reuso lógico não aprova restart/unload do runtime ou ciclo completo da aplicação.
+
 Em 22/12/2026, a fronteira de [sessões reutilizáveis](SESSOES_REUTILIZAVEIS_R01.md) passou a ter uma capacidade C pública opcional e um host de baixo nível no Core. O bootstrap e a política de propriedade dessa capacidade pertencem ao produto; não dependem de inicialização fornecida pelo fixture privado. R01 e o objetivo integral da auditoria continuam abertos.
 
 ## Implementação e contrato

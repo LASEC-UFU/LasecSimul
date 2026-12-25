@@ -1,0 +1,263 @@
+{
+  "passed": true,
+  "entries": {
+    "campaign/commands.json": "acad8969d4a43e01539227135bb3bb307bd4e9c7afc05c173ce0c715f481e4ec",
+    "campaign/report.json": "7ea8116a0b0b3d2c20f6ac078394e4d954e99ff6c15a00632bd8d9dff248d255",
+    "campaign/runs.json": "ac9afa781540266020bd05c57f0815c18347940a045cdac2a4e8ec075565bafe",
+    "logs/gcc-broken.log": "4d4ebb12b71153189be9f600ce30a2096ca8a9e1258f690b7982e5ece4b4aa1b",
+    "logs/gcc-frontier-1000.log": "e2d9fc2a240ad3ea39a3d520897798702a39e636c7a3b61c406c615492be81d1",
+    "logs/gcc-invalid-1000x.log": "b9d477c5c375e15025d665bd32f59a1a26f1faf3997852f070f8c0ac43e5f298",
+    "logs/gcc-invalid-4097.log": "b9d477c5c375e15025d665bd32f59a1a26f1faf3997852f070f8c0ac43e5f298",
+    "logs/gcc-invalid-63.log": "b9d477c5c375e15025d665bd32f59a1a26f1faf3997852f070f8c0ac43e5f298",
+    "logs/gcc-legacy-default.log": "40017196d624f04fa13cc7996db06dad3853f0ea0b5721119117768282e31fd1",
+    "logs/gcc-normal-1000.log": "ceae300425150f74c3ba161a683bb75a67cf1350fc810005ab0123d0e78c2d17",
+    "logs/gcc-throw-1000.log": "e245ff6284f5241c6e34496732d4f8de3d9e17cf99b027dc2636dcea24ffe8bb",
+    "logs/msvc-broken.log": "4d4ebb12b71153189be9f600ce30a2096ca8a9e1258f690b7982e5ece4b4aa1b",
+    "logs/msvc-frontier-1000.log": "e2d9fc2a240ad3ea39a3d520897798702a39e636c7a3b61c406c615492be81d1",
+    "logs/msvc-invalid-1000x.log": "b9d477c5c375e15025d665bd32f59a1a26f1faf3997852f070f8c0ac43e5f298",
+    "logs/msvc-invalid-4097.log": "b9d477c5c375e15025d665bd32f59a1a26f1faf3997852f070f8c0ac43e5f298",
+    "logs/msvc-invalid-63.log": "b9d477c5c375e15025d665bd32f59a1a26f1faf3997852f070f8c0ac43e5f298",
+    "logs/msvc-legacy-default.log": "40017196d624f04fa13cc7996db06dad3853f0ea0b5721119117768282e31fd1",
+    "logs/msvc-normal-1000.log": "ceae300425150f74c3ba161a683bb75a67cf1350fc810005ab0123d0e78c2d17",
+    "logs/msvc-throw-1000.log": "e245ff6284f5241c6e34496732d4f8de3d9e17cf99b027dc2636dcea24ffe8bb",
+    "source/CheckedCpuService.cpp": "6a15acef2047ef27370fa98217ce7d463902eeda6f7f1602d254b005b5246900",
+    "source/CheckedCpuServiceTest.cpp": "3f6609c77077ff3a4647cd4bc1de83d8333443f19d26474bdef4db1bba7c1782",
+    "source/CheckedCpuSession.cpp": "9808fcd8e575051e33b7d3ece9f630a685825604c24f7e2506c422506993431b",
+    "source/prepare_provider_resources.py": "17ffda31cb99e6df5e1af3d1f6872793aa9faad32c8c6c50584f8ce6431c5a9a",
+    "source/publish_service_rebinding_1000.py": "43fadc7cc02cd2245cb10b343c64413da92242603de81518479c27e2b565d8bc",
+    "source/test_context_retirement.py": "753bdf344533abccfca3ae91e4d711fdea2a8fde86b18c5ad353dc3ff2460c0c",
+    "source/test_service_api.py": "e42e5d38e53a38b5a3de5bc30e827c40badb3d3a958e1e8392892d66bd98f353",
+    "source/test_service_rebinding_1000.py": "8732f45e4bfc2306ec3d9f18511bf35a62b424a346ba001bef4d417c754938b4"
+  },
+  "archiveSha256": "e1ac1cf92904ad00c0547f738faa861c1cd2af5c418f3653452a6d6fb2849da4",
+  "rows": [
+    {
+      "compiler": "gcc",
+      "mode": "normal",
+      "passed": true,
+      "sessions": 1001,
+      "rebindings": 1000,
+      "resourceSamples": 16,
+      "firstRound": 64,
+      "lastRound": 1000,
+      "firstPrivateBytes": 1098809344,
+      "lastPrivateBytes": 1100361728,
+      "privateDeltaBytes": 1552384,
+      "peakPrivateBytes": 1100464128,
+      "firstWorkingSetBytes": 19521536,
+      "lastWorkingSetBytes": 20078592,
+      "peakWorkingSetBytes": 20131840,
+      "firstHandles": 153,
+      "lastHandles": 153,
+      "peakHandles": 153,
+      "cpuSeconds": 0.453125,
+      "wallSampleSeconds": 109.186846
+    },
+    {
+      "compiler": "gcc",
+      "mode": "frontier",
+      "passed": true,
+      "sessions": 1001,
+      "rebindings": 1000,
+      "resourceSamples": 16,
+      "firstRound": 64,
+      "lastRound": 1000,
+      "firstPrivateBytes": 1100623872,
+      "lastPrivateBytes": 1100525568,
+      "privateDeltaBytes": -98304,
+      "peakPrivateBytes": 1100623872,
+      "firstWorkingSetBytes": 20111360,
+      "lastWorkingSetBytes": 20094976,
+      "peakWorkingSetBytes": 20213760,
+      "firstHandles": 153,
+      "lastHandles": 153,
+      "peakHandles": 153,
+      "cpuSeconds": 0.46875,
+      "wallSampleSeconds": 109.1718102
+    },
+    {
+      "compiler": "gcc",
+      "mode": "throw",
+      "passed": true,
+      "sessions": 1001,
+      "rebindings": 1000,
+      "resourceSamples": 16,
+      "firstRound": 64,
+      "lastRound": 1000,
+      "firstPrivateBytes": 1098788864,
+      "lastPrivateBytes": 1100476416,
+      "privateDeltaBytes": 1687552,
+      "peakPrivateBytes": 1100533760,
+      "firstWorkingSetBytes": 19619840,
+      "lastWorkingSetBytes": 20193280,
+      "peakWorkingSetBytes": 20246528,
+      "firstHandles": 153,
+      "lastHandles": 153,
+      "peakHandles": 153,
+      "cpuSeconds": 0.625,
+      "wallSampleSeconds": 109.5944545
+    },
+    {
+      "compiler": "msvc",
+      "mode": "normal",
+      "passed": true,
+      "sessions": 1001,
+      "rebindings": 1000,
+      "resourceSamples": 16,
+      "firstRound": 64,
+      "lastRound": 1000,
+      "firstPrivateBytes": 1100455936,
+      "lastPrivateBytes": 1100365824,
+      "privateDeltaBytes": -90112,
+      "peakPrivateBytes": 1100455936,
+      "firstWorkingSetBytes": 19861504,
+      "lastWorkingSetBytes": 19828736,
+      "peakWorkingSetBytes": 20054016,
+      "firstHandles": 150,
+      "lastHandles": 150,
+      "peakHandles": 150,
+      "cpuSeconds": 2.15625,
+      "wallSampleSeconds": 108.9203702
+    },
+    {
+      "compiler": "msvc",
+      "mode": "frontier",
+      "passed": true,
+      "sessions": 1001,
+      "rebindings": 1000,
+      "resourceSamples": 16,
+      "firstRound": 64,
+      "lastRound": 1000,
+      "firstPrivateBytes": 1100386304,
+      "lastPrivateBytes": 1100296192,
+      "privateDeltaBytes": -90112,
+      "peakPrivateBytes": 1100386304,
+      "firstWorkingSetBytes": 19877888,
+      "lastWorkingSetBytes": 19017728,
+      "peakWorkingSetBytes": 20017152,
+      "firstHandles": 150,
+      "lastHandles": 150,
+      "peakHandles": 150,
+      "cpuSeconds": 1.796875,
+      "wallSampleSeconds": 108.907986
+    },
+    {
+      "compiler": "msvc",
+      "mode": "throw",
+      "passed": true,
+      "sessions": 1001,
+      "rebindings": 1000,
+      "resourceSamples": 16,
+      "firstRound": 64,
+      "lastRound": 1000,
+      "firstPrivateBytes": 1100587008,
+      "lastPrivateBytes": 1100500992,
+      "privateDeltaBytes": -86016,
+      "peakPrivateBytes": 1100591104,
+      "firstWorkingSetBytes": 20017152,
+      "lastWorkingSetBytes": 19980288,
+      "peakWorkingSetBytes": 20029440,
+      "firstHandles": 150,
+      "lastHandles": 150,
+      "peakHandles": 150,
+      "cpuSeconds": 1.9375,
+      "wallSampleSeconds": 108.7380122
+    }
+  ],
+  "filteredLogs": {
+    "gcc-legacy-default.log": {
+      "originalSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3",
+      "publishedSha256": "40017196d624f04fa13cc7996db06dad3853f0ea0b5721119117768282e31fd1",
+      "rawResourceSamplesRemoved": true
+    },
+    "gcc-invalid-63.log": {
+      "originalSha256": "576ab3a17303882b4251fc2a53188943280ee12cf5c7743e106d8a6eddd99b1b",
+      "publishedSha256": "b9d477c5c375e15025d665bd32f59a1a26f1faf3997852f070f8c0ac43e5f298",
+      "rawResourceSamplesRemoved": true
+    },
+    "gcc-invalid-4097.log": {
+      "originalSha256": "576ab3a17303882b4251fc2a53188943280ee12cf5c7743e106d8a6eddd99b1b",
+      "publishedSha256": "b9d477c5c375e15025d665bd32f59a1a26f1faf3997852f070f8c0ac43e5f298",
+      "rawResourceSamplesRemoved": true
+    },
+    "gcc-invalid-1000x.log": {
+      "originalSha256": "576ab3a17303882b4251fc2a53188943280ee12cf5c7743e106d8a6eddd99b1b",
+      "publishedSha256": "b9d477c5c375e15025d665bd32f59a1a26f1faf3997852f070f8c0ac43e5f298",
+      "rawResourceSamplesRemoved": true
+    },
+    "gcc-broken.log": {
+      "originalSha256": "59be43b4d86301e8230f04789b238065d4155d34551181d22fb0297b421681d0",
+      "publishedSha256": "4d4ebb12b71153189be9f600ce30a2096ca8a9e1258f690b7982e5ece4b4aa1b",
+      "rawResourceSamplesRemoved": true
+    },
+    "gcc-normal-1000.log": {
+      "originalSha256": "a1788f3de255f60648ba27f111044cefde22e5d8de137999d14caefc3aa3ad17",
+      "publishedSha256": "ceae300425150f74c3ba161a683bb75a67cf1350fc810005ab0123d0e78c2d17",
+      "rawResourceSamplesRemoved": true
+    },
+    "gcc-frontier-1000.log": {
+      "originalSha256": "bcf8523e3387d9c74261bb8c75563f01a87ad733329138e0fcc5ab4ec7b8d429",
+      "publishedSha256": "e2d9fc2a240ad3ea39a3d520897798702a39e636c7a3b61c406c615492be81d1",
+      "rawResourceSamplesRemoved": true
+    },
+    "gcc-throw-1000.log": {
+      "originalSha256": "6d5e3e634fb3f531f2da3be2bde27dcf2b9d71ae256f8b42951d8f4a0c91a56d",
+      "publishedSha256": "e245ff6284f5241c6e34496732d4f8de3d9e17cf99b027dc2636dcea24ffe8bb",
+      "rawResourceSamplesRemoved": true
+    },
+    "msvc-legacy-default.log": {
+      "originalSha256": "e4d4b871fe5fdf1b5b6ea52b05ac2ce13a4d084c44ed3a42dc47a42b65d0a2d3",
+      "publishedSha256": "40017196d624f04fa13cc7996db06dad3853f0ea0b5721119117768282e31fd1",
+      "rawResourceSamplesRemoved": true
+    },
+    "msvc-invalid-63.log": {
+      "originalSha256": "576ab3a17303882b4251fc2a53188943280ee12cf5c7743e106d8a6eddd99b1b",
+      "publishedSha256": "b9d477c5c375e15025d665bd32f59a1a26f1faf3997852f070f8c0ac43e5f298",
+      "rawResourceSamplesRemoved": true
+    },
+    "msvc-invalid-4097.log": {
+      "originalSha256": "576ab3a17303882b4251fc2a53188943280ee12cf5c7743e106d8a6eddd99b1b",
+      "publishedSha256": "b9d477c5c375e15025d665bd32f59a1a26f1faf3997852f070f8c0ac43e5f298",
+      "rawResourceSamplesRemoved": true
+    },
+    "msvc-invalid-1000x.log": {
+      "originalSha256": "576ab3a17303882b4251fc2a53188943280ee12cf5c7743e106d8a6eddd99b1b",
+      "publishedSha256": "b9d477c5c375e15025d665bd32f59a1a26f1faf3997852f070f8c0ac43e5f298",
+      "rawResourceSamplesRemoved": true
+    },
+    "msvc-broken.log": {
+      "originalSha256": "59be43b4d86301e8230f04789b238065d4155d34551181d22fb0297b421681d0",
+      "publishedSha256": "4d4ebb12b71153189be9f600ce30a2096ca8a9e1258f690b7982e5ece4b4aa1b",
+      "rawResourceSamplesRemoved": true
+    },
+    "msvc-normal-1000.log": {
+      "originalSha256": "2d13fca70ebf4c87da607440de1102e98da01eb044eb88f4b376ac4beea33277",
+      "publishedSha256": "ceae300425150f74c3ba161a683bb75a67cf1350fc810005ab0123d0e78c2d17",
+      "rawResourceSamplesRemoved": true
+    },
+    "msvc-frontier-1000.log": {
+      "originalSha256": "c28223a9f4ee837fd22568020176414207589e294793cd77e90795f940d4c456",
+      "publishedSha256": "e2d9fc2a240ad3ea39a3d520897798702a39e636c7a3b61c406c615492be81d1",
+      "rawResourceSamplesRemoved": true
+    },
+    "msvc-throw-1000.log": {
+      "originalSha256": "810cc9175d8d503318f18858e0fbe0d9515268595abd62be6b2d7fc24b2379c8",
+      "publishedSha256": "e245ff6284f5241c6e34496732d4f8de3d9e17cf99b027dc2636dcea24ffe8bb",
+      "rawResourceSamplesRemoved": true
+    }
+  },
+  "logicalSessions": 6006,
+  "rebindings": 6000,
+  "defaultCompatibilitySessions": 130,
+  "nativeRestartTested": false,
+  "unloadTested": false,
+  "providerSha256": "6a62e74826a91982ee28427a20e1181d2f0ac53e720be6ca20aec93bf6217aeb",
+  "limitations": [
+    "Each process has one native service and two persistent emulated CPUs. 1,000 slot rebindings plus one peer session, not 1,000 native runtime restarts.",
+    "Low-level real Core host integration, not Scheduler/circuit/GUI lifecycle or full-system soak.",
+    "Resource aggregates begin at round 64 and end at 1,000; sampled maxima are not instantaneous peaks and memory growth is not a leak diagnosis.",
+    "Terminal service restart is refused; native restart/unload/rollback and other architectures remain open.",
+    "Same accepted native DLL, fresh GCC/MSVC clients; no native rebuild or SDK/distribution/license acceptance.",
+    "Raw resource rows and compiler logs remain private with SHA receipts; no binaries, third-party bodies or PC health telemetry."
+  ]
+}

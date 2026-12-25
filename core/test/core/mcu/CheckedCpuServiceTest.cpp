@@ -9,6 +9,13 @@
 #include <fstream>
 #include <iostream>
 #include <thread>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <psapi.h>
+#endif
 using namespace lasecsimul::mcu::lqemu;
 #define CHECK(x) do {if(!(x))throw std::runtime_error(std::string("check failed: ")+ #x);}while(0)
 template<class F> static void complete(F operation)
@@ -34,7 +41,7 @@ struct Binding {
     std::shared_ptr<std::vector<uint8_t>> ram;
     std::shared_ptr<unsigned> writes;
 };
-static Binding binding(std::shared_ptr<CheckedCpuService> service,unsigned slot,unsigned initial,bool throws)
+static Binding binding(std::shared_ptr<CheckedCpuService> service,unsigned slot,unsigned initial,bool throws,bool broken=false)
 {
     auto writes=std::make_shared<unsigned>(0);
     CheckedCpuSession::Callbacks callbacks{
@@ -46,7 +53,7 @@ static Binding binding(std::shared_ptr<CheckedCpuService> service,unsigned slot,
     auto cpu=std::make_unique<CheckedCpuSession>(service,slot,std::move(callbacks));CHECK(cpu->start()==0);
     auto flash=std::make_shared<std::vector<uint8_t>>(4096);auto ram=std::make_shared<std::vector<uint8_t>>(4096);
     put32(*flash,0,0x20001000);put32(*flash,4,9);
-    (*flash)[8]=static_cast<uint8_t>(initial);(*flash)[9]=0x20;(*flash)[10]=1;(*flash)[11]=0x30;
+    (*flash)[8]=static_cast<uint8_t>(initial);(*flash)[9]=0x20;(*flash)[10]=broken?2:1;(*flash)[11]=0x30;
     (*flash)[12]=8;(*flash)[13]=0x60;(*flash)[14]=0x10;(*flash)[15]=0x60;(*flash)[16]=0xfe;(*flash)[17]=0xe7;
     CHECK(cpu->map(0,flash,5)==0 && cpu->map(0x20000000,ram,3)==0 && cpu->mapMmio(0x40000000,4,3)==0);
     CHECK(cpu->reset(LQ_RESET_POWER)==0 && cpu->setReg(1,0x20000000)==0 && cpu->setReg(2,0x40000000)==0);
@@ -68,10 +75,29 @@ static bool step(CheckedCpuSession& cpu)
 int wmain(int argc,wchar_t** argv)
 {
     try {
-        CHECK(argc>=3);std::ifstream file(std::filesystem::path(argv[2]),std::ios::binary);
+        CHECK(argc>=3 && argc<=5);std::ifstream file(std::filesystem::path(argv[2]),std::ios::binary);
         std::vector<uint8_t> descriptor((std::istreambuf_iterator<char>(file)),{});CHECK(!descriptor.empty());
         const bool frontier=argc>3 && std::wstring(argv[3])==L"frontier";
         const bool throws=argc>3 && std::wstring(argv[3])==L"throw";
+        const bool broken=argc>3 && std::wstring(argv[3])==L"broken";
+        unsigned rounds=64;
+        if(argc==5){size_t end=0;const auto parsed=std::stoul(argv[4],&end);CHECK(end==std::wstring(argv[4]).size() && parsed>=64 && parsed<=4096);rounds=static_cast<unsigned>(parsed);}
+        const auto started=std::chrono::steady_clock::now();
+        auto resourceSample=[&](unsigned round){
+#ifdef _WIN32
+            using ReadMemory=BOOL(WINAPI*)(HANDLE,PPROCESS_MEMORY_COUNTERS,DWORD);
+            const auto read=reinterpret_cast<ReadMemory>(GetProcAddress(GetModuleHandleW(L"kernel32.dll"),"K32GetProcessMemoryInfo"));
+            PROCESS_MEMORY_COUNTERS_EX memory{};memory.cb=sizeof(memory);DWORD handles=0;
+            FILETIME created{},ended{},kernel{},user{};
+            CHECK(read && read(GetCurrentProcess(),reinterpret_cast<PPROCESS_MEMORY_COUNTERS>(&memory),sizeof(memory)));
+            CHECK(GetProcessHandleCount(GetCurrentProcess(),&handles) && GetProcessTimes(GetCurrentProcess(),&created,&ended,&kernel,&user));
+            const auto ticks=[](FILETIME value){return (uint64_t(value.dwHighDateTime)<<32)|value.dwLowDateTime;};
+            const auto elapsed=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count();
+            std::cout<<"SERVICE_RESOURCE_SAMPLE={\"round\":"<<round<<",\"workingSetBytes\":"<<memory.WorkingSetSize
+                     <<",\"privateBytes\":"<<memory.PrivateUsage<<",\"handles\":"<<handles
+                     <<",\"cpuNs\":"<<(ticks(kernel)+ticks(user))*100<<",\"elapsedNs\":"<<elapsed<<"}\n"<<std::flush;
+#endif
+        };
         const char *clockMode=std::getenv("LASECSIMUL_LQEMU_CLOCK");
         const bool rational=clockMode && !std::strcmp(clockMode,"rational");
         auto service=std::make_shared<CheckedCpuService>(std::filesystem::path(argv[1]),std::vector<CheckedCpuService::Core>{{"cortex-m4f",descriptor},{"cortex-m4f",descriptor}});
@@ -101,8 +127,8 @@ int wmain(int argc,wchar_t** argv)
         CHECK(owner==-EPERM && closed==-EPERM && foreign==0x12345678 && requested);
         CHECK(sampleOwner==-EPERM && !std::memcmp(&canary,&unchanged,sizeof(canary)));
         Binding old;unsigned yields=0,exceptions=0;
-        for(unsigned round=1;round<=64;++round) {
-            auto current=binding(service,0,7+round%97,throws && round==1);
+        for(unsigned round=1;round<=rounds;++round) {
+            auto current=binding(service,0,7+round%97,throws && round==1,broken && round==1);
             auto before=sample(0);if(rational)CHECK(before.bound && before.generation==round && !before.session_cycles);
             if(old.cpu){CHECK(!old.cpu->requestExit());uint64_t canary=123;unsigned width=0;CHECK(old.cpu->getReg(0,canary,width)==-EBUSY && canary==123);old={};}
             CHECK(service->close()==-EBUSY);
@@ -121,13 +147,15 @@ int wmain(int argc,wchar_t** argv)
             CHECK(peer.cpu->setReg(15,11)==0 && step(*peer.cpu));
             if(!frontier){CHECK(peer.cpu->setReg(15,17)==0);for(unsigned n=0;n<3;++n)CHECK(step(*peer.cpu));}
             CHECK(peer.cpu->getReg(0,result,bits)==0 && result==18+round && *peer.writes==1 && (*peer.ram)[0]==18);
+            if(argc==5 && (round%64==0 || round==rounds))resourceSample(round);
         }
         old={};complete([&]{return peer.cpu->close();});CHECK(peer.flash.expired());peer={};
         complete([&]{return service->close();});CHECK(service->closed() && service->close()==0);
+        CHECK(service->start()==-EBUSY); // terminal service is not a reusable native runtime
         CHECK(service->sampleTime(0,canary)==-EBUSY && !std::memcmp(&canary,&unchanged,sizeof(canary)));
         CHECK(frontier?yields>0:yields==0);CHECK(exceptions==(throws?1u:0u));
-        std::cout<<"CORE_SERVICE sessions=65 cores=2 reusable=1 mappingsReleased=1 busyClosePreserved=1 ownerRefused=1 frontierYields="<<yields<<" callbackExceptions="<<exceptions<<" terminalClosed=1\n";
-        std::cout<<"SERVICE_TIME rational="<<rational<<" samples="<<samples<<" generationChecked=64 outputPreserved=1 ownerRefused=1 readOnly=1\n";
+        std::cout<<"CORE_SERVICE sessions="<<(rounds+1)<<" cores=2 reusable=1 mappingsReleased=1 busyClosePreserved=1 ownerRefused=1 frontierYields="<<yields<<" callbackExceptions="<<exceptions<<" terminalClosed=1\n";
+        std::cout<<"SERVICE_TIME rational="<<rational<<" samples="<<samples<<" generationChecked="<<rounds<<" outputPreserved=1 ownerRefused=1 readOnly=1\n";
         return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
 }
