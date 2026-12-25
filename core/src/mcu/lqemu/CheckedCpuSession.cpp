@@ -20,6 +20,7 @@ struct CheckedCpuSession::State {
     const LqCpuEngineChecked* api=nullptr;
     const LqCpuClockApi* clockApi=nullptr;
     const LqCpuIdleApi* idleApi=nullptr;
+    const LqCpuIoAdmissionApi* ioApi=nullptr;
     const LqCpuStepApi* stepApi=nullptr;
     const LqCpuStepEventsApi* stepEvents=nullptr;
     LqCpu* cpu=nullptr;
@@ -63,6 +64,7 @@ int CheckedCpuSession::start()
         const int status=m_state->service->openCore(m_state->core,&host,&created,&api);if(status)return status;
         m_state->clockApi=m_state->service->clockApi();
         m_state->idleApi=m_state->service->idleApi();
+        m_state->ioApi=m_state->service->ioAdmissionApi();
         m_state->api=api;{std::lock_guard lock(m_state->requests);m_state->cpu=created;}
         return api->start(created);
     }
@@ -94,6 +96,13 @@ int CheckedCpuSession::start()
     if(clockLookup){const auto* clockApi=clockLookup(engine,LQ_CPU_CLOCK_API_VERSION);
         if(!clockApi || clockApi->api_version!=LQ_CPU_CLOCK_API_VERSION || !clockApi->get || !clockApi->set_hz)throw std::runtime_error("checked CPU library has an incompatible clock capability");
         m_state->clockApi=clockApi;}
+    using IoLookup=const LqCpuIoAdmissionApi*(*)(const char*,uint32_t);
+    const auto ioLookup=reinterpret_cast<IoLookup>(GetProcAddress(module,"lq_cpu_io_admission_api"));
+    if(ioLookup){const auto* io=ioLookup(engine,LQ_CPU_IO_ADMISSION_API_VERSION);
+        if(io && (io->api_version!=LQ_CPU_IO_ADMISSION_API_VERSION || io->struct_size<sizeof(LqCpuIoAdmissionApi) ||
+            (io->flags&~LQ_CPU_IO_ADMISSION_EXPERIMENTAL) || io->reserved || !io->get || !io->configure))
+            throw std::runtime_error("checked IO admission capability is incompatible");
+        m_state->ioApi=io;}
     using StepLookup=const LqCpuStepApi*(*)(const char*,uint32_t);
     const auto stepLookup=reinterpret_cast<StepLookup>(GetProcAddress(module,"lq_cpu_step_api"));
     if(stepLookup){const auto* stepApi=stepLookup(engine,LQ_CPU_STEP_API_VERSION);
@@ -210,6 +219,12 @@ int CheckedCpuSession::save(void* buffer,size_t length,size_t& needed)
 {if(const int s=ownerStatus())return s;return m_state->api->save(m_state->cpu,buffer,length,&needed);}
 int CheckedCpuSession::load(const void* buffer,size_t length)
 {if(const int s=ownerStatus())return s;return m_state->api->load(m_state->cpu,buffer,length);}
+bool CheckedCpuSession::supportsIoAdmission() const
+{return !ownerStatus() && m_state->ioApi;}
+int CheckedCpuSession::ioAdmission(LqCpuIoAdmissionState& out)
+{if(const int status=ownerStatus())return status;return m_state->ioApi?m_state->ioApi->get(m_state->cpu,&out):-ENOTSUP;}
+int CheckedCpuSession::configureIoAdmission(const LqCpuIoAdmissionConfig& config,LqCpuIoAdmissionState& out)
+{if(const int status=ownerStatus())return status;return m_state->ioApi?m_state->ioApi->configure(m_state->cpu,&config,&out):-ENOTSUP;}
 bool CheckedCpuSession::supportsStepPlanning() const
 {return !ownerStatus() && m_state->stepApi;}
 int CheckedCpuSession::beginStep(LqCpuStepPlan& out)

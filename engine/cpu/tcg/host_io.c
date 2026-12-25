@@ -5,6 +5,8 @@
 #include "sysemu/cpu-timers.h"
 #include "sysemu/replay.h"
 #include "host_io.h"
+#include "io_admission.h"
+#include "io_admission.inc"
 
 static bool owner(CPUState *cpu)
 {
@@ -92,6 +94,7 @@ static bool access_cycle(LqTcgHostRegion *region, hwaddr offset, unsigned size,
         offset >= region->size || size > region->size - offset) {
         return false;
     }
+    if(!lq_tcg_io_admission_accepts(region,offset,size,access))return false;
     icount_update(io->cpu);
     uint64_t remaining = io->cpu->neg.icount_decr.u16.low +
                          (uint64_t)io->cpu->icount_extra;

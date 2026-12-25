@@ -11,6 +11,7 @@
 #include "lqemu/cpu_checked.h"
 #include "lqemu/cpu_clock.h"
 #include "lqemu/cpu_idle.h"
+#include "lqemu/cpu_io_admission.h"
 #include "lqemu/cpu_step.h"
 #include "lqemu/cpu_step_events.h"
 
@@ -49,6 +50,9 @@ public:
     int run(uint64_t budget,LqCpuCheckedRun& result);
     int idle(uint64_t maximum,LqCpuIdleResult& result);
     int queryIdle(LqCpuIdleState& result);
+    bool supportsIoAdmission() const;
+    int ioAdmission(LqCpuIoAdmissionState&);
+    int configureIoAdmission(const LqCpuIoAdmissionConfig&,LqCpuIoAdmissionState&);
     int clock(LqCpuClockState& result);
     int setFrequency(uint64_t hz,LqCpuClockState& result);
     int setIrq(unsigned line,bool level);

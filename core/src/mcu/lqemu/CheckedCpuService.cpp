@@ -22,6 +22,7 @@ struct CheckedCpuService::State {
     const LqCpuServiceSyncApi *syncApi=nullptr;
     const LqCpuClockApi *clockApi=nullptr;
     const LqCpuIdleApi *idleApi=nullptr;
+    const LqCpuIoAdmissionApi *ioApi=nullptr;
     std::thread::id owner;bool attempted=false,ready=false,terminal=false;
 };
 CheckedCpuService::CheckedCpuService(const std::filesystem::path& library,std::vector<Core> cores):m_state(std::make_shared<State>())
@@ -102,7 +103,13 @@ int CheckedCpuService::start()
                 throw std::runtime_error("checked service idle query capability is incompatible");
             idleApi=idle;
         }
-        s.api=api;s.timeApi=timeApi;s.syncApi=syncApi;s.clockApi=clockApi;s.idleApi=idleApi;
+        using IoLookup=const LqCpuIoAdmissionApi*(*)(const char*,uint32_t);
+        const auto ioLookup=reinterpret_cast<IoLookup>(GetProcAddress(module,"lq_cpu_io_admission_api"));
+        const auto* io=ioLookup?ioLookup(cpu->name,LQ_CPU_IO_ADMISSION_API_VERSION):nullptr;
+        if(io && (io->api_version!=LQ_CPU_IO_ADMISSION_API_VERSION || io->struct_size<sizeof(LqCpuIoAdmissionApi) ||
+            (io->flags&~LQ_CPU_IO_ADMISSION_EXPERIMENTAL) || io->reserved || !io->get || !io->configure))
+            throw std::runtime_error("checked IO admission capability is incompatible");
+        s.api=api;s.timeApi=timeApi;s.syncApi=syncApi;s.clockApi=clockApi;s.idleApi=idleApi;s.ioApi=io;
         std::vector<LqCpuCreateInfo> profiles;profiles.reserve(s.cores.size());
         for(const auto& core:s.cores)profiles.push_back({LQ_CPU_CHECKED_API_VERSION,core.model.c_str(),core.descriptor.data(),core.descriptor.size()});
         LqCpuServiceInfo info{LQ_CPU_SERVICE_API_VERSION,static_cast<uint32_t>(profiles.size()),profiles.data()};
@@ -138,6 +145,7 @@ uint32_t CheckedCpuService::coreCount() const{return static_cast<uint32_t>(m_sta
 bool CheckedCpuService::supportsClock() const{return m_state->clockApi!=nullptr;}
 const LqCpuClockApi* CheckedCpuService::clockApi() const{return m_state->clockApi;}
 const LqCpuIdleApi* CheckedCpuService::idleApi() const{return m_state->idleApi;}
+const LqCpuIoAdmissionApi* CheckedCpuService::ioAdmissionApi() const{return m_state->ioApi;}
 bool CheckedCpuService::acceptsCore(uint32_t index,const std::filesystem::path& library,const std::string& model,std::span<const uint8_t> descriptor) const
 {
     if(index>=m_state->cores.size() || std::filesystem::absolute(library).lexically_normal()!=m_state->library.lexically_normal())return false;

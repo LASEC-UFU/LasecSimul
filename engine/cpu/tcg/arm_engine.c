@@ -7,6 +7,7 @@
 #include "arm_runtime.h"
 #include "arm_instance.h"
 #include "arm_core_chip.h"
+#include "arm_io_admission.h"
 
 struct LqCpu {
     LqTcgArmRuntime *runtime;
@@ -14,7 +15,7 @@ struct LqCpu {
     int accepts_exit;
 };
 typedef enum Operation {
-    HOLD,RELEASE,RESET,MAP,RUN,IRQ,CYCLES,GET,SET,DEBUG,BREAK,WATCH,INVALIDATE,SAVE,LOAD,IDLE,CLOCK_GET,CLOCK_SET,IDLE_QUERY
+    HOLD,RELEASE,RESET,MAP,RUN,IRQ,CYCLES,GET,SET,DEBUG,BREAK,WATCH,INVALIDATE,SAVE,LOAD,IDLE,CLOCK_GET,CLOCK_SET,IDLE_QUERY,IO_ADMISSION_GET,IO_ADMISSION_CONFIG
 } Operation;
 typedef struct Call {
     Operation op;
@@ -38,6 +39,12 @@ typedef struct Call {
 static int dispatch(LqTcgArmInstance *in,void *opaque)
 {
     Call *c=opaque;
+    switch(c->op){
+    case MAP:case SET:case BREAK:case WATCH:case INVALIDATE:case SAVE:case LOAD:case CLOCK_SET:
+        if(lq_tcg_arm_io_admission_enabled(in))return -EBUSY;break;
+    case DEBUG:if(c->on && lq_tcg_arm_io_admission_enabled(in))return -EBUSY;break;
+    default:break;
+    }
     switch(c->op) {
     case HOLD:return lq_tcg_arm_instance_native_hold(in,true);
     case RELEASE:return lq_tcg_arm_instance_native_hold(in,false);
@@ -57,6 +64,8 @@ static int dispatch(LqTcgArmInstance *in,void *opaque)
     case LOAD:return lq_tcg_arm_instance_load(in,c->input,c->length);
     case CLOCK_GET:case CLOCK_SET:return lq_tcg_arm_instance_frequency(in,c->value,c->op==CLOCK_SET,&c->clock,&c->physical_hz);
     case IDLE_QUERY:return lq_tcg_arm_instance_idle_query(in,&c->idle_state);
+    case IO_ADMISSION_GET:return lq_tcg_arm_io_admission_get(in,c->buffer);
+    case IO_ADMISSION_CONFIG:return lq_tcg_arm_io_admission_configure(in,c->input,c->buffer);
     case RUN: {
         int status=lq_tcg_arm_instance_native_sync(in);if(status)return status;
         LqTcgArmRunResult answer;
@@ -198,4 +207,18 @@ const LqCpuEngineChecked lq_cpu_engine_tcg_arm_checked={
     .save=engine_save,.load=engine_load,.idle=engine_idle,
 };
 
+static int io_admission_get(LqCpu *cpu,LqCpuIoAdmissionState *out)
+{if(!out)return -EINVAL;Call call={.op=IO_ADMISSION_GET,.buffer=out};return invoke(cpu,&call);}
+static int io_admission_configure(LqCpu *cpu,const LqCpuIoAdmissionConfig *config,LqCpuIoAdmissionState *out)
+{if(!config || !out)return -EINVAL;Call call={.op=IO_ADMISSION_CONFIG,.input=config,.buffer=out};return invoke(cpu,&call);}
+static const LqCpuIoAdmissionApi service_io_admission_api;
+/* The opt-in definition pins this export after all historical ordinals.
+ * Legacy definitions keep their exact old export surface. */
+const LqCpuIoAdmissionApi *lq_cpu_io_admission_api(const char *name,uint32_t version)
+{
+    static const LqCpuIoAdmissionApi api={LQ_CPU_IO_ADMISSION_API_VERSION,sizeof(LqCpuIoAdmissionApi),LQ_CPU_IO_ADMISSION_EXPERIMENTAL,0,io_admission_get,io_admission_configure};
+    if(!name || version!=LQ_CPU_IO_ADMISSION_API_VERSION)return NULL;
+    if(!strcmp(name,"tcg-arm-service"))return &service_io_admission_api;
+    return !strcmp(name,"tcg-arm")?&api:NULL;
+}
 #include "arm_service_cpu.inc"

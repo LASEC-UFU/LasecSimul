@@ -23,6 +23,8 @@
 #include "exec/breakpoint.h"
 #include "arm_session.h"
 #include "arm_service.h"
+#include "io_admission.h"
+#include "arm_io_admission.h"
 
 struct LqTcgArmInstance {
     LqTcgArmCore *core;
@@ -38,6 +40,7 @@ struct LqTcgArmInstance {
     bool map_detached;
     bool failed_owner_close;
     LqTcgArmSession *session;
+    LqCpuIoAdmissionState admission;
 };
 
 #define SESSION_CLOSED (UINT64_C(1)<<63)
@@ -123,7 +126,8 @@ int lq_tcg_arm_instance_attach(LqTcgArmInstance *instance)
     if (!owner(instance) || !bql_locked())return -EINVAL;
     if (instance->phase!=LQ_ARM_INSTANCE_REALIZED)return -EBUSY;
     if (!lq_tcg_host_io_init(&instance->io,instance->cpu,&instance->host))return -EINVAL;
-    int status=lq_tcg_arm_runner_init(&instance->runner,&instance->io);
+    int status=lq_tcg_io_admission_init(&instance->admission);if(status)return status;
+    status=lq_tcg_arm_runner_init(&instance->runner,&instance->io);
     if (status)return status;
     status=lq_tcg_arm_map_init(&instance->map,&instance->io);
     if (status) {
@@ -147,13 +151,22 @@ int lq_tcg_arm_instance_run(LqTcgArmInstance *instance,uint64_t limit,
     int (*execute)(CPUState *),LqTcgArmRunResult *output)
 {
     if (!instance || instance->phase!=LQ_ARM_INSTANCE_READY)return -EBUSY;
-    return lq_tcg_arm_run_slice(&instance->runner,limit,execute,output);
+    if(!(instance->admission.flags&LQ_CPU_IO_ADMISSION_ENABLED))return lq_tcg_arm_run_slice(&instance->runner,limit,execute,output);
+    LqCpuIoAdmissionState previous=instance->admission;LqTcgIoAdmissionScope scope;
+    int status=lq_tcg_io_admission_enter(&scope,&instance->io,&instance->admission);if(status)return status;
+    status=lq_tcg_arm_run_slice(&instance->runner,limit,execute,output);
+    lq_tcg_io_admission_leave(&scope);
+    if(status<0)instance->admission=previous;
+    return status;
 }
 int lq_tcg_arm_instance_reset(LqTcgArmInstance *instance,LqReset reset)
 {
     if (!owner(instance) || bql_locked())return -EINVAL;
     if (instance->phase!=LQ_ARM_INSTANCE_READY)return -EBUSY;
-    bql_lock();int status=lq_tcg_arm_reset(&instance->runner,reset);bql_unlock();return status;
+    if(reset!=LQ_RESET_POWER && reset!=LQ_RESET_SYSTEM)return -EINVAL;
+    bql_lock();int status=lq_tcg_io_admission_init(&instance->admission);
+    if(!status)status=lq_tcg_arm_reset(&instance->runner,reset);
+    bql_unlock();return status;
 }
 uint64_t lq_tcg_arm_instance_cycles(const LqTcgArmInstance *instance)
 {
@@ -405,7 +418,7 @@ int lq_tcg_arm_instance_close_owner(LqTcgArmInstance *instance)
     }
     if (instance->phase>=LQ_ARM_INSTANCE_OWNER_CLOSED && instance->phase<=LQ_ARM_INSTANCE_CPU_RELEASED)return 0;
     if (!owner(instance) || (instance->phase!=LQ_ARM_INSTANCE_READY && instance->phase!=LQ_ARM_INSTANCE_CLOSING))return -EBUSY;
-    instance->phase=LQ_ARM_INSTANCE_CLOSING;
+    instance->phase=LQ_ARM_INSTANCE_CLOSING;instance->admission=(LqCpuIoAdmissionState){0};
     if (!lq_tcg_exit_gate_close(&instance->runner.exit_gate))return -EAGAIN;
     if (!instance->map_detached) {
         int status=lq_tcg_arm_map_destroy_tracked(&instance->map,&instance->map_retirement);
@@ -492,7 +505,7 @@ static int session_park(LqTcgArmInstance *instance)
     if(instance->phase!=LQ_ARM_INSTANCE_READY && instance->phase!=LQ_ARM_INSTANCE_SESSION_DRAINING)return -EBUSY;
     bql_lock();
     if(lq_tcg_clock_warp_held()){bql_unlock();return -EBUSY;}
-    instance->phase=LQ_ARM_INSTANCE_SESSION_DRAINING;
+    instance->phase=LQ_ARM_INSTANCE_SESSION_DRAINING;instance->admission=(LqCpuIoAdmissionState){0};
     qatomic_store_release(&instance->published,0);
     if(!lq_tcg_exit_gate_close(&instance->runner.exit_gate)){bql_unlock();return -EAGAIN;}
     if(!instance->map_detached) {
@@ -531,6 +544,8 @@ int lq_tcg_arm_session_open(LqTcgArmInstance *instance,const LqCpuHost *host,LqT
     LqTcgArmSession *session=g_try_new0(LqTcgArmSession,1);
     if(!session){current_cpu=previous;return -ENOMEM;}
     bql_lock();
+    status=lq_tcg_io_admission_init(&instance->admission);
+    if(status){bql_unlock();g_free(session);current_cpu=previous;return status;}
     if(!lq_tcg_host_io_init(&instance->io,instance->cpu,host))status=-EINVAL;
     else status=lq_tcg_arm_runner_init(&instance->runner,&instance->io);
     if(!status)status=lq_tcg_arm_map_init(&instance->map,&instance->io);
@@ -598,3 +613,19 @@ int lq_tcg_arm_session_release(LqTcgArmSession **slot)
     if(!session->closed || qatomic_load_acquire(&session->requests)!=SESSION_CLOSED)return -EBUSY;
     g_free(session);*slot=NULL;return 0;
 }
+
+int lq_tcg_arm_io_admission_get(LqTcgArmInstance *instance,LqCpuIoAdmissionState *out)
+{
+    if(!out)return -EINVAL;
+    int status=operation_begin(instance);if(status)return status;
+    *out=instance->admission;bql_unlock();return 0;
+}
+int lq_tcg_arm_io_admission_configure(LqTcgArmInstance *instance,const LqCpuIoAdmissionConfig *config,LqCpuIoAdmissionState *out)
+{
+    if(!config || !out)return -EINVAL;
+    int status=operation_begin(instance);if(status)return status;
+    status=lq_tcg_io_admission_configure(&instance->admission,config,out);
+    bql_unlock();return status;
+}
+bool lq_tcg_arm_io_admission_enabled(LqTcgArmInstance *instance)
+{return instance && (instance->admission.flags&LQ_CPU_IO_ADMISSION_ENABLED);}

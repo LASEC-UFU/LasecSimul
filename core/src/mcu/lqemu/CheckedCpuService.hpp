@@ -9,6 +9,7 @@
 #include "lqemu/cpu_service_time.h"
 #include "lqemu/cpu_clock.h"
 #include "lqemu/cpu_idle.h"
+#include "lqemu/cpu_io_admission.h"
 namespace lasecsimul::mcu::lqemu {
 class CheckedCpuSession;
 /** Optional persistent native service. start/close and session operations run
@@ -42,5 +43,6 @@ private:
     int openCore(uint32_t,const LqCpuHost*,LqCpu**,const LqCpuEngineChecked**);
     const LqCpuClockApi* clockApi() const;
     const LqCpuIdleApi* idleApi() const;
+    const LqCpuIoAdmissionApi* ioAdmissionApi() const;
 };
 }

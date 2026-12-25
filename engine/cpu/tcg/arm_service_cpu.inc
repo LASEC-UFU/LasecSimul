@@ -116,3 +116,9 @@ __declspec(dllexport) const LqCpuServiceSyncApi *lq_cpu_service_sync_api(const c
     static const LqCpuServiceSyncApi api={LQ_CPU_SERVICE_SYNC_API_VERSION,sizeof(LqCpuServiceSyncApi),lq_tcg_arm_service_join,lq_tcg_arm_service_begin};
     return name && !strcmp(name,"tcg-arm") && version==LQ_CPU_SERVICE_SYNC_API_VERSION?&api:NULL;
 }
+
+static int service_io_admission_get(LqCpu *cpu,LqCpuIoAdmissionState *out)
+{if(!out)return -EINVAL;Call call={.op=IO_ADMISSION_GET,.buffer=out};return service_invoke(cpu,&call);}
+static int service_io_admission_configure(LqCpu *cpu,const LqCpuIoAdmissionConfig *config,LqCpuIoAdmissionState *out)
+{if(!config || !out)return -EINVAL;Call call={.op=IO_ADMISSION_CONFIG,.input=config,.buffer=out};return service_invoke(cpu,&call);}
+static const LqCpuIoAdmissionApi service_io_admission_api={LQ_CPU_IO_ADMISSION_API_VERSION,sizeof(LqCpuIoAdmissionApi),LQ_CPU_IO_ADMISSION_EXPERIMENTAL,0,service_io_admission_get,service_io_admission_configure};
