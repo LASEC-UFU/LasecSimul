@@ -1,5 +1,19 @@
 # Execução da proposta auditada
 
+R01/R10: [entradas dos periféricos STM32](ENTRADAS_PERIFERICOS_R10.md)
+liga mutações reais à revogação e prepara prazos antes da sondagem privada.
+RCC/timers/USART/DMA limitam a promessa; estado sujo permanece desconhecido.
+Passaram 188 processos GCC/MSVC, 18 controles, seis CTests, 30 recusas de
+mutação com estado igual, CPU ARM restaurada e duas sondagens no mesmo
+runtime real. Três controles reais detectam guarda ausente, prazo ampliado
+e falha indevidamente registrada. Os 182 replays DMA, 28 HAL/DMA F411 com
+capacidade encaminhada e 56 épocas de editor conservam as referências.
+IRQ100k/56 janelas conserva RAM/MMIO, com pequena piora observada: razões
+medianas pareadas 0,9970/0,9875; fatores candidatos 0,2967/0,3056x.
+Não há ganho, aceitação futura ou aumento de grants. Demais produtores,
+lotes/tempo real/fatores sustentados, sete plataformas/fidelidade, soak,
+UI real e fontes/SDK/notices/CI/distribuição permanecem na meta integral.
+
 R01/R10: [entrada de comandos e aplicação aceita](ENTRADAS_COMANDOS_R10.md)
 integra a fila real e o caminho direto da Session. Uma promessa contínua
 opcional cobre apenas a condição vazia/sem aplicação, com revogação anterior

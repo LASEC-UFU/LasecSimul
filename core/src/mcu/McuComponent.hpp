@@ -136,6 +136,8 @@ public:
     // Owner, with Core mutex held, after acceptance and final convergence.
     // Checked capture models only; no native CPU call in this boundary.
     void acceptCheckedInputs(uint64_t atNs);
+    // Pure input-domain preparation on the settled Core owner. No CPU call.
+    bool publishCheckedInputWindow(uint64_t atNs);
 
     /** Agrega a saúde do adaptador (`create`/`build_launch_args`/`get_memory_regions`/
      * `get_pin_map`/`create_modules`, ver `NativeMcuAdapterProxy`) com a de cada módulo concreto

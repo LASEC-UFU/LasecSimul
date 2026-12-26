@@ -265,6 +265,7 @@ uint64_t Scheduler::guardSpeculation(std::function<void()> rollback,std::functio
         throw std::logic_error("speculation requires an exclusive settled callback");
     if (m_speculationSerial == UINT64_MAX)
         throw std::overflow_error("speculation token exhausted");
+    if(m_prepareSpeculationInputs)m_prepareSpeculationInputs(m_nowNs);
     m_speculationRollback = std::move(rollback);
     m_speculationOwner = std::this_thread::get_id();
     m_speculationToken = ++m_speculationSerial;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "CheckedStm32GpioAdapter.hpp"
+#include "CheckedPeripheralAccess.hpp"
 #include "CheckedStm32RccAdapter.hpp"
 #include "CheckedStm32ClockAdapter.hpp"
 #include "CheckedStm32TimerAdapter.hpp"
@@ -34,6 +35,7 @@ namespace lasecsimul::mcu::lqemu {
 namespace {
 struct Port { uint32_t index,base,size;LqStGpioConfig reset; };
 struct Signals {
+    CheckedPeripheralGuard access;
     std::array<LqStGpio,9> gpio{};LqStExti exti{};LqStRcc rcc{};std::array<bool,7> published{};
     std::array<std::array<LqStTimerOutput,16>,9> af{};
     bool inputsDirty=true,irqDirty=true,captureDirty=true,withRcc=false,withAf=false;
@@ -125,13 +127,13 @@ class Module final:public QemuModule {
     }
 public:
     Module(const Port& p,std::shared_ptr<Signals> signals):QemuModule(ModuleKind::Gpio,p.index,p.base,uint64_t(p.base)+p.size-1),m_signals(std::move(signals)),m_gpio(m_signals->gpio[p.index]){lq_st_gpio_init(&m_gpio,p.reset);}
-    void reset() override {lq_st_gpio_reset(&m_gpio);m_signals->inputsDirty=m_signals->captureDirty=true;}
+    void reset() override {m_signals->access.beforeMutation();lq_st_gpio_reset(&m_gpio);m_signals->inputsDirty=m_signals->captureDirty=true;}
     uint64_t readRegister(uint64_t a) override {
         if(!owns(a) || a%4 || a-memStart()>0x24)throw std::runtime_error("STM32 GPIO read outside implemented registers");
         if(m_signals->withRcc && !lq_st_rcc_gpio_access(&m_signals->rcc,index()))return 0;
         uint32_t v;if(!owns(a) || !lq_st_gpio_read(&m_gpio,static_cast<uint32_t>(a-memStart()),4,&v))throw std::runtime_error("STM32 GPIO read outside implemented registers");return v;
     }
-    void writeRegister(uint64_t a,uint64_t v) override {
+    void writeRegister(uint64_t a,uint64_t v) override {m_signals->access.beforeMutation();
         if(!owns(a) || a%4 || a-memStart()>0x24)throw std::runtime_error("STM32 GPIO write outside implemented registers");
         if(m_signals->withRcc && !lq_st_rcc_gpio_access(&m_signals->rcc,index()))return;
         if(!owns(a) || !lq_st_gpio_write(&m_gpio,static_cast<uint32_t>(a-memStart()),4,static_cast<uint32_t>(v)))throw std::runtime_error("STM32 GPIO write outside implemented registers");
@@ -141,21 +143,21 @@ public:
     bool isOutputEnabled(uint32_t bit) const override {return pad(bit).enabled;}
     bool outputLevel(uint32_t bit) const override {return pad(bit).high;}
     PullState pullState(uint32_t bit) const override {const unsigned p=lq_st_gpio_pad(&m_gpio,bit).pull;return p==1?PullState::Up:p==2?PullState::Down:PullState::None;}
-    void setInputLevel(uint32_t bit,bool v) override {const auto old=m_gpio.pads;lq_st_gpio_input(&m_gpio,bit,v);if(old!=m_gpio.pads)m_signals->inputsDirty=m_signals->captureDirty=true;}
+    void setInputLevel(uint32_t bit,bool v) override {if(bit<16 && ((m_gpio.pads&(1u<<bit))!=0)!=v)m_signals->access.beforeMutation();const auto old=m_gpio.pads;lq_st_gpio_input(&m_gpio,bit,v);if(old!=m_gpio.pads)m_signals->inputsDirty=m_signals->captureDirty=true;}
 };
 struct Block {uint32_t base=0,size=0;};
 class ExtiModule final:public QemuModule {
     std::shared_ptr<Signals> m_signals;bool m_route;
 public:
     ExtiModule(Block b,bool route,std::shared_ptr<Signals> signals):QemuModule(ModuleKind::IoMux,route?0:1,b.base,uint64_t(b.base)+b.size-1),m_signals(std::move(signals)),m_route(route){}
-    void reset() override {lq_st_exti_reset(&m_signals->exti);m_signals->inputsDirty=true;m_signals->irqDirty=true;}
+    void reset() override {m_signals->access.beforeMutation();lq_st_exti_reset(&m_signals->exti);m_signals->inputsDirty=true;m_signals->irqDirty=true;}
     uint64_t readRegister(uint64_t address) override {
         if(m_route && (!owns(address) || address%4 || address-memStart()<8 || address-memStart()>20))throw std::runtime_error("unsupported checked SYSCFG read");
         if(m_route && m_signals->withRcc && !lq_st_rcc_syscfg_access(&m_signals->rcc))return 0;
         uint32_t value;auto& e=m_signals->exti;
         if(!owns(address) || !(m_route?lq_st_exti_route_read(&e,static_cast<uint32_t>(address-memStart()),&value):lq_st_exti_read(&e,static_cast<uint32_t>(address-memStart()),&value)))throw std::runtime_error("unsupported checked SYSCFG/EXTI read");return value;
     }
-    void writeRegister(uint64_t address,uint64_t value) override {
+    void writeRegister(uint64_t address,uint64_t value) override {m_signals->access.beforeMutation();
         if(m_route && (!owns(address) || address%4 || address-memStart()<8 || address-memStart()>20))throw std::runtime_error("unsupported checked SYSCFG write");
         if(m_route && m_signals->withRcc && !lq_st_rcc_syscfg_access(&m_signals->rcc))return;
         auto& e=m_signals->exti;
@@ -168,9 +170,9 @@ class RccModule final:public QemuModule {
     uint32_t m_gpioMask,m_fixedBits;
 public:
     RccModule(Block b,std::shared_ptr<Signals> signals,uint32_t mask,uint32_t fixed):QemuModule(ModuleKind::Reset,0,b.base,uint64_t(b.base)+b.size-1),m_signals(std::move(signals)),m_gpioMask(mask),m_fixedBits(fixed){}
-    void reset() override {if(!lq_st_rcc_init_devices(&m_signals->rcc,16000000,m_gpioMask,m_fixedBits))throw std::logic_error("RCC reset failed");}
+    void reset() override {m_signals->access.beforeMutation();if(!lq_st_rcc_init_devices(&m_signals->rcc,16000000,m_gpioMask,m_fixedBits))throw std::logic_error("RCC reset failed");}
     uint64_t readRegister(uint64_t a) override {uint32_t value;if(!owns(a) || !lq_st_rcc_read(&m_signals->rcc,static_cast<uint32_t>(a-memStart()),&value))throw std::runtime_error("unsupported checked RCC read");return value;}
-    void writeRegister(uint64_t a,uint64_t value) override {
+    void writeRegister(uint64_t a,uint64_t value) override {m_signals->access.beforeMutation();
         LqStRccEffects effects{};
         if(!owns(a) || !lq_st_rcc_write_devices(&m_signals->rcc,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value),&effects,m_gpioMask,m_fixedBits))throw std::runtime_error("unsupported checked RCC clock/peripheral change");
         for(unsigned i=0;i<9;++i)if((effects.gpio_reset>>i)&1)lq_st_gpio_reset(&m_signals->gpio[i]);
@@ -182,7 +184,7 @@ class ClockModule final:public QemuModule {
     std::shared_ptr<ClockSignals> m_signals;
 public:
     ClockModule(Block b,std::shared_ptr<ClockSignals> signals):QemuModule(ModuleKind::Reset,0,b.base,uint64_t(b.base)+b.size-1),m_signals(std::move(signals)){}
-    void reset() override {
+    void reset() override {m_signals->access.beforeMutation();
         auto& s=*m_signals;const auto config=s.clock.config;
         if(!lq_st_rcc_clock_init_devices(&s.clock,config,s.clock.apb1_supported,s.clock.ahb1_supported))throw std::logic_error("RCC clock reset failed");
         s.rcc=s.clock.gates;if(s.withControls && !lq_st_clock_control_init(&s.controls,s.controls.config))throw std::logic_error("FLASH/PWR clock reset failed");s.planned=s.prepared=s.irqPublished=s.stopped=false;s.irqDirty=true;
@@ -191,7 +193,7 @@ public:
         uint32_t value;if(!owns(a) || !lq_st_rcc_clock_read(&m_signals->clock,static_cast<uint32_t>(a-memStart()),&value))throw std::runtime_error("unsupported checked RCC clock read");return value;
     }
     void writeRegister(uint64_t,uint64_t) override {throw std::logic_error("RCC clock write requires accepted timestamp");}
-    void writeRegisterAt(uint64_t a,uint64_t v,uint64_t at) override {
+    void writeRegisterAt(uint64_t a,uint64_t v,uint64_t at) override {m_signals->access.beforeMutation();
         auto& s=*m_signals;s.advanceLink(at);s.advanceDma(at);
         if(s.planned || s.prepared)throw std::logic_error("overlapping RCC clock transaction");
         if(!owns(a) || !lq_st_rcc_clock_write(&s.clock,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(v),at,&s.candidate,&s.effects))throw std::runtime_error("unsupported checked RCC clock/peripheral change");
@@ -202,7 +204,7 @@ public:
         const uint64_t next=lq_st_rcc_clock_next(&m_signals->clock);
         return next==UINT64_MAX?kNoWakeup:next>now?next-now:0;
     }
-    void onWakeup(uint64_t at) override {
+    void onWakeup(uint64_t at) override {m_signals->access.beforeMutation();
         if(m_signals->stopped)return;
         auto& s=*m_signals;if(s.planned || s.prepared)throw std::logic_error("RCC readiness during transaction");
         if(!lq_st_rcc_clock_advance(&s.clock,at))throw std::runtime_error("RCC readiness deadline overflow");
@@ -225,7 +227,7 @@ class ClockControlModule final:public QemuModule,public CheckedTimedModule,publi
     std::shared_ptr<ClockSignals> m_signals;bool m_power;
 public:
     ClockControlModule(Block b,std::shared_ptr<ClockSignals> s,bool power):QemuModule(power?ModuleKind::Power:ModuleKind::Flash,0,b.base,uint64_t(b.base)+b.size-1),m_signals(std::move(s)),m_power(power){}
-    void reset() override {auto& c=m_signals->controls;auto next=c;if(m_power)next.pwr_cr=0x8000;else next.flash_acr=0;
+    void reset() override {m_signals->access.beforeMutation();auto& c=m_signals->controls;auto next=c;if(m_power)next.pwr_cr=0x8000;else next.flash_acr=0;
         if(!lq_st_clock_control_clock(&next,c.hclk_num,c.hclk_den,c.pwr_gate,c.pwr_reset,c.pll_on))throw std::logic_error("unsafe FLASH/PWR reset");c=next;}
     uint64_t readRegister(uint64_t a) override {uint32_t v;if(!owns(a) || !lq_st_clock_control_read(&m_signals->controls,m_power,static_cast<uint32_t>(a-memStart()),&v))throw std::runtime_error("unsupported checked FLASH/PWR clock read");return v;}
     uint64_t readCheckedAt(uint64_t a,uint64_t) override {return readRegister(a);}
@@ -234,7 +236,7 @@ public:
     void writeCheckedWidth(uint64_t a,uint32_t value,unsigned size,uint64_t at) override {if(!supportsCheckedWidth(a,size,true))throw std::runtime_error("invalid FLASH subword write");const unsigned shift=static_cast<unsigned>((a-memStart())*8);const uint32_t mask=(size==4?UINT32_MAX:(1u<<(8*size))-1)<<shift;
         const uint32_t current=static_cast<uint32_t>(readRegister(memStart()));writeRegisterAt(memStart(),(current&~mask)|((value<<shift)&mask),at);}
     void writeRegister(uint64_t,uint64_t) override {throw std::logic_error("FLASH/PWR write requires accepted time");}
-    void writeRegisterAt(uint64_t a,uint64_t v,uint64_t) override {auto& s=*m_signals;
+    void writeRegisterAt(uint64_t a,uint64_t v,uint64_t) override {m_signals->access.beforeMutation();auto& s=*m_signals;
         if(s.planned || s.prepared)throw std::logic_error("FLASH/PWR write during RCC transaction");
         if(!owns(a) || !lq_st_clock_control_write(&s.controls,m_power,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(v)))throw std::runtime_error("unsupported checked FLASH/PWR clock change");}
 };
@@ -242,19 +244,19 @@ class TimerModule final:public QemuModule,public CheckedTimedModule {
     std::shared_ptr<ClockSignals> m_signals;size_t m_slot;
 public:
     TimerModule(const TimerConfig& c,std::shared_ptr<ClockSignals> signals,size_t slot):QemuModule(ModuleKind::Timer,c.index,c.base,uint64_t(c.base)+c.size-1),m_signals(std::move(signals)),m_slot(slot){reset();}
-    void reset() override {
+    void reset() override {m_signals->access.beforeMutation();
         auto& state=m_signals->timers[m_slot];
         if(!lq_st_timer_init(&state.model(),state.config.bits,m_signals->clock.now,16000000,1))throw std::logic_error("timer reset failed");
         state.published=false;m_signals->irqDirty=true;
     }
     uint64_t readRegister(uint64_t) override {throw std::logic_error("timer read requires accepted timestamp");}
-    uint64_t readCheckedAt(uint64_t a,uint64_t now) override {
+    uint64_t readCheckedAt(uint64_t a,uint64_t now) override {m_signals->access.beforeMutation();
         uint32_t value;auto& t=m_signals->timers[m_slot].model();
         if(!owns(a) || !(m_signals->linked()?lq_st_timer_link_read(&m_signals->link,static_cast<unsigned>(m_slot),static_cast<uint32_t>(a-memStart()),now,&value):lq_st_timer_read(&t,static_cast<uint32_t>(a-memStart()),now,&value)))throw std::runtime_error("unsupported checked timer read");
         m_signals->refreshAf();m_signals->irqDirty=true;return value;
     }
     void writeRegister(uint64_t,uint64_t) override {throw std::logic_error("timer write requires accepted timestamp");}
-    void writeRegisterAt(uint64_t a,uint64_t value,uint64_t now) override {
+    void writeRegisterAt(uint64_t a,uint64_t value,uint64_t now) override {m_signals->access.beforeMutation();
         auto& t=m_signals->timers[m_slot].model();
         if(!owns(a) || !(m_signals->linked()?lq_st_timer_link_write(&m_signals->link,static_cast<unsigned>(m_slot),static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value),now):lq_st_timer_write(&t,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value),now)))throw std::runtime_error("unsupported checked timer control");
         m_signals->refreshAf();m_signals->irqDirty=m_signals->captureDirty=true;
@@ -265,7 +267,7 @@ public:
         uint64_t due;if(!(m_signals->linked()?lq_st_timer_link_deadline(&m_signals->link,&due):lq_st_timer_deadline(&m_signals->timers[m_slot].model(),&due)))throw std::overflow_error("timer IRQ deadline overflow");
         return due==UINT64_MAX?kNoWakeup:due>now?due-now:0;
     }
-    void onWakeup(uint64_t now) override {
+    void onWakeup(uint64_t now) override {m_signals->access.beforeMutation();
         if(m_signals->stopped)return;
         if(m_signals->linked()){m_signals->advanceLink(now);return;}
         if(!lq_st_timer_advance(&m_signals->timers[m_slot].model(),now))throw std::overflow_error("timer advance overflow");
@@ -276,20 +278,20 @@ class UsartModule final:public QemuModule,public CheckedTimedModule {
     std::shared_ptr<ClockSignals> m_signals;size_t m_slot;
 public:
     UsartModule(const UsartConfig& c,std::shared_ptr<ClockSignals> s,size_t slot):QemuModule(ModuleKind::Usart,c.index,c.base,uint64_t(c.base)+c.size-1),m_signals(std::move(s)),m_slot(slot){reset();}
-    void reset() override {auto& u=m_signals->usarts[m_slot];if(!lq_st_usart_init(&u.model,m_signals->clock.now,16000000,1))throw std::logic_error("USART reset failed");u.published=false;m_signals->irqDirty=true;}
+    void reset() override {m_signals->access.beforeMutation();auto& u=m_signals->usarts[m_slot];if(!lq_st_usart_init(&u.model,m_signals->clock.now,16000000,1))throw std::logic_error("USART reset failed");u.published=false;m_signals->irqDirty=true;}
     uint64_t readRegister(uint64_t a) override {
         // Core-only scheduling metadata, outside the guest register window.
         // Guest reads still go exclusively through readCheckedAt().
         if(a==memStart()+LSDN_USART_CORE_RX_BUSY)return m_signals->usarts[m_slot].model.rx_active;
         throw std::logic_error("USART read requires accepted timestamp");
     }
-    uint64_t readCheckedAt(uint64_t a,uint64_t at) override {uint32_t value;
+    uint64_t readCheckedAt(uint64_t a,uint64_t at) override {m_signals->access.beforeMutation();uint32_t value;
         if(!m_signals->dmaRoutes.empty())m_signals->advanceDma(at);
         if(!owns(a) || !lq_st_usart_read(&m_signals->usarts[m_slot].model,static_cast<uint32_t>(a-memStart()),at,&value))throw std::runtime_error("unsupported checked USART read");
         m_signals->syncDmaRequests();m_signals->irqDirty=true;return value;
     }
     void writeRegister(uint64_t,uint64_t) override {throw std::logic_error("USART write requires accepted timestamp");}
-    void writeRegisterAt(uint64_t a,uint64_t value,uint64_t at) override {
+    void writeRegisterAt(uint64_t a,uint64_t value,uint64_t at) override {m_signals->access.beforeMutation();
         if(!m_signals->dmaRoutes.empty())m_signals->advanceDma(at);
         if(a==memStart()+20 && (((value&64) && !m_signals->usartDmaSelected(m_slot,false)) || ((value&128) && !m_signals->usartDmaSelected(m_slot,true))))throw std::runtime_error("unsupported checked USART control: DMA has no selected descriptor route");
         if(!owns(a) || value>UINT32_MAX || !lq_st_usart_write(&m_signals->usarts[m_slot].model,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value),at))throw std::runtime_error("unsupported checked USART control");
@@ -299,7 +301,7 @@ public:
         if(!lq_st_usart_deadline(&m_signals->usarts[m_slot].model,&due))throw std::overflow_error("USART deadline overflow");
         return due==UINT64_MAX?kNoWakeup:due>now?due-now:0;
     }
-    void onWakeup(uint64_t at) override {if(m_signals->stopped)return;
+    void onWakeup(uint64_t at) override {m_signals->access.beforeMutation();if(m_signals->stopped)return;
         if(!m_signals->dmaRoutes.empty())m_signals->advanceDma(at);
         if(!lq_st_usart_advance(&m_signals->usarts[m_slot].model,at))throw std::overflow_error("USART advance failed");
         m_signals->syncDmaRequests();m_signals->refreshAf();m_signals->irqDirty=true;
@@ -309,19 +311,19 @@ class DmaModule final:public QemuModule,public CheckedTimedModule {
     std::shared_ptr<ClockSignals> m_signals;size_t m_slot;
 public:
     DmaModule(const DmaConfig& c,std::shared_ptr<ClockSignals> s,size_t slot):QemuModule(ModuleKind::Dma,c.index,c.base,uint64_t(c.base)+c.size-1),m_signals(std::move(s)),m_slot(slot){reset();}
-    void reset() override {auto& d=m_signals->dmas[m_slot];if(!lq_st_dma_init(&d.model,d.config.index,m_signals->clock.now,16000000,1))throw std::logic_error("DMA reset failed");d.published={};m_signals->irqDirty=true;}
+    void reset() override {m_signals->access.beforeMutation();auto& d=m_signals->dmas[m_slot];if(!lq_st_dma_init(&d.model,d.config.index,m_signals->clock.now,16000000,1))throw std::logic_error("DMA reset failed");d.published={};m_signals->irqDirty=true;}
     uint64_t readRegister(uint64_t) override {throw std::logic_error("DMA read requires accepted timestamp");}
-    uint64_t readCheckedAt(uint64_t a,uint64_t at) override {m_signals->advanceDma(at);uint32_t value;
+    uint64_t readCheckedAt(uint64_t a,uint64_t at) override {m_signals->access.beforeMutation();m_signals->advanceDma(at);uint32_t value;
         if(!owns(a) || !lq_st_dma_read(&m_signals->dmas[m_slot].model,static_cast<uint32_t>(a-memStart()),&value))throw std::runtime_error("unsupported checked DMA register read");return value;}
     void writeRegister(uint64_t,uint64_t) override {throw std::logic_error("DMA write requires accepted timestamp");}
-    void writeRegisterAt(uint64_t a,uint64_t value,uint64_t at) override {m_signals->advanceDma(at);
+    void writeRegisterAt(uint64_t a,uint64_t value,uint64_t at) override {m_signals->access.beforeMutation();m_signals->advanceDma(at);
         if(a>=memStart()+16 && (a-memStart()-16)%24==0 && (value&1) && ((value>>6)&3)!=2 && !m_signals->dmas[m_slot].config.peripheral)throw std::runtime_error("DMA peripheral mode not selected");
         if(!owns(a) || value>UINT32_MAX || !lq_st_dma_write(&m_signals->dmas[m_slot].model,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value)))throw std::runtime_error("unsupported checked DMA configuration");m_signals->irqDirty=true;}
     uint64_t nextWakeupDelayNs(uint64_t now) const override {if(m_signals->stopped)return kNoWakeup;uint64_t due;
         if(!lq_st_dma_deadline(&m_signals->dmas[m_slot].model,&due))throw std::overflow_error("DMA deadline overflow");return due==UINT64_MAX?kNoWakeup:due>now?due-now:0;}
-    void onWakeup(uint64_t at) override {if(!m_signals->stopped)m_signals->advanceDma(at);}
+    void onWakeup(uint64_t at) override {m_signals->access.beforeMutation();if(!m_signals->stopped)m_signals->advanceDma(at);}
 };
-class Adapter:public IMcuAdapter,public CheckedIrqSource,public CheckedClockSource,public CheckedAcceptedInputs {
+class Adapter:public IMcuAdapter,public CheckedIrqSource,public CheckedClockSource,public CheckedAcceptedInputs,public CheckedPeripheralAccess {
     std::string m_name;std::vector<Port> m_ports;std::vector<MemoryRegion> m_regions;std::vector<PinMapping> m_pins;
     bool m_withExti,m_withRcc;Block m_syscfg,m_exti,m_rcc;std::array<uint32_t,7> m_irqs{};mutable std::weak_ptr<Signals> m_signals;
     bool m_controls=false;Block m_flash,m_power,m_rccAlias;LqStClockControlConfig m_controlConfig{};std::string m_controlVersion;
@@ -590,6 +592,9 @@ public:
     std::span<const MemoryRegion> memoryRegions() const override {return m_regions;}
     std::span<const PinMapping> pinMap() const override {return m_pins;}
     std::vector<std::unique_ptr<QemuModule>> createModules() const override {
+        if(auto active=m_signals.lock();active && active->access.bound()){
+            active->access.beforeMutation();throw std::logic_error("checked peripheral modules are bound to a runtime");
+        }
         if(m_withExti && !m_signals.expired())throw std::runtime_error("EXTI adapter already has live modules");
         std::shared_ptr<Signals> signals;
         if(m_dynamic){auto clock=std::make_shared<ClockSignals>(m_clockConfig,m_timerMask|m_usartMask|(m_controls?(1u<<28):0),m_dmaMask);
@@ -616,6 +621,7 @@ public:
     }
     std::vector<CheckedIrq> sampleCheckedIrqs(uint64_t) override {
         std::vector<CheckedIrq> changes;const auto signals=m_signals.lock();if(!m_withExti || !signals)return changes;
+        if(signals->inputsDirty || signals->irqDirty)signals->access.beforeMutation();
         if(signals->inputsDirty){for(const auto& port:m_ports){uint32_t pads=0;lq_st_gpio_read(&signals->gpio[port.index],16,4,&pads);lq_st_exti_sample(&signals->exti,port.index,static_cast<uint16_t>(pads));}signals->inputsDirty=false;signals->irqDirty=true;}
         if(!signals->irqDirty)return changes;signals->irqDirty=false;
         const uint16_t active=lq_st_exti_irq(&signals->exti);const std::array<uint16_t,7> masks={1,2,4,8,16,0x3e0,0xfc00};
@@ -629,6 +635,7 @@ public:
     bool requiresCheckedClock() const override {return m_dynamic;}
     void startClock(uint64_t origin) override {
         if(auto s=m_clockSignals.lock()){
+            s->access.beforeMutation();
             s->clock.now=origin;
             for(auto& d:s->dmas)if(!lq_st_dma_init(&d.model,d.config.index,origin,16000000,1))throw std::runtime_error("DMA origin invalid");
             for(auto& u:s->usarts)if(!lq_st_usart_init(&u.model,origin,16000000,1))throw std::runtime_error("USART origin invalid");
@@ -642,6 +649,8 @@ public:
     std::optional<Request> prepareClock(uint64_t at) override {
         auto s=m_clockSignals.lock();if(!s || s->stopped)return {};
         if(s->prepared)throw std::logic_error("RCC clock transaction already prepared");
+        if(s->dmas.empty() && !s->planned && !lq_st_rcc_clock_pending(&s->clock))return {};
+        s->access.beforeMutation();
         s->advanceDma(at);
         if(!s->planned){
             if(!lq_st_rcc_clock_pending(&s->clock))return {};
@@ -668,6 +677,7 @@ public:
     }
     void finishClock(uint64_t token,bool success) override {
         auto s=m_clockSignals.lock();if(!s || !s->prepared || token!=s->token)throw std::logic_error("invalid RCC clock transaction completion");
+        s->access.beforeMutation();
         if(success){
             s->clock=s->candidate;s->rcc=s->clock.gates;if(s->withControls)s->controls=s->candidateControls;
             if(s->linked())s->link=s->candidateLink;else for(size_t i=0;i<s->timers.size();++i)s->timers[i].model()=s->candidateTimers[i];
@@ -681,18 +691,53 @@ public:
         }
         s->prepared=s->planned=false;
     }
-    void stopClock() override {if(auto s=m_clockSignals.lock()){s->stopped=true;s->planned=s->prepared=false;}}
-    void bindMemory(std::span<const CheckedMemoryRegion> regions) {if(auto s=m_clockSignals.lock();s && !s->dmas.empty())s->memory.bind(regions);}
+    void stopClock() override {if(auto s=m_clockSignals.lock()){s->access.beforeMutation();s->stopped=true;s->planned=s->prepared=false;}}
+    void bindMemory(std::span<const CheckedMemoryRegion> regions) {if(auto s=m_clockSignals.lock();s && !s->dmas.empty()){s->access.beforeMutation();s->memory.bind(regions);}}
     std::vector<CheckedMemoryRange> takeMemoryWrites() {if(auto s=m_clockSignals.lock();s && !s->dmas.empty())return s->memory.takeWrites();return {};}
-    void releaseMemory() noexcept {if(auto s=m_clockSignals.lock())s->memory.release();}
+    void releaseMemory() noexcept {if(auto s=m_clockSignals.lock()){
+        try{s->access.beforeMutation();}catch(...){return;} // keep live leases on a refused release
+        s->memory.release();
+    }}
     void setMemoryAccessGuard(CheckedMemorySource::AccessGuard guard) {
         if(auto s=m_clockSignals.lock())s->memory.setAccessGuard(std::move(guard));
         else throw std::logic_error("checked DMA memory guard has no models");
     }
     bool usesAcceptedInputs() const override {return m_withCapture;}
+    bool bindCheckedPeripheralAccess(simulation::AcceptedAccessView view,Invalidate invalidate) override {
+        auto s=m_signals.lock();return s && s->access.bind(std::move(view),std::move(invalidate));
+    }
+    void releaseCheckedPeripheralAccess() override {if(auto s=m_signals.lock())s->access.release();}
+    std::optional<uint64_t> checkedPeripheralDeadline(uint64_t at) const override {
+        const auto s=m_clockSignals.lock();
+        if(!s || !s->access.live() || s->stopped || s->planned || s->prepared ||
+           s->inputsDirty || s->irqDirty || (m_withCapture && s->captureDirty) ||
+           s->clock.now>at || lq_st_rcc_clock_pending(&s->clock))return {};
+        uint64_t next=lq_st_rcc_clock_next(&s->clock),due=UINT64_MAX;
+        if(s->linked()){
+            if(s->link.now>at || !lq_st_timer_link_deadline(&s->link,&due))return {};
+            next=std::min(next,due);
+        }else for(const auto& timer:s->timers){
+            if(timer.model().clock.now_ns>at || !lq_st_timer_deadline(&timer.model(),&due))return {};
+            next=std::min(next,due);
+        }
+        for(const auto& u:s->usarts){
+            if(u.model.clock.now_ns>at || !lq_st_usart_deadline(&u.model,&due))return {};
+            next=std::min(next,due);
+        }
+        for(const auto& d:s->dmas){
+            if(d.model.clock.now_ns>at || !lq_st_dma_deadline(&d.model,&due))return {};
+            next=std::min(next,due);
+        }
+        // Finite preparation horizon, even for idle models. No unbounded
+        // native grant or extrapolation of a nominal peripheral clock.
+        const uint64_t bound=at>UINT64_MAX-1000000?UINT64_MAX:at+1000000;
+        next=std::min(next,bound);
+        return next>at?std::optional<uint64_t>(next):std::nullopt;
+    }
     bool acceptInputs(uint64_t at) override {
         auto s=m_clockSignals.lock();if(!m_withCapture || !s || s->stopped || !s->captureDirty)return false;
         if(s->planned || s->prepared)throw std::logic_error("accepted inputs during RCC transaction");
+        s->access.beforeMutation();
         if(!s->dmaRoutes.empty())s->advanceDma(at);
         std::array<uint8_t,LQ_ST_TIMER_LINK_MAX> inputValid{},inputLevels{};
         for(size_t i=0;i<s->timers.size();++i){

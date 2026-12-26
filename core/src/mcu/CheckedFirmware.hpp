@@ -42,6 +42,7 @@ public:
     virtual std::string logs() const=0;
     virtual bool usesAcceptedInputs() const {return false;}
     virtual void acceptInputs(uint64_t) {}
+    virtual bool publishAcceptedInputWindow(uint64_t) {return false;}
     virtual void noteInputVoltages(QemuModule*,std::span<const uint32_t>,std::span<const double>) {}
     virtual void noteModuleChange() {}
     virtual bool reusableService() const {return false;}

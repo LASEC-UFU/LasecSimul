@@ -8,6 +8,7 @@
 #include "CheckedTimedModule.hpp"
 #include "CheckedSubwordModule.hpp"
 #include "CheckedAcceptedInputs.hpp"
+#include "CheckedPeripheralAccess.hpp"
 #include "CheckedMemorySource.hpp"
 #include "CheckedFirmwareProfile.hpp"
 #include "lqemu/chip_cpu.h"
@@ -26,6 +27,10 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
     lqemu::CheckedClockSource* m_clockSource;
     lqemu::CheckedEpochSource* m_epochSource;
     lqemu::CheckedAcceptedInputs* m_inputs;
+    lqemu::CheckedPeripheralAccess* m_peripherals;
+    simulation::AcceptedAccessView m_acceptedAccess;
+    std::shared_ptr<simulation::InputDomain::Producer> m_inputSource;
+    bool m_peripheralsBound=false;
     lqemu::CheckedMemorySource* m_memory;
     std::shared_ptr<simulation::InputDomain::Producer> m_memoryInput;
     std::exception_ptr m_inputFailure;
@@ -91,6 +96,10 @@ public:
          m_irqAcceptance(dynamic_cast<lqemu::CheckedIrqAcceptance*>(owner.m_adapter.get())),
          m_clockSource(checkedClockSource(owner.m_adapter.get())),m_epochSource(dynamic_cast<lqemu::CheckedEpochSource*>(owner.m_adapter.get())),
          m_inputs(dynamic_cast<lqemu::CheckedAcceptedInputs*>(owner.m_adapter.get())),
+         m_peripherals(dynamic_cast<lqemu::CheckedPeripheralAccess*>(owner.m_adapter.get())),
+         m_acceptedAccess(owner.m_scheduler.acceptedAccessView()),
+         m_inputSource(m_inputs?std::make_shared<simulation::InputDomain::Producer>(
+             owner.m_scheduler.registerInputProducer(simulation::InputDomain::Kind::AcceptedInputs)):nullptr),
          m_memory(dynamic_cast<lqemu::CheckedMemorySource*>(owner.m_adapter.get())),
          m_memoryInput(m_memory?std::make_shared<simulation::InputDomain::Producer>(
              owner.m_scheduler.registerInputProducer(simulation::InputDomain::Kind::BorrowedMemory)):nullptr),
@@ -152,9 +161,20 @@ public:
                 const int status=stop();if(status)append("retirement status="+std::to_string(status));
             })) {}
     int start() {
+        if(!m_acceptedAccess.available()){
+            if(m_inputSource)(void)m_inputSource->invalidate();
+            return -EAGAIN;
+        }
         int status;
         try{
             const auto origin=m_owner.m_scheduler.nowNs();
+            if(m_peripherals){
+                const auto producer=m_inputSource;
+                std::lock_guard lock(m_owner.m_callbackState->mutex);
+                if(!producer || !m_peripherals->bindCheckedPeripheralAccess(m_acceptedAccess,[producer]{return producer->invalidate();}))
+                    throw std::logic_error("checked peripheral input guard installation failed");
+                m_peripheralsBound=true;
+            }
             if(m_epochSource){std::lock_guard lock(m_owner.m_callbackState->mutex);m_epochSource->startCheckedEpoch(origin);}
             if(m_clockSource){std::lock_guard lock(m_owner.m_callbackState->mutex);m_clockSource->startClock(origin);}
             if(m_memory){
@@ -209,6 +229,12 @@ public:
     bool usesAcceptedInputs() const override {return m_inputs && m_inputs->usesAcceptedInputs();}
     void acceptInputs(uint64_t at) override {
         if(!running() || m_inputFailure)return;
+        // A refused observer is not a peripheral fault. Refuse before the
+        // catch block can latch a failure or append a public device log.
+        if(!m_acceptedAccess.available()){
+            if(m_inputSource)(void)m_inputSource->invalidate();
+            throw std::logic_error("accepted peripheral inputs are private or retired");
+        }
         try{
             if(m_inputs && m_inputs->usesAcceptedInputs() && m_inputs->acceptInputs(at)){
                 if(m_owner.refreshPinStatesLocked())
@@ -226,6 +252,13 @@ public:
         }
     }
     bool failed() const override {return m_failed.load(std::memory_order_acquire);}
+    bool publishAcceptedInputWindow(uint64_t at) override {
+        if(!m_inputSource || !m_inputSource->invalidate())return false;
+        if(!running() || failed() || !m_peripheralsBound || !m_acceptedAccess.available() ||
+           at!=m_owner.m_scheduler.nowNs())return false;
+        const auto deadline=m_peripherals->checkedPeripheralDeadline(at);
+        return deadline && *deadline>at && m_inputSource->publish(at,*deadline);
+    }
     void noteInputVoltages(QemuModule* module,std::span<const uint32_t> bits,std::span<const double> volts) override {
         if(!m_driver->defersInputIrq())return;
         bool changed=false;auto& saved=m_idleVoltages[module];
@@ -245,6 +278,10 @@ public:
     int stop() override {
         const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);int status;
         do{status=m_driver->abort();if(!status){
+            if(m_peripheralsBound){
+                std::lock_guard lock(m_owner.m_callbackState->mutex);
+                m_peripherals->releaseCheckedPeripheralAccess();m_peripheralsBound=false;
+            }
             if(m_memory){std::lock_guard lock(m_owner.m_callbackState->mutex);m_memory->releaseCheckedMemory();}
             {
                 std::lock_guard lock(m_owner.m_callbackState->mutex);
@@ -325,5 +362,9 @@ void McuComponent::acceptCheckedInputs(uint64_t at){
     if(!m_hasAcceptedCheckedInputs.load(std::memory_order_acquire))return;
     std::lock_guard lock(m_callbackState->mutex);
     if(m_checkedRuntime)m_checkedRuntime->acceptInputs(at);
+}
+bool McuComponent::publishCheckedInputWindow(uint64_t at){
+    std::lock_guard lock(m_callbackState->mutex);
+    return m_checkedRuntime && m_checkedRuntime->publishAcceptedInputWindow(at);
 }
 }

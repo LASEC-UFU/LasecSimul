@@ -34,16 +34,25 @@ def main():
         controls.extend([
             ('command-applied-twice','gcc-native-command-12000000-queued',b'acceptedWrites=1',b'acceptedWrites=2'),
             ('lost-command-publication-race','msvc-command-input',b'publicationRaces=100',b'publicationRaces=99')])
+    if json.loads(source['reports/campaign.json']).get('peripheralInputsPrepared'):
+        controls.extend([
+            ('late-preparation-claim','gcc-prepared-inputs',b'preparationBeforeFence=1',b'preparationBeforeFence=0'),
+            ('peripheral-deadline-expanded','peripheral-session:raw',b'deadlineNs=10000',b'deadlineNs=1000000'),
+            ('peripheral-refusal-latched','peripheral-session:runtime',b'peripheralRuntime=1,denied=1,noFaultLatched=1',b'peripheralRuntime=1,denied=1,noFaultLatched=0')])
     for name, command, before, after in controls:
         payload = dict(source)
         manifest = json.loads(json.dumps(original))
-        campaign = json.loads(payload['reports/campaign.json'])
-        entry = manifest['campaignLogs'][command]
+        report_name,command=command.split(':',1) if ':' in command else ('campaign',command)
+        campaign = json.loads(payload['reports/'+report_name+'.json'])
+        if report_name=='campaign':entry = manifest['campaignLogs'][command]
+        else:
+            row=next(row for row in campaign['commands'] if row['name']==command)
+            entry=manifest['textArtifacts'][report_name][row['log']]
         assert payload[entry].count(before) == 1
         payload[entry] = payload[entry].replace(before, after)
         row = next(row for row in campaign['commands'] if row['name'] == command)
         campaign['artifacts'][row['log']] = hashlib.sha256(payload[entry]).hexdigest()
-        payload['reports/campaign.json'] = (json.dumps(campaign, indent=2) + '\n').encode()
+        payload['reports/'+report_name+'.json'] = (json.dumps(campaign, indent=2) + '\n').encode()
         directory = args.output / name
         directory.mkdir()
         archive = directory / manifest['archive']

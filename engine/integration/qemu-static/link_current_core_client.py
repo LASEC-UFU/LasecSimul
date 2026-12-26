@@ -16,6 +16,7 @@ def main():
         parser.add_argument('--'+name,type=Path,required=True)
     parser.add_argument('--dma-preflight-control',action='store_true')
     parser.add_argument('--command-direct-control',action='store_true')
+    parser.add_argument('--peripheral-controls',action='store_true')
     args=parser.parse_args();report=json.loads(args.core.read_text(encoding='utf-8'))
     assert report['passed'] and report['productionMain']
     protected={}
@@ -72,6 +73,18 @@ def main():
         assert body.count(old)==1
         changed=compile('omit-command-direct',original,original,body.replace(old,'        command(*this);'))
         variants.append(('omit-command-direct',[changed]))
+    if args.peripheral_controls:
+        original=ROOT/'core/src/mcu/lqemu/CheckedStm32GpioAdapter.cpp';body=original.read_text(encoding='utf-8')
+        controls={
+            'omit-peripheral-timer-guard':('uint64_t readCheckedAt(uint64_t a,uint64_t now) override {m_signals->access.beforeMutation();','uint64_t readCheckedAt(uint64_t a,uint64_t now) override {'),
+            'extend-peripheral-deadline':('next=std::min(next,bound);','next=bound;')}
+        for name,(old,new) in controls.items():
+            assert body.count(old)==1
+            variants.append((name,[compile(name,original,original,body.replace(old,new))]))
+        original=ROOT/'core/src/mcu/lqemu/McuComponentChecked.cpp';body=original.read_text(encoding='utf-8')
+        old='        if(!m_acceptedAccess.available()){\n            if(m_inputSource)(void)m_inputSource->invalidate();\n            throw std::logic_error("accepted peripheral inputs are private or retired");\n        }'
+        assert body.count(old)==1
+        variants.append(('latch-peripheral-refusal',[compile('latch-peripheral-refusal',original,original,body.replace(old,''))]))
     binaries={}
     for name,extra in variants:
         executable=out/(name+'.exe');mapfile=out/(name+'.map')
@@ -85,6 +98,10 @@ def main():
         run('link-'+name,command)
         if name=='omit-dma-preflight':assert not re.search(r'lqemu_checked_host[^\s]*:CheckedStm32GpioAdapter\.cpp\.obj',mapfile.read_text(errors='replace'),re.I)
         if name=='omit-command-direct':assert 'omit-command-direct.obj' in mapfile.read_text(errors='replace')
+        if name in ('omit-peripheral-timer-guard','extend-peripheral-deadline'):
+            assert not re.search(r'lqemu_checked_host[^\s]*:CheckedStm32GpioAdapter\.cpp\.obj',mapfile.read_text(errors='replace'),re.I)
+        if name=='latch-peripheral-refusal':
+            assert not re.search(r'lqemu_checked_host[^\s]*:McuComponentChecked\.cpp\.obj',mapfile.read_text(errors='replace'),re.I)
         binaries[name]=str(executable)
         for file in (executable,mapfile):artifacts[str(file)]=sha(file)
     for group in (inputs,protected,artifacts):

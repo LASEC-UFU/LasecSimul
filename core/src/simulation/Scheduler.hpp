@@ -241,6 +241,13 @@ public:
     /** Issue only after reservation. Pass explicitly to private CPU operations;
      * never expose to board callbacks or accepted observers. */
     AcceptedAccessPermit speculationAccessPermit(uint64_t token);
+    /** Pure metadata preparation before opening a fence, on the settled owner
+     * under the Core mutex. May inspect locked accepted models and publish
+     * their proven input intervals; never run native APIs or mutate models.
+     * Install before start, like the other owner hooks. */
+    void setSpeculationInputsCallback(std::function<void(uint64_t)> callback) {
+        m_inputDomain.invalidateKind(InputDomain::Kind::AcceptedInputs);m_prepareSpeculationInputs=std::move(callback);
+    }
     /** Producer declarations are unknown until published. All actual input
      * mutations retain the existing Core/owner serialization: invalidate
      * BEFORE mutation, publish AFTER acceptance. The handle never calls the
@@ -693,6 +700,7 @@ private:
     std::shared_ptr<std::atomic<AcceptedAccessView::State>> m_borrowedAccessBlocked=
         std::make_shared<std::atomic<AcceptedAccessView::State>>(AcceptedAccessView::Accepted);
     std::shared_ptr<std::atomic<bool>> m_speculationAccessPermit;
+    std::function<void(uint64_t)> m_prepareSpeculationInputs;
     uint64_t m_speculationOpenedNs = 0;
     uint64_t m_speculationDeadlineNs = UINT64_MAX;
     uint32_t m_speculationChanges = 0;

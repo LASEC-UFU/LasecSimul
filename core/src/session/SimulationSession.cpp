@@ -340,6 +340,10 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
         for(uint32_t index:m_mcuComponentIndices)
             static_cast<mcu::McuComponent*>(m_componentInstances[index].get())->acceptCheckedInputs(timestampNs);
     });
+    m_scheduler.setSpeculationInputsCallback([this](uint64_t timestampNs){
+        for(uint32_t index:m_mcuComponentIndices)
+            static_cast<mcu::McuComponent*>(m_componentInstances[index].get())->publishCheckedInputWindow(timestampNs);
+    });
     m_seriesResolver = [this](const simulation::SeriesChannelRequest& channel) -> std::optional<simulation::SignalSlotHandle> {
         try {
             return m_runtimeState.signals.output(signalPortBlockId(channel.componentIndex, channel.port));

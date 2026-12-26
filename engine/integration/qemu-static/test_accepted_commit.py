@@ -21,11 +21,13 @@ def main():
     p.add_argument('--borrowed-access',action='store_true',help='Include real borrowed-memory barriers and failed-restoration controls')
     p.add_argument('--cpu-access',action='store_true',help='Include token-bound real CPU access, retry and callback reentry')
     p.add_argument('--command-input',action='store_true',help='Include real command ingress/application and continuous empty-source promises')
+    p.add_argument('--peripheral-input',action='store_true',help='Include prepared input publication and peripheral mutation metadata guards')
     p.add_argument('--compiler-jobs',type=int,choices=(1,2),default=2)
     a=p.parse_args();native=json.loads(a.native.read_text());verify(native)
     assert not a.borrowed_access or a.input_domain
     assert not a.cpu_access or a.borrowed_access
     assert not a.command_input or a.cpu_access
+    assert not a.peripheral_input or a.command_input
     assert native['passed'];provider=Path(native['provider']);descriptor=a.descriptor.resolve()
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     base=ROOT/'core/test/core/simulation'
@@ -52,6 +54,7 @@ def main():
             memorybus=ROOT/'core/src/mcu/lqemu/CheckedMemoryBus.cpp',memorycore=ROOT/'engine/core/src/memory.c')
     if a.cpu_access:sources['nativecpuaccess']=ROOT/'engine/tests/core_checked_cpu_access.cpp'
     if a.command_input:sources.update(commandinput=base/'CommandQueueInputTest.cpp',nativecommands=ROOT/'engine/tests/core_checked_command_inputs.cpp')
+    if a.peripheral_input:sources['preparedinputs']=base/'SchedulerPreparedInputsTest.cpp'
     inputs={str(f.resolve()):sha(f) for f in [a.native,descriptor,provider,Path(__file__),*sources.values()]}
     # Compiler groups run independently, at most one compiler each. No
     # throughput timing is collected while either group is active.
@@ -109,6 +112,9 @@ def main():
         if a.command_input:
             assert 'scenarios=12 ingressRaces=200 publicationRaces=100' in run('command-input',[exes['commandinput']])
             cases.append(dict(kind='commandinput',compiler=label))
+        if a.peripheral_input:
+            assert 'scenarios=7 preparationBeforeFence=1 failedPreparationReusable=1 refusedMutation=1 failedRestoreClosed=1 nativeCalls=0 futureTimeAccepted=0' in run('prepared-inputs',[exes['preparedinputs']])
+            cases.append(dict(kind='preparedinputs',compiler=label))
         for hz in (12000000,16000000,168000000):
             for kind,modes in (('nativeaccess',('reader','writer','try','failure','interrupt')),('nativecommit',('commit','reject','throw'))):
                 for mode in modes:
@@ -217,6 +223,21 @@ def main():
                     obj=compile_source(name,private/'Scheduler.cpp',directory)
                     checks=compile_source(name+'-checks',sources['commandinput'],directory)
                     exe=link(name,[obj,checks]);assert 'command input line' in run('negative-'+name,[exe],negative=True);mutants.append(name)
+            if a.peripheral_input:
+                text=sources['scheduler'].read_text(encoding='utf-8');old='    if(m_prepareSpeculationInputs)m_prepareSpeculationInputs(m_nowNs);'
+                assert text.count(old)==1
+                for name,body in (
+                    ('omit-input-preparation',text.replace(old,'')),
+                    ('late-input-preparation',text.replace(old,'').replace('    m_speculationInputRevision = m_inputDomain.revision();','    m_speculationInputRevision = m_inputDomain.revision();\n'+old))):
+                    file=folder/(name+'.cpp');file.write_bytes(body.encode());artifacts[str(file)]=sha(file)
+                    exe=link(name,[compile_source(name,file),objects['preparedinputs']])
+                    assert 'prepared inputs line' in run('negative-'+name,[exe],negative=True);mutants.append(name)
+                name='release-reserved-peripherals';directory=folder/name;header=directory/'mcu/lqemu/CheckedPeripheralAccess.hpp';header.parent.mkdir(parents=True)
+                text=(ROOT/'core/src/mcu/lqemu/CheckedPeripheralAccess.hpp').read_text(encoding='utf-8')
+                old='if(m_invalidate && !m_access.retired())beforeMutation();';assert text.count(old)==1
+                header.write_bytes(text.replace(old,'if(m_invalidate && m_access.retired())beforeMutation();').encode());artifacts[str(header)]=sha(header)
+                exe=link(name,[objects['scheduler'],compile_source(name,sources['preparedinputs'],directory)])
+                assert 'prepared inputs line' in run('negative-'+name,[exe],negative=True);mutants.append(name)
         return dict(inputs=compiler_hash,closures=closures,artifacts=artifacts,commands=commands,cases=cases,mutants=mutants)
     with concurrent.futures.ThreadPoolExecutor(max_workers=a.compiler_jobs) as pool:groups=list(pool.map(compiler_group,('gcc','msvc')))
     result=dict(passed=True,inputs=inputs,closures={},artifacts={},commands=[],cases=[],mutants=[])
@@ -227,6 +248,7 @@ def main():
     if a.borrowed_access:count+=34;negative+=3
     if a.cpu_access:count+=18;negative+=2
     if a.command_input:count+=20;negative+=4
+    if a.peripheral_input:count+=2;negative+=3
     assert len(result['cases'])==count and len(result['mutants'])==negative
     for field in ('inputs','closures','artifacts'):
         for file,digest in result[field].items():assert sha(file)==digest,file
@@ -244,6 +266,7 @@ def main():
         commandInputImplemented=a.command_input,nativeCommandInputProcesses=18 if a.command_input else 0,
         commandInputScenarios=24 if a.command_input else 0,commandIngressRaces=400 if a.command_input else 0,
         commandPublicationRaces=200 if a.command_input else 0,
+        peripheralInputsPrepared=a.peripheral_input,preparedInputScenarios=14 if a.peripheral_input else 0,
         futureTimeAccepted=False,continuousBatchReservationImplemented=False,throughputMeasured=False)
     save(out/'report.json',result);print(json.dumps(dict(passed=True,functionalProcesses=count,negativeControls=negative)))
 
