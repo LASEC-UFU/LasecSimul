@@ -1,0 +1,291 @@
+{
+  "passed": true,
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "810d2b155674bfbb2b84665fca09e05b3e84d398b3125619d86d1d24a18057c9",
+  "textEntries": 26,
+  "entrySha256": {
+    "report.json": "f94d429b480e7ffd13f025d54d2f12c7e5f20c924198228d42c73b2ce61c96b5",
+    "commands.json": "1502eebc0af128eab44c18675d7080c565c919fd0166c5f205b2f0f970b5daa7",
+    "logs/normal-12000000.log": "3cbffbfdfed5bada0e009e33bc54c9b38a4c08c35be39cb3661faeab5a1158c2",
+    "logs/load-regression-12000000.log": "54657cc736390759a557eb6fd41d1b2e6d1721a3fd21fedb25fb4e508c5ab9b4",
+    "logs/normal-16000000.log": "785fcbaf70997d5e5e5213a0b20210925253ae69f17ec7aa51b3bd6eacbd25a1",
+    "logs/load-regression-16000000.log": "193602c672fc49f8aabdde4a8c19305c076f8f13efc2f73ce8d74afabb4c0046",
+    "logs/normal-168000000.log": "7354c7d4f736427ecbe8bc99285c131f9bd6ad78b0ce55fdd315a6da45f9600c",
+    "logs/load-regression-168000000.log": "3fcf47721cfed26f688ea58defa197eb8c310803ee27097b1060bf71133273f3",
+    "logs/negative-drop-own.log": "38cb294e3716b8f034e35d46bc9cb64edc3a38aba63cd4283b7430c72165aa2a",
+    "logs/negative-drop-phase.log": "5779649a0b46be1c20ef5cccbc02006eddd54567d88432ec13ed85a04dfda5ca",
+    "logs/negative-drop-freeze.log": "a1d4f4364b085ba5456edb9d2006ebb11feb9778a9c7a3db0b2ce0a24daf59cd",
+    "logs/negative-drop-token.log": "a9bc5a10d75d99543b24cd6827cbdb4010f68f0256f2eb49eff646ccf1177bd7",
+    "logs/negative-drop-cancel.log": "87274cd12a8111404e5d6b9fae89a61c4cb2bddf2287cc6119f3f0ef4b5ff689",
+    "closures/normal-closure.json": "672b8574d3a38163baeae6f260d2210f5d93211c44d8911bb5858ced15133aa7",
+    "closures/drop-own-closure.json": "a14ced7cf5d91ed7ed2dfea6677ce82a29dbf35fbacbedd9b6dbed95c57ac3f2",
+    "closures/drop-phase-closure.json": "99ddcbf8e6bded5966c5de7d42e80da6c204bd3bcd4e7ecb9ca381a8b862d45c",
+    "closures/drop-freeze-closure.json": "9f17e032a60ecea1322fa3d501948277fe6f759ba433b84aba535ab3e943fc2e",
+    "closures/drop-token-closure.json": "dc0b9179ea57041d5046a2bc84da5d694eb62947f399395cac8c0e11fdd4518b",
+    "closures/drop-cancel-closure.json": "f5ca95280893e96c4b09e39be346c3a0e6533fc18219afd9e98111bfa9243720",
+    "source/test_clock_reservation_native.py": "053a36e2a8ca89a5eb247e075d3484dc58c5ce68c776b5bd8e77381a66a39ff9",
+    "source/clock_reservation.h": "5dcddab36907ef9e7d95fa5cac639d32d96e8d8a9c22b736396aa008499a6495",
+    "source/clock_reservation.inc": "1182b5634f5976ca796060e33aa165913c8870f527aecf5b9cd5b25e6d3f0307",
+    "source/tcg-clock-reservation-hook.inc": "43f70a680e736c1c05f3cc2c1106903c92212c83609b08c090493e4694db3dc2",
+    "source/cpu_checked_clock_reservation_client.c": "e99064d3944859bf9b7c5ae0d1e7c007112bb451141942111ec30d978459baca",
+    "source/cpu_checked_snapshot_time_client.c": "085d2f7d574de3acce10dea0d54b93cf48c9cf14ee09f3026b80f7d5af3bc18e",
+    "source/publish_clock_reservation_native.py": "18fc69846b45014216588bc382b49945eca1b9739dd05e78af6866d8cf8523dc"
+  },
+  "observations": [
+    {
+      "hz": 12000000,
+      "rows": [
+        {
+          "operation": "begin",
+          "ownPs": 28083333,
+          "phase": 1,
+          "denominator": 3,
+          "globalPs": 28083333,
+          "globalPhase": 1,
+          "raw": 337,
+          "checks": 14,
+          "refusals": 8
+        },
+        {
+          "operation": "inspect",
+          "ownPs": 56166666,
+          "phase": 2,
+          "denominator": 3,
+          "globalPs": 28083333,
+          "globalPhase": 1,
+          "raw": 674,
+          "checks": 41,
+          "refusals": 21
+        },
+        {
+          "operation": "abort",
+          "ownPs": 28083333,
+          "phase": 1,
+          "denominator": 3,
+          "globalPs": 28083333,
+          "globalPhase": 1,
+          "raw": 674,
+          "checks": 52,
+          "refusals": 22
+        },
+        {
+          "operation": "begin",
+          "ownPs": 56166666,
+          "phase": 2,
+          "denominator": 3,
+          "globalPs": 56166666,
+          "globalPhase": 2,
+          "raw": 1011,
+          "checks": 66,
+          "refusals": 30
+        },
+        {
+          "operation": "inspect",
+          "ownPs": 84250000,
+          "phase": 0,
+          "denominator": 3,
+          "globalPs": 56166666,
+          "globalPhase": 2,
+          "raw": 1348,
+          "checks": 93,
+          "refusals": 43
+        },
+        {
+          "operation": "commit",
+          "ownPs": 84250000,
+          "phase": 0,
+          "denominator": 3,
+          "globalPs": 84250000,
+          "globalPhase": 0,
+          "raw": 1348,
+          "checks": 104,
+          "refusals": 44
+        }
+      ]
+    },
+    {
+      "hz": 16000000,
+      "rows": [
+        {
+          "operation": "begin",
+          "ownPs": 21062500,
+          "phase": 0,
+          "denominator": 1,
+          "globalPs": 21062500,
+          "globalPhase": 0,
+          "raw": 337,
+          "checks": 14,
+          "refusals": 8
+        },
+        {
+          "operation": "inspect",
+          "ownPs": 42125000,
+          "phase": 0,
+          "denominator": 1,
+          "globalPs": 21062500,
+          "globalPhase": 0,
+          "raw": 674,
+          "checks": 41,
+          "refusals": 21
+        },
+        {
+          "operation": "abort",
+          "ownPs": 21062500,
+          "phase": 0,
+          "denominator": 1,
+          "globalPs": 21062500,
+          "globalPhase": 0,
+          "raw": 674,
+          "checks": 52,
+          "refusals": 22
+        },
+        {
+          "operation": "begin",
+          "ownPs": 42125000,
+          "phase": 0,
+          "denominator": 1,
+          "globalPs": 42125000,
+          "globalPhase": 0,
+          "raw": 1011,
+          "checks": 66,
+          "refusals": 30
+        },
+        {
+          "operation": "inspect",
+          "ownPs": 63187500,
+          "phase": 0,
+          "denominator": 1,
+          "globalPs": 42125000,
+          "globalPhase": 0,
+          "raw": 1348,
+          "checks": 93,
+          "refusals": 43
+        },
+        {
+          "operation": "commit",
+          "ownPs": 63187500,
+          "phase": 0,
+          "denominator": 1,
+          "globalPs": 63187500,
+          "globalPhase": 0,
+          "raw": 1348,
+          "checks": 104,
+          "refusals": 44
+        }
+      ]
+    },
+    {
+      "hz": 168000000,
+      "rows": [
+        {
+          "operation": "begin",
+          "ownPs": 2005952,
+          "phase": 8,
+          "denominator": 21,
+          "globalPs": 2005952,
+          "globalPhase": 8,
+          "raw": 337,
+          "checks": 14,
+          "refusals": 8
+        },
+        {
+          "operation": "inspect",
+          "ownPs": 4011904,
+          "phase": 16,
+          "denominator": 21,
+          "globalPs": 2005952,
+          "globalPhase": 8,
+          "raw": 674,
+          "checks": 41,
+          "refusals": 21
+        },
+        {
+          "operation": "abort",
+          "ownPs": 2005952,
+          "phase": 8,
+          "denominator": 21,
+          "globalPs": 2005952,
+          "globalPhase": 8,
+          "raw": 674,
+          "checks": 52,
+          "refusals": 22
+        },
+        {
+          "operation": "begin",
+          "ownPs": 4011904,
+          "phase": 16,
+          "denominator": 21,
+          "globalPs": 4011904,
+          "globalPhase": 16,
+          "raw": 1011,
+          "checks": 66,
+          "refusals": 30
+        },
+        {
+          "operation": "inspect",
+          "ownPs": 6017857,
+          "phase": 3,
+          "denominator": 21,
+          "globalPs": 4011904,
+          "globalPhase": 16,
+          "raw": 1348,
+          "checks": 93,
+          "refusals": 43
+        },
+        {
+          "operation": "commit",
+          "ownPs": 6017857,
+          "phase": 3,
+          "denominator": 21,
+          "globalPs": 6017857,
+          "globalPhase": 3,
+          "raw": 1348,
+          "checks": 104,
+          "refusals": 44
+        }
+      ]
+    }
+  ],
+  "negativeControls": [
+    {
+      "variant": "drop-own",
+      "returncode": 1,
+      "detected": true
+    },
+    {
+      "variant": "drop-phase",
+      "returncode": 1,
+      "detected": true
+    },
+    {
+      "variant": "drop-freeze",
+      "returncode": 1,
+      "detected": true
+    },
+    {
+      "variant": "drop-token",
+      "returncode": 71,
+      "detected": true
+    },
+    {
+      "variant": "drop-cancel",
+      "returncode": 71,
+      "detected": true
+    }
+  ],
+  "functionalProcesses": 11,
+  "normalReservationProcesses": 3,
+  "loadRegressionProcesses": 3,
+  "negativeProcesses": 5,
+  "refusalsPerNormalProcess": 44,
+  "nativeUnitsRebuiltPerVariant": 1,
+  "nativeUnitsReusedPerVariant": 721,
+  "variants": 6,
+  "compilerJobs": 1,
+  "productionChanged": false,
+  "candidatePromoted": false,
+  "continuousReservationImplemented": false,
+  "sdkBodiesPublished": false,
+  "pcTelemetryPublished": false,
+  "fullAuditComplete": false
+}

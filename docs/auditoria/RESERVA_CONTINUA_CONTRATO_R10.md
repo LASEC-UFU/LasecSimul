@@ -136,3 +136,14 @@ Evidência: [manifesto](execucao/r10-snapshot-time/manifesto.json) e
 [ZIP textual](execucao/r10-snapshot-time/evidencia-texto.zip). O pacote contém
 17 entradas textuais. Esta etapa identifica um requisito antes ausente da
 extensão de rollback; não é aceite de lookahead contínuo ou da auditoria.
+
+## Avanço posterior: primitiva privada do relógio
+
+A [reserva de relógio nativo](RESERVA_RELOGIO_NATIVO_R10.md) implementa e
+exercita congelamento global, aborto exato com fase e confirmação em uma
+CPU racional sem timers. O cliente combina aborto de relógio com o load
+existente e restauração manual de SRAM para repetir um trecho sem cobrança
+duplicada de tempo. Passaram três cenários de reserva, três regressões de
+load e cinco controles por mutação. É um passo do primeiro gate, em DLL
+experimental; não fecha timers, dispositivos, produtores do Core ou coortes,
+nem altera a semântica original de save/load ou autoriza grants maiores.

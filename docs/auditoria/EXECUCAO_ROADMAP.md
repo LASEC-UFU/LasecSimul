@@ -416,3 +416,17 @@ entrada tardia e cancelamento preservados antes de promover grants maiores.
 Não há rollback implementado nem medição nova de throughput. Os gates
 de IRQ100k, sete plataformas/fidelidade, lifecycle, soak/velocidades globais
 e SDK/fontes/licenças/CI/distribuição continuam abertos; a meta segue ativa.
+
+R10: [reserva privada do relógio nativo](RESERVA_RELOGIO_NATIVO_R10.md)
+implementa token, congelamento global, aborto próprio/fase e confirmação
+num domínio racional de uma CPU sem timers, com publicação de run adiada.
+Três processos executam guest real, abortam e repetem CPU/SRAM no mesmo
+tempo virtual, incluindo frações em 12/168 MHz; 132 recusas e cinco mutantes
+detectam omissões de restore/fase/freeze/token/cancelamento. Três regressões
+conservam o load anterior: 11 processos no total. Cada variante recompila
+uma unidade nativa e reutiliza 721 por hash; seis DLLs privadas, sem promover
+o provedor ou modificar SDK/objetos aceitos. Publicadas 26 entradas textuais.
+É uma primitiva experimental, sem checkpoint agregado, timers ativos, Core,
+MMIO/DMA/peers ou reserva de produtores. IRQ100k, velocidades/soak globais,
+sete plataformas/fidelidade, lifecycle terminal e SDK/fontes/notices/CI/
+distribuição continuam abertos. A meta integral permanece ativa.
