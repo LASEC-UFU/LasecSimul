@@ -68,3 +68,11 @@ slots retidos, RAMBlock compartilhado com vidas de mapas independentes e
 coortes no circuito real. Os grafos executam intercalados na thread dona;
 fases individuais/rejoin permanecem explícitos. Os IPs de boot/IPC/IRQ/cache
 do SoC, rollback e unload/restart nativo mantêm seus gates próprios.
+
+A [verificação temporal de snapshots](RESERVA_CONTINUA_CONTRATO_R10.md)
+confirma que save/load ARM exclusivo restaura CPU/controladores no tempo
+presente e exclui a memória mapeada. Essa operação não autoriza execução
+contínua especulativa: a reserva precisa cobrir relógios, filas, controladores,
+memória e seus observadores, preservando entradas tardias e cancelamentos.
+O contrato proposto mantém essa extensão separada da semântica atual de load;
+os 12 processos publicados demonstram a limitação, não rollback implementado.

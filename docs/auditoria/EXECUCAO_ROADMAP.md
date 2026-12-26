@@ -401,3 +401,18 @@ do PC. Não há medição de throughput nem correção de IRQ100k nesta fatia.
 Sete plataformas/fidelidade, lifecycle terminal, soak/RSS, SDK/fontes/notices/
 CI/distribuição e velocidades globais continuam abertos. A meta integral
 permanece ativa.
+
+R10: [contrato de reserva contínua](RESERVA_CONTINUA_CONTRATO_R10.md) mede a
+diferença entre restaurar estado no presente e desfazer tempo especulativo.
+Doze processos GCC com as duas definições de exports da DLL ARM aceita,
+em 12/16/168 MHz e relógio racional, recuperam registradores/contador, mas
+mantêm o instante posterior. Copiar/invalidate/reexecutar os 128 KiB de
+SRAM conserva o resultado e cobra tempo novamente. Passaram 24 recusas
+atômicas por blob inválido/nível IRQ divergente; seis requisitos prospectivos
+de rollback falham como esperado. Publicadas 17 entradas textuais, sem
+rebuild nativo/Core ou alteração do provedor. O contrato agora exige domínio
+especulativo fechado, relógios/filas/controladores/memória, efeitos retidos,
+entrada tardia e cancelamento preservados antes de promover grants maiores.
+Não há rollback implementado nem medição nova de throughput. Os gates
+de IRQ100k, sete plataformas/fidelidade, lifecycle, soak/velocidades globais
+e SDK/fontes/licenças/CI/distribuição continuam abertos; a meta segue ativa.
