@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "negativeControls": 2,
+  "controls": [
+    {
+      "field": "analogSha256",
+      "rejected": true,
+      "archiveHashesRefreshed": true,
+      "historyAndReportConsistent": true,
+      "archiveSha256": "c5dab09d8f48f7f011885895d3c9ca32d1fbacc62d03d5ff6dfc369b936071da"
+    },
+    {
+      "field": "rows",
+      "rejected": true,
+      "archiveHashesRefreshed": true,
+      "historyAndReportConsistent": true,
+      "archiveSha256": "553c4ed54b5334325d2ae1b8b6c9296fbbb6e555765593c8eb725dbe47cbf67c"
+    }
+  ],
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-f411-runtime-dev\\manifesto.json": "80997d48e4dae34de84652d61669334dbffbab4898e112b61b400317bf32763a",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_development_arm_evidence.py": "6620d800ca1161140215029457e5d5830723d70449ffab27b9df11b8f86e55ea",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\verify_development_arm_evidence.py": "0e6be938e0145a696b9e2e7f2bed5d34b8cb469fa4d1c992e1460ab8de211171"
+  }
+}

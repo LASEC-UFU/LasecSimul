@@ -1,5 +1,19 @@
 # Execução da proposta auditada
 
+R02/R03/R10: [Core oficial e runtime ARM v7 no desenvolvimento local](RUNTIME_DESENVOLVIMENTO_F411_R10.md)
+instala os bytes verificados do Main/DLL numa pasta versionada em `build/`.
+Imports PE e execução dispensam SDK no PATH, preservando os requisitos
+de runtime do Windows. Duas disposições passaram pelo fluxo IPC/editor;
+o layout final passou sete positivos, um negativo e 28 épocas, com 8.414
+linhas digitais e analógicas por canal iguais à referência. Fatores
+1,00x–3,00x, Livre e troca preservam os históricos. VS Code simulado e
+testes compilados reutilizados com hashes conferidos; Main com cache
+de desenvolvimento, um compilador. Publicadas 59 entradas textuais,
+leitor independente e duas recusas semânticas com hashes renovados.
+Sem alteração de configurações globais ou publicação de binários/logs
+do PC. Não mede throughput: IRQ100k, reserva temporal, CI/distribuição,
+soak, UI real e demais plataformas continuam pendentes.
+
 R02/R10: [captura numérica de CPU/common/DWT](CAPTURA_NUMERICA_CPU_R10.md)
 preserva os hooks de save, todos os campos, formato público e decoder.
 Passaram 470 processos funcionais, dois controles de corrupção e 7.008
