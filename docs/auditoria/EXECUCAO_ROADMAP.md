@@ -1,5 +1,19 @@
 # Execução da proposta auditada
 
+R10: [IRQ100k atual e TB unitário privado](TB_UNITARIO_IRQ_R10.md) recompõe
+os clientes sobre o Main atual. Em 56 janelas, Native v7 não melhora IRQ
+contra v6: medianas pareadas 0,992/0,990 e aproximadamente 0,28–0,29x.
+Doze perfis separam entrada/corpo/saída TCG: o corpo concentra o custo.
+Um candidato privado pede diretamente TB de uma instrução nos grants
+unitários, preservando flags, decrementer e todos os limites/verificações.
+Uma unidade nova/721 objetos conferidos, mesmos 205 exports/ordinais.
+Em outras 56 janelas, ganho pareado de 7,1–7,6%, com dispersão; chega
+a aproximadamente 0,30–0,31x. Passaram 232 processos de estado completo,
+oito de ABI GCC/MSVC, MMIO/RAM e controles de IRQ. Publicadas 799 entradas
+textuais e RAM deduplicada; leitor independente e dois controles de
+estado com hashes renovados. Produto/runtime continuam intactos; falta
+receita fechada, rebuild sem reúso, promoção e demais gates da auditoria.
+
 R02/R03/R10: [Core oficial e runtime ARM v7 no desenvolvimento local](RUNTIME_DESENVOLVIMENTO_F411_R10.md)
 instala os bytes verificados do Main/DLL numa pasta versionada em `build/`.
 Imports PE e execução dispensam SDK no PATH, preservando os requisitos

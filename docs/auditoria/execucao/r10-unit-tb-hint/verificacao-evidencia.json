@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "negativeControls": 2,
+  "controls": [
+    {
+      "field": "regs",
+      "rejected": true,
+      "archiveHashesRefreshed": true,
+      "stateAndReportConsistent": true,
+      "archiveSha256": "e3db546acbd581f3422759ce72fd892aa7944cdcab0df26fdf75aaf98e9a7969"
+    },
+    {
+      "field": "clock",
+      "rejected": true,
+      "archiveHashesRefreshed": true,
+      "stateAndReportConsistent": true,
+      "archiveSha256": "0b7bad86d7408161068de1d48a24ee5364e22170e08517b0fbf299dfdd787896"
+    }
+  ],
+  "inputs": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-irq-v7-75c233853d084150a3044054a6b781af\\publication-v1\\manifesto.json": "1262bf54f26fd36532cfcbc54691a7f661ae8b86a7f4015f8119c5bb3a0b8046",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_unit_tb_hint_evidence.py": "57b158cc494d9592d6b538bd8d5ece2c22cb44418d48b4eb26ad521d11b3744b",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\publish_unit_tb_hint.py": "6c32ed1f912aedd0522b4dd8b6ef75053c6b52bc48c2be17e0d19ead735d06a3"
+  }
+}
