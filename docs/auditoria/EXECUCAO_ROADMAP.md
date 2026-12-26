@@ -1,5 +1,17 @@
 # Execução da proposta auditada
 
+R02/R10: [captura com uma serialização](CAPTURA_UNICA_CHECKPOINT_R10.md)
+retira a produção duplicada do snapshot sem alterar formatos, decoder ou
+validações. Passaram 470 processos funcionais, dois controles de corrupção
+e 24 recusas de perfil/pacote. Em 420 janelas/140 trios sintéticos, prefixo
++ Scheduler ficou aproximadamente 1,85 vez mais rápido que o checkpoint
+anterior; abertura perfilada caiu de 243,58 para 128,65 µs. Lotes curtos
+continuam mais lentos que chamadas unitárias. Receita v5 relocada reconstruiu
+722 unidades novas, sem reúso, com 205 exports/ordinais; o replay do provedor
+reconstruído passou em 232 processos. Publicadas 1.895 entradas textuais.
+Não houve promoção ao runtime instalado nem nova medição de IRQ100k;
+grants unitários, reserva/aceitação temporal e demais gates seguem abertos.
+
 R10: [custo dos checkpoints](CUSTO_CHECKPOINT_R10.md) concluiu 560 janelas
 pareadas, 66 processos funcionais GCC/MSVC e oito controles do comparador,
 com RAM completa antes/depois, 17 registradores e cinco campos de relógio

@@ -30,9 +30,11 @@ def main():
     assert json.loads((output/'build-recipe.json').read_text())==native['ownedUpdate']==owned['identity']
     assert native['baseRecipeSha256']==sha(root/'recipe.json')
     executed_inputs=dict(owned['inputs'])
-    checkpoint=owned['data']['version']==4
+    checkpoint=owned['data']['version'] in (4,5)
+    single_capture=owned['data']['version']==5
     if a.executed_loader:
         names=['native_owned_update.py']+(['native_checkpoint_update.py'] if checkpoint else [])
+        if single_capture:names.append('native_single_capture_update.py')
         for name in names:
             trusted=Path(__file__).with_name(name).resolve();executed=a.executed_loader.resolve().with_name(name)
             assert sha(executed)==executed_inputs.pop(str(trusted))
@@ -67,7 +69,11 @@ def main():
         text=result.stdout.decode(errors='replace');imports[label]=sorted(set(re.findall(r'DLL Name:\s*(\S+)',text)))
         section=text.split('[Ordinal/Name Pointer] Table',1)[1].split('The Function Table',1)[0]
         exports[label]=re.findall(r'^\s*\[\s*(\d+)\]\s+\+base\[\s*(\d+)\]\s+[0-9a-fA-F]+\s+(\S+)\s*$',section,re.M)
-    if checkpoint:
+    if single_capture:
+        assert len(exports['parent'])==len(exports['rebuilt'])==205 and exports['parent']==exports['rebuilt']
+        assert not re.search(rb'LQEMU_TEST_[A-Z_]+',Path(native['provider']).read_bytes())
+        assert b'single capture reference mismatch' not in Path(native['provider']).read_bytes()
+    elif checkpoint:
         assert len(exports['parent'])==204 and len(exports['rebuilt'])==205
         assert [row for row in exports['rebuilt'] if row[2]!='lq_cpu_checkpoint_api']==exports['parent']
         assert next(row[1] for row in exports['rebuilt'] if row[2]=='lq_cpu_checkpoint_api')=='205'

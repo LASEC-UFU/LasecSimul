@@ -111,9 +111,9 @@ int lq_tcg_arm_snapshot_context(LqTcgArmRunner *runner, ARMv7MState **out)
     return 0;
 }
 
-int lq_tcg_arm_save(LqTcgArmRunner *runner, void *buf, size_t size, size_t *needed)
+int lq_tcg_arm_snapshot_capture(LqTcgArmRunner *runner,uint8_t **data,size_t *size)
 {
-    if (!needed) {
+    if (!data || !size) {
         return -EINVAL;
     }
     ARMv7MState *system;
@@ -180,13 +180,26 @@ int lq_tcg_arm_save(LqTcgArmRunner *runner, void *buf, size_t size, size_t *need
     }
     if (!status) {
         stl_be_p(blob->data + 12, blob->len);
-        *needed = blob->len;
-        if (buf && size < blob->len) {
-            status = -ENOSPC;
-        } else if (buf) {
-            memcpy(buf, blob->data, blob->len);
-        }
+        const size_t length = blob->len;
+        uint8_t *captured = g_byte_array_free(blob, false);
+        *data = captured;
+        *size = length;
+        return 0;
     }
     g_byte_array_unref(blob);
+    return status;
+}
+
+int lq_tcg_arm_save(LqTcgArmRunner *runner, void *buf, size_t size, size_t *needed)
+{
+    if (!needed) return -EINVAL;
+    uint8_t *data = NULL;
+    size_t captured = 0;
+    int status = lq_tcg_arm_snapshot_capture(runner,&data,&captured);
+    if (status) return status;
+    *needed = captured;
+    if (buf && size < captured) status = -ENOSPC;
+    else if (buf) memcpy(buf,data,captured);
+    g_free(data);
     return status;
 }

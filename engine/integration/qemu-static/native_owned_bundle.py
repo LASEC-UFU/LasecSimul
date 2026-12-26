@@ -25,7 +25,7 @@ def pack(args):
     before=inventory(root);output.mkdir(parents=True,exist_ok=False)
     shutil.copytree(root,output/'packet',copy_function=shutil.copy2)
     update=output/'update';update.mkdir();shutil.copy2(profile,update/'owned-update.json')
-    if owned['data']['version']==4:
+    if owned['data']['version'] in (4,5):
         for name in owned['inputs']:
             file=Path(name)
             if file==profile or not file.is_relative_to(profile.parent):continue
@@ -39,7 +39,8 @@ def pack(args):
                 shutil.copy2(child(profile.parent,row[key]),target)
     tools=output/'tools';tools.mkdir()
     names=['native_packet_sdk.py','native_owned_update.py']
-    if owned['data']['version']==4:names.append('native_checkpoint_update.py')
+    if owned['data']['version'] in (4,5):names.append('native_checkpoint_update.py')
+    if owned['data']['version']==5:names.append('native_single_capture_update.py')
     for name in names:shutil.copy2(Path(__file__).with_name(name),tools/name)
     shutil.copy2(__file__,output/'rebuild.py')
     descriptor=dict(schema=1,kind='reviewed-own-native-bundle',baseRecipeSha256=sha(root/'recipe.json'),
@@ -65,9 +66,12 @@ def validate(root):
     assert Path(sdk.__file__).resolve()==root/'tools/native_packet_sdk.py'
     assert Path(updates.__file__).resolve()==root/'tools/native_owned_update.py'
     owned=updates.load(root/'packet',sdk.packet(root/'packet'),root/'update/owned-update.json')
-    if owned['data']['version']==4:
+    if owned['data']['version'] in (4,5):
         module=importlib.import_module('native_checkpoint_update')
         assert Path(module.__file__).resolve()==root/'tools/native_checkpoint_update.py'
+    if owned['data']['version']==5:
+        module=importlib.import_module('native_single_capture_update')
+        assert Path(module.__file__).resolve()==root/'tools/native_single_capture_update.py'
     return data,owned
 
 

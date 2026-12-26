@@ -48,9 +48,7 @@ static int checkpoint_begin_common(LqTcgArmInstance *in,size_t limit,uint64_t *o
     if(arm_checkpoint)return -EBUSY;
     ArmCheckpoint *s=g_try_new0(ArmCheckpoint,1);if(!s)return -ENOMEM;
     size_t size=0;uint8_t *blob=NULL;
-    status=lq_tcg_arm_save(&in->runner,NULL,0,&size);
-    if(!status){blob=g_try_malloc(size);if(!blob)status=-ENOMEM;}
-    if(!status)status=lq_tcg_arm_save(&in->runner,blob,size,&size);
+    status=lq_tcg_arm_snapshot_capture(&in->runner,&blob,&size);
     if(!status)status=lq_tcg_arm_snapshot_state(&in->runner,blob,size,&s->plan);
     g_free(blob);
     if(!status && (s->plan.controllers.core_timer ||
