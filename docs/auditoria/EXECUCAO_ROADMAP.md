@@ -494,3 +494,19 @@ layout de Scheduler exige recompilar seus consumidores; os clientes desta
 campanha foram recompilados, sem alegar rebuild da aplicação inteira.
 Sete plataformas/fidelidade, lifecycle, IRQ100k/velocidades/soak globais e
 SDK/fontes/notices/CI/distribuição continuam abertos. A meta permanece ativa.
+
+R01/R10: [entradas causais após checkpoint](ENTRADAS_CAUSAIS_CHECKPOINT_R10.md)
+verifica produtores enfileirados por outra thread depois de 80 instruções
+privadas, com descarte antes da publicação aceita. IRQ externa, escrita de
+RAM consumida pelo firmware e observador quiet preservam a ordem na borda;
+requestExit durante o checkpoint também converge ao mesmo resultado.
+São 18 processos novos GCC/MSVC em três frequências, com traces de 393
+registros idênticos byte a byte e RAM completa nas observações e no final,
+mais 54 regressões. Nove controles do decodificador detectam ordem, fase e
+entrada perdida; não são processos adicionais. Um novo objeto compilado e
+três reutilizados por hash por compilador, sem rebuild nativo; 79 entradas
+textuais publicadas. O escritor de RAM representa o mecanismo mapeado, sem
+alegar teste do periférico DMA completo. Nenhum grant ampliado ou ganho de
+throughput demonstrado. Reserva contínua de produtores/observadores e aceite
+de lotes, IRQ100k/velocidades/soak globais, sete plataformas/fidelidade,
+lifecycle e SDK/fontes/notices/CI/distribuição continuam abertos. Meta ativa.

@@ -1,0 +1,481 @@
+{
+  "passed": true,
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "cd2abdaed777334ea89102619b9c3933b647bb4a0cb0cdaf56757e62e2c0d164",
+  "textEntries": 79,
+  "entrySha256": {
+    "report.json": "aafd48aec9bbe5ea49f44a8e0367ed5c4f378015c631005eb4f5beec147cb965",
+    "logs/causal-gcc-12000000-baseline.log": "35dfc45571a753d2b3baef44c380c126d17d2f53b0bd6347b7042fc91d785d5f",
+    "logs/causal-gcc-12000000-probe.log": "35dfc45571a753d2b3baef44c380c126d17d2f53b0bd6347b7042fc91d785d5f",
+    "logs/causal-gcc-12000000-cancel.log": "35dfc45571a753d2b3baef44c380c126d17d2f53b0bd6347b7042fc91d785d5f",
+    "logs/causal-msvc-12000000-baseline.log": "35dfc45571a753d2b3baef44c380c126d17d2f53b0bd6347b7042fc91d785d5f",
+    "logs/causal-msvc-12000000-probe.log": "35dfc45571a753d2b3baef44c380c126d17d2f53b0bd6347b7042fc91d785d5f",
+    "logs/causal-msvc-12000000-cancel.log": "35dfc45571a753d2b3baef44c380c126d17d2f53b0bd6347b7042fc91d785d5f",
+    "logs/causal-gcc-16000000-baseline.log": "050eccc84f0a3533f4ef08eeb5b12beb8e819320dab5aee04eb911bfb861bfff",
+    "logs/causal-gcc-16000000-probe.log": "050eccc84f0a3533f4ef08eeb5b12beb8e819320dab5aee04eb911bfb861bfff",
+    "logs/causal-gcc-16000000-cancel.log": "050eccc84f0a3533f4ef08eeb5b12beb8e819320dab5aee04eb911bfb861bfff",
+    "logs/causal-msvc-16000000-baseline.log": "050eccc84f0a3533f4ef08eeb5b12beb8e819320dab5aee04eb911bfb861bfff",
+    "logs/causal-msvc-16000000-probe.log": "050eccc84f0a3533f4ef08eeb5b12beb8e819320dab5aee04eb911bfb861bfff",
+    "logs/causal-msvc-16000000-cancel.log": "050eccc84f0a3533f4ef08eeb5b12beb8e819320dab5aee04eb911bfb861bfff",
+    "logs/causal-gcc-168000000-baseline.log": "d4fbb4194553e181f35907f6cbaf3ba976db4dcba7cbccb6558e275898af16fb",
+    "logs/causal-gcc-168000000-probe.log": "d4fbb4194553e181f35907f6cbaf3ba976db4dcba7cbccb6558e275898af16fb",
+    "logs/causal-gcc-168000000-cancel.log": "d4fbb4194553e181f35907f6cbaf3ba976db4dcba7cbccb6558e275898af16fb",
+    "logs/causal-msvc-168000000-baseline.log": "d4fbb4194553e181f35907f6cbaf3ba976db4dcba7cbccb6558e275898af16fb",
+    "logs/causal-msvc-168000000-probe.log": "d4fbb4194553e181f35907f6cbaf3ba976db4dcba7cbccb6558e275898af16fb",
+    "logs/causal-msvc-168000000-cancel.log": "d4fbb4194553e181f35907f6cbaf3ba976db4dcba7cbccb6558e275898af16fb",
+    "logs/regression-fence-gcc-12000000-baseline.log": "06bbb0d0bcef55485ff6e69d1f325e1511bf74c14e3d4fcaa827df71e55961bf",
+    "logs/regression-fence-gcc-12000000-return.log": "a91bdbcc4c93438894f9f42fdba82c3cb3b519f17d39a5cb61e2885c485b2365",
+    "logs/regression-fence-gcc-12000000-explicit.log": "a91bdbcc4c93438894f9f42fdba82c3cb3b519f17d39a5cb61e2885c485b2365",
+    "logs/regression-fence-gcc-12000000-throw.log": "238257a089ec241b1e75d0a4f73a7d6510025c1c65a2ce5cf67c4a14c4ed5350",
+    "logs/regression-fence-gcc-12000000-retry.log": "167797701ff6d99af44ce8f0f8ae18c26a4f438d44bb7ecabb45a5c472af77e3",
+    "logs/regression-fence-gcc-12000000-reenter.log": "f206deff5fad9013365334960dc5595c9050d35b9194c4e9763d85cae599ed57",
+    "logs/regression-fence-gcc-12000000-stop.log": "d89d17de27200a8ea1b4d3c5fcdf6e05573bf838d23a13af21625d3597c4573b",
+    "logs/regression-fence-gcc-12000000-reset.log": "47b3c3ddbdb3ecadce89d3bbfb3641e39fe0bc645ad984ac2f9e491146afee95",
+    "logs/regression-fence-gcc-12000000-worker.log": "2e21728e8bf82d00750f02f79bdc4104bf1dce0659b27c95f0e002aafc07e5d4",
+    "logs/regression-fence-msvc-12000000-baseline.log": "06bbb0d0bcef55485ff6e69d1f325e1511bf74c14e3d4fcaa827df71e55961bf",
+    "logs/regression-fence-msvc-12000000-return.log": "a91bdbcc4c93438894f9f42fdba82c3cb3b519f17d39a5cb61e2885c485b2365",
+    "logs/regression-fence-msvc-12000000-explicit.log": "a91bdbcc4c93438894f9f42fdba82c3cb3b519f17d39a5cb61e2885c485b2365",
+    "logs/regression-fence-msvc-12000000-throw.log": "238257a089ec241b1e75d0a4f73a7d6510025c1c65a2ce5cf67c4a14c4ed5350",
+    "logs/regression-fence-msvc-12000000-retry.log": "167797701ff6d99af44ce8f0f8ae18c26a4f438d44bb7ecabb45a5c472af77e3",
+    "logs/regression-fence-msvc-12000000-reenter.log": "f206deff5fad9013365334960dc5595c9050d35b9194c4e9763d85cae599ed57",
+    "logs/regression-fence-msvc-12000000-stop.log": "d89d17de27200a8ea1b4d3c5fcdf6e05573bf838d23a13af21625d3597c4573b",
+    "logs/regression-fence-msvc-12000000-reset.log": "47b3c3ddbdb3ecadce89d3bbfb3641e39fe0bc645ad984ac2f9e491146afee95",
+    "logs/regression-fence-msvc-12000000-worker.log": "2e21728e8bf82d00750f02f79bdc4104bf1dce0659b27c95f0e002aafc07e5d4",
+    "logs/regression-fence-gcc-16000000-baseline.log": "5ce1707b043afbb1f8d1bd42a25ed5056a5b922393557c5c07f17737e23b5335",
+    "logs/regression-fence-gcc-16000000-return.log": "0ee0cd4a5544d974885c8e7881469e66535bfed3a77394df2cbe0b71dfc0981b",
+    "logs/regression-fence-gcc-16000000-explicit.log": "0ee0cd4a5544d974885c8e7881469e66535bfed3a77394df2cbe0b71dfc0981b",
+    "logs/regression-fence-gcc-16000000-throw.log": "a50f7eebd2d586496ecc96f9bd60e1914d69d9b8e8980ccc6aeff2a489b6bc45",
+    "logs/regression-fence-gcc-16000000-retry.log": "2d7510388a363af8dc52ab8c1015ad932de5eebccbb43be770fa01dbc6a9c2bd",
+    "logs/regression-fence-gcc-16000000-reenter.log": "4c18d18a766c3bbac5bcc545155af3ff628d63a4b1f8a76e1a72c53cc026ad54",
+    "logs/regression-fence-gcc-16000000-stop.log": "43cb669bf9e3f948ffedd6f7e706563bcb1257c97f35601ae7e8d530084ef9c5",
+    "logs/regression-fence-gcc-16000000-reset.log": "8f6a93deecf2bf5cc998a3799566ac8c83ae0c53eb763afe138d6904081afe07",
+    "logs/regression-fence-gcc-16000000-worker.log": "9bc8753efda04e99ac38968b76afa5ed84f4635b8136fc9e6790047f636f5e50",
+    "logs/regression-fence-msvc-16000000-baseline.log": "5ce1707b043afbb1f8d1bd42a25ed5056a5b922393557c5c07f17737e23b5335",
+    "logs/regression-fence-msvc-16000000-return.log": "0ee0cd4a5544d974885c8e7881469e66535bfed3a77394df2cbe0b71dfc0981b",
+    "logs/regression-fence-msvc-16000000-explicit.log": "0ee0cd4a5544d974885c8e7881469e66535bfed3a77394df2cbe0b71dfc0981b",
+    "logs/regression-fence-msvc-16000000-throw.log": "a50f7eebd2d586496ecc96f9bd60e1914d69d9b8e8980ccc6aeff2a489b6bc45",
+    "logs/regression-fence-msvc-16000000-retry.log": "2d7510388a363af8dc52ab8c1015ad932de5eebccbb43be770fa01dbc6a9c2bd",
+    "logs/regression-fence-msvc-16000000-reenter.log": "4c18d18a766c3bbac5bcc545155af3ff628d63a4b1f8a76e1a72c53cc026ad54",
+    "logs/regression-fence-msvc-16000000-stop.log": "43cb669bf9e3f948ffedd6f7e706563bcb1257c97f35601ae7e8d530084ef9c5",
+    "logs/regression-fence-msvc-16000000-reset.log": "8f6a93deecf2bf5cc998a3799566ac8c83ae0c53eb763afe138d6904081afe07",
+    "logs/regression-fence-msvc-16000000-worker.log": "9bc8753efda04e99ac38968b76afa5ed84f4635b8136fc9e6790047f636f5e50",
+    "logs/regression-fence-gcc-168000000-baseline.log": "1f22be3b900d449f6a820816864b9e0278952787f2d5676f36713d22d3d2cb0d",
+    "logs/regression-fence-gcc-168000000-return.log": "50315082f8ca6b1e5b078487ec35738fdd8901ad2cbc5c881f050d1577a9ced8",
+    "logs/regression-fence-gcc-168000000-explicit.log": "50315082f8ca6b1e5b078487ec35738fdd8901ad2cbc5c881f050d1577a9ced8",
+    "logs/regression-fence-gcc-168000000-throw.log": "316dca5d7a190fb8801ed6f5c182610007ec85daf85e34675ee83acec283f27f",
+    "logs/regression-fence-gcc-168000000-retry.log": "1d5dba303231aefd739e2eca0fcf87c65ff4bef5c33e736ef010a01d59dbf1d7",
+    "logs/regression-fence-gcc-168000000-reenter.log": "7068fca71a0bfd1013ef5621094200e096491ea3a01687f96adbb17d9bd12e18",
+    "logs/regression-fence-gcc-168000000-stop.log": "1494f7cf54a0c9f9d0a09cd65eacc2ed878278a78cf5eb56222b33c7f4c3cdec",
+    "logs/regression-fence-gcc-168000000-reset.log": "b543d3205d70fbdcbde5e47c7d786a998cf4b9e6f9a247ed2efb0247293a8db8",
+    "logs/regression-fence-gcc-168000000-worker.log": "e3d6a036d1e2dcd66a249469ac1d7945ffbca3de7c7027205d7da620fd1d56a3",
+    "logs/regression-fence-msvc-168000000-baseline.log": "1f22be3b900d449f6a820816864b9e0278952787f2d5676f36713d22d3d2cb0d",
+    "logs/regression-fence-msvc-168000000-return.log": "50315082f8ca6b1e5b078487ec35738fdd8901ad2cbc5c881f050d1577a9ced8",
+    "logs/regression-fence-msvc-168000000-explicit.log": "50315082f8ca6b1e5b078487ec35738fdd8901ad2cbc5c881f050d1577a9ced8",
+    "logs/regression-fence-msvc-168000000-throw.log": "316dca5d7a190fb8801ed6f5c182610007ec85daf85e34675ee83acec283f27f",
+    "logs/regression-fence-msvc-168000000-retry.log": "1d5dba303231aefd739e2eca0fcf87c65ff4bef5c33e736ef010a01d59dbf1d7",
+    "logs/regression-fence-msvc-168000000-reenter.log": "7068fca71a0bfd1013ef5621094200e096491ea3a01687f96adbb17d9bd12e18",
+    "logs/regression-fence-msvc-168000000-stop.log": "1494f7cf54a0c9f9d0a09cd65eacc2ed878278a78cf5eb56222b33c7f4c3cdec",
+    "logs/regression-fence-msvc-168000000-reset.log": "b543d3205d70fbdcbde5e47c7d786a998cf4b9e6f9a247ed2efb0247293a8db8",
+    "logs/regression-fence-msvc-168000000-worker.log": "e3d6a036d1e2dcd66a249469ac1d7945ffbca3de7c7027205d7da620fd1d56a3",
+    "traces/decoded-trace-12000000.json": "eb13722bf7a1ad57bc1724b30ba54fe6120c67c94e9ad8b48b08ee3225920cb7",
+    "traces/decoded-trace-16000000.json": "85e0ae5f7215f4c2758c8f959588eb02554bca6d53fd61a5478f4e8f3ffb2855",
+    "traces/decoded-trace-168000000.json": "97ceb86ed8906dd90afa5ed8197c02e8d17e8be24e37c25446bfadf7dae220a9",
+    "source/core_checked_causal_inputs.cpp": "b7c1734838bc9c4c9d6358ab19096dbecec8e4906369d22ad726879b94c22937",
+    "source/test_causal_inputs.py": "f2f94783445eb2c213e32c1e627d6d9e6962a3857665d0fa2d7d750dbdcb9f22",
+    "source/publish_causal_inputs.py": "0d0e334c2562d2f52abde5807dacca79b5ccc32c825d890e5703211148f9b4c5"
+  },
+  "functionalProcesses": 72,
+  "causalProcesses": 18,
+  "regressionProcesses": 54,
+  "observations": [
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "631a278dd0a1153254565a3aefd070139aaba2913fb76e0f6a79e0b46d989b43",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "probe",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "631a278dd0a1153254565a3aefd070139aaba2913fb76e0f6a79e0b46d989b43",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "cancel",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "631a278dd0a1153254565a3aefd070139aaba2913fb76e0f6a79e0b46d989b43",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "631a278dd0a1153254565a3aefd070139aaba2913fb76e0f6a79e0b46d989b43",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "probe",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "631a278dd0a1153254565a3aefd070139aaba2913fb76e0f6a79e0b46d989b43",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "cancel",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "631a278dd0a1153254565a3aefd070139aaba2913fb76e0f6a79e0b46d989b43",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "9991ad666c3579c296bd0ee0067434fbf0539826209318c9db42533002146732",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "probe",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "9991ad666c3579c296bd0ee0067434fbf0539826209318c9db42533002146732",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "cancel",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "9991ad666c3579c296bd0ee0067434fbf0539826209318c9db42533002146732",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "9991ad666c3579c296bd0ee0067434fbf0539826209318c9db42533002146732",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "probe",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "9991ad666c3579c296bd0ee0067434fbf0539826209318c9db42533002146732",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "cancel",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "9991ad666c3579c296bd0ee0067434fbf0539826209318c9db42533002146732",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "804af24763b3b22d1ded7b6e650ea62de37191c2a9d4c0b945035de36d3c7750",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "probe",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "804af24763b3b22d1ded7b6e650ea62de37191c2a9d4c0b945035de36d3c7750",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "cancel",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "804af24763b3b22d1ded7b6e650ea62de37191c2a9d4c0b945035de36d3c7750",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "804af24763b3b22d1ded7b6e650ea62de37191c2a9d4c0b945035de36d3c7750",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "probe",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "804af24763b3b22d1ded7b6e650ea62de37191c2a9d4c0b945035de36d3c7750",
+      "traceBytes": 495304
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "cancel",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "804af24763b3b22d1ded7b6e650ea62de37191c2a9d4c0b945035de36d3c7750",
+      "traceBytes": 495304
+    }
+  ],
+  "decoderControls": [
+    {
+      "hz": 12000000,
+      "name": "swap-irq-ram-fifo",
+      "detected": true
+    },
+    {
+      "hz": 12000000,
+      "name": "wrong-phase",
+      "detected": true
+    },
+    {
+      "hz": 12000000,
+      "name": "lost-ram-producer",
+      "detected": true
+    },
+    {
+      "hz": 16000000,
+      "name": "swap-irq-ram-fifo",
+      "detected": true
+    },
+    {
+      "hz": 16000000,
+      "name": "wrong-phase",
+      "detected": true
+    },
+    {
+      "hz": 16000000,
+      "name": "lost-ram-producer",
+      "detected": true
+    },
+    {
+      "hz": 168000000,
+      "name": "swap-irq-ram-fifo",
+      "detected": true
+    },
+    {
+      "hz": 168000000,
+      "name": "wrong-phase",
+      "detected": true
+    },
+    {
+      "hz": 168000000,
+      "name": "lost-ram-producer",
+      "detected": true
+    }
+  ],
+  "traceRecordsPerProcess": 393,
+  "coreCompilers": [
+    "gcc",
+    "msvc"
+  ],
+  "byteExactTraces": true,
+  "guestConsumesRamProducer": true,
+  "fullRamAtProducerObserversAndFinal": true,
+  "coreObjectsRebuiltPerCompiler": 1,
+  "coreObjectsReusedPerCompiler": 3,
+  "compilerJobs": 1,
+  "nativeRebuild": false,
+  "providerPromoted": false,
+  "actualDmaPeripheralTested": false,
+  "continuousBatchReservationImplemented": false,
+  "sdkBodiesPublished": false,
+  "pcTelemetryPublished": false,
+  "fullAuditComplete": false
+}
