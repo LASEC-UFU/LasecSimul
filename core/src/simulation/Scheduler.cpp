@@ -245,6 +245,10 @@ void Scheduler::interruptSpeculation() {
         std::lock_guard lock(m_mutex);
         interrupt = m_speculationInterrupt;
     }
+    invokeSpeculationInterrupt(interrupt);
+}
+
+void Scheduler::invokeSpeculationInterrupt(const std::shared_ptr<SpeculationInterrupt>& interrupt) {
     if (!interrupt || interrupt->owner == std::this_thread::get_id() ||
         interrupt->invoked.exchange(true,std::memory_order_acq_rel)) return;
     std::lock_guard lock(interrupt->mutex);
@@ -363,6 +367,13 @@ bool Scheduler::admitSpeculationAccessLocked(std::unique_lock<std::mutex>& lock,
     if (!blocking) return false;
     if (m_speculationOwner==std::this_thread::get_id())
         throw std::logic_error("owner accepted-state access during a private probe");
+    // Capture this fence, not a later one that might be opened while unlocked.
+    // Interrupt callbacks may schedule work and must never run under m_mutex.
+    // The external-waiter count prevents renewal ahead of this accessor.
+    const auto interrupt=m_speculationInterrupt;
+    lock.unlock();
+    invokeSpeculationInterrupt(interrupt);
+    lock.lock();
     m_speculationAccessWake.wait(lock,[this]{return !m_speculationAccessReserved || m_speculationAccessFailed;});
     if (m_speculationAccessFailed)
         throw std::runtime_error("accepted state unavailable after speculation rollback failure");

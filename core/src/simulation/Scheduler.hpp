@@ -221,7 +221,8 @@ public:
     /** Opt-in gate for synchronized/trySynchronized access to accepted state.
      * Arm on the live owner BEFORE mutating private CPU/RAM, with an active
      * poll ticket. A foreign accessor cancels that ticket; blocking access
-     * waits until owner rollback completes, try access returns no value.
+     * requests the optional native interrupt outside m_mutex and waits until
+     * owner rollback completes; try access only cancels and returns no value.
      * Owner access during the probe refuses (never restore inside native run).
      * The rollback owner may use these locks while restoring. Failure wakes
      * readers with an exception and keeps the gate closed until retry succeeds.
@@ -609,8 +610,9 @@ private:
         cancelPublishedSpeculationPoll();
     }
     void cancelPublishedSpeculationPoll() noexcept;
-    void interruptSpeculation();
     struct SpeculationInterrupt;
+    static void invokeSpeculationInterrupt(const std::shared_ptr<SpeculationInterrupt>& interrupt);
+    void interruptSpeculation();
     void setNowLocked(uint64_t timeNs) {
         m_nowNs = timeNs;
         m_nowSnapshotNs.store(timeNs, std::memory_order_release);

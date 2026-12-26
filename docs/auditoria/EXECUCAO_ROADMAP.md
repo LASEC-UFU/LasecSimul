@@ -1,5 +1,18 @@
 # Execução da proposta auditada
 
+R01/R04/R10: [interrupção por acesso ao estado aceito](INTERRUPCAO_ACESSO_ACEITO_R10.md)
+faz o acesso bloqueante solicitar o callback de interrupção fora do mutex,
+antes de aguardar a restauração. A consulta não bloqueante continua apenas
+cancelando o ticket. Passaram 60 processos funcionais GCC/MSVC, incluindo
+140 cenários novos e 30 processos nativos, mais dois controles negativos,
+dois processos do Scheduler geral e o CTest na configuração oficial.
+Seis probes nativos foram interrompidos antes de 64 milhões de ciclos;
+aborto/replay preservaram RAM, registradores e relógio conferidos. Main
+recomposto e 18 processos/32 épocas de gráficos conservaram os históricos
+da referência. Publicadas 139 entradas textuais. Não há medição de ganho
+IRQ100k nem aceitação de tempo futuro; reserva contínua, aceitação atômica,
+lotes e os demais gates da auditoria permanecem abertos.
+
 R10: [IRQ100k no Core atual e no provedor reconstruído](CUSTO_IRQ_CORE_ATUAL_R10.md)
 passou em 56 janelas pareadas, MMIO/RAM iguais e controles negativos.
 Razões medianas de 1,001582 no exclusivo e 1,001176 no serviço, com

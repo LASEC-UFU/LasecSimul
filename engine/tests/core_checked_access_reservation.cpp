@@ -5,7 +5,7 @@
 #undef wmain
 int wmain(int argc,wchar_t** argv){
     CHECK(argc==5);const uint64_t hz=std::wcstoull(argv[3],nullptr,10);const std::wstring mode=argv[4];
-    CHECK(mode==L"reader" || mode==L"writer" || mode==L"try" || mode==L"failure");
+    CHECK(mode==L"reader" || mode==L"writer" || mode==L"try" || mode==L"failure" || mode==L"interrupt");
     std::ifstream input(std::filesystem::path(argv[2]),std::ios::binary);std::vector<uint8_t> chip((std::istreambuf_iterator<char>(input)),{});CHECK(!chip.empty());
     auto flash=std::make_shared<std::vector<uint8_t>>(4096),ram=std::make_shared<std::vector<uint8_t>>(128*1024);
     put(*flash,0,0x2001f000);put(*flash,4,0x101);
@@ -27,23 +27,45 @@ int wmain(int argc,wchar_t** argv){
     CHECK(!cpu.resolveCheckpoint(resolution,restored));put(*ram,64,5);const auto saved=*ram;
     Scheduler scheduler(1,[]{return false;});std::thread accessor;std::atomic<bool> finished=false;bool rejected=false;
     unsigned callbacks=0,restores=0;uint64_t privateCycles=0;LqCpuCheckpointState opened{};
+    std::atomic<bool> nativeCall=false;std::atomic<unsigned> interrupts=0;
+    const auto requester=cpu.makeExitRequester();
     auto probe=Scheduler::makeSettledTimer([&]{
+        std::function<void()> interrupt;
+        if(mode==L"interrupt")interrupt=[&]{CHECK(nativeCall.load() && requester());++interrupts;};
         const auto token=scheduler.guardSpeculation([&]{
             if(mode==L"failure" && ++restores==1)throw std::runtime_error("retry native restore");
             if(mode!=L"failure")++restores;
             LqCpuCheckpointResolution abort{sizeof(abort),0,opened.generation,opened.token,0};LqCpuCheckpointState state{};
             CHECK(!cpu.resolveCheckpoint(abort,state));CHECK(*ram==saved && registers()==savedRegisters);
-        });
+        },std::move(interrupt));
         auto poll=scheduler.speculationPoll(token);scheduler.reserveSpeculationAccess(token);
         config.generation=restored.generation;CHECK(!cpu.beginCheckpoint(config,opened));run(cpu,1024);
         CHECK(word(*ram,0)!=word(saved,0));LqCpuCheckpointState future{};CHECK(!cpu.checkpoint(future));privateCycles=future.current_cycles-opened.start_cycles;
         accessor=std::thread([&]{
+            if(mode==L"interrupt"){
+                const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(3);
+                while(!nativeCall.load()){CHECK(std::chrono::steady_clock::now()<deadline);std::this_thread::yield();}
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
             try{
                 if(mode==L"try")CHECK(!scheduler.trySynchronized([&]{++callbacks;return word(*ram,0);}));
                 scheduler.synchronized([&]{++callbacks;CHECK(*ram==saved);if(mode==L"writer")put(*ram,64,7);});
             }catch(const std::runtime_error&){rejected=true;}
             finished.store(true,std::memory_order_release);
         });
+        if(mode==L"interrupt"){
+            constexpr uint64_t budget=64000000;uint64_t completed=0;unsigned stalls=0;
+            nativeCall=true;
+            while(!interrupts && completed<budget){
+                LqCpuCheckedRun result{};CHECK(!cpu.run(budget-completed,result) && !result.time_status);
+                CHECK(result.result.cycles<=budget-completed);completed+=result.result.cycles;
+                if(!result.result.cycles)CHECK(++stalls<64);
+            }
+            nativeCall=false;
+            CHECK(interrupts==1 && completed>0 && completed<budget);
+            std::printf("accessNativePreemption cycles=%llu budget=%llu interrupts=1\n",
+                (unsigned long long)completed,(unsigned long long)budget);
+        }
         const auto limit=std::chrono::steady_clock::now()+std::chrono::seconds(3);
         while(!poll.cancelled()){CHECK(std::chrono::steady_clock::now()<limit);std::this_thread::yield();}
         CHECK(scheduler.speculationFrontier(token,100).changes&Scheduler::SpeculationAccessRequested);
