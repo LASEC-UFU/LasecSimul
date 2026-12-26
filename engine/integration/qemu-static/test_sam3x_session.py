@@ -20,6 +20,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--provider-manifest', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--jobs', type=int, choices=(1, 2), default=2)
     args = parser.parse_args()
     manifest = args.provider_manifest.resolve()
     native = json.loads(manifest.read_text())
@@ -116,7 +117,7 @@ def main():
             inputs[tool] = sha(tool)
         run('configure-'+compiler, ['cmake', '-S', project, '-B', build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
             '-DCMAKE_C_COMPILER='+tool_c, '-DCMAKE_CXX_COMPILER='+tool_cpp], current)
-        run('build-'+compiler, ['cmake', '--build', build, '--parallel', '2'], current)
+        run('build-'+compiler, ['cmake', '--build', build, '--parallel', str(args.jobs)], current)
         exe = build/'session.exe'; artifacts[str(exe)] = sha(exe)
         for hz, descriptor in descriptors.items():
             for image in (elf, binary):
@@ -137,7 +138,7 @@ def main():
         rows=rows, provider=native['provider'], providerSha256=native['providerSha256'], partialProvider=partial,
         processes=len(rows), firmwareEpochs=sum(row['epochs'] for row in rows), coreModel='cortex-m3',
         cpuidPart='c23', fpu=False, irqLines=45, priorityBits=4, snapshotSupported=False,
-        fullSam3xAcceptance=False, arduinoDueAcceptance=False, nativeRuntimeRestart=False))
+        compilerJobs=args.jobs, fullSam3xAcceptance=False, arduinoDueAcceptance=False, nativeRuntimeRestart=False))
     print(json.dumps(dict(passed=True, output=str(out), processes=len(rows))))
 
 

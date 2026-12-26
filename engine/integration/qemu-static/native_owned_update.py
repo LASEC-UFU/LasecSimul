@@ -54,6 +54,9 @@ def updated(raw,name):
 
 def load(root,recipe,manifest):
     root=root.resolve();manifest=manifest.resolve();data=json.loads(manifest.read_text(encoding='utf-8'))
+    if data.get('kind')=='arm-unit-grant-tb-hint-v8':
+        from native_unit_tb_update import load as unit_tb_load
+        return unit_tb_load(root,recipe,manifest)
     if data.get('kind')=='arm-public-checkpoint-cpu-numeric-v7':
         from native_cpu_numeric_update import load as numeric_load
         return numeric_load(root,recipe,manifest)

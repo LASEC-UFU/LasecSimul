@@ -1,5 +1,23 @@
 # Execução da proposta auditada
 
+R02/R03/R08/R10: [TB unitário na receita ARM e no runtime local](RECEITA_TB_UNITARIO_R10.md)
+integra ao produto o candidato medido, preservando overrides e executor
+alternativo e retirando a dica não consumida. Perfil v8 com 37 payloads,
+1.735 entradas inventariadas e seis carregadores congelados reconstruiu
+722 unidades novas, zero reúso e 2.178 dependências; 205 exports/ordinais,
+imports e recursos preservados. Passaram 31 recusas de perfil/pacote,
+232 processos funcionais, oito ABI GCC/MSVC, seis guardas positivas,
+seis detecções de três DLLs quebradas e 48 sessões M3/SAM3X/96 épocas.
+Main e IRQ recompostos; em 56 janelas, ganho pareado de 7,1–7,6% sobre v7,
+com MMIO/RAM iguais, chegando a aproximadamente 0,30–0,315x. Bundle local
+sem SDK no PATH, 28 épocas finais de editor e históricos preservados nos
+fatores/Livre. Publicadas 1.193 entradas textuais, RAM completa e leitor
+independente com duas recusas de estado/hashes transitivos renovados.
+Preferências globais intactas; Native sem reúso, Main com cache de
+desenvolvimento e VS Code simulado. IRQ100k, lotes/tempo futuro, fatores
+sustentados, demais plataformas, hardware, soak/RSS e CI/licenças seguem
+abertos. A meta completa continua em andamento.
+
 R10: [IRQ100k atual e TB unitário privado](TB_UNITARIO_IRQ_R10.md) recompõe
 os clientes sobre o Main atual. Em 56 janelas, Native v7 não melhora IRQ
 contra v6: medianas pareadas 0,992/0,990 e aproximadamente 0,28–0,29x.

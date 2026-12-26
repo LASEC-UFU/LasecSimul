@@ -19,13 +19,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('candidate', 'reference', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--parent-native', type=Path, help='Parent of a fresh full Native rebuild')
     args = parser.parse_args()
     candidate = json.loads(args.candidate.read_text())
     reference = json.loads(args.reference.read_text())
-    parent_path = Path(candidate['nativeReport'])
+    parent_path = args.parent_native.resolve() if args.parent_native else Path(candidate['nativeReport'])
     parent = json.loads(parent_path.read_text())
-    assert candidate['passed'] and candidate['privateCandidate'] and candidate['nativeObjectReuse']
-    assert sha(parent_path) == candidate['parentNativeReportSha256']
+    assert candidate['passed']
+    private = bool(candidate['nativeObjectReuse'])
+    if private:
+        assert candidate['privateCandidate'] and sha(parent_path) == candidate['parentNativeReportSha256']
+    else:
+        assert args.parent_native and candidate['sourceUnits'] == 722
     assert reference['passed'] and reference['functionalProcesses'] == 232
     verify(candidate)
     verify(parent)
@@ -118,6 +123,9 @@ def main():
     unit = replace(unit, '        if(answer.result.stop==stop){CHECK(completed==count);return;}',
         '        if(answer.result.stop==LQ_STOP_BUDGET && (stop!=LQ_STOP_BUDGET || completed<count))continue;\n'
         '        if(answer.result.stop==stop){CHECK(completed==count);return;}')
+    unit = replace(unit, '    LqCpuIdleState planned;if(idle_query(&planned))',
+        '    CHECK(api->request_exit(cpu));run_to(0,LQ_STOP_EXIT,1);CHECK(cycles()==0);\n'
+        '    LqCpuIdleState planned;if(idle_query(&planned))')
     generated = out / 'unit-client.c'
     generated.write_bytes(unit.encode())
     artifacts[str(generated)] = sha(generated)
@@ -167,7 +175,8 @@ def main():
     verify(parent)
     save(out / 'report.json', dict(passed=True, inputs=inputs, artifacts=artifacts, commands=commands, cases=cases,
         abiCases=abi_cases, functionalProcesses=232, publicAbiProcesses=8, toolchains=['gcc', 'msvc'], fullStateEqual=True,
-        compilerJobs=1, privateCandidate=True, providerPromoted=False, throughputMeasured=False, fullAuditComplete=False))
+        compilerJobs=1, privateCandidate=private, nativeObjectReuse=private, providerPromoted=False,
+        unusedUnitExitExercised=True, throughputMeasured=False, fullAuditComplete=False))
     print(json.dumps(dict(passed=True, functionalProcesses=232, publicAbiProcesses=8)))
 
 

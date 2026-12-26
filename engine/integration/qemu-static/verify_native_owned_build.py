@@ -30,13 +30,14 @@ def main():
     assert json.loads((output/'build-recipe.json').read_text())==native['ownedUpdate']==owned['identity']
     assert native['baseRecipeSha256']==sha(root/'recipe.json')
     executed_inputs=dict(owned['inputs'])
-    checkpoint=owned['data']['version'] in (4,5,6,7)
-    single_capture=owned['data']['version'] in (5,6,7)
+    checkpoint=owned['data']['version'] in (4,5,6,7,8)
+    single_capture=owned['data']['version'] in (5,6,7,8)
     if a.executed_loader:
         names=['native_owned_update.py']+(['native_checkpoint_update.py'] if checkpoint else [])
         if single_capture:names.append('native_single_capture_update.py')
-        if owned['data']['version'] in (6,7):names.append('native_nvic_snapshot_update.py')
-        if owned['data']['version']==7:names.append('native_cpu_numeric_update.py')
+        if owned['data']['version'] in (6,7,8):names.append('native_nvic_snapshot_update.py')
+        if owned['data']['version'] in (7,8):names.append('native_cpu_numeric_update.py')
+        if owned['data']['version']==8:names.append('native_unit_tb_update.py')
         for name in names:
             trusted=Path(__file__).with_name(name).resolve();executed=a.executed_loader.resolve().with_name(name)
             assert sha(executed)==executed_inputs.pop(str(trusted))
@@ -78,6 +79,9 @@ def main():
         assert b'nvicSyntheticVectors' not in Path(native['provider']).read_bytes()
         assert b'CPU numeric reference mismatch' not in Path(native['provider']).read_bytes()
         assert b'cpuNumericSynthetic' not in Path(native['provider']).read_bytes()
+        if owned['data']['version']==8:
+            assert b'unitTbGuard' not in Path(native['provider']).read_bytes()
+            assert b'LQEMU_PRIVATE_TB_GUARD' not in Path(native['provider']).read_bytes()
     elif checkpoint:
         assert len(exports['parent'])==204 and len(exports['rebuilt'])==205
         assert [row for row in exports['rebuilt'] if row[2]!='lq_cpu_checkpoint_api']==exports['parent']

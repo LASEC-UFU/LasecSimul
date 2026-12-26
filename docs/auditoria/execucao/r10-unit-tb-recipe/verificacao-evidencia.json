@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "negativeControls": 2,
+  "controls": [
+    {
+      "field": "regs",
+      "rejected": true,
+      "archiveHashesRefreshed": true,
+      "transitiveReceiptHashesRefreshed": true,
+      "archiveSha256": "b8a1060e446334941906208ee84d6b61fa945fee893e12e4d0f2289c761d616b"
+    },
+    {
+      "field": "clock",
+      "rejected": true,
+      "archiveHashesRefreshed": true,
+      "transitiveReceiptHashesRefreshed": true,
+      "archiveSha256": "77a10f583b6e18ed06ba58c424de72b2c57f93bad26dd341dab1d4b1b29b2ba0"
+    }
+  ],
+  "inputs": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-unit-tb-recipe-d771fc88c2bf4812b80d5cc0ebd8669b\\publication-v3\\manifesto.json": "e133e7f6f01f31f28b8c3c242b7b1293834d520cd9f9f3c35f6d16b5e9d90857",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_unit_tb_runtime_evidence.py": "9f5c268bac98f381b32401f46d9512854862240dad960124aa347cca63030230",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\verify_unit_tb_runtime_evidence.py": "dab9a8cfbaceea3e1f1900564913f66abf6cba7221d91748481741420b4ce694"
+  }
+}

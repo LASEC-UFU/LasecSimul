@@ -16,10 +16,16 @@ from test_service_api import ROOT
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('native','verification','functional','destination','output'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--reference-functional',type=Path,help='Accepted 470-case receipt for the public wire client, when functional is a fresh 232-case replay')
     a=p.parse_args();native=json.loads(a.native.read_text());checked=json.loads(a.verification.read_text());functional=json.loads(a.functional.read_text())
     assert native['passed'] and checked['passed'] and functional['passed'];verify(native)
     assert checked['nativeReportSha256']==sha(a.native) and native['sourceUnits']==722 and not native['nativeObjectReuse']
-    assert functional['functionalProcesses']==470
+    if a.reference_functional:
+        assert functional['functionalProcesses']==232 and functional['publicAbiProcesses']==8 and not functional['nativeObjectReuse']
+        assert functional['inputs'][str(a.native.resolve())]==sha(a.native)
+        wire_reference=json.loads(a.reference_functional.read_text());assert wire_reference['passed'] and wire_reference['functionalProcesses']==470
+    else:
+        assert functional['functionalProcesses']==470;wire_reference=functional
     source=Path(native['provider']).resolve();sdk=Path(native['sdkRoot']).resolve();tool=sdk/'bin/objdump.exe'
     assert sha(tool)==native['externalHashes'][str(tool)]
     destination=a.destination.resolve();out=a.output.resolve()
@@ -27,6 +33,7 @@ def main():
     assert not out.exists() and not out.is_relative_to(destination) and not destination.is_relative_to(out)
     out.mkdir(parents=True);destination.mkdir(parents=True)
     inputs={str(f.resolve()):sha(f) for f in (a.native,a.verification,a.functional,Path(__file__),tool)}
+    if a.reference_functional:inputs[str(a.reference_functional.resolve())]=sha(a.reference_functional)
     files={};imports={};system=set();pending=[source];scanned=set();commands=[]
     env=environment(sdk)
     while pending:
@@ -49,11 +56,11 @@ def main():
             else:
                 assert (Path(os.environ['SystemRoot'])/'System32'/dll).is_file() or dll.lower().startswith(('api-ms-win-','ext-ms-win-')),dll
                 system.add(dll.lower())
-    reference_path=next(Path(f) for f in functional['inputs'] if Path(f).parent.name=='functional-v2')
-    assert sha(reference_path)==functional['inputs'][str(reference_path)];reference=json.loads(reference_path.read_text())
-    smoke=next(r for r in functional['commands'] if r['name']=='wire-gcc-168000000-fast')['command'].copy()
+    reference_path=next(Path(f) for f in wire_reference['inputs'] if Path(f).parent.name=='functional-v2')
+    assert sha(reference_path)==wire_reference['inputs'][str(reference_path)];reference=json.loads(reference_path.read_text())
+    smoke=next(r for r in wire_reference['commands'] if r['name']=='wire-gcc-168000000-fast')['command'].copy()
     executable=Path(smoke[0]).resolve();descriptor=Path(smoke[2]).resolve()
-    for file,table in ((executable,functional['inputs']),(descriptor,reference['inputs'])):
+    for file,table in ((executable,wire_reference['inputs']),(descriptor,reference['inputs'])):
         assert sha(file)==table[str(file)];inputs[str(file)]=sha(file)
     smoke[1]=str(destination/source.name);windows=Path(os.environ['SystemRoot'])
     isolated=dict(os.environ)
