@@ -480,6 +480,8 @@ def main():
         owned_api.write_bytes((own/'ptimer_owned.h').read_bytes())
         inputs.update({p:p.read_bytes() for p in [ptimer_input,own/'ptimer_owned.h',owned_api]})
     inputs.update({p:p.read_bytes() for p in (own/'arm_slice.h',own/'arm_slice.c',ROOT/'engine/cpu/include/lqemu/cpu.h')})
+    inputs.update({p:p.read_bytes() for p in (own/'io_admission.h',own/'io_admission.inc',own/'arm_io_admission.h',
+        own/'arm_service_cpu.inc',ROOT/'engine/cpu/include/lqemu/cpu_io_admission.h')})
     inputs.update({p:p.read_bytes() for p in (own/'arm_instance.h',own/'arm_instance.c',Path(__file__).with_name('tcg-arm-instance-test.inc'))})
     inputs.update({p:p.read_bytes() for p in (own/'arm_core.c',Path(__file__).with_name('tcg-arm-empty-rollback-test.inc'),Path(__file__).with_name('tcg-arm-failed-owner-test.inc'))})
     for name in ('lqemu-stop-protocol.inc','lqemu-cpu-debug-stop.inc','tcg-accel-ops.h','tcg-accel-ops-rr.h'):

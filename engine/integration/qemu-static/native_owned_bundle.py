@@ -27,6 +27,7 @@ def pack(args):
     update=output/'update';update.mkdir();shutil.copy2(profile,update/'owned-update.json')
     for row in owned['data']['updates'].values():
         for key in ('referencePayload','payload'):
+            if row[key] is None:continue # reviewed addition has no old source
             target=child(update,row[key]);target.parent.mkdir(parents=True,exist_ok=True)
             shutil.copy2(child(profile.parent,row[key]),target)
     tools=output/'tools';tools.mkdir()

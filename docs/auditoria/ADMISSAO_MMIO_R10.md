@@ -49,3 +49,5 @@ O [manifesto final](execucao/r10-io-admission-final/manifesto.json) e o [pacote 
 Tentativas intermediárias de include, errno/ESTALE e expectativas do teste de snapshot/clock foram corrigidas e conservadas na campanha privada. Somente os resultados finais descritos foram aceitos.
 
 Evolução posterior: a [integração discreta no Scheduler](SCHEDULER_ADMISSAO_MMIO_R10.md) foi validada com a capacidade opcional; a reserva de entradas contínuas permanece pendente.
+
+Evolução posterior: o [preflight do perfil de admissão](PERFIL_ADMISSAO_PREFLIGHT_R02.md) incorpora os fontes novos e a definição de exports. Seu rebuild completo e replay funcional ainda aguardam aceite.

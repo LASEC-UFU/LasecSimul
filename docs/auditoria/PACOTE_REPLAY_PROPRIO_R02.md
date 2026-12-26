@@ -126,3 +126,5 @@ perfil v2, não declarar concluído o R02. Permanecem abertos checkout/CI
 independentes, fontes/notices/licenças/distribuição, lifecycle nativo,
 fidelidade e sete plataformas, IRQ100k em tempo real, velocidades globais
 1,00x–3,00x/Livre e soak integrado prolongado. A meta integral permanece ativa.
+
+Evolução posterior: o [preflight do perfil de admissão](PERFIL_ADMISSAO_PREFLIGHT_R02.md) incorpora os fontes novos e a definição de exports. Seu rebuild completo e replay funcional ainda aguardam aceite.

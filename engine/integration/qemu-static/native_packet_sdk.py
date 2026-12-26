@@ -208,6 +208,15 @@ def build(args):
         raw=owned['payloads'][name] if owned and name in owned['payloads'] else (p/name).read_bytes()
         for token,value in ((b'@@SOURCE@@',source.as_posix()),(b'@@OUTPUT@@',out.as_posix()),(b'@@SDK@@',sdk.as_posix())):raw=raw.replace(token,value.encode())
         dest.write_bytes(raw);source_hashes[str(dest)]=sha(dest)
+    if owned:
+        for name,raw in owned['payloads'].items():
+            if name in recipe['files']:continue
+            # Only the closed loader's reviewed additions reach this point.
+            # Materialize them beside the existing project sources so the
+            # compiler closure accounts for every newly included header/inc.
+            dest=child(source,str(Path(name).relative_to('fs')));dest.parent.mkdir(parents=True,exist_ok=True)
+            for token,value in ((b'@@SOURCE@@',source.as_posix()),(b'@@OUTPUT@@',out.as_posix()),(b'@@SDK@@',sdk.as_posix())):raw=raw.replace(token,value.encode())
+            dest.write_bytes(raw);source_hashes[str(dest)]=sha(dest)
     configuration_hashes=configuration_module(p,recipe).run(p,recipe,args,source,out,sdk) if recipe['version'] in (7,8) else {}
     source_hashes.update(configuration_hashes)
     generation=None

@@ -15,16 +15,26 @@ def main():
     if not __debug__:raise SystemExit('Run without Python -O')
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('core','native','reference','prototype','output'):parser.add_argument('--'+name,type=Path,required=True)
+    parser.add_argument('--historical-bindings',type=Path,help='Accepted Scheduler build with exact snapshots for its earlier source/header')
     args=parser.parse_args();core=json.loads(args.core.read_text());native=json.loads(args.native.read_text());base=json.loads(args.reference.read_text());proto=json.loads(args.prototype.read_text())
     assert core['passed'] and native['passed'] and base['passed'] and proto['passed']
     out=args.output.resolve();out.mkdir(parents=True,exist_ok=False);inputs={str(file.resolve()):sha(file) for file in (args.core,args.native,args.reference,args.prototype,Path(__file__))}
     protected={};old_test=ROOT/'engine/tests/core_io_admission.cpp';old_copy=args.core.parent/'core_io_admission.cpp'
+    bindings=[];scheduler_history=[]
+    if args.historical_bindings:
+        history=json.loads(args.historical_bindings.read_text());assert history['passed']
+        scheduler_history=history['historicalSourceBindings'];inputs[str(args.historical_bindings.resolve())]=sha(args.historical_bindings)
     for group in ('inputs','protected','artifacts'):
         for file,digest in core[group].items():
             path=Path(file).resolve()
             if sha(path)!=digest:
-                assert path==old_test and sha(old_copy)==digest,file
-                protected[str(old_copy.resolve())]=digest
+                if path==old_test:
+                    assert sha(old_copy)==digest,file;snapshot=old_copy
+                else:
+                    assert path in {ROOT/'core/src/mcu/lqemu/CheckedCpuScheduler.cpp',ROOT/'core/src/mcu/lqemu/CheckedCpuScheduler.hpp'},file
+                    row=next(row for row in scheduler_history if Path(row['recordedPath']).resolve()==path and row['sha256']==digest)
+                    snapshot=Path(row['snapshot']);assert sha(snapshot)==digest,file
+                protected[str(snapshot.resolve())]=digest;bindings.append(dict(recordedPath=file,snapshot=str(snapshot.resolve()),sha256=digest))
             else:protected[str(path)]=digest
     env=vc_environment();commands=[]
 
@@ -59,6 +69,9 @@ def main():
     descriptor=next(row['command'][2] for row in proto['commands'] if row['name']=='16000000-v0-exclusive-reference')
     firmware=next(row['command'][3] for row in proto['commands'] if row['name']=='16000000-v0-exclusive-reference')
     for file in (descriptor,firmware,native['provider'],base['provider']):inputs[str(Path(file).resolve())]=sha(file)
+    legacy=Path(native['legacyDefinitionProvider']).resolve()
+    assert sha(legacy)==native['legacyDefinitionProviderSha256']
+    inputs[str(legacy)]=sha(legacy)
     cases=[]
     for kind,provider,expected in [('new',native['provider'],1),('old',base['provider'],0),('legacy-definition',native['legacyDefinitionProvider'],0)]:
         modes=['exclusive','service','two']+(['pending-exclusive','pending-service'] if expected else [])
@@ -73,7 +86,7 @@ def main():
     artifacts={str(file):sha(file) for file in (exe,obj,source,*fakes,out/fake_source.name)}
     save(out/'report.json',dict(passed=True,inputs=inputs,protected=protected,artifacts=artifacts,commands=commands,cases=cases,
         coreExecutable=core['core'],coreSourceRecompiled=False,sessionUnitsReused=2,testUnitsCompiled=1,normalProcesses=11,badAbiProcesses=12,
-        coreSchedulerIntegrated=False,throughputMeasured=False,fullAuditComplete=False))
+        historicalSourceBindings=bindings,coreSchedulerIntegrated=False,throughputMeasured=False,fullAuditComplete=False))
     print(json.dumps(dict(passed=True,processes=len(cases),output=str(out))))
 
 
