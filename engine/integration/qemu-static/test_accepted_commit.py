@@ -17,6 +17,7 @@ def main():
     if not __debug__:raise SystemExit('Run without -O')
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('native','descriptor','output'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--input-domain',action='store_true',help='Include declared-input windows, native rollback and altered-ledger controls')
     a=p.parse_args();native=json.loads(a.native.read_text());verify(native)
     assert native['passed'];provider=Path(native['provider']);descriptor=a.descriptor.resolve()
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
@@ -35,6 +36,8 @@ def main():
         'general':ROOT/'test/core/simulation/SchedulerTest.cpp',
         'nativeaccess':ROOT/'engine/tests/core_checked_access_reservation.cpp',
         'nativecommit':ROOT/'engine/tests/core_checked_accepted_commit.cpp'}
+    if a.input_domain:
+        sources.update(inputdomain=base/'SchedulerInputDomainTest.cpp',nativedomain=ROOT/'engine/tests/core_checked_input_domain.cpp')
     inputs={str(f.resolve()):sha(f) for f in [a.native,descriptor,provider,Path(__file__),*sources.values()]}
     # Compiler groups run independently, at most one compiler each. No
     # throughput timing is collected while either group is active.
@@ -53,8 +56,8 @@ def main():
             save(folder/'commands.json',commands)
             assert r.returncode==(1 if negative else 0),(name,r.returncode,log)
             return log.read_text(encoding='utf-8',errors='replace')
-        def compile_source(kind,source):
-            obj=folder/(kind+'.obj');dep=folder/(kind+'.deps');includes=[ROOT/'core/src',ROOT/'core/src/simulation',ROOT/'engine/cpu/include']
+        def compile_source(kind,source,private_include=None):
+            obj=folder/(kind+'.obj');dep=folder/(kind+'.deps');includes=([private_include] if private_include else [])+[ROOT/'core/src',ROOT/'core/src/simulation',ROOT/'engine/cpu/include']
             flags=['-std=c++20','-O2','-Wall','-Wextra','-Werror','-Wno-cast-function-type','-Wno-misleading-indentation','-Wno-volatile','-Wno-unused-but-set-variable',*['-I'+str(f) for f in includes],'-MD','-MT','lqemu','-MF',dep,'-c',source,'-o',obj] if label=='gcc' else ['/nologo','/std:c++20','/EHsc','/W4','/WX','/O2','/MD','/D_CRT_SECURE_NO_WARNINGS',*['/I'+str(f) for f in includes],'/sourceDependencies',dep,'/c',source,'/Fo'+str(obj)]
             if label=='msvc' and kind=='general':flags.insert(1,'/wd4389') # Existing signed/unsigned assertion in the general test.
             run('compile-'+kind,[compiler,*flags])
@@ -77,12 +80,20 @@ def main():
             cases.append(dict(kind='accepted',repeat=repeat,compiler=label))
         for kind in ('accessinterrupt','access','interrupt','poll','frontier','retention','general'):
             run('regression-'+kind,[exes[kind]]);cases.append(dict(kind=kind,compiler=label))
+        if a.input_domain:
+            body=run('input-domain',[exes['inputdomain']]);assert 'scenarios=33 sourceRaces=200 futureTimeAccepted=0' in body
+            cases.append(dict(kind='inputdomain',compiler=label))
         for hz in (12000000,16000000,168000000):
             for kind,modes in (('nativeaccess',('reader','writer','try','failure','interrupt')),('nativecommit',('commit','reject','throw'))):
                 for mode in modes:
                     body=run(kind+'-'+str(hz)+'-'+mode,[exes[kind],provider,descriptor,hz,mode])
                     assert 'RAM=128KiB registers=16 exactClock=1' in body
                     cases.append(dict(kind=kind,compiler=label,hz=hz,mode=mode))
+            if a.input_domain:
+                for mode in ('closed','change','unknown','stale','missing'):
+                    body=run('native-domain-'+str(hz)+'-'+mode,[exes['nativedomain'],provider,descriptor,hz,mode])
+                    assert 'RAM=128KiB registers=17 exactClock=1 futureTimeAccepted=0' in body
+                    cases.append(dict(kind='nativedomain',compiler=label,hz=hz,mode=mode))
         mutants=[]
         if label=='gcc':
             text=sources['scheduler'].read_text(encoding='utf-8')
@@ -96,22 +107,43 @@ def main():
                 obj=compile_source(name,file);exe=link(name,[obj,objects['accepted']])
                 body=run('negative-'+name,[exe],negative=True);assert 'accepted commit line' in body
                 mutants.append(name)
+            if a.input_domain:
+                header=ROOT/'core/src/simulation/InputDomain.hpp';original=header.read_text(encoding='utf-8')
+                controls={
+                    'missing-input-kind':('!result.missingKinds','true'),
+                    'omit-input-cancel':('if(const auto poll=ticket.load(std::memory_order_acquire))poll->store(true,std::memory_order_release);','(void)ticket;'),
+                    'accept-stale-input':('if(row.acceptedNs!=acceptedNs)','if(false && row.acceptedNs!=acceptedNs)')}
+                for name,(old,new) in controls.items():
+                    assert original.count(old)==1,(name,original.count(old))
+                    directory=folder/name;private=directory/'simulation';private.mkdir(parents=True)
+                    for file,text in ((private/'InputDomain.hpp',original.replace(old,new)),
+                        (private/'Scheduler.hpp',(ROOT/'core/src/simulation/Scheduler.hpp').read_text(encoding='utf-8')),
+                        (private/'Scheduler.cpp',sources['scheduler'].read_text(encoding='utf-8'))):
+                        file.write_bytes(text.encode());artifacts[str(file)]=sha(file)
+                    changed=compile_source(name,private/'Scheduler.cpp',directory)
+                    checks=compile_source(name+'-checks',sources['inputdomain'],directory)
+                    exe=link(name,[changed,checks]);body=run('negative-'+name,[exe],negative=True)
+                    assert 'input domain line' in body;mutants.append(name)
         return dict(inputs=compiler_hash,closures=closures,artifacts=artifacts,commands=commands,cases=cases,mutants=mutants)
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:groups=list(pool.map(compiler_group,('gcc','msvc')))
     result=dict(passed=True,inputs=inputs,closures={},artifacts={},commands=[],cases=[],mutants=[])
     for group in groups:
         for field in ('inputs','closures','artifacts'):result[field].update(group[field])
         for field in ('commands','cases','mutants'):result[field].extend(group[field])
-    assert len(result['cases'])==82 and len(result['mutants'])==3
+    count=114 if a.input_domain else 82;negative=6 if a.input_domain else 3
+    assert len(result['cases'])==count and len(result['mutants'])==negative
     for field in ('inputs','closures','artifacts'):
         for file,digest in result[field].items():assert sha(file)==digest,file
     for file in set(result['inputs'])|set(result['closures']):
         path=Path(file)
         if path.is_relative_to(ROOT):
             copy=out/'source'/path.relative_to(ROOT);copy.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,copy)
-    result.update(functionalProcesses=82,negativeControls=3,acceptedScenarios=280,ingressRaces=4000,
+    result.update(functionalProcesses=count,negativeControls=negative,acceptedScenarios=280,ingressRaces=4000,
         nativeAccessProcesses=30,nativeCommitProcesses=18,maxConcurrentCompilers=2,
+        declaredInputWindowsImplemented=a.input_domain,inputDomainProcesses=32 if a.input_domain else 0,
+        nativeInputDomainProcesses=30 if a.input_domain else 0,inputDomainScenarios=66 if a.input_domain else 0,
+        inputSourceRaces=400 if a.input_domain else 0,
         futureTimeAccepted=False,continuousBatchReservationImplemented=False,throughputMeasured=False)
-    save(out/'report.json',result);print(json.dumps(dict(passed=True,functionalProcesses=82,negativeControls=3)))
+    save(out/'report.json',result);print(json.dumps(dict(passed=True,functionalProcesses=count,negativeControls=negative)))
 
 if __name__=='__main__':main()

@@ -20,7 +20,7 @@ def main():
     for file in cache.rglob('*'):
         if file.is_file():protected[str(file)]=sha(file)
     inputs={str(Path(__file__).resolve()):sha(__file__)}
-    names=subprocess.check_output(['git','ls-files','core','engine/cpu','engine/ip','engine/signal','project/schema/block-library'],cwd=ROOT,text=True).splitlines()
+    names=subprocess.check_output(['git','ls-files','--cached','--others','--exclude-standard','--','core','engine/cpu','engine/ip','engine/signal','project/schema/block-library'],cwd=ROOT,text=True).splitlines()
     for name in names:
         file=ROOT/name
         if not file.is_file():continue

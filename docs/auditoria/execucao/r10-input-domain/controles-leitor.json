@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "controls": [
+    {
+      "name": "denied-native-ran",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "lost-source-race",
+      "rejected": true,
+      "hashesRenewed": true
+    }
+  ]
+}

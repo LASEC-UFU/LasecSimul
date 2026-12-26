@@ -1,5 +1,21 @@
 # Execução da proposta auditada
 
+R01/R10: [domínio declarado de entradas](DOMINIO_ENTRADAS_R10.md) acrescenta
+promessas revogáveis por produtor e prazo limitado pelos eventos quiet e
+demais entradas da fila. CPU/memória são obrigatórias e callbacks ativos
+exigem cobertura própria. Troca de callbacks, publicação, remoção e
+invalidação cancelam o ticket; desconhecidos, promessas antigas e cobertura
+ausente recusam a janela. Passaram 114 processos GCC/MSVC, seis mutantes,
+66 cenários de domínio, 400 corridas de fontes e 30 processos nativos com
+RAM completa, 17 registradores e relógio exato. Main recompilado com um
+compilador, dois CTests e 28 épocas do editor aprovados; históricos iguais
+em Livre, 1,00x–3,00x e troca. Publicadas 126 entradas textuais, leitor
+independente e duas recusas semânticas com hashes renovados. Não habilita
+tempo futuro ou lotes maiores em produção e não mede ganho de velocidade.
+Cobertura dos produtores reais, aceitação temporal, IRQ100k, fatores
+sustentados, sete plataformas/fidelidade, soak e distribuição continuam
+pendentes. A meta completa permanece ativa.
+
 R02/R03/R08/R10: [TB unitário na receita ARM e no runtime local](RECEITA_TB_UNITARIO_R10.md)
 integra ao produto o candidato medido, preservando overrides e executor
 alternativo e retirando a dica não consumida. Perfil v8 com 37 payloads,

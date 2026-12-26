@@ -19,6 +19,7 @@
 #include <vector>
 #include "EventQueue.hpp"
 #include "SparseSet.hpp"
+#include "InputDomain.hpp"
 
 namespace lasecsimul::simulation {
 
@@ -186,6 +187,7 @@ public:
         SpeculationInterruptRequested = 1u << 9,
         SpeculationInterruptFailed = 1u << 10,
         SpeculationAccessRequested = 1u << 11,
+        SpeculationInputsChanged = 1u << 12,
     };
     struct SpeculationFrontier {
         uint64_t token = 0;
@@ -229,6 +231,24 @@ public:
      * Borrowed views must not escape the protected callback. This does NOT
      * reserve other board locks/raw buffers or authorize future acceptance. */
     void reserveSpeculationAccess(uint64_t token);
+    /** Producer declarations are unknown until published. All actual input
+     * mutations retain the existing Core/owner serialization: invalidate
+     * BEFORE mutation, publish AFTER acceptance. The handle never calls the
+     * native CPU, including when used under accepted-step/component locks. */
+    InputDomain::Producer registerInputProducer(InputDomain::Kind kind) { return m_inputDomain.registerProducer(kind); }
+    struct SpeculationInputWindow {
+        SpeculationFrontier frontier;
+        InputDomain::Snapshot inputs;
+    };
+    /** Inspect the declared domain of a reserved private probe. Requires its
+     * owner, poll ticket and accepted-state access gate. Native CPU/memory
+     * coverage is mandatory; active Scheduler hooks add required kinds.
+     * Unknown, stale, missing or revoked producers refuse a positive window.
+     * Every queued event, including quiet observers, caps the deadline.
+     * This is NOT future-time acceptance or proof about unregistered writers.
+     * Source changes cancel the poll flag without running interrupt callbacks;
+     * private native quanta must remain bounded before checking that flag. */
+    SpeculationInputWindow speculationInputWindow(uint64_t token,uint64_t requestedDeadlineNs);
     /** Retire a private probe at the ALREADY accepted current instant. The
      * caller must certify its CPU/RAM result belongs to acceptedNs; this API
      * never advances time or certifies a future-input domain. Requires the
@@ -272,32 +292,35 @@ public:
     }
 
     void setTimeStepCallbacks(TimeStepBeginFn begin, TimeStepCommitFn commit) {
+        m_inputDomain.invalidateKind(InputDomain::Kind::StepBegin);
+        m_inputDomain.invalidateKind(InputDomain::Kind::StepCommit);
         m_beginTimeStep = std::move(begin);
         m_commitTimeStep = std::move(commit);
     }
-    void setStableStepCallback(StableStepFn callback) { m_stableStep = std::move(callback); }
+    void setStableStepCallback(StableStepFn callback) { m_inputDomain.invalidateKind(InputDomain::Kind::StableStep);m_stableStep = std::move(callback); }
     /** Reconcile models against accepted electrical inputs before publishing.
      * Runs under the Scheduler mutex; may insert into dirtySet(), never call a CPU.
      * Repeated after settling resulting outputs until the coupled system is quiet. */
-    void setAcceptedInputsCallback(StableStepFn callback) { m_acceptedInputs = std::move(callback); }
+    void setAcceptedInputsCallback(StableStepFn callback) { m_inputDomain.invalidateKind(InputDomain::Kind::AcceptedInputs);m_acceptedInputs = std::move(callback); }
     /** Chamado pela worker, com m_mutex, quando ela vai parar de avançar (pausa, nada a fazer, fim): o que o
      * cliente deixou para publicar depois (ver SimulationSession::publishSnapshot) sai aqui. */
-    void setRestCallback(std::function<void()> callback) { m_rest = std::move(callback); }
-    void setCommandDrainCallback(CommandDrainFn callback) { m_commandDrain = std::move(callback); }
-    void setCommandPendingCallback(CommandPendingFn callback) { m_commandPending = std::move(callback); }
-    void setAdvanceLimitCallback(AdvanceLimitFn callback) { m_advanceLimit = std::move(callback); }
-    void setBeforeExecutionCallback(BeforeExecutionFn callback) { m_beforeExecution = std::move(callback); }
-    void setExactAdvanceLimitCallback(ExactAdvanceLimitFn callback) { m_exactAdvanceLimit = std::move(callback); }
+    void setRestCallback(std::function<void()> callback) { m_inputDomain.invalidateKind(InputDomain::Kind::Rest);m_rest = std::move(callback); }
+    void setCommandDrainCallback(CommandDrainFn callback) { m_inputDomain.invalidateKind(InputDomain::Kind::Commands);m_commandDrain = std::move(callback); }
+    void setCommandPendingCallback(CommandPendingFn callback) { m_inputDomain.invalidateKind(InputDomain::Kind::Commands);m_commandPending = std::move(callback); }
+    void setAdvanceLimitCallback(AdvanceLimitFn callback) { m_inputDomain.invalidateKind(InputDomain::Kind::AdvanceLimits);m_advanceLimit = std::move(callback); }
+    void setBeforeExecutionCallback(BeforeExecutionFn callback) { m_inputDomain.invalidateKind(InputDomain::Kind::BeforeExecution);m_beforeExecution = std::move(callback); }
+    void setExactAdvanceLimitCallback(ExactAdvanceLimitFn callback) { m_inputDomain.invalidateKind(InputDomain::Kind::AdvanceLimits);m_exactAdvanceLimit = std::move(callback); }
     /** Owner-thread consumer deadline, with no pacing lead. Install before start;
      * changed credits wake the worker through notifyAdvanceLimitChanged(). A
      * smaller deadline never rewinds completed work or revokes an artifact grant. */
     void setConsumerAdvanceLimitCallback(ExactAdvanceLimitFn callback) {
+        m_inputDomain.invalidateKind(InputDomain::Kind::AdvanceLimits);
         m_consumerAdvanceLimit = std::move(callback);
         m_consumerAdvanceSnapshotNs.store(UINT64_MAX,std::memory_order_release);
         if(m_consumerAdvanceLimit) refreshConsumerAdvanceLimit();
     }
     uint64_t consumerAdvanceLimitNs() const { return m_consumerAdvanceSnapshotNs.load(std::memory_order_acquire); }
-    void setTimeSettledCallback(TimeSettledFn callback) { m_timeSettled = std::move(callback); }
+    void setTimeSettledCallback(TimeSettledFn callback) { m_inputDomain.invalidateKind(InputDomain::Kind::TimeSettled);m_timeSettled = std::move(callback); }
     /** O QEMU em lockstep, visto pela worker (sem m_mutex). `service` entrega ou agenda o que ele publicou;
      * `news` diz se há algo que service() ainda não viu; `watch(true)` avisa que a worker olha news() antes de
      * dormir (ele não precisa tocar a campainha), `watch(false)` que ela vai dormir. */
@@ -312,7 +335,7 @@ public:
          * até ele devolver a vez. Vazio: o QEMU roda sozinho (processo ou thread próprios). Devolve true se executou algum. */
         std::function<bool()> drive;
     };
-    void setArtifactPort(ArtifactPort port) { m_artifact = std::move(port); }
+    void setArtifactPort(ArtifactPort port) { m_inputDomain.invalidateKind(InputDomain::Kind::Artifact);m_artifact = std::move(port); }
     /** A campainha do QEMU tocou: acorda a worker, sem marcar ninguém dirty. `urgent`: também do sono do ritmo de tempo
      * real, em lockstep -- o QEMU pode estar parado só esperando uma resposta que não depende do relógio
      * (LASEC_AT_I2C_EARLY). */
@@ -359,7 +382,7 @@ public:
         m_adaptiveTimeStep = adaptive;
     }
 
-    ~Scheduler() { stop(); }
+    ~Scheduler() { stop();m_inputDomain.close(); }
 
     void markDirty(uint32_t componentIndex) {
         // Caminho comum: publica direto sob o mutex do Scheduler, preservando a mesma sincronização
@@ -547,7 +570,7 @@ public:
     double realTimeRate() const { return m_realTimeRate.load(std::memory_order_relaxed); }
     /** Owning-thread predicate: false holds virtual advancement, independently of user pause.
      * Commands/readers remain serviceable; call notifyAdvanceLimitChanged after releasing a hold. */
-    void setFlowControlCallback(std::function<bool()> callback) { m_flowControl=std::move(callback); }
+    void setFlowControlCallback(std::function<bool()> callback) { m_inputDomain.invalidateKind(InputDomain::Kind::FlowControl);m_flowControl=std::move(callback); }
     bool flowControlWaiting() const { return m_flowControlWaiting.load(std::memory_order_acquire); }
     /** Granularidade de espera do host, calibrada uma vez por `start()` (mesma sonda `sleep_for(1ms)`
      * que já mede isto pra pacing de `realTimeRate`) -- só telemetria/teste determinístico. Usada
@@ -618,6 +641,7 @@ private:
     void rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock);
     bool admitSpeculationAccessLocked(std::unique_lock<std::mutex>& lock,bool blocking);
     void refreshSpeculationChangesLocked();
+    uint32_t speculationInputKindsLocked() const;
     void cancelSpeculationPoll() noexcept {
         if (!m_speculationPollArmed.load(std::memory_order_acquire)) return;
         cancelPublishedSpeculationPoll();
@@ -644,6 +668,7 @@ private:
     /** Há marcações em m_pendingDirty: sem nenhuma, incorporá-las não custa um mutex por evento. */
     std::atomic<bool> m_hasPendingDirty{false};
     EventQueue m_events;
+    InputDomain m_inputDomain;
     std::function<void()> m_speculationRollback;
     uint64_t m_speculationToken = 0;
     uint64_t m_speculationSerial = 0;
@@ -652,6 +677,9 @@ private:
     uint64_t m_speculationWorkGeneration = 0;
     uint64_t m_speculationAdvanceGeneration = 0;
     uint64_t m_speculationResetGeneration = 0;
+    uint64_t m_speculationInputRevision = 0;
+    uint32_t m_speculationInputKinds = 0;
+    bool m_speculationInputRequested = false,m_speculationInputClosed = false;
     uint64_t m_speculationOpenedNs = 0;
     uint64_t m_speculationDeadlineNs = UINT64_MAX;
     uint32_t m_speculationChanges = 0;

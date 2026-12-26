@@ -272,6 +272,9 @@ uint64_t Scheduler::guardSpeculation(std::function<void()> rollback,std::functio
     m_speculationWorkGeneration = m_workGeneration.load(std::memory_order_acquire);
     m_speculationAdvanceGeneration = m_advanceLimitGeneration.load(std::memory_order_acquire);
     m_speculationResetGeneration = m_resetGeneration.load(std::memory_order_acquire);
+    m_speculationInputRevision = m_inputDomain.revision();
+    m_speculationInputRequested = m_speculationInputClosed = false;
+    m_speculationInputKinds = 0;
     m_speculationOpenedNs = m_nowNs;
     m_speculationDeadlineNs = UINT64_MAX;
     m_speculationChanges = 0;
@@ -308,6 +311,7 @@ Scheduler::SpeculationPoll Scheduler::speculationPoll(uint64_t token) {
         if (m_speculationPollIssued) throw std::logic_error("speculation poll was retired by rollback");
         flag = std::make_shared<std::atomic<bool>>(false);
         m_speculationPollState.store(flag,std::memory_order_release);
+        m_inputDomain.attachTicket(flag);
         m_speculationPollIssued = true;
         m_speculationPollArmed.store(true,std::memory_order_release);
     }
@@ -325,6 +329,10 @@ void Scheduler::refreshSpeculationChangesLocked() {
     if (m_advanceLimitGeneration.load(std::memory_order_acquire) != m_speculationAdvanceGeneration)
         changes |= SpeculationAdvanceLimitChanged;
     if (m_queueRevision == UINT64_MAX) changes |= SpeculationRevisionExhausted;
+    const auto inputRevision=m_inputDomain.revision();
+    if(inputRevision!=m_speculationInputRevision || inputRevision==UINT64_MAX ||
+       (m_speculationInputRequested && speculationInputKindsLocked()!=m_speculationInputKinds))
+        changes |= SpeculationInputsChanged;
     if (m_speculationInterrupt) {
         if (m_speculationInterrupt->invoked.load(std::memory_order_acquire)) changes |= SpeculationInterruptRequested;
         if (m_speculationInterrupt->failed.load(std::memory_order_acquire)) changes |= SpeculationInterruptFailed;
@@ -340,6 +348,46 @@ void Scheduler::refreshSpeculationChangesLocked() {
     if (m_resetGeneration.load(std::memory_order_acquire) != m_speculationResetGeneration)
         changes |= SpeculationResetChanged;
     m_speculationChanges |= changes;
+}
+
+uint32_t Scheduler::speculationInputKindsLocked() const {
+    using K=InputDomain::Kind;
+    uint32_t kinds=InputDomain::bit(K::NativeCpu)|InputDomain::bit(K::BorrowedMemory);
+    if(m_settleStep)kinds|=InputDomain::bit(K::Settle);
+    if(m_beginTimeStep)kinds|=InputDomain::bit(K::StepBegin);
+    if(m_commitTimeStep)kinds|=InputDomain::bit(K::StepCommit);
+    if(m_acceptedInputs)kinds|=InputDomain::bit(K::AcceptedInputs);
+    if(m_stableStep)kinds|=InputDomain::bit(K::StableStep);
+    if(m_commandDrain || m_commandPending)kinds|=InputDomain::bit(K::Commands);
+    if(m_advanceLimit || m_exactAdvanceLimit || m_consumerAdvanceLimit)kinds|=InputDomain::bit(K::AdvanceLimits);
+    if(m_beforeExecution)kinds|=InputDomain::bit(K::BeforeExecution);
+    if(m_timeSettled)kinds|=InputDomain::bit(K::TimeSettled);
+    if(m_rest)kinds|=InputDomain::bit(K::Rest);
+    if(m_artifact.service || m_artifact.news || m_artifact.watch || m_artifact.urgent || m_artifact.drive)
+        kinds|=InputDomain::bit(K::Artifact);
+    if(m_flowControl)kinds|=InputDomain::bit(K::FlowControl);
+    return kinds;
+}
+
+Scheduler::SpeculationInputWindow Scheduler::speculationInputWindow(uint64_t token,uint64_t requestedDeadlineNs) {
+    std::lock_guard lock(m_mutex);
+    if(!token || token!=m_speculationToken || m_speculationDraining ||
+       m_speculationOwner!=std::this_thread::get_id() || !m_speculationAccessReserved || !m_speculationPollIssued)
+        throw std::logic_error("input window requires its reserved live owner fence");
+    if(requestedDeadlineNs<m_speculationOpenedNs)throw std::invalid_argument("input deadline precedes its origin");
+    const auto kinds=speculationInputKindsLocked();
+    if(!m_speculationInputRequested)m_speculationInputKinds=kinds;
+    m_speculationInputRequested=true;
+    refreshSpeculationChangesLocked();
+    m_speculationDeadlineNs=std::min({m_speculationDeadlineNs,requestedDeadlineNs,m_events.nextTimeNs()});
+    auto inputs=m_inputDomain.sample(m_speculationOpenedNs,m_speculationDeadlineNs,kinds);
+    const auto ticket=m_speculationPollState.load(std::memory_order_acquire);
+    if(m_speculationChanges || !ticket || ticket->load(std::memory_order_acquire)){
+        inputs.closed=false;inputs.deadlineNs=m_speculationOpenedNs;
+    }
+    m_speculationInputClosed=inputs.closed;
+    m_speculationDeadlineNs=std::min(m_speculationDeadlineNs,inputs.deadlineNs);
+    return {{token,m_speculationOpenedNs,m_speculationDeadlineNs,m_speculationChanges},inputs};
 }
 
 void Scheduler::reserveSpeculationAccess(uint64_t token) {
@@ -391,7 +439,8 @@ bool Scheduler::commitSpeculationAt(uint64_t token,uint64_t acceptedNs,const std
     if (!ticket) throw std::logic_error("accepted commit requires its live poll ticket");
     auto valid=[&] {
         refreshSpeculationChangesLocked();
-        return !m_speculationChanges && !ticket->load(std::memory_order_acquire);
+        return !m_speculationChanges && !ticket->load(std::memory_order_acquire) &&
+            (!m_speculationInputRequested || m_speculationInputClosed);
     };
     if (!valid()) { cancelSpeculationPoll(); return false; }
     // Never take the borrowed interrupt mutex under m_mutex: an invocation
@@ -417,6 +466,7 @@ bool Scheduler::commitSpeculationAt(uint64_t token,uint64_t acceptedNs,const std
     cancelSpeculationPoll();
     m_speculationPollArmed.store(false,std::memory_order_release);
     m_speculationPollState.store({},std::memory_order_release);
+    m_inputDomain.retireTicket();
     m_speculationRollback={};
     m_speculationInterrupt={};
     m_speculationToken=0;
@@ -439,6 +489,7 @@ void Scheduler::rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock) {
     cancelSpeculationPoll();
     m_speculationPollArmed.store(false,std::memory_order_release);
     m_speculationPollState.store({},std::memory_order_release);
+    m_inputDomain.retireTicket();
     m_speculationDraining = true;
     lock.unlock();
     try {
@@ -774,6 +825,7 @@ void Scheduler::reset() {
     resetStateLocked();
 }
 void Scheduler::resetStateLocked() {
+    m_inputDomain.reset();
     m_dirty.clear();
     {
         std::lock_guard<std::mutex> pendingLock(m_pendingDirtyMutex);

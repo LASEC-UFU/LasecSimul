@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "functionalProcesses": 114,
+  "negativeControls": 6,
+  "nativeInputDomainProcesses": 30,
+  "editorEpochs": 28,
+  "ctestTests": 2,
+  "futureTimeAccepted": false
+}
