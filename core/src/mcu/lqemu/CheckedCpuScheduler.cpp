@@ -325,11 +325,17 @@ void CheckedCpuScheduler::account(uint64_t elapsed,uint64_t instructions,uint64_
     m_clock=next;m_result.cycles+=elapsed;m_result.instructions+=instructions;
     m_position.store(edgeNs(0),std::memory_order_release);
     if(m_progress)m_progress(edgeNs(0));
-    uint64_t native=0;
-    if(m_cpu.cycles(native) || native!=m_result.cycles)throw std::runtime_error("checked CPU counter diverged");
-    if(m_epoch) {
+    if(!m_epoch) {
+        uint64_t native=0;
+        if(m_cpu.cycles(native) || native!=m_result.cycles)throw std::runtime_error("checked CPU counter diverged");
+    } else {
+        // The coherent service sample already reads this binding's absolute
+        // counter, together with its clocks and generation. A separate cycles
+        // dispatch reads the same native value without strengthening that
+        // transaction; exclusive backends still need their counter query.
         LqCpuServiceTimeSample sample{};int status=m_epoch->service->sampleTime(m_core,sample);
-        if(status || !sample.bound || sample.generation!=m_generation || sample.session_cycles!=m_result.cycles)
+        if(status || sample.struct_size<sizeof(sample) || sample.core_index!=m_core || sample.bound!=1 || sample.reserved ||
+           sample.generation!=m_generation || sample.session_cycles!=m_result.cycles)
             throw std::runtime_error("checked service binding diverged");
         const auto own=serviceClock(sample.own);
         if(wakeJoin && lq_clock_compare(&own,&m_clock)>0) {
