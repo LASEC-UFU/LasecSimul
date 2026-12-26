@@ -40,4 +40,5 @@ void lq_tcg_arm_checkpoint_memory_commit(const LqTcgArmCheckpointMemory *);
 void lq_tcg_arm_checkpoint_memory_free(LqTcgArmCheckpointMemory **);
 /* Read only immutable executable backing, rejecting any writable host alias. */
 int lq_tcg_arm_checkpoint_code16(const LqTcgArmCheckpointMemory *,uint32_t,uint16_t *);
+bool lq_tcg_arm_checkpoint_direct_memory(const LqTcgArmCheckpointMemory *,uint64_t,unsigned);
 #endif

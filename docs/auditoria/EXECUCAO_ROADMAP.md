@@ -1,5 +1,15 @@
 # Execução da proposta auditada
 
+R10: [barreira nos helpers de exceção](BARREIRA_HELPERS_EXCECAO_R10.md)
+protege operações de stack/vetor que usavam address_space sem passar pelo
+caminho traduzido. Passaram 208 processos: 194 anteriores, 12 casos
+de stack/frame/vetor em MMIO nas APIs v1/v2 e dois controles sem barreira.
+Aborto recuperou RAM, registradores/xPSR e relógio, preservou parada
+e terminou com RCU drenado. Cinco unidades nativas recompiladas, 717
+objetos reutilizados e os mesmos 205 exports. Esse perfil experimental
+não amplia grants, não aceita tempo futuro no Scheduler e não mede ganho
+de IRQ100k. A auditoria integral permanece em andamento.
+
 R10: [commit de prefixo anterior ao MMIO](PREFIXO_CHECKPOINT_R10.md)
 acrescenta capacidade v2 opcional, mantendo a API v1 e os 205 exports.
 Passaram 194 processos GCC/MSVC: 54 anteriores, 120 diferenciais com RAM,

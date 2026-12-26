@@ -14,7 +14,9 @@ int wmain(int argc,wchar_t** argv)
     std::ifstream input(std::filesystem::path(argv[2]),std::ios::binary);
     std::vector<uint8_t> descriptor((std::istreambuf_iterator<char>(input)),{});VERIFY(!descriptor.empty());
     const uint64_t hz=std::wcstoull(argv[3],nullptr,10);
-    const std::wstring kind=argv[4];const bool candidate=!std::wcscmp(argv[5],L"candidate");
+    std::wstring kind=argv[4];const bool legacyHelper=kind.starts_with(L"legacy-");
+    if(legacyHelper)kind.erase(0,7);
+    const bool candidate=!std::wcscmp(argv[5],L"candidate");
     const bool eligible=kind==L"plain" || kind==L"it-true" || kind==L"it-false";
     std::vector<PrefixTrace> trace;unsigned reads=0;
     CheckedCpuSession s(argv[1],"cortex-m4f",descriptor,{
@@ -55,6 +57,30 @@ int wmain(int argc,wchar_t** argv)
     VERIFY(!s.mapMmio(0x40000000,4096,3) && !s.mapMmio(0x20020000,4096,3) && !s.reset(LQ_RESET_POWER));
     LqCpuClockState clock{};VERIFY(!s.setFrequency(hz,clock));
     LqCpuCheckedRun ready{};VERIFY(!s.run(0,ready));const uint64_t origin=cycles(s);
+    if(kind==L"stack-host" || kind==L"stack-mixed" || kind==L"vector-host"){
+        write32(s,0xe000e100,1u<<5);
+        if(kind==L"vector-host")write32(s,0xe000ed08,0x40000000);
+        VERIFY(!s.setReg(15,0x10b) && !s.setReg(0,0x1234));
+        if(kind!=L"vector-host")VERIFY(!s.setReg(13,kind==L"stack-host"?0x20020020:0x20020010));
+        VERIFY(!s.setIrq(5,true));
+        LqCpuCheckpointState idle{},opened{},preview{},resolved{};VERIFY(!s.checkpoint(idle));
+        const auto originalRam=*ram;std::array<uint64_t,17> originalRegs{};
+        for(unsigned i=0;i<17;++i)originalRegs[i]=prefixReg(s,i);
+        LqCpuCheckpointConfig config{sizeof(config),LQ_CPU_CHECKPOINT_EXPERIMENTAL,idle.generation,256*1024,0,0};
+        VERIFY(!(legacyHelper?s.beginCheckpoint(config,opened):s.beginCheckpointPrefix(config,opened)));LqCpuCheckedRun blocked{};
+        for(unsigned retry=0;retry<64;++retry){VERIFY(!s.run(64,blocked) && !blocked.time_status && trace.empty());
+            VERIFY(!s.checkpoint(preview));if(preview.flags&LQ_CPU_CHECKPOINT_MMIO_BLOCKED)break;VERIFY(retry<63);}
+        if(kind==L"stack-mixed")VERIFY(*ram!=originalRam && (*ram)[ram->size()-16]==0x34);
+        LqCpuCheckpointResolution resolution{sizeof(resolution),1,opened.generation,opened.token,0};
+        refusal([&](auto& out){return s.commitCheckpointPrefix(resolution,out);},legacyHelper?-ENOTSUP:-EAGAIN);
+        refusal([&](auto& out){return s.resolveCheckpoint(resolution,out);},-EAGAIN);
+        VERIFY(s.requestExit());resolution.commit=0;
+        VERIFY(!s.resolveCheckpoint(resolution,resolved) && *ram==originalRam && same(resolved.own,idle.own));
+        for(unsigned i=0;i<17;++i)VERIFY(prefixReg(s,i)==originalRegs[i]);
+        LqCpuCheckedRun exited{};VERIFY(!s.run(0,exited) && !exited.time_status && !exited.result.instructions && exited.result.stop==LQ_STOP_EXIT);
+        VERIFY(!s.setIrq(5,false) && !s.reset(LQ_RESET_POWER));closeSession(s);
+        std::puts("Helper-memory barrier/rollback/RCU checks passed");return 0;
+    }
     if(kind==L"exception-transition"){
         write32(s,0xe000e100,1u<<5);VERIFY(!s.setReg(15,0x10b) && !s.setReg(2,0x40000000) && !s.setIrq(5,true));
         LqCpuCheckpointState idle{},opened{},preview{},resolved{};VERIFY(!s.checkpoint(idle));

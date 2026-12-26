@@ -35,7 +35,7 @@ def main():
     inputs={str(f.resolve()):sha(f) for f in (a.native,a.active,ancestor_file,Path(__file__))}
     own={}
     for n in ('arm_checkpoint_api.h','arm_checkpoint_api.inc','arm_checkpoint_engine.inc','arm_checkpoint_owner.h',
-              'arm_checkpoint.h','arm_checkpoint.inc','arm_checkpoint_memory.inc','clock_reservation.h','clock_reservation.inc'):
+              'arm_checkpoint.h','arm_checkpoint.inc','arm_checkpoint_barrier.h','arm_checkpoint_memory.inc','clock_reservation.h','clock_reservation.inc'):
         f=project/'engine/cpu/tcg'/n;inputs[str(f)]=sha(f);own[n]=f.read_text(encoding='utf-8')
     public=project/'engine/cpu/include/lqemu/cpu_checkpoint.h';inputs[str(public)]=sha(public);own['lqemu/cpu_checkpoint.h']=public.read_text(encoding='utf-8')
     definition=project/'engine/cpu/tcg/arm_checked_checkpoint.def';inputs[str(definition)]=sha(definition)
@@ -53,13 +53,24 @@ def main():
     for row in base['commands']:
         if '-c' not in row['command']:continue
         f=Path(row['command'][row['command'].index('-c')+1]);f=f if f.is_absolute() else (Path(row['cwd'])/f).resolve()
-        if f.name in ('clock-composed.c','arm_instance.c','arm_engine.c','arm_map.c'):rows[f.name]=(f,row)
-    assert len(rows)==4
+        if f.name in ('clock-composed.c','arm_instance.c','arm_engine.c','arm_map.c','m_helper.c'):rows[f.name]=(f,row)
+    assert len(rows)==5
     source={}
     for n in ('clock-composed.c','arm_instance.c'):
         f=root/'normal'/n;assert sha(f)==prior['generated'][str(f)];source[n]=f.read_text(encoding='utf-8')
     source['arm_engine.c']=engine_source.read_text(encoding='utf-8')
     source['arm_map.c']=map_source.read_text(encoding='utf-8')
+    helper_original,helper_row=rows['m_helper.c']
+    source['m_helper.c']=helper_original.read_text(encoding='utf-8')
+    source['m_helper.c']=once(source['m_helper.c'],'#include "qemu/osdep.h"',
+        '#include "qemu/osdep.h"\n#include "arm_checkpoint_barrier.h"')
+    for old,new,count in (
+        ('    address_space_stl_le(', '    lq_tcg_arm_checkpoint_before_helper_memory(cs,res.f.phys_addr,4);\n    address_space_stl_le(',1),
+        ('    value = address_space_ldl(', '    lq_tcg_arm_checkpoint_before_helper_memory(cs,res.f.phys_addr,4);\n    value = address_space_ldl(',2),
+        ('    vector_entry = address_space_ldl(', '    lq_tcg_arm_checkpoint_before_helper_memory(cs,addr,4);\n    vector_entry = address_space_ldl(',1),
+        ('    *insn = address_space_lduw_le(', '    lq_tcg_arm_checkpoint_before_helper_memory(cs,res.f.phys_addr,2);\n    *insn = address_space_lduw_le(',1)):
+        assert source['m_helper.c'].count(old)==count,old
+        source['m_helper.c']=source['m_helper.c'].replace(old,new)
     source['arm_engine.c']=once(source['arm_engine.c'],'#include "arm_checkpoint.h"\n','')
     # Keep all immutable private includes from the preceding composition.
     for f,h in prior['generated'].items():
@@ -82,6 +93,8 @@ def main():
     source['arm_engine.c']+='\n#include "arm_checkpoint_engine.inc"\n'
     old_targets={'clock-composed.c':str(root/'normal/clock-composed.c.obj'),
         'arm_instance.c':str(root/'normal/arm_instance.c.obj'),'arm_engine.c':str(engine_obj),'arm_map.c':str(map_obj)}
+    helper_object=Path(helper_row['command'][helper_row['command'].index('-o')+1]).resolve()
+    old_targets['m_helper.c']=next(f for f in initial if Path(f).resolve()==helper_object)
     assert all(initial.count(f)==1 for f in old_targets.values())
     env=environment(Path(base['sdkRoot']))
     for k in list(env):
@@ -129,7 +142,11 @@ def main():
         for n,s in inc.items():write(folder/n,s)
         replacements=dict(previous or {})
         for n in selected:
-            original,row=rows[n];f=folder/n;write(f,source[n])
+            original,row=rows[n];f=folder/n;body=source[n]
+            if variant=='unsafe-helper' and n=='m_helper.c':
+                body,count=re.subn(r'    lq_tcg_arm_checkpoint_before_helper_memory\([^;]+;\n','',body)
+                assert count==5
+            write(f,body)
             scan=list(row['dependencies']);i=next(i for i,v in enumerate(scan) if Path(v).name==n);scan[i]=str(f)
             scan[1:1]=['-I'+str(folder),'-I'+str(original.parent)]
             deps=dependencies(run('deps-'+variant+'-'+n,scan,row['cwd']).encode(),Path(row['cwd']))
@@ -241,6 +258,11 @@ def main():
             body=run('guard-'+kind+'-'+compiler,[exe,provider,descriptor,16000000,kind,'candidate',out/'unused.ram'])
             assert ('Exception-transition prefix refused without host effects' if kind=='exception-transition' else 'Core prefix absence preserved outputs') in body
             assert 'quarantined' not in body;prefix_guards.append(dict(kind=kind,compiler=compiler))
+        for kind in ('stack-host','stack-mixed','vector-host','legacy-stack-host','legacy-stack-mixed','legacy-vector-host'):
+            body=run('guard-'+kind+'-'+compiler,[exe,dll,descriptor,16000000,kind,'candidate',out/'unused.ram'])
+            assert 'Helper-memory barrier/rollback/RCU checks passed' in body and 'quarantined' not in body
+            assert 'RCU callbacks drained and thread joined; pending=0' in body
+            prefix_guards.append(dict(kind=kind,compiler=compiler))
     for variant in ('prefix-bad-version','prefix-bad-size','prefix-bad-flags','prefix-bad-reserved','prefix-bad-function'):
         provider,_=build(variant,['arm_engine.c'],replacements)
         for compiler,exe in prefix_executables.items():
@@ -254,15 +276,20 @@ def main():
             body=run('mutant-'+variant+'-'+compiler,[exe,provider,descriptor,16000000,kind,'candidate',out/'unused.ram'],expected=1)
             assert 'Core checkpoint check' in body and 'action(out)==expected' in body
             mutants.append(dict(variant=variant,compiler=compiler,rejected=True))
+    provider,_=build('unsafe-helper',['m_helper.c'],replacements)
+    for compiler,exe in prefix_executables.items():
+        body=run('mutant-unsafe-helper-'+compiler,[exe,provider,descriptor,16000000,'stack-mixed','candidate',out/'unused.ram'],expected=1)
+        assert 'Cortex-M Lockup' in body and 'Core checkpoint check' in body and 'retry<63' in body
+        mutants.append(dict(variant='unsafe-helper',compiler=compiler,rejected=True))
     for group in (inputs,generated,artifacts,closures):
         for f,h in group.items():assert sha(f)==h,f
     verify(base)
     save(out/'report.json',dict(passed=True,inputs=inputs,generated=generated,artifacts=artifacts,closures=closures,commands=commands,
-        observations=observations,prefixObservations=prefix_observations,prefixGuards=prefix_guards,mutants=mutants,metadata=metadata,rejectedTables=bad,regressions=regressions,functionalProcesses=194,
+        observations=observations,prefixObservations=prefix_observations,prefixGuards=prefix_guards,mutants=mutants,metadata=metadata,rejectedTables=bad,regressions=regressions,functionalProcesses=208,
         coreProcesses=18,absentProcesses=2,rejectedTableProcesses=10,regressionProcesses=24,fullRamEqual=True,
-        nativeUnitsRebuiltNormal=4,nativeObjectsReused=718,compilerJobs=1,providerPromoted=False,
+        nativeUnitsRebuiltNormal=5,nativeObjectsReused=717,compilerJobs=1,providerPromoted=False,
         schedulerReservationImplemented=False,fullAuditComplete=False))
-    print(json.dumps(dict(passed=True,functionalProcesses=194,coreCompilers=['gcc','msvc'],exports=205)))
+    print(json.dumps(dict(passed=True,functionalProcesses=208,coreCompilers=['gcc','msvc'],exports=205)))
 
 
 if __name__=='__main__':main()

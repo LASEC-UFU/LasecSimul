@@ -138,3 +138,9 @@ void lq_tcg_arm_checkpoint_before_mmio(CPUState *cpu,uintptr_t ra)
     if(ra)cpu_loop_exit_restore(cpu,ra);
     cpu_loop_exit(cpu);
 }
+void lq_tcg_arm_checkpoint_before_helper_memory(CPUState *cpu,uint64_t address,unsigned size)
+{
+    const ArmCheckpoint *s=arm_checkpoint;
+    if(s && s->instance->cpu==cpu && !lq_tcg_arm_checkpoint_direct_memory(s->memory,address,size))
+        lq_tcg_arm_checkpoint_before_mmio(cpu,0);
+}

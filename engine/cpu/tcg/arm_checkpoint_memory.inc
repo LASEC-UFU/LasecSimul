@@ -90,3 +90,11 @@ int lq_tcg_arm_checkpoint_code16(const LqTcgArmCheckpointMemory *s,uint32_t pc,u
     }
     *out=(uint16_t)(code[0]|((unsigned)code[1]<<8));return 0;
 }
+bool lq_tcg_arm_checkpoint_direct_memory(const LqTcgArmCheckpointMemory *s,uint64_t address,unsigned size)
+{
+    if(!s || !size)return false;
+    for(size_t i=0;i<s->count;++i){const CheckpointMemoryRegion *v=&s->regions[i];
+        if(v->host && size<=v->size && address>=v->base && address-v->base<=v->size-size)return true;
+    }
+    return false;
+}

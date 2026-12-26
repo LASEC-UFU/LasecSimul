@@ -12,10 +12,12 @@ from test_service_api import ROOT,sha,save
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('campaign','main','editor','baseline-editor','output'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--expected-processes',type=int,choices=(194,208),default=194)
     a=p.parse_args();campaign=json.loads((a.campaign/'report.json').read_text(encoding='utf-8'))
     main=json.loads(a.main.read_text(encoding='utf-8'));editor=json.loads(a.editor.read_text(encoding='utf-8'))
     old=json.loads(a.baseline_editor.read_text(encoding='utf-8'))
-    assert campaign['passed'] and campaign['functionalProcesses']==194 and len(campaign['mutants'])==6
+    processes=a.expected_processes;helper=processes==208
+    assert campaign['passed'] and campaign['functionalProcesses']==processes and len(campaign['mutants'])==(8 if helper else 6)
     assert main['passed'] and main['productionMain'] and editor['passed'] and editor['epochs']==32 and old['passed']
     for data,groups in ((campaign,('inputs','generated','artifacts','closures')),
         (main,('inputs','protected','artifacts')),(editor,('inputs','protected','artifacts')),(old,('artifacts',))):
@@ -47,12 +49,12 @@ def main():
     with ZipFile(archive) as z:
         assert not z.testzip()
         for name,data in payload.items():assert z.read(name)==data
-    save(a.output/'manifesto.json',dict(passed=True,functionalProcesses=194,prefixDifferentialProcesses=120,
-        prefixGuardProcesses=14,mutationProcesses=6,previousRegressionProcesses=54,
+    save(a.output/'manifesto.json',dict(passed=True,functionalProcesses=processes,prefixDifferentialProcesses=120,
+        prefixGuardProcesses=26 if helper else 14,mutationProcesses=8 if helper else 6,previousRegressionProcesses=54,
         mainProductionEntrypoint=True,editorEpochs=32,editorProcesses=18,editorHistoriesEqualBaseline=True,
         archive=archive.name,archiveSha256=sha(archive),textEntries=len(payload),
         entrySha256={name:hashlib.sha256(data).hexdigest() for name,data in sorted(payload.items())},
-        nativeUnitsRebuiltNormal=4,nativeObjectsReused=718,providerExports=205,providerPromoted=False,
+        nativeUnitsRebuiltNormal=campaign['nativeUnitsRebuiltNormal'],nativeObjectsReused=campaign['nativeObjectsReused'],providerExports=205,providerPromoted=False,
         maxConcurrentCompilerProcesses=2,throughputMeasured=False,atomicAcceptanceImplemented=False,
         continuousBatchReservationImplemented=False,sdkBodiesPublished=False,pcTelemetryPublished=False,fullAuditComplete=False))
     print(json.dumps(dict(passed=True,textEntries=len(payload),archiveSha256=sha(archive))))

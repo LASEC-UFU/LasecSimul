@@ -5,4 +5,8 @@
 #include "qemu/typedefs.h"
 #include <stdint.h>
 void lq_tcg_arm_checkpoint_before_mmio(CPUState *,uintptr_t return_address);
+/* Exception helpers use address_space operations rather than translated CPU
+ * MMIO helpers. Call before those operations acquire memory-dispatch guards.
+ * Only fully captured direct backing may bypass this barrier. */
+void lq_tcg_arm_checkpoint_before_helper_memory(CPUState *,uint64_t address,unsigned size);
 #endif
