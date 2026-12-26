@@ -24,7 +24,7 @@ def main():
         save(out/'commands.json',commands)
         assert (result.returncode!=0 if negative else result.returncode==0),(name,result.stdout[-1500:])
         if negative:
-            if name in ('loader','payload','extra','checkpoint-loader','single-capture-loader','nvic-loader'):assert b'bundle inventory changed' in result.stdout
+            if name in ('loader','payload','extra','checkpoint-loader','single-capture-loader','nvic-loader','numeric-loader'):assert b'bundle inventory changed' in result.stdout
             elif name=='schema':assert b"data['schema']==1" in result.stdout
             elif name.startswith('jobs-'):assert b'jobs must be between 1 and 2' in result.stdout
             elif name=='optimized':assert b'Python without -O' in result.stdout
@@ -34,11 +34,12 @@ def main():
         if negative:cases.append(dict(name=name,rejected=True))
     run('positive',source,['verify'],negative=False)
     profile=json.loads((source/'update/owned-update.json').read_text())
-    payload='update/'+next(iter(profile['updates'].values()))['payload'] if profile['version'] in (4,5,6) else 'update/payload/arm_slice.c'
+    payload='update/'+next(iter(profile['updates'].values()))['payload'] if profile['version'] in (4,5,6,7) else 'update/payload/arm_slice.c'
     targets=[('loader','tools/native_owned_update.py'),('payload',payload),('extra',None),('schema','bundle.json')]
-    if profile['version'] in (4,5,6):targets.append(('checkpoint-loader','tools/native_checkpoint_update.py'))
-    if profile['version'] in (5,6):targets.append(('single-capture-loader','tools/native_single_capture_update.py'))
-    if profile['version']==6:targets.append(('nvic-loader','tools/native_nvic_snapshot_update.py'))
+    if profile['version'] in (4,5,6,7):targets.append(('checkpoint-loader','tools/native_checkpoint_update.py'))
+    if profile['version'] in (5,6,7):targets.append(('single-capture-loader','tools/native_single_capture_update.py'))
+    if profile['version'] in (6,7):targets.append(('nvic-loader','tools/native_nvic_snapshot_update.py'))
+    if profile['version']==7:targets.append(('numeric-loader','tools/native_cpu_numeric_update.py'))
     for name,target in targets:
         destination=out/name;mutable={target} if target else set()
         if name=='schema':mutable.add('bundle.sha256')
@@ -49,7 +50,7 @@ def main():
                 except OSError:shutil.copy2(file,dest)
             return dest
         shutil.copytree(source,destination,copy_function=copy)
-        if name in ('loader','payload','checkpoint-loader','single-capture-loader','nvic-loader'):
+        if name in ('loader','payload','checkpoint-loader','single-capture-loader','nvic-loader','numeric-loader'):
             file=destination/target;file.write_bytes(file.read_bytes()+b'\n# changed\n' if name=='loader' else file.read_bytes()+b'\n/* changed */\n')
         elif name=='extra':(destination/'unexpected.txt').write_text('unexpected\n')
         else:

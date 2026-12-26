@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "positive": {
+    "passed": true,
+    "functionalComparisons": 470,
+    "rebuiltComparisons": 232,
+    "performanceWindows": 324,
+    "uniqueRamImages": 10,
+    "requiresNativeDll": false,
+    "requiresOriginalTemporaryPaths": false
+  },
+  "negativeControls": [
+    {
+      "name": "register",
+      "rejected": true,
+      "reason": "('loop state/RAM', 'fast-functional-gcc-12000000-single-1')",
+      "archiveFingerprintsRefreshed": true
+    },
+    {
+      "name": "ram",
+      "rejected": true,
+      "reason": "('checkpoint RAM', 'fast-core-gcc-12000000-baseline')",
+      "archiveFingerprintsRefreshed": true
+    }
+  ],
+  "acceptedEvidenceUnchanged": true,
+  "inputs": {
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-cpu-numeric\\manifesto.json": "305fb565c86ec59dc48b37576f0f76e21cde5da2ceff61f1bda5b5839c8635d6",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-cpu-numeric\\evidencia-texto.zip": "6e7c60d3511c3d4e24eaa09d8bf6352e0e5d7a8918c986d990045bbfcfed8877",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\test_nvic_evidence.py": "eff9e70207d17c3f87ab724b01cf80d00d793ef02206231eb27050dec816ee47",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\verify_nvic_evidence.py": "90512531123fb0daa7245df3f2e355784504f5ddb23d254ffe5e8a88c56a962a"
+  },
+  "requiresNativeDll": false,
+  "requiresOriginalTemporaryPaths": false
+}

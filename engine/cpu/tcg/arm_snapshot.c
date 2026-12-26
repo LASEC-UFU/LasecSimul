@@ -49,12 +49,19 @@ static int save_nvic_section(GByteArray *blob,const NVICState *s)
     g_byte_array_append(blob,section,sizeof(section));return 0;
 }
 
+#include "arm_snapshot_numeric.inc"
+
 static int save_section(GByteArray *blob, unsigned tag,
                         const VMStateDescription *desc, void *opaque)
 {
     if (!desc) {
         return -ENOTSUP;
     }
+    if(tag==1 && desc==&vmstate_cpu_common && desc->version_id==1 &&
+       !desc->pre_save && !desc->post_save && tcg_enabled())return save_common_numbers(blob,opaque);
+    if(tag==2 && arm_numbers_supported(desc,opaque))return save_arm_numbers(blob,desc,opaque);
+    if(tag==5 && desc->version_id==1 && !desc->pre_save && !desc->post_save &&
+       !desc->subsections && ((ARMv7MDwtState*)opaque)->cpuclk)return save_dwt_numbers(blob,opaque);
     QIOChannelBuffer *channel = qio_channel_buffer_new(4096);
     QEMUFile *file = qemu_file_new_output(QIO_CHANNEL(channel));
     int status = vmstate_save_state(file, desc, opaque, NULL);

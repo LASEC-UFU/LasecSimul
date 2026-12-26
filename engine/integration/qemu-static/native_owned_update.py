@@ -54,6 +54,9 @@ def updated(raw,name):
 
 def load(root,recipe,manifest):
     root=root.resolve();manifest=manifest.resolve();data=json.loads(manifest.read_text(encoding='utf-8'))
+    if data.get('kind')=='arm-public-checkpoint-cpu-numeric-v7':
+        from native_cpu_numeric_update import load as numeric_load
+        return numeric_load(root,recipe,manifest)
     if data.get('kind')=='arm-public-checkpoint-nvic-v6':
         from native_nvic_snapshot_update import load as nvic_load
         return nvic_load(root,recipe,manifest)

@@ -1,5 +1,19 @@
 # Execução da proposta auditada
 
+R02/R10: [captura numérica de CPU/common/DWT](CAPTURA_NUMERICA_CPU_R10.md)
+preserva os hooks de save, todos os campos, formato público e decoder.
+Passaram 470 processos funcionais, dois controles de corrupção e 7.008
+comparações sintéticas de seções, incluindo FPU/MPU/timers/clocks. Em 300
+janelas/100 trios, prefixo + Scheduler ficou 1,54–1,76 vez mais rápido que
+v6; abertura perfilada caiu de 40,14 para 21,82 µs. Lotes de 16 ainda
+perdem para chamadas unitárias. Receita v7 com 37 payloads reconstruiu
+722 unidades novas, sem reúso, com 2.178 dependências, 205 exports/ordinais
+e replay de 232 processos aprovado. Passaram 28 recusas de perfil/pacote.
+Publicadas 2.285 entradas textuais e RAM completa; leitor independente
+reconferiu os estados e recusou dois controles com fingerprints renovados.
+Runtime instalado não promovido; IRQ100k, reserva/aceitação temporal,
+lotes reais e demais gates da auditoria continuam abertos.
+
 R10: [experimento de canal único para snapshot](EXPERIMENTO_STREAM_SNAPSHOT_R10.md)
 passou em 470 processos funcionais, dois controles de corrupção e 292
 cenários de erro de gravação/fechamento com saídas preservadas. Comparação
