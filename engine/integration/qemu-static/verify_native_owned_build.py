@@ -30,14 +30,19 @@ def main():
     assert json.loads((output/'build-recipe.json').read_text())==native['ownedUpdate']==owned['identity']
     assert native['baseRecipeSha256']==sha(root/'recipe.json')
     executed_inputs=dict(owned['inputs'])
+    checkpoint=owned['data']['version']==4
     if a.executed_loader:
-        trusted=Path(__file__).with_name('native_owned_update.py').resolve();executed=a.executed_loader.resolve()
-        assert sha(executed)==executed_inputs.pop(str(trusted))
-        executed_inputs[str(executed)]=sha(executed)
+        names=['native_owned_update.py']+(['native_checkpoint_update.py'] if checkpoint else [])
+        for name in names:
+            trusted=Path(__file__).with_name(name).resolve();executed=a.executed_loader.resolve().with_name(name)
+            assert sha(executed)==executed_inputs.pop(str(trusted))
+            executed_inputs[str(executed)]=sha(executed)
     assert native['ownedUpdateInputs']==executed_inputs
     assert native['buildDriverSha256']==sha(Path(__file__).with_name('native_packet_sdk.py'))
     for name,raw in owned['payloads'].items():
         file=output/'source'/Path(name).relative_to('fs')
+        for token,value in ((b'@@SOURCE@@',(output/'source').as_posix()),(b'@@OUTPUT@@',output.as_posix()),(b'@@SDK@@',Path(native['sdkRoot']).as_posix())):
+            raw=raw.replace(token,value.encode())
         assert file.read_bytes()==raw and native['sourceHashes'][str(file)]==sha(file)
     configuration=json.loads((output/'configuration-report.json').read_text())
     generation=json.loads((output/'generation-report.json').read_text())
@@ -62,7 +67,12 @@ def main():
         text=result.stdout.decode(errors='replace');imports[label]=sorted(set(re.findall(r'DLL Name:\s*(\S+)',text)))
         section=text.split('[Ordinal/Name Pointer] Table',1)[1].split('The Function Table',1)[0]
         exports[label]=re.findall(r'^\s*\[\s*(\d+)\]\s+\+base\[\s*(\d+)\]\s+[0-9a-fA-F]+\s+(\S+)\s*$',section,re.M)
-    if owned['data']['kind']==ADMISSION_KIND:
+    if checkpoint:
+        assert len(exports['parent'])==204 and len(exports['rebuilt'])==205
+        assert [row for row in exports['rebuilt'] if row[2]!='lq_cpu_checkpoint_api']==exports['parent']
+        assert next(row[1] for row in exports['rebuilt'] if row[2]=='lq_cpu_checkpoint_api')=='205'
+        assert not re.search(rb'LQEMU_TEST_[A-Z_]+',Path(native['provider']).read_bytes())
+    elif owned['data']['kind']==ADMISSION_KIND:
         assert len(exports['parent'])==203 and len(exports['rebuilt'])==204
         assert [row for row in exports['rebuilt'] if row[2]!='lq_cpu_io_admission_api']==exports['parent']
         assert next(row[1] for row in exports['rebuilt'] if row[2]=='lq_cpu_io_admission_api')=='204'

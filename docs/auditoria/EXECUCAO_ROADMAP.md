@@ -1,5 +1,17 @@
 # Execução da proposta auditada
 
+R02/R10: [replay do checkpoint público na receita nativa](REPLAY_CHECKPOINT_PUBLICO_R02.md)
+integra 23 alterações fechadas ao perfil anterior, com 34 payloads na
+combinação e launcher/carregadores congelados em pacote de 1.720 arquivos.
+A cópia relocada reconstruiu as 722 unidades, sem reutilizar objetos, com
+configuração/geração novas e 2.177 dependências conferidas. Mantiveram-se
+205 exports/ordinais, imports/recursos e ausência dos comandos privados.
+Passaram 160 processos na DLL reconstruída: 146 comparações de estado/RAM
+e 14 guardas de exceção/stack/vetor, mais 17 recusas de pacote/overlay.
+Publicadas 220 entradas textuais; SDKs/fontes de configuração seguem
+externos e explícitos. CI limpo/distribuição/notices, integração de lotes,
+ganho de IRQ100k e demais gates da auditoria continuam em andamento.
+
 R02/R10: [composição sem comandos privados](CHECKPOINT_SEM_GANCHOS_R02.md)
 retira os três ganchos diagnósticos de relógio/checkpoint/SysTick e os
 helpers de teste do ptimer, mantendo as APIs v1/v2 e os 205 exports.

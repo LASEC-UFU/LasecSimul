@@ -25,13 +25,22 @@ def pack(args):
     before=inventory(root);output.mkdir(parents=True,exist_ok=False)
     shutil.copytree(root,output/'packet',copy_function=shutil.copy2)
     update=output/'update';update.mkdir();shutil.copy2(profile,update/'owned-update.json')
-    for row in owned['data']['updates'].values():
-        for key in ('referencePayload','payload'):
-            if row[key] is None:continue # reviewed addition has no old source
-            target=child(update,row[key]);target.parent.mkdir(parents=True,exist_ok=True)
-            shutil.copy2(child(profile.parent,row[key]),target)
+    if owned['data']['version']==4:
+        for name in owned['inputs']:
+            file=Path(name)
+            if file==profile or not file.is_relative_to(profile.parent):continue
+            target=child(update,file.relative_to(profile.parent));target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(file,target)
+    else:
+        for row in owned['data']['updates'].values():
+            for key in ('referencePayload','payload'):
+                if row[key] is None:continue # reviewed addition has no old source
+                target=child(update,row[key]);target.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copy2(child(profile.parent,row[key]),target)
     tools=output/'tools';tools.mkdir()
-    for name in ('native_packet_sdk.py','native_owned_update.py'):shutil.copy2(Path(__file__).with_name(name),tools/name)
+    names=['native_packet_sdk.py','native_owned_update.py']
+    if owned['data']['version']==4:names.append('native_checkpoint_update.py')
+    for name in names:shutil.copy2(Path(__file__).with_name(name),tools/name)
     shutil.copy2(__file__,output/'rebuild.py')
     descriptor=dict(schema=1,kind='reviewed-own-native-bundle',baseRecipeSha256=sha(root/'recipe.json'),
         ownedUpdateSha256=sha(profile),files=inventory(output),sdkIncluded=False,configurationSourcesIncluded=False)
@@ -56,6 +65,9 @@ def validate(root):
     assert Path(sdk.__file__).resolve()==root/'tools/native_packet_sdk.py'
     assert Path(updates.__file__).resolve()==root/'tools/native_owned_update.py'
     owned=updates.load(root/'packet',sdk.packet(root/'packet'),root/'update/owned-update.json')
+    if owned['data']['version']==4:
+        module=importlib.import_module('native_checkpoint_update')
+        assert Path(module.__file__).resolve()==root/'tools/native_checkpoint_update.py'
     return data,owned
 
 

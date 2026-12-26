@@ -54,6 +54,9 @@ def updated(raw,name):
 
 def load(root,recipe,manifest):
     root=root.resolve();manifest=manifest.resolve();data=json.loads(manifest.read_text(encoding='utf-8'))
+    if data.get('kind')=='arm-public-checkpoint-helper-v4':
+        from native_checkpoint_update import load as checkpoint_load
+        return checkpoint_load(root,recipe,manifest)
     fields={'version','kind','baseRecipeSha256','referenceProviderSha256','referenceNativeReportSha256','updates'}
     admission=data['kind']==ADMISSION_KIND
     if admission:fields|={'admissionReferenceProviderSha256','admissionReferenceNativeReportSha256'}

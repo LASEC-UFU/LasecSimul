@@ -24,7 +24,7 @@ def main():
         save(out/'commands.json',commands)
         assert (result.returncode!=0 if negative else result.returncode==0),(name,result.stdout[-1500:])
         if negative:
-            if name in ('loader','payload','extra'):assert b'bundle inventory changed' in result.stdout
+            if name in ('loader','payload','extra','checkpoint-loader'):assert b'bundle inventory changed' in result.stdout
             elif name=='schema':assert b"data['schema']==1" in result.stdout
             elif name.startswith('jobs-'):assert b'jobs must be between 1 and 2' in result.stdout
             elif name=='optimized':assert b'Python without -O' in result.stdout
@@ -33,7 +33,11 @@ def main():
                 target=Path(arguments[arguments.index('--output')+1]);assert not target.with_name(target.name+'-bundle-execution.json').exists()
         if negative:cases.append(dict(name=name,rejected=True))
     run('positive',source,['verify'],negative=False)
-    for name,target in (('loader','tools/native_owned_update.py'),('payload','update/payload/arm_slice.c'),('extra',None),('schema','bundle.json')):
+    profile=json.loads((source/'update/owned-update.json').read_text())
+    payload='update/'+next(iter(profile['updates'].values()))['payload'] if profile['version']==4 else 'update/payload/arm_slice.c'
+    targets=[('loader','tools/native_owned_update.py'),('payload',payload),('extra',None),('schema','bundle.json')]
+    if profile['version']==4:targets.append(('checkpoint-loader','tools/native_checkpoint_update.py'))
+    for name,target in targets:
         destination=out/name;mutable={target} if target else set()
         if name=='schema':mutable.add('bundle.sha256')
         def copy(file,dest):
@@ -43,7 +47,7 @@ def main():
                 except OSError:shutil.copy2(file,dest)
             return dest
         shutil.copytree(source,destination,copy_function=copy)
-        if name in ('loader','payload'):
+        if name in ('loader','payload','checkpoint-loader'):
             file=destination/target;file.write_bytes(file.read_bytes()+b'\n# changed\n' if name=='loader' else file.read_bytes()+b'\n/* changed */\n')
         elif name=='extra':(destination/'unexpected.txt').write_text('unexpected\n')
         else:
