@@ -1,5 +1,18 @@
 # Execução da proposta auditada
 
+R10: [experimento de canal único para snapshot](EXPERIMENTO_STREAM_SNAPSHOT_R10.md)
+passou em 470 processos funcionais, dois controles de corrupção e 292
+cenários de erro de gravação/fechamento com saídas preservadas. Comparação
+byte a byte com o produtor anterior; três variantes com uma unidade nova
+e 721 objetos verificados, mantendo 205 exports/ordinais. Em 300 janelas,
+a abertura perfilada caiu de 40,21 para 35,19 µs. Mais 90 janelas focadas
+confirmaram ganho mediano de 12,5–13,7%, com dispersão; lote de 16 ainda
+perde aproximadamente 2,8 vezes para chamadas unitárias. Candidato privado,
+sem promoção ou mudança no fonte do produto; a próxima redução deve atacar
+a captura da CPU. Publicadas evidências com RAM completa, leitor sem DLL
+e dois controles semânticos com fingerprints renovados. IRQ100k, reserva,
+aceitação temporal e demais gates continuam abertos.
+
 R02/R10: [serialização direta do NVIC](SERIALIZACAO_NVIC_R10.md) conserva
 todos os 512 vetores e o formato público, com o mesmo decoder/validações.
 Passaram 470 processos funcionais, dois controles de corrupção e 1.196.032
