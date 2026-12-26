@@ -1,5 +1,19 @@
 # Execução da proposta auditada
 
+R01/R10: [prontidão da memória DMA](ENTRADAS_MEMORIA_DMA_R10.md) integra uma
+consulta pura do barramento ao prazo dos periféricos. Só o controlador
+guardado, vinculado, sem invalidações e na thread dona pode declarar sua
+condição; os outros detentores de RAM ficam em produtor separado desconhecido.
+Passaram 190 processos GCC/MSVC, 21 controles, 20 cenários de memória e o
+runtime real com publicação limpa/recusa suja. Um quarto controle real detecta
+a falsa declaração sobre os outros proprietários. Main/seis CTests, 182
+replays DMA, 28 HAL/DMA com ambas as capacidades encaminhadas e 56 épocas de
+editor preservam as referências. IRQ100k/56 janelas conserva RAM/MMIO:
+razões medianas 0,9960/0,9945 e fatores candidatos 0,2958/0,3067x, sem ganho
+demonstrado. Autoridade dos demais proprietários, NativeCpu, solver/entradas,
+lotes/tempo real/fatores sustentados, sete plataformas/fidelidade, soak,
+UI real e fontes/SDK/notices/CI/distribuição continuam na meta integral ativa.
+
 R01/R10: [entradas dos periféricos STM32](ENTRADAS_PERIFERICOS_R10.md)
 liga mutações reais à revogação e prepara prazos antes da sondagem privada.
 RCC/timers/USART/DMA limitam a promessa; estado sujo permanece desconhecido.

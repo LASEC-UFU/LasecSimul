@@ -694,6 +694,9 @@ public:
     void stopClock() override {if(auto s=m_clockSignals.lock()){s->access.beforeMutation();s->stopped=true;s->planned=s->prepared=false;}}
     void bindMemory(std::span<const CheckedMemoryRegion> regions) {if(auto s=m_clockSignals.lock();s && !s->dmas.empty()){s->access.beforeMutation();s->memory.bind(regions);}}
     std::vector<CheckedMemoryRange> takeMemoryWrites() {if(auto s=m_clockSignals.lock();s && !s->dmas.empty())return s->memory.takeWrites();return {};}
+    bool memoryInputReady() const {
+        auto s=m_clockSignals.lock();return s && s->access.live() && s->memory.inputWindowReady();
+    }
     void releaseMemory() noexcept {if(auto s=m_clockSignals.lock()){
         try{s->access.beforeMutation();}catch(...){return;} // keep live leases on a refused release
         s->memory.release();
@@ -782,6 +785,7 @@ public:
     }
     void bindCheckedMemory(std::span<const CheckedMemoryRegion> regions) override {bindMemory(regions);}
     bool setCheckedMemoryAccessGuard(AccessGuard guard) override {setMemoryAccessGuard(std::move(guard));return true;}
+    bool checkedMemoryInputReady() const override {return memoryInputReady();}
     std::vector<CheckedMemoryRange> takeCheckedMemoryWrites() override {return takeMemoryWrites();}
     void releaseCheckedMemory() noexcept override {releaseMemory();}
 };

@@ -27,6 +27,11 @@ public:
      * throws, never becomes a guest bus error. Legacy sources return false
      * and cannot certify this capability. Actual ownership remains unchanged. */
     virtual bool setCheckedMemoryAccessGuard(AccessGuard) {return false;}
+    /** Pure owner metadata query. True certifies only this controller's bound,
+     * guarded bus with no pending write invalidations. It does not certify
+     * other holders of the storage, native CPU timing or a future deadline.
+     * Combine with the peripheral deadline and keep other owners unknown. */
+    virtual bool checkedMemoryInputReady() const {return false;}
     virtual void bindCheckedMemory(std::span<const CheckedMemoryRegion>)=0;
     virtual std::vector<CheckedMemoryRange> takeCheckedMemoryWrites()=0;
     virtual void releaseCheckedMemory() noexcept=0;

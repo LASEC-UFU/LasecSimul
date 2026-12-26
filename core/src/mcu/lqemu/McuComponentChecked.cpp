@@ -33,6 +33,11 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
     bool m_peripheralsBound=false;
     lqemu::CheckedMemorySource* m_memory;
     std::shared_ptr<simulation::InputDomain::Producer> m_memoryInput;
+    // Storage leases expose host pointers. Controller readiness cannot prove
+    // that every other holder obeys the accepted-state barrier. Keep that
+    // distinct ownership declaration unknown until an authority exists.
+    std::shared_ptr<simulation::InputDomain::Producer> m_memoryOwnershipInput;
+    bool m_memoryGuarded=false;
     std::exception_ptr m_inputFailure;
     std::atomic<bool> m_running{false};
     std::atomic<bool> m_failed{false};
@@ -102,6 +107,8 @@ public:
              owner.m_scheduler.registerInputProducer(simulation::InputDomain::Kind::AcceptedInputs)):nullptr),
          m_memory(dynamic_cast<lqemu::CheckedMemorySource*>(owner.m_adapter.get())),
          m_memoryInput(m_memory?std::make_shared<simulation::InputDomain::Producer>(
+             owner.m_scheduler.registerInputProducer(simulation::InputDomain::Kind::BorrowedMemory)):nullptr),
+         m_memoryOwnershipInput(m_memory?std::make_shared<simulation::InputDomain::Producer>(
              owner.m_scheduler.registerInputProducer(simulation::InputDomain::Kind::BorrowedMemory)):nullptr),
          m_driver(makeDriver({
             [this](uint32_t address,unsigned size,uint64_t at){
@@ -180,11 +187,11 @@ public:
             if(m_memory){
                 const auto access=m_owner.m_scheduler.acceptedAccessView();
                 const auto producer=m_memoryInput;
-                // Unknown until the complete board can publish a proven
-                // stability interval. This guard is revocation, not coverage.
+                // Only the guarded controller can later publish readiness;
+                // other storage holders remain independently unknown.
                 // It uses only metadata and never enters Scheduler/native locks.
                 std::lock_guard lock(m_owner.m_callbackState->mutex);
-                (void)m_memory->setCheckedMemoryAccessGuard([access,producer](bool){
+                m_memoryGuarded=m_memory->setCheckedMemoryAccessGuard([access,producer](bool){
                     if(!producer->invalidate() || !access.available())
                         throw std::logic_error("checked peripheral memory is private or retired");
                 });
@@ -253,11 +260,15 @@ public:
     }
     bool failed() const override {return m_failed.load(std::memory_order_acquire);}
     bool publishAcceptedInputWindow(uint64_t at) override {
+        if(m_memoryInput)(void)m_memoryInput->invalidate();
         if(!m_inputSource || !m_inputSource->invalidate())return false;
         if(!running() || failed() || !m_peripheralsBound || !m_acceptedAccess.available() ||
            at!=m_owner.m_scheduler.nowNs())return false;
         const auto deadline=m_peripherals->checkedPeripheralDeadline(at);
-        return deadline && *deadline>at && m_inputSource->publish(at,*deadline);
+        if(!deadline || *deadline<=at || !m_inputSource->publish(at,*deadline))return false;
+        if(m_memoryInput && m_memoryGuarded && m_memory->checkedMemoryInputReady())
+            (void)m_memoryInput->publish(at,*deadline);
+        return true;
     }
     void noteInputVoltages(QemuModule* module,std::span<const uint32_t> bits,std::span<const double> volts) override {
         if(!m_driver->defersInputIrq())return;
@@ -282,7 +293,7 @@ public:
                 std::lock_guard lock(m_owner.m_callbackState->mutex);
                 m_peripherals->releaseCheckedPeripheralAccess();m_peripheralsBound=false;
             }
-            if(m_memory){std::lock_guard lock(m_owner.m_callbackState->mutex);m_memory->releaseCheckedMemory();}
+            if(m_memory){std::lock_guard lock(m_owner.m_callbackState->mutex);m_memory->releaseCheckedMemory();m_memoryGuarded=false;}
             {
                 std::lock_guard lock(m_owner.m_callbackState->mutex);
                 if(m_clockSource && m_clockSource->requiresCheckedClock())m_clockSource->stopClock();

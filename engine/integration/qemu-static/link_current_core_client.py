@@ -17,7 +17,9 @@ def main():
     parser.add_argument('--dma-preflight-control',action='store_true')
     parser.add_argument('--command-direct-control',action='store_true')
     parser.add_argument('--peripheral-controls',action='store_true')
+    parser.add_argument('--memory-owner-control',action='store_true')
     args=parser.parse_args();report=json.loads(args.core.read_text(encoding='utf-8'))
+    assert not args.memory_owner_control or args.peripheral_controls
     assert report['passed'] and report['productionMain']
     protected={}
     for group in ('inputs','protected','artifacts'):
@@ -85,6 +87,11 @@ def main():
         old='        if(!m_acceptedAccess.available()){\n            if(m_inputSource)(void)m_inputSource->invalidate();\n            throw std::logic_error("accepted peripheral inputs are private or retired");\n        }'
         assert body.count(old)==1
         variants.append(('latch-peripheral-refusal',[compile('latch-peripheral-refusal',original,original,body.replace(old,''))]))
+        if args.memory_owner_control:
+            old='            (void)m_memoryInput->publish(at,*deadline);'
+            assert body.count(old)==1
+            changed=body.replace(old,old+'\n        if(m_memoryOwnershipInput)(void)m_memoryOwnershipInput->publish(at,*deadline);')
+            variants.append(('publish-untracked-memory-owners',[compile('publish-untracked-memory-owners',original,original,changed)]))
     binaries={}
     for name,extra in variants:
         executable=out/(name+'.exe');mapfile=out/(name+'.map')
@@ -100,7 +107,7 @@ def main():
         if name=='omit-command-direct':assert 'omit-command-direct.obj' in mapfile.read_text(errors='replace')
         if name in ('omit-peripheral-timer-guard','extend-peripheral-deadline'):
             assert not re.search(r'lqemu_checked_host[^\s]*:CheckedStm32GpioAdapter\.cpp\.obj',mapfile.read_text(errors='replace'),re.I)
-        if name=='latch-peripheral-refusal':
+        if name in ('latch-peripheral-refusal','publish-untracked-memory-owners'):
             assert not re.search(r'lqemu_checked_host[^\s]*:McuComponentChecked\.cpp\.obj',mapfile.read_text(errors='replace'),re.I)
         binaries[name]=str(executable)
         for file in (executable,mapfile):artifacts[str(file)]=sha(file)

@@ -15,6 +15,7 @@ from replay_checked_hal import extract
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('core','native','baseline','output'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--memory-input',action='store_true')
     a=p.parse_args();native=json.loads(a.native.read_text(encoding='utf-8'))
     reference=json.loads((a.baseline/'report.json').read_text(encoding='utf-8'))
     assert reference['passed'];verify(native)
@@ -34,6 +35,14 @@ def main():
     }
     void releaseCheckedPeripheralAccess() override {dynamic_cast<CheckedPeripheralAccess&>(*m_inner).releaseCheckedPeripheralAccess();}
     std::optional<uint64_t> checkedPeripheralDeadline(uint64_t at) const override {return dynamic_cast<const CheckedPeripheralAccess&>(*m_inner).checkedPeripheralDeadline(at);}
+'''+old)
+    if a.memory_input:
+        old='    void bindCheckedMemory('
+        assert body.count(old)==1
+        body=body.replace(old,'''    bool setCheckedMemoryAccessGuard(CheckedMemorySource::AccessGuard guard) override {
+        return dynamic_cast<CheckedMemorySource&>(*m_inner).setCheckedMemoryAccessGuard(std::move(guard));
+    }
+    bool checkedMemoryInputReady() const override {return dynamic_cast<const CheckedMemorySource&>(*m_inner).checkedMemoryInputReady();}
 '''+old)
     header=out/original.name;header.write_bytes(body.encode('utf-8'))
     fixture=out/source.name;fixture.write_bytes(source.read_bytes())
@@ -69,6 +78,7 @@ def main():
     for file,digest in inputs.items():assert sha(file)==digest,file
     save(out/'report.json',dict(passed=True,inputs=inputs,artifacts=artifacts,commands=commands,cases=cases,
         functionalProcesses=len(cases),baselineTracesEqual=True,peripheralCapabilityForwarded=True,
+        memoryCapabilityForwarded=a.memory_input,
         currentCoreObjectGraph=True,futureTimeAccepted=False))
     print(json.dumps(dict(passed=True,functionalProcesses=len(cases),peripheralCapabilityForwarded=True)))
 

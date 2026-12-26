@@ -22,6 +22,8 @@ public:
     void bind(std::span<const CheckedMemoryRegion>);
     void release() noexcept;
     bool bound() const {return bool(m_bus);}
+    // No guard invocation or invalidation drain: safe for input preparation.
+    bool inputWindowReady() const;
     LqMemStatus read(uint32_t address,unsigned size,uint32_t& value);
     LqMemStatus write(uint32_t address,unsigned size,uint32_t value);
     std::vector<CheckedMemoryRange> takeWrites();

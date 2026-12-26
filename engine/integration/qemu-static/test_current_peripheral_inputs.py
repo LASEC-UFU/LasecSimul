@@ -15,6 +15,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('client','native','descriptor','output'):
         parser.add_argument('--'+name,type=Path,required=True)
+    parser.add_argument('--memory-input',action='store_true')
     args=parser.parse_args()
     client=json.loads(args.client.read_text(encoding='utf-8'))
     native=json.loads(args.native.read_text(encoding='utf-8'))
@@ -36,6 +37,7 @@ def main():
           ('omit-peripheral-timer-guard','omit-peripheral-timer-guard','raw',1),
           ('extend-peripheral-deadline','extend-peripheral-deadline','raw',1),
           ('latch-peripheral-refusal','latch-peripheral-refusal','runtime-dirty',1)]
+    if args.memory_input:plan.append(('publish-untracked-memory-owners','publish-untracked-memory-owners','runtime',1))
     for name,binary,mode,expected in plan:
         command=[client['binaries'][binary],str(args.descriptor.resolve()),native['provider'],mode]
         log=out/(name+'.log')
@@ -55,16 +57,20 @@ def main():
             for dirty in (0,1):
                 assert f'peripheralRuntime={dirty},denied=1,noFaultLatched=1,restores=1,globalWindowClosed=0' in body
             assert 'Peripheral runtime passed: epochs=1 probes=2 automaticPublication=1 dirtyRefused=1 futureTimeAccepted=0' in body
+            if args.memory_input:
+                for covered in (0,1):assert f'memoryControllerCovered={covered},otherOwnersUnknown=1,globalWindowClosed=0' in body
         elif name=='omit-peripheral-timer-guard':assert 'peripheral fixture line' in body and 'denied==1' in body
         elif name=='extend-peripheral-deadline':assert 'checkedPeripheralDeadline(0)==10000' in body
-        else:assert 'faultLogged=1' in body
+        elif name=='latch-peripheral-refusal':assert 'faultLogged=1' in body
+        else:assert 'window.inputs.unknown==2+2*dirty' in body
     verify_client();verify(native)
     save(out/'report.json',dict(passed=True,inputs=inputs,artifacts=artifacts,commands=commands,
-        positiveProcesses=3,negativeControls=3,rawMutationCases=30,runtimeEpochs=1,runtimeProbes=2,
+        positiveProcesses=3,negativeControls=3+int(args.memory_input),rawMutationCases=30,runtimeEpochs=1,runtimeProbes=2,
         nativeRamBytes=131072,nativeRegisters=17,exactClock=True,modelUnchanged=True,
         automaticPublication=True,dirtyInputsRefused=True,refusalDoesNotLatchFault=True,
+        memoryControllerInputsPrepared=args.memory_input,otherMemoryOwnersUnknown=True,
         currentCoreObjectGraph=True,sdkPathRemoved=True,futureTimeAccepted=False))
-    print(json.dumps(dict(passed=True,positiveProcesses=3,negativeControls=3,rawMutationCases=30,runtimeProbes=2)))
+    print(json.dumps(dict(passed=True,positiveProcesses=3,negativeControls=3+int(args.memory_input),rawMutationCases=30,runtimeProbes=2)))
 
 
 if __name__=='__main__':main()

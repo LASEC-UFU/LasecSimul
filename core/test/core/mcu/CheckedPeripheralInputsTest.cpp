@@ -147,7 +147,7 @@ static void native(const std::vector<uint8_t>& chip,const wchar_t* library){
 // Observe real runtime modules while forwarding their actual implementations.
 // Clock/memory capability certification is deliberately absent: the global
 // window must remain refused even when AcceptedInputs has a proven interval.
-class ObservedAdapter final:public IMcuAdapter,public CheckedAcceptedInputs,public CheckedPeripheralAccess,public CheckedIrqSource {
+class ObservedAdapter final:public IMcuAdapter,public CheckedAcceptedInputs,public CheckedPeripheralAccess,public CheckedIrqSource,public CheckedMemorySource {
     std::unique_ptr<IMcuAdapter> inner;
 public:
     mutable std::vector<QemuModule*> modules;
@@ -162,6 +162,11 @@ public:
     bool bindCheckedPeripheralAccess(AcceptedAccessView view,Invalidate f)override{return dynamic_cast<CheckedPeripheralAccess&>(*inner).bindCheckedPeripheralAccess(std::move(view),std::move(f));}
     void releaseCheckedPeripheralAccess()override{dynamic_cast<CheckedPeripheralAccess&>(*inner).releaseCheckedPeripheralAccess();}
     std::optional<uint64_t> checkedPeripheralDeadline(uint64_t at)const override{return dynamic_cast<const CheckedPeripheralAccess&>(*inner).checkedPeripheralDeadline(at);}
+    bool setCheckedMemoryAccessGuard(AccessGuard guard) override{return dynamic_cast<CheckedMemorySource&>(*inner).setCheckedMemoryAccessGuard(std::move(guard));}
+    bool checkedMemoryInputReady() const override{return dynamic_cast<const CheckedMemorySource&>(*inner).checkedMemoryInputReady();}
+    void bindCheckedMemory(std::span<const CheckedMemoryRegion> regions) override{dynamic_cast<CheckedMemorySource&>(*inner).bindCheckedMemory(regions);}
+    std::vector<CheckedMemoryRange> takeCheckedMemoryWrites() override{return dynamic_cast<CheckedMemorySource&>(*inner).takeCheckedMemoryWrites();}
+    void releaseCheckedMemory() noexcept override{dynamic_cast<CheckedMemorySource&>(*inner).releaseCheckedMemory();}
     std::vector<CheckedIrq> sampleCheckedIrqs(uint64_t at)override{return dynamic_cast<CheckedIrqSource&>(*inner).sampleCheckedIrqs(at);}
 };
 static void runtime(const std::vector<uint8_t>& chip,const wchar_t* library,bool dirtyOnly=false){
@@ -181,6 +186,9 @@ static void runtime(const std::vector<uint8_t>& chip,const wchar_t* library,bool
             auto token=session.scheduler().guardSpeculation([&]{++restored;});auto poll=session.scheduler().speculationPoll(token);session.scheduler().reserveSpeculationAccess(token);
             const auto window=session.scheduler().speculationInputWindow(token,at+1000000);
             CHECK(!window.inputs.closed && ((window.inputs.coveredKinds&InputDomain::bit(InputDomain::Kind::AcceptedInputs))!=0)==!dirty);
+            CHECK(((window.inputs.coveredKinds&InputDomain::bit(InputDomain::Kind::BorrowedMemory))!=0)==!dirty);
+            CHECK(window.inputs.unknown==2+2*dirty); // NativeCpu plus other storage holders; dirty controller/model add two.
+            std::cout<<"memoryControllerCovered="<<!dirty<<",otherOwnersUnknown=1,globalWindowClosed=0\n";
             try{component->acceptCheckedInputs(at);}catch(const std::logic_error&){++denied;}
             CHECK(poll.cancelled());
         }catch(...){failure=std::current_exception();}});

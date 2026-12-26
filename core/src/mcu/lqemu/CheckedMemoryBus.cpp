@@ -22,6 +22,9 @@ void CheckedMemoryBus::bind(std::span<const CheckedMemoryRegion> regions){
     m_regions=std::move(leases);m_bus=std::move(next);m_owner=std::this_thread::get_id();
 }
 void CheckedMemoryBus::release() noexcept {m_writes.clear();m_bus.reset();m_regions.clear();m_owner={};m_accessGuard={};}
+bool CheckedMemoryBus::inputWindowReady() const {
+    return m_bus && m_owner==std::this_thread::get_id() && m_accessGuard && m_writes.empty();
+}
 LqMemStatus CheckedMemoryBus::read(uint32_t address,unsigned size,uint32_t& value){
     if(!m_bus)return LQ_MEM_UNMAPPED;
     if(m_owner!=std::this_thread::get_id())return LQ_MEM_DENIED;

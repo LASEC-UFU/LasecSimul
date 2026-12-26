@@ -39,6 +39,10 @@ def main():
             ('late-preparation-claim','gcc-prepared-inputs',b'preparationBeforeFence=1',b'preparationBeforeFence=0'),
             ('peripheral-deadline-expanded','peripheral-session:raw',b'deadlineNs=10000',b'deadlineNs=1000000'),
             ('peripheral-refusal-latched','peripheral-session:runtime',b'peripheralRuntime=1,denied=1,noFaultLatched=1',b'peripheralRuntime=1,denied=1,noFaultLatched=0')])
+    if json.loads(source['reports/campaign.json']).get('memoryControllerInputsPrepared'):
+        controls.extend([
+            ('lost-pending-write-check','gcc-memory-inputs',b'pendingWritesRefused=1',b'pendingWritesRefused=0'),
+            ('untracked-storage-declared-safe','peripheral-session:runtime',b'memoryControllerCovered=1,otherOwnersUnknown=1',b'memoryControllerCovered=1,otherOwnersUnknown=0')])
     for name, command, before, after in controls:
         payload = dict(source)
         manifest = json.loads(json.dumps(original))
