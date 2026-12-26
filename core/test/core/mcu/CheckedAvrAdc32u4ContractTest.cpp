@@ -15,14 +15,14 @@ template<class F> static void refused(F action){bool caught=false;try{action();}
 int main(int argc,char** argv){try{
     CHECK(argc==4);CheckedFirmwareFile file;file.library=argv[1];file.descriptor=argv[2];file.firmware=argv[3];
     auto image=loadCheckedFirmwareFile(file);CHECK(image.model=="atmega32u4");auto adapter=makeCheckedAvrGpioAdapter(image.descriptor);auto modules=adapter->createModules();
-    CHECK(modules.size()==19 && adapter->memoryRegions().size()==19);
+    CHECK(modules.size()==20 && adapter->memoryRegions().size()==20);
     auto* epoch=dynamic_cast<CheckedEpochSource*>(adapter.get());auto* irqs=dynamic_cast<CheckedIrqSource*>(adapter.get());
     auto* accept=dynamic_cast<CheckedIrqAcceptance*>(adapter.get());auto* inputs=dynamic_cast<CheckedAcceptedInputs*>(adapter.get());CHECK(epoch && irqs && accept && inputs);
     uint64_t origin=0;auto ns=[&](uint64_t c){return origin+(c*125+1)/2;};
     auto module=[&](unsigned a)->lasecsimul::QemuModule*{auto it=std::find_if(modules.begin(),modules.end(),[&](auto& m){return m->owns(0x800000+a);});CHECK(it!=modules.end());return it->get();};
     auto read=[&](unsigned a,uint64_t c){return dynamic_cast<CheckedSubwordModule*>(module(a))->readCheckedWidth(0x800000+a,1,ns(c));};
     auto write=[&](unsigned a,unsigned v,uint64_t c){dynamic_cast<CheckedSubwordModule*>(module(a))->writeCheckedWidth(0x800000+a,v,1,ns(c));};
-    auto level=[&](uint64_t c){auto list=irqs->sampleCheckedIrqs(ns(c));CHECK(list.size()==18);for(auto l:list)if(l.line==28)return l.level;throw std::runtime_error("missing ADC IRQ");};
+    auto level=[&](uint64_t c){auto list=irqs->sampleCheckedIrqs(ns(c));CHECK(list.size()==21);for(auto l:list)if(l.line==28)return l.level;throw std::runtime_error("missing ADC IRQ");};
     refused([&]{read(0x7a,0);});unsigned conversions=0;
     for(unsigned e=0;e<2;++e){origin=e?1000000000003:0;
         for(unsigned ch:{0u,1u,4u,5u,6u,7u,8u,9u,10u,11u,12u,13u})for(unsigned ref=0;ref<2;++ref){

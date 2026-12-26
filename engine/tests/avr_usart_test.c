@@ -1,18 +1,29 @@
-/* Independent wire vectors and buffer/IRQ oracles for AVR USART0.
+/* Independent wire vectors and buffer/IRQ oracles for AVR USART0/USART1.
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "usart.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #define CHECK(x) do{if(!(x)){fprintf(stderr,"line %d: %s\n",__LINE__,#x);exit(1);}}while(0)
-static void wr(LqAvrUsart* s,unsigned a,unsigned v){CHECK(!lq_avr_usart_write(s,(uint16_t)a,(uint8_t)v,s->cycle));}
-static unsigned rd(LqAvrUsart* s,unsigned a){uint8_t v=0xee;CHECK(!lq_avr_usart_read(s,(uint16_t)a,s->cycle,&v));return v;}
+#ifdef LQ_AVR_USART1_TEST
+#define MODEL "atmega32u4"
+#define OFFSET 8
+#define IRQ_OFFSET 7
+#else
+#define MODEL "atmega328p"
+#define OFFSET 0
+#define IRQ_OFFSET 0
+#endif
+static uint16_t reg(unsigned a){return (uint16_t)(a+OFFSET);}
+static int accept(LqAvrUsart* s,unsigned line,uint64_t at){return lq_avr_usart_accept_irq(s,line+IRQ_OFFSET,at);}
+static void wr(LqAvrUsart* s,unsigned a,unsigned v){CHECK(!lq_avr_usart_write(s,reg(a),(uint8_t)v,s->cycle));}
+static unsigned rd(LqAvrUsart* s,unsigned a){uint8_t v=0xee;CHECK(!lq_avr_usart_read(s,reg(a),s->cycle,&v));return v;}
 static void advance(LqAvrUsart* s,uint64_t at){CHECK(!lq_avr_usart_advance(s,at));}
 static uint64_t deadline(LqAvrUsart* s){uint64_t v=0;CHECK(!lq_avr_usart_deadline(s,&v));return v;}
-static uint64_t irq(LqAvrUsart* s){uint64_t v=0;CHECK(!lq_avr_usart_irqs(s,&v));return v;}
+static uint64_t irq(LqAvrUsart* s){uint64_t v=0;CHECK(!lq_avr_usart_irqs(s,&v));return v>>IRQ_OFFSET;}
 static bool par(unsigned word,unsigned bits,unsigned p){unsigned ones=0;for(unsigned b=0;b<bits;++b)ones+=(word>>b)&1;return ((ones+(p==3?1:0))&1)!=0;}
 static void setup(LqAvrUsart* s,unsigned bits,unsigned p,unsigned stops,unsigned fast,unsigned q,uint64_t origin){
-    CHECK(!lq_avr_usart_init(s,"atmega328p"));advance(s,origin);CHECK(rd(s,0xc0)==32 && rd(s,0xc2)==6);
+    CHECK(!lq_avr_usart_init(s,MODEL));advance(s,origin);CHECK(rd(s,0xc0)==32 && rd(s,0xc2)==6);
     wr(s,0xc0,fast?2:0);wr(s,0xc4,q-1);wr(s,0xc2,((bits==9?3:bits-5)<<1)|(p<<4)|(stops==2?8:0));
     wr(s,0xc1,0xf8|(bits==9?4:0));CHECK(!lq_avr_usart_input(s,true,true,s->cycle));
 }
@@ -43,10 +54,10 @@ int main(void){
             CHECK(!(rd(&s,0xc0)&64));
         }
         advance(&s,origin+slots*bit);CHECK(s.tx_sequence==1 && s.tx_completed[0]==word && (rd(&s,0xc0)&96)==96 && lq_avr_usart_tx_level(&s));
-        CHECK(irq(&s)==((UINT64_C(1)<<18)|(UINT64_C(1)<<19)));CHECK(!lq_avr_usart_accept_irq(&s,19,s.cycle));CHECK(!(rd(&s,0xc0)&64));++tx_cases;
+        CHECK(irq(&s)==((UINT64_C(1)<<18)|(UINT64_C(1)<<19)));CHECK(!accept(&s,19,s.cycle));CHECK(!(rd(&s,0xc0)&64));++tx_cases;
         setup(&s,bits,p,stops,fast,q,origin);receive(&s,word,bits,p,fast,q,false,false);
         CHECK((rd(&s,0xc0)&0x9c)==128 && s.rx_count==1 && s.rx_sequence==1);CHECK(((rd(&s,0xc1)>>1)&1)==(word>>8));
-        CHECK(irq(&s)&(UINT64_C(1)<<17));CHECK(!lq_avr_usart_accept_irq(&s,17,s.cycle));CHECK(irq(&s)&(UINT64_C(1)<<17));CHECK(rd(&s,0xc6)==(word&255));CHECK(!(rd(&s,0xc0)&128));++rx_cases;
+        CHECK(irq(&s)&(UINT64_C(1)<<17));CHECK(!accept(&s,17,s.cycle));CHECK(irq(&s)&(UINT64_C(1)<<17));CHECK(rd(&s,0xc6)==(word&255));CHECK(!(rd(&s,0xc0)&128));++rx_cases;
     }
     /* Buffered TX ignores a third holding write; disabling drains both words.
      * TXC survives a new UDR write until W1C or the TX ISR acknowledgement. */
@@ -90,9 +101,9 @@ int main(void){
     {
         LqAvrUsart s;setup(&s,8,0,1,0,10,0);advance(&s,7);wr(&s,0xc5,1);CHECK(s.baud_due==10);
         advance(&s,10);CHECK(s.baud_due==276);wr(&s,0xc4,9);CHECK(s.baud_due==276);input(&s,false,11);CHECK(deadline(&s)==276);
-        const LqAvrUsart before=s;CHECK(lq_avr_usart_write(&s,0xc4,9,100)<0 && !memcmp(&before,&s,sizeof(s)));
-        CHECK(lq_avr_usart_write(&s,0xc2,0x26,100)<0 && !memcmp(&before,&s,sizeof(s)));
-        CHECK(lq_avr_usart_write(&s,0xc0,2,100)<0 && !memcmp(&before,&s,sizeof(s)));
+        const LqAvrUsart before=s;CHECK(lq_avr_usart_write(&s,reg(0xc4),9,100)<0 && !memcmp(&before,&s,sizeof(s)));
+        CHECK(lq_avr_usart_write(&s,reg(0xc2),0x26,100)<0 && !memcmp(&before,&s,sizeof(s)));
+        CHECK(lq_avr_usart_write(&s,reg(0xc0),2,100)<0 && !memcmp(&before,&s,sizeof(s)));
         CHECK(!lq_avr_usart_input(&s,false,false,11));CHECK(deadline(&s)==UINT64_MAX);
         CHECK(!lq_avr_usart_input(&s,true,false,12));CHECK(deadline(&s)==UINT64_MAX);
         input(&s,true,13);input(&s,false,14);CHECK(deadline(&s)==276);
@@ -105,10 +116,32 @@ int main(void){
         for(unsigned i=0;i<64;++i)advance(&split,17+(UINT64_MAX-18)/64*i);
         advance(&split,UINT64_MAX-1);CHECK(!memcmp(&s,&split,sizeof(s)));
         for(unsigned i=0;i<7;++i){const LqAvrUsart old=s;uint8_t v=0xee;int rc=0;
-            switch(i){case 0:rc=lq_avr_usart_write(&s,0xc3,0,s.cycle);break;case 1:rc=lq_avr_usart_write(&s,0xc0,1,s.cycle);break;case 2:rc=lq_avr_usart_write(&s,0xc2,0x46,s.cycle);break;
-            case 3:rc=lq_avr_usart_write(&s,0xc5,0xf0,s.cycle);break;case 4:rc=lq_avr_usart_write(&s,0xc6,0,s.cycle);break;case 5:rc=lq_avr_usart_read(&s,0xc0,UINT64_MAX,&v);break;default:rc=lq_avr_usart_accept_irq(&s,20,s.cycle);break;}
+            switch(i){case 0:rc=lq_avr_usart_write(&s,reg(0xc3),OFFSET?1:0,s.cycle);break;case 1:rc=lq_avr_usart_write(&s,reg(0xc0),1,s.cycle);break;case 2:rc=lq_avr_usart_write(&s,reg(0xc2),0x46,s.cycle);break;
+            case 3:rc=lq_avr_usart_write(&s,reg(0xc5),0xf0,s.cycle);break;case 4:rc=lq_avr_usart_write(&s,reg(0xc6),0,s.cycle);break;case 5:rc=lq_avr_usart_read(&s,reg(0xc0),UINT64_MAX,&v);break;default:rc=accept(&s,20,s.cycle);break;}
             CHECK(rc<0 && !memcmp(&s,&old,sizeof(s)) && v==0xee);
         }
     }
-    printf("AVR USART: txCases=%u rxCases=%u formats=5..9 parity=3 stops=2 speeds=2 FIFO=2+shift votes=3 IRQ=17/18/19 failures=atomic\n",tx_cases,rx_cases);return 0;
+    /* Chip banks must not alias: U4 C0..C6 belongs to Timer4/clock.
+     * UCSR1D=0 is accepted, every unsupported flow-control bit is atomic. */
+    {
+        LqAvrUsart s;setup(&s,8,0,1,0,1,0);const LqAvrUsart old=s;
+        for(unsigned a=0xc0;a<=0xce;++a){
+            const bool mapped=OFFSET?(a>=0xc8):(a<=0xc6 && a!=0xc3);
+            if(mapped)continue;
+            uint8_t v=0xee;CHECK(lq_avr_usart_read(&s,(uint16_t)a,100,&v)<0 && v==0xee && !memcmp(&s,&old,sizeof(s)));
+            CHECK(lq_avr_usart_write(&s,(uint16_t)a,0,100)<0 && !memcmp(&s,&old,sizeof(s)));
+        }
+        for(unsigned line=0;line<43;++line){
+            if(line>=17+IRQ_OFFSET && line<=19+IRQ_OFFSET)continue;
+            CHECK(lq_avr_usart_accept_irq(&s,line,100)<0 && !memcmp(&s,&old,sizeof(s)));
+        }
+#ifdef LQ_AVR_USART1_TEST
+        {
+            for(unsigned v=1;v<256;++v)CHECK(lq_avr_usart_write(&s,0xcb,(uint8_t)v,100)<0 && !memcmp(&s,&old,sizeof(s)));
+            CHECK(!lq_avr_usart_write(&s,0xcb,0,0) && !memcmp(&s,&old,sizeof(s)));
+            uint8_t v=0xee;CHECK(!lq_avr_usart_read(&s,0xcb,0,&v) && !v && !memcmp(&s,&old,sizeof(s)));
+        }
+#endif
+    }
+    printf("AVR USART: txCases=%u rxCases=%u formats=5..9 parity=3 stops=2 speeds=2 FIFO=2+shift votes=3 IRQ=%u/%u/%u model=%s failures=atomic\n",tx_cases,rx_cases,17+IRQ_OFFSET,18+IRQ_OFFSET,19+IRQ_OFFSET,MODEL);return 0;
 }

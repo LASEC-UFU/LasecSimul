@@ -347,3 +347,22 @@ R02: [preflight do perfil de admissão](PERFIL_ADMISSAO_PREFLIGHT_R02.md) fecha 
 R02: [reconstrução integral do perfil de admissão](PERFIL_ADMISSAO_REBUILD_R02.md) conclui o rebuild iniciado no preflight: 722 unidades novas, 2.326 arquivos materializados/gerados e 2.165 dependências, sem objetos nativos anteriores e com dois workers. Preservados 203 nomes/ordinais e acrescentado o lookup no 204; imports/recurso iguais. Religados os objetos novos com a definição legada, preservando seus 203 exports. Passaram 96 processos C, 23 C++, 432 Scheduler, 147 do corpus e oito do editor/28 épocas: 706 processos de campanha, incluindo referências e provedores artificiais. Os históricos HAL permaneceram iguais; Core/TS foram reutilizados por hashes nas composições declaradas. Perfil de 14 payloads/pacote de 1.694 arquivos intacto, 44 controles de preflight e 790 entradas textuais finais. Não há medição nova de throughput nem aceite do SDK independente/CI/licenças/distribuição, lookahead contínuo, sete plataformas/fidelidade, lifecycle ou soak e velocidades globais. A meta integral continua ativa.
 
 R10: [contador coerente de serviço](CONTADOR_SERVICO_R10.md) remove a consulta `cycles()` duplicada em `account()` de serviços, conservando o contador absoluto da amostra e os checks de geração/clocks; acrescenta validação de tamanho/índice/bound/reservado. Exclusivo mantém sua consulta. Recompilada uma unidade, 91 objetos reutilizados por composição e provedor nativo intacto. Em 56 janelas IRQ100k/14 pares por backend, todas com 10.000 IRQs, mediana pareada +4,558% serviço (13/14) e −0,380% exclusivo (5/14), com dispersão alta e medianas do serviço perto de 0,30x. RAM e quatro controles de firmware passaram. Mais 237 processos MSVC cobrem oito amostras corrompidas recusadas na unidade 1, duas CPUs/idle/clocks fracionários e 24 cenários Xtensa; oito processos do editor/28 épocas conservaram os históricos HAL. Publicadas 339 entradas textuais. Não há aumento de grant, mudança de ABI ou lookahead contínuo. Tempo real/IRQ100k, comparação causal histórica, sete plataformas/fidelidade, lifecycle, soak/velocidades globais e SDK/CI/licenças/distribuição continuam abertos; a meta integral permanece ativa.
+
+R07: [USART1 assíncrona do Leonardo](AVR_USART1_CORE_R07.md) estende o modelo
+próprio ao banco 0xc8–0xce, PD2/PD3, linhas checked 24/25/26 e monitores
+uart1, mantendo Uno no banco/IRQs anteriores. Leonardo passa a 20 regiões/
+21 IRQs; Uno mantém 14/14. Passaram 85/85 testes Engine por compilador,
+23.808 TX e RX por chip/compilador, quatro positivos e 52 controles negativos
+com Werror/WX. O fechamento soma 334 cenários/648 épocas: 232 seriais
+herdados com executáveis/providers preservados e 102 regressões selecionadas
+novas, incluindo todos os canais ADC 32U4 single/free-running. A regressão
+identificou contagem antiga no teste Timer1; corrigida somente essa expectativa,
+recompilados seus testes GCC/MSVC e conferidas bibliotecas host idênticas por
+hash. O relatório separa herança de execução nova; 1.482 combinações históricas
+não repetidas, replay completo opcional e soak integrado pendentes. Serial1
+Arduino 1.8.8 usa CRT/main próprio, sem patches; USB/startup completo permanecem
+abertos. Publicadas 477 entradas textuais, sem binários, SDK ou logs privados
+do PC. Não há medição de throughput nem correção de IRQ100k nesta fatia.
+Sete plataformas/fidelidade, lifecycle terminal, soak/RSS, SDK/fontes/notices/
+CI/distribuição e velocidades globais continuam abertos. A meta integral
+permanece ativa.

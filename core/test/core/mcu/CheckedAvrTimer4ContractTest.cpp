@@ -12,14 +12,14 @@ using namespace lasecsimul;using namespace lasecsimul::mcu;using namespace lasec
 template<class F> static void refused(F action){bool caught=false;try{action();}catch(const std::exception&){caught=true;}CHECK(caught);}
 int main(int argc,char** argv){try{
     CHECK(argc==4);CheckedFirmwareFile file;file.library=argv[1];file.descriptor=argv[2];file.firmware=argv[3];auto image=loadCheckedFirmwareFile(file);CHECK(image.model=="atmega32u4");
-    auto adapter=makeCheckedAvrGpioAdapter(image.descriptor);auto modules=adapter->createModules();CHECK(modules.size()==19 && adapter->memoryRegions().size()==19);
+    auto adapter=makeCheckedAvrGpioAdapter(image.descriptor);auto modules=adapter->createModules();CHECK(modules.size()==20 && adapter->memoryRegions().size()==20);
     auto* epoch=dynamic_cast<CheckedEpochSource*>(adapter.get());auto* irqs=dynamic_cast<CheckedIrqSource*>(adapter.get());auto* ack=dynamic_cast<CheckedIrqAcceptance*>(adapter.get());CHECK(epoch && irqs && ack);
     auto find=[&](unsigned a)->QemuModule*{for(auto& m:modules)if(m->owns(0x800000+a))return m.get();throw std::runtime_error("unmapped register");};
     uint64_t origin=0;auto ns=[&](uint64_t half){return origin+(half*125+3)/4;};
     auto read=[&](unsigned a,uint64_t half){return dynamic_cast<CheckedSubwordModule*>(find(a))->readCheckedWidth(0x800000+a,1,ns(half));};
     auto write=[&](unsigned a,unsigned v,uint64_t half){dynamic_cast<CheckedSubwordModule*>(find(a))->writeCheckedWidth(0x800000+a,v,1,ns(half));};
     auto word=[&](unsigned a,unsigned v,uint64_t half){write(0xbf,v/256,half);write(a,v%256,half);};
-    auto level=[&](unsigned id,uint64_t half){auto list=irqs->sampleCheckedIrqs(ns(half));CHECK(list.size()==18);for(auto& l:list)if(l.line==id)return l.level;throw std::runtime_error("missing IRQ");};
+    auto level=[&](unsigned id,uint64_t half){auto list=irqs->sampleCheckedIrqs(ns(half));CHECK(list.size()==21);for(auto& l:list)if(l.line==id)return l.level;throw std::runtime_error("missing IRQ");};
     refused([&]{read(0xc1,0);});auto* t=find(0xbe);
     for(unsigned round=0;round<2;++round){
         origin=round?UINT64_C(1000000000003):0;for(auto& m:modules)m->reset();epoch->startCheckedEpoch(origin);
