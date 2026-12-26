@@ -9,6 +9,7 @@
 #include <future>
 #include <deque>
 #include <limits>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <stdexcept>
@@ -165,7 +166,12 @@ public:
      * A throwing rollback retains the fence and prevents further execution;
      * its owner must retry rollbackSpeculation before destroying captured data.
      * Only one fence is allowed. Tokens remain unique across reset(). */
-    uint64_t guardSpeculation(std::function<void()> rollback);
+    /** Optional interrupt runs at most once, on a foreign event/timer
+     * producer after releasing m_mutex. Use thread-safe cancellation and
+     * metadata operations only; own captures and never wait for the owner.
+     * Rollback disarms it and waits for borrowed invocations outside m_mutex.
+     * Other ingress paths still require bounded polling of the frontier. */
+    uint64_t guardSpeculation(std::function<void()> rollback,std::function<void()> interrupt = {});
     void rollbackSpeculation(uint64_t token);
     enum SpeculationChange : uint32_t {
         SpeculationQueueChanged = 1u << 0,
@@ -177,6 +183,8 @@ public:
         SpeculationResetChanged = 1u << 6,
         SpeculationAdvanceLimitChanged = 1u << 7,
         SpeculationRevisionExhausted = 1u << 8,
+        SpeculationInterruptRequested = 1u << 9,
+        SpeculationInterruptFailed = 1u << 10,
     };
     struct SpeculationFrontier {
         uint64_t token = 0;
@@ -203,11 +211,14 @@ public:
     uint64_t nextEventSnapshotNs() const { return m_nextEventSnapshotNs.load(std::memory_order_acquire); }
     void setTimer(const std::shared_ptr<Timer>& timer, uint64_t timeNs, LockstepSync sync, uint64_t version) {
         bool armed;
+        bool accepted;
         {
             std::lock_guard<std::mutex> lock(m_mutex);
+            accepted = version >= timer->m_version;
             armed = setTimerUnlocked(timer, timeNs, sync, version);
         }
         if (armed) signalWorkAvailable();
+        if (accepted) interruptSpeculation();
     }
     /** O mesmo, com m_mutex já tomado (ver scheduleEventUnlocked). */
     bool setTimerUnlocked(const std::shared_ptr<Timer>& timer, uint64_t timeNs, LockstepSync sync, uint64_t version) {
@@ -553,6 +564,8 @@ private:
     /** Roda o próximo evento da fila. Devolve false quando ele declarou não ter mudado nada (noteQuietEvent()). */
     bool processNextEventLocked(std::unique_lock<std::mutex>& lock);
     void rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock);
+    void interruptSpeculation();
+    struct SpeculationInterrupt;
     void setNowLocked(uint64_t timeNs) {
         m_nowNs = timeNs;
         m_nowSnapshotNs.store(timeNs, std::memory_order_release);
@@ -582,6 +595,8 @@ private:
     uint64_t m_speculationOpenedNs = 0;
     uint64_t m_speculationDeadlineNs = UINT64_MAX;
     uint32_t m_speculationChanges = 0;
+    std::shared_ptr<SpeculationInterrupt> m_speculationInterrupt;
+    std::atomic<bool> m_speculationInterruptArmed{false};
     std::thread::id m_speculationOwner;
     std::thread::id m_settledCallbackOwner;
     bool m_speculationDraining = false;

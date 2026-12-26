@@ -527,3 +527,22 @@ cobertura de escritores/leitores externos. Reserva contínua, preempção,
 lotes maiores/desempenho, IRQ100k/velocidades/soak globais, sete plataformas
 e fidelidade, lifecycle e SDK/fontes/notices/CI/distribuição seguem abertos.
 A meta permanece ativa.
+
+R01/R10: [preempção opcional do probe](PREEMPCAO_PROBE_SCHEDULER_R10.md)
+liga produtores estrangeiros dos métodos públicos de eventos/timers a um
+callback único fora do mutex do Core. Rollback desarma e espera chamadas
+emprestadas antes de restaurar. O solicitador fraco de CheckedCpuSession
+serializa com close, não retém a CPU e fica inativo após destruição.
+Passaram 93 processos GCC/MSVC: dois de fronteira, dois de owner, dois de
+coordenação, 18 causais antigos, 12 do perfil de preempção, 54 de rollback
+e três mutantes. Seis probes tiveram solicitação dentro do intervalo da
+chamada e retorno EXIT parcial, entre 695.092 e 9.856.832 de 64 milhões de
+instruções privadas. Replay e traces aceitos ficaram iguais à referência;
+isso não é speedup ou benchmark IRQ100k. Build completo de oito unidades
+por compilador na base, depois sete objetos reutilizados por closure/flags
+e um recompilado por compilador; mutantes GCC separados, um compilador
+por vez, sem rebuild nativo. Publicadas 114 entradas textuais. Outros
+produtores exigem polling/cancelamento anterior; reserva integral,
+aceitação atômica, lotes maiores, IRQ100k/velocidades/soak globais, sete
+plataformas/fidelidade, lifecycle e SDK/fontes/notices/CI/distribuição
+continuam abertos. A meta segue ativa.

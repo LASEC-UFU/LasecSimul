@@ -88,6 +88,7 @@ void Scheduler::scheduleAt(uint64_t timeNs, EventCallback callback, LockstepSync
         pushEventLocked(timeNs, kNoComponent, std::move(callback), sync);
     }
     signalWorkAvailable();
+    interruptSpeculation();
 }
 
 void Scheduler::scheduleAt(uint64_t timeNs, uint32_t componentIndex, LockstepSync sync) {
@@ -96,6 +97,7 @@ void Scheduler::scheduleAt(uint64_t timeNs, uint32_t componentIndex, LockstepSyn
         pushEventLocked(timeNs, componentIndex, {}, sync);
     }
     signalWorkAvailable();
+    interruptSpeculation();
 }
 
 void Scheduler::scheduleEvent(uint64_t delayNs, uint32_t componentIndex, LockstepSync sync) {
@@ -104,6 +106,7 @@ void Scheduler::scheduleEvent(uint64_t delayNs, uint32_t componentIndex, Lockste
         pushEventLocked(m_nowNs + delayNs, componentIndex, {}, sync);
     }
     signalWorkAvailable();
+    interruptSpeculation();
 }
 
 void Scheduler::scheduleEvent(uint64_t delayNs, EventCallback callback, LockstepSync sync) {
@@ -112,6 +115,7 @@ void Scheduler::scheduleEvent(uint64_t delayNs, EventCallback callback, Lockstep
         pushEventLocked(m_nowNs + delayNs, kNoComponent, std::move(callback), sync);
     }
     signalWorkAvailable();
+    interruptSpeculation();
 }
 
 size_t Scheduler::pendingEventCount() const {
@@ -223,7 +227,34 @@ bool Scheduler::settleUntilStableLocked(std::unique_lock<std::mutex>& lock) {
     return hadWork;
 }
 
-uint64_t Scheduler::guardSpeculation(std::function<void()> rollback) {
+struct Scheduler::SpeculationInterrupt {
+    explicit SpeculationInterrupt(std::function<void()> call)
+        : owner(std::this_thread::get_id()),callback(std::move(call)) {}
+    const std::thread::id owner;
+    const std::function<void()> callback;
+    std::mutex mutex;
+    bool active = true;
+    std::atomic<bool> invoked{false};
+    std::atomic<bool> failed{false};
+};
+
+void Scheduler::interruptSpeculation() {
+    if (!m_speculationInterruptArmed.load(std::memory_order_acquire)) return;
+    std::shared_ptr<SpeculationInterrupt> interrupt;
+    {
+        std::lock_guard lock(m_mutex);
+        interrupt = m_speculationInterrupt;
+    }
+    if (!interrupt || interrupt->owner == std::this_thread::get_id() ||
+        interrupt->invoked.exchange(true,std::memory_order_acq_rel)) return;
+    std::lock_guard lock(interrupt->mutex);
+    if (!interrupt->active) return;
+    try { interrupt->callback(); }
+    catch (...) { interrupt->failed.store(true,std::memory_order_release); }
+}
+
+uint64_t Scheduler::guardSpeculation(std::function<void()> rollback,std::function<void()> interrupt) {
+    auto borrower = interrupt ? std::make_shared<SpeculationInterrupt>(std::move(interrupt)) : nullptr;
     std::lock_guard lock(m_mutex);
     if (!rollback || m_settledCallbackOwner != std::this_thread::get_id() ||
         m_speculationToken || m_speculationDraining)
@@ -240,6 +271,8 @@ uint64_t Scheduler::guardSpeculation(std::function<void()> rollback) {
     m_speculationOpenedNs = m_nowNs;
     m_speculationDeadlineNs = UINT64_MAX;
     m_speculationChanges = 0;
+    m_speculationInterrupt = std::move(borrower);
+    m_speculationInterruptArmed.store(bool(m_speculationInterrupt),std::memory_order_release);
     return m_speculationToken;
 }
 
@@ -257,6 +290,10 @@ Scheduler::SpeculationFrontier Scheduler::speculationFrontier(uint64_t token,uin
     if (m_advanceLimitGeneration.load(std::memory_order_acquire) != m_speculationAdvanceGeneration)
         changes |= SpeculationAdvanceLimitChanged;
     if (m_queueRevision == UINT64_MAX) changes |= SpeculationRevisionExhausted;
+    if (m_speculationInterrupt) {
+        if (m_speculationInterrupt->invoked.load(std::memory_order_acquire)) changes |= SpeculationInterruptRequested;
+        if (m_speculationInterrupt->failed.load(std::memory_order_acquire)) changes |= SpeculationInterruptFailed;
+    }
     {
         std::lock_guard pendingLock(m_pendingDirtyMutex);
         if (!m_dirty.empty() || !m_pendingDirty.empty()) changes |= SpeculationDirty;
@@ -279,13 +316,21 @@ void Scheduler::rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock) {
     if (m_speculationOwner != std::this_thread::get_id())
         throw std::logic_error("speculation rollback requires its owner");
     auto rollback = std::move(m_speculationRollback);
+    auto interrupt = std::move(m_speculationInterrupt);
+    m_speculationInterruptArmed.store(false,std::memory_order_release);
     m_speculationDraining = true;
     lock.unlock();
     try {
+        if (interrupt) {
+            std::lock_guard borrowed(interrupt->mutex);
+            interrupt->active = false;
+        }
         rollback();
     } catch (...) {
         lock.lock();
         m_speculationRollback = std::move(rollback);
+        if (interrupt && interrupt->invoked.load(std::memory_order_acquire)) m_speculationChanges |= SpeculationInterruptRequested;
+        if (interrupt && interrupt->failed.load(std::memory_order_acquire)) m_speculationChanges |= SpeculationInterruptFailed;
         m_speculationDraining = false;
         throw;
     }

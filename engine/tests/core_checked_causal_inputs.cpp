@@ -8,6 +8,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <array>
+#include <atomic>
 #include <algorithm>
 #include <cerrno>
 #include <cstdio>
@@ -45,8 +46,9 @@ static void write(CheckedCpuSession& cpu,uint32_t address,uint32_t value) {
 int wmain(int argc,wchar_t** argv) {
     CHECK(argc==6);SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOOPENFILEERRORBOX);
     const uint64_t hz=std::wcstoull(argv[3],nullptr,10);
-    const std::wstring mode=argv[4];const bool probe=mode!=L"baseline",cancel=mode==L"cancel";
-    CHECK(mode==L"baseline" || mode==L"probe" || cancel);
+    const std::wstring mode=argv[4];const bool preempt=mode==L"preempt",preemptProfile=preempt || mode==L"preempt-baseline";
+    const bool probe=mode==L"probe" || mode==L"cancel" || preempt,cancel=mode==L"cancel";
+    CHECK(mode==L"baseline" || mode==L"probe" || cancel || preemptProfile);
     CHECK(hz==12000000 || hz==16000000 || hz==168000000);
     std::ifstream input(std::filesystem::path(argv[2]),std::ios::binary);
     std::vector<uint8_t> chip((std::istreambuf_iterator<char>(input)),{});CHECK(!chip.empty());
@@ -62,16 +64,17 @@ int wmain(int argc,wchar_t** argv) {
     Scheduler scheduler(1,[]{return false;});
     std::ofstream trace(std::filesystem::path(argv[5]),std::ios::binary);CHECK(trace);
     auto record=[&](uint64_t value){trace.write(reinterpret_cast<const char*>(&value),sizeof(value));CHECK(trace);};
-    CheckedCpuSession cpu(argv[1],"cortex-m4f",chip,{
+    auto owned=std::make_unique<CheckedCpuSession>(argv[1],"cortex-m4f",chip,CheckedCpuSession::Callbacks{
         [](uint32_t,unsigned,uint64_t,LqMmioResult&)->uint32_t{throw std::runtime_error("unexpected read");},
         [&](uint32_t address,uint32_t value,unsigned size,uint64_t at,LqMmioResult&){
             CHECK(!insideProbe && address==0x40000000 && size==4 && value==mmio+1);
             ++mmio;clearIrq=true;record(0x4d4d494f);record(scheduler.nowNs());record(at);record(value);
         }});
+    auto& cpu=*owned;const auto requester=cpu.makeExitRequester();CHECK(!requester());
     CHECK(!cpu.start() && cpu.supportsCheckpoint());
     CHECK(!cpu.map(0,flash,5) && !cpu.map(0x20000000,ram,7) && !cpu.mapMmio(0x40000000,4,3) && !cpu.reset(LQ_RESET_POWER));
     LqCpuClockState clock{};CHECK(!cpu.setFrequency(hz,clock));
-    write(cpu,0xe000e100,1u<<5);write(cpu,0xe000e014,127);write(cpu,0xe000e018,0);write(cpu,0xe000e010,7);
+    write(cpu,0xe000e100,1u<<5);write(cpu,0xe000e014,127);write(cpu,0xe000e018,0);write(cpu,0xe000e010,preemptProfile?0:7);
     CHECK(!cpu.setReg(15,0x101));run(cpu,5);
     uint64_t start=0;CHECK(!cpu.cycles(start) && start==17);
     LqCpuCheckpointState initial{};CHECK(!cpu.checkpoint(initial));
@@ -112,29 +115,57 @@ int wmain(int argc,wchar_t** argv) {
     auto opened=std::make_shared<LqCpuCheckpointState>();
     auto open=Scheduler::makeSettledTimer([&,opened]{
         uint64_t rollbackToken=0;
+        constexpr uint64_t limit=64000000;
+        const uint64_t lookahead=preempt?limit:80;
+        auto interrupts=std::make_shared<std::atomic<unsigned>>(0);
+        auto nativeCall=std::make_shared<std::atomic<bool>>(false);
         if(probe) {
+            std::function<void()> interrupt;
+            if(preempt)interrupt=[&,requester,interrupts,nativeCall]{
+                CHECK(nativeCall->load(std::memory_order_acquire) && scheduler.pendingEventCount()>0 && requester());++*interrupts;};
             rollbackToken=scheduler.guardSpeculation([&,opened]{
                 if(!opened->token)return;
                 LqCpuCheckpointResolution r{sizeof(r),0,opened->generation,opened->token,0};LqCpuCheckpointState out{};
                 CHECK(!cpu.resolveCheckpoint(r,out));insideProbe=false;++rollbacks;
                 CHECK(*ram==saved && !std::memcmp(&out.own,&initial.own,sizeof(out.own)));
                 for(unsigned i=0;i<16;++i)CHECK(reg(cpu,i)==savedRegs[i]);
-            });
-            const auto frontier=scheduler.speculationFrontier(rollbackToken,edge(80));
-            CHECK(!frontier.invalidated() && frontier.openedNs==0 && frontier.deadlineNs==edge(80));
+            },std::move(interrupt));
+            const auto frontier=scheduler.speculationFrontier(rollbackToken,edge(lookahead));
+            CHECK(!frontier.invalidated() && frontier.openedNs==0 && frontier.deadlineNs==edge(lookahead));
             LqCpuCheckpointConfig c{sizeof(c),LQ_CPU_CHECKPOINT_EXPERIMENTAL,initial.generation,16*1024*1024,0,0};
-            CHECK(!cpu.beginCheckpoint(c,*opened) && opened->maximum_cycles==123);insideProbe=true;run(cpu,80);
+            CHECK(!cpu.beginCheckpoint(c,*opened) && opened->maximum_cycles>=lookahead);insideProbe=true;
+            if(!preempt)run(cpu,80);
+        }
+        uint64_t privateCycles=0;
+        if(preempt){
+            std::atomic<bool> running{false};
+            std::thread producer([&]{while(!running.load(std::memory_order_acquire))running.wait(false);
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));queueInputs();});
+            running.store(true,std::memory_order_release);running.notify_all();
+            unsigned stalls=0;
+            do {LqCpuCheckedRun result{};nativeCall->store(true,std::memory_order_release);
+                CHECK(!cpu.run(limit-privateCycles,result) && !result.time_status);nativeCall->store(false,std::memory_order_release);
+                CHECK(result.result.cycles<=limit-privateCycles);privateCycles+=result.result.cycles;
+                // A partial EXIT can beat the producer's accounting store.
+                // Never start another long run after it has already stopped.
+                if(result.result.cycles){CHECK(result.result.stop==LQ_STOP_EXIT);break;}
+                if(!result.result.cycles)CHECK(++stalls<64);
+            }while(privateCycles<limit && !interrupts->load(std::memory_order_acquire));
+            producer.join();CHECK(privateCycles>0 && privateCycles<limit && *interrupts==1);
+            std::printf("preemptionEvidence={\"privateCycles\":%llu,\"limit\":%llu,\"interruptCalls\":1,\"nativeExit\":true,\"requestInsideCall\":true}\n",
+                (unsigned long long)privateCycles,(unsigned long long)limit);
+        }
+        if(probe){
             CHECK(*ram!=saved && reg(cpu,0)!=savedRegs[0]);
         }
-        // All three modes enqueue from a producer thread at this FIFO point.
-        // In the speculative modes, its work arrives after native CPU/RAM
-        // have already passed both the first IRQ and the first DMA deadline.
-        std::thread producer([&]{queueInputs();if(cancel)CHECK(cpu.requestExit());});producer.join();
+        // The preemption profile queues while native run is still in flight.
+        if(!preempt){std::thread producer([&]{queueInputs();if(cancel)CHECK(requester());});producer.join();}
         if(probe){
-            const auto frontier=scheduler.speculationFrontier(rollbackToken,edge(80));
+            const auto frontier=scheduler.speculationFrontier(rollbackToken,edge(lookahead));
             CHECK(frontier.invalidated() && frontier.deadlineNs==edge(41));
             CHECK((frontier.changes&(Scheduler::SpeculationQueueChanged|Scheduler::SpeculationWorkArrived))==
                 (Scheduler::SpeculationQueueChanged|Scheduler::SpeculationWorkArrived));
+            if(preempt)CHECK((frontier.changes&Scheduler::SpeculationInterruptRequested) && !(frontier.changes&Scheduler::SpeculationInterruptFailed));
         }
         scheduler.setTimer(pump,edge(1),LockstepSync::Soft,1);
         // Resolve after observing invalidation, before accepting any input.
@@ -148,7 +179,9 @@ int wmain(int argc,wchar_t** argv) {
     std::printf("causalInputs={\"cycles\":%llu,\"coreNs\":%llu,\"ownPs\":%lld,\"phase\":%llu,\"irqCount\":%llu,\"systickCount\":%llu,\"mmio\":%u,\"producers\":%u,\"observers\":%u}\n",
         (unsigned long long)final.current_cycles,(unsigned long long)scheduler.nowNs(),(long long)final.own.now_ps,
         (unsigned long long)final.own.phase,(unsigned long long)reg(cpu,7),(unsigned long long)reg(cpu,6),mmio,producers,observers);
-    for(unsigned i=0;i<1000;++i){const int rc=cpu.close();if(!rc){std::puts("Causal input replay passed");return 0;}
+    for(unsigned i=0;i<1000;++i){const int rc=cpu.close();if(!rc){CHECK(!requester());owned.reset();
+        std::thread late([requester]{CHECK(!requester());});late.join();
+        std::puts("Causal input replay passed; weak exit requester retired");return 0;}
         CHECK(rc==-EAGAIN || rc==-EBUSY);std::this_thread::sleep_for(std::chrono::milliseconds(1));}
     CHECK(false);return 1;
 }

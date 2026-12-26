@@ -44,6 +44,11 @@ public:
     int start();
     int close();
     bool requestExit();
+    /** Create on the owner, then invoke from producer threads. The weak
+     * requester survives this wrapper safely, returns false before start or
+     * after retirement/destruction, and serializes with native close. It does
+     * not retain or restart the CPU. Invoke outside Core/model locks. */
+    std::function<bool()> makeExitRequester() const;
     int map(uint32_t base,std::shared_ptr<std::vector<uint8_t>> storage,unsigned access);
     int mapStorage(uint32_t base,uint32_t size,void* host,std::shared_ptr<void> owner,unsigned access);
     int mapMmio(uint32_t base,uint32_t size,unsigned access);
@@ -82,6 +87,7 @@ private:
     struct State;
     std::shared_ptr<State> m_state;
     int ownerStatus() const;
+    static bool requestExitState(const std::shared_ptr<State>&);
     static uint32_t readHost(void*,uint32_t,unsigned,uint64_t,LqMmioResult*) noexcept;
     static void writeHost(void*,uint32_t,uint32_t,unsigned,uint64_t,LqMmioResult*) noexcept;
 };

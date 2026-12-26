@@ -1,0 +1,745 @@
+{
+  "passed": true,
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "3a630f8c1fe4a6ee41ff6cd9ce01dcc411df5bc41220472860e5b07a614788a4",
+  "textEntries": 114,
+  "entrySha256": {
+    "report.json": "65a69b8470c7172e8b2a2818cde4d6165a7a446740e0e741937bf34080eb7d60",
+    "logs/frontier-gcc.log": "49eb08f9b50342e2157339d67ce9b59870e5120f5e9b9c974c25901de2587ef0",
+    "logs/retention-gcc.log": "430b8fae75bf5ba18c811fac4cbb552a630f1e26098b753b5068cd8152c21a75",
+    "logs/interrupt-gcc.log": "84bd2e439fcf1be743d858ab547acfee06470776590d3294040e4f0cf2ef04d7",
+    "logs/frontier-msvc.log": "49eb08f9b50342e2157339d67ce9b59870e5120f5e9b9c974c25901de2587ef0",
+    "logs/retention-msvc.log": "430b8fae75bf5ba18c811fac4cbb552a630f1e26098b753b5068cd8152c21a75",
+    "logs/interrupt-msvc.log": "84bd2e439fcf1be743d858ab547acfee06470776590d3294040e4f0cf2ef04d7",
+    "logs/causal-gcc-12000000-baseline.log": "fa29f702841c38c08e1a1181eb94436585fe852cade13613ad28c3a0aa7db362",
+    "logs/causal-gcc-12000000-probe.log": "fa29f702841c38c08e1a1181eb94436585fe852cade13613ad28c3a0aa7db362",
+    "logs/causal-gcc-12000000-cancel.log": "fa29f702841c38c08e1a1181eb94436585fe852cade13613ad28c3a0aa7db362",
+    "logs/causal-msvc-12000000-baseline.log": "fa29f702841c38c08e1a1181eb94436585fe852cade13613ad28c3a0aa7db362",
+    "logs/causal-msvc-12000000-probe.log": "fa29f702841c38c08e1a1181eb94436585fe852cade13613ad28c3a0aa7db362",
+    "logs/causal-msvc-12000000-cancel.log": "fa29f702841c38c08e1a1181eb94436585fe852cade13613ad28c3a0aa7db362",
+    "logs/causal-gcc-16000000-baseline.log": "235fe1bd1ba8b97f0ab3b9779187a9d60ba9cc1227d2b465afd254f489aaff63",
+    "logs/causal-gcc-16000000-probe.log": "235fe1bd1ba8b97f0ab3b9779187a9d60ba9cc1227d2b465afd254f489aaff63",
+    "logs/causal-gcc-16000000-cancel.log": "235fe1bd1ba8b97f0ab3b9779187a9d60ba9cc1227d2b465afd254f489aaff63",
+    "logs/causal-msvc-16000000-baseline.log": "235fe1bd1ba8b97f0ab3b9779187a9d60ba9cc1227d2b465afd254f489aaff63",
+    "logs/causal-msvc-16000000-probe.log": "235fe1bd1ba8b97f0ab3b9779187a9d60ba9cc1227d2b465afd254f489aaff63",
+    "logs/causal-msvc-16000000-cancel.log": "235fe1bd1ba8b97f0ab3b9779187a9d60ba9cc1227d2b465afd254f489aaff63",
+    "logs/causal-gcc-168000000-baseline.log": "86e2d6cde674916fae42c84f5425d70bbd317c0b3da510ead0696d958d5375e0",
+    "logs/causal-gcc-168000000-probe.log": "86e2d6cde674916fae42c84f5425d70bbd317c0b3da510ead0696d958d5375e0",
+    "logs/causal-gcc-168000000-cancel.log": "86e2d6cde674916fae42c84f5425d70bbd317c0b3da510ead0696d958d5375e0",
+    "logs/causal-msvc-168000000-baseline.log": "86e2d6cde674916fae42c84f5425d70bbd317c0b3da510ead0696d958d5375e0",
+    "logs/causal-msvc-168000000-probe.log": "86e2d6cde674916fae42c84f5425d70bbd317c0b3da510ead0696d958d5375e0",
+    "logs/causal-msvc-168000000-cancel.log": "86e2d6cde674916fae42c84f5425d70bbd317c0b3da510ead0696d958d5375e0",
+    "logs/preempt-gcc-12000000-preempt-baseline.log": "eb8d7da1ca8b8d31887e58abb9ce3f159770fd701c19f8a284e229fc4959add9",
+    "logs/preempt-gcc-12000000-preempt.log": "4262e690026fb2565aa3018c006b4f5476d883cb156a5afda4ea1bca271f8642",
+    "logs/preempt-msvc-12000000-preempt-baseline.log": "eb8d7da1ca8b8d31887e58abb9ce3f159770fd701c19f8a284e229fc4959add9",
+    "logs/preempt-msvc-12000000-preempt.log": "0ce98aea122a9f1bac646540a762f137f8996a56911aa7133832c2bc1922d63c",
+    "logs/preempt-gcc-16000000-preempt-baseline.log": "eb0aeeb33e843ca70843f8f409fc475955915d5b8952ea68cfbb4d46999e920a",
+    "logs/preempt-gcc-16000000-preempt.log": "71e22f754224ec2d997cef2feff32c87c063f25a29d8bdecd33428da7639d79f",
+    "logs/preempt-msvc-16000000-preempt-baseline.log": "eb0aeeb33e843ca70843f8f409fc475955915d5b8952ea68cfbb4d46999e920a",
+    "logs/preempt-msvc-16000000-preempt.log": "776d241da6f462323c0ac11772faae6064b9f3e1187309f7c5e5f3174119747b",
+    "logs/preempt-gcc-168000000-preempt-baseline.log": "db1f73ba5ed08082715cc1c03974e2e9dc53d0f552ea2f0cd50d678f8c944701",
+    "logs/preempt-gcc-168000000-preempt.log": "4a482f7590bbc8c5bea04d84231b1acb25d165a3b9e3fff4497eeeecb2a95e1b",
+    "logs/preempt-msvc-168000000-preempt-baseline.log": "db1f73ba5ed08082715cc1c03974e2e9dc53d0f552ea2f0cd50d678f8c944701",
+    "logs/preempt-msvc-168000000-preempt.log": "1a02b1be6392b1dc724e8c2fd11b2b8f4665b898a8b45ee559358ffccd20aa9f",
+    "logs/fence-gcc-12000000-baseline.log": "06bbb0d0bcef55485ff6e69d1f325e1511bf74c14e3d4fcaa827df71e55961bf",
+    "logs/fence-gcc-12000000-return.log": "a91bdbcc4c93438894f9f42fdba82c3cb3b519f17d39a5cb61e2885c485b2365",
+    "logs/fence-gcc-12000000-explicit.log": "a91bdbcc4c93438894f9f42fdba82c3cb3b519f17d39a5cb61e2885c485b2365",
+    "logs/fence-gcc-12000000-throw.log": "238257a089ec241b1e75d0a4f73a7d6510025c1c65a2ce5cf67c4a14c4ed5350",
+    "logs/fence-gcc-12000000-retry.log": "167797701ff6d99af44ce8f0f8ae18c26a4f438d44bb7ecabb45a5c472af77e3",
+    "logs/fence-gcc-12000000-reenter.log": "f206deff5fad9013365334960dc5595c9050d35b9194c4e9763d85cae599ed57",
+    "logs/fence-gcc-12000000-stop.log": "d89d17de27200a8ea1b4d3c5fcdf6e05573bf838d23a13af21625d3597c4573b",
+    "logs/fence-gcc-12000000-reset.log": "47b3c3ddbdb3ecadce89d3bbfb3641e39fe0bc645ad984ac2f9e491146afee95",
+    "logs/fence-gcc-12000000-worker.log": "2e21728e8bf82d00750f02f79bdc4104bf1dce0659b27c95f0e002aafc07e5d4",
+    "logs/fence-msvc-12000000-baseline.log": "06bbb0d0bcef55485ff6e69d1f325e1511bf74c14e3d4fcaa827df71e55961bf",
+    "logs/fence-msvc-12000000-return.log": "a91bdbcc4c93438894f9f42fdba82c3cb3b519f17d39a5cb61e2885c485b2365",
+    "logs/fence-msvc-12000000-explicit.log": "a91bdbcc4c93438894f9f42fdba82c3cb3b519f17d39a5cb61e2885c485b2365",
+    "logs/fence-msvc-12000000-throw.log": "238257a089ec241b1e75d0a4f73a7d6510025c1c65a2ce5cf67c4a14c4ed5350",
+    "logs/fence-msvc-12000000-retry.log": "167797701ff6d99af44ce8f0f8ae18c26a4f438d44bb7ecabb45a5c472af77e3",
+    "logs/fence-msvc-12000000-reenter.log": "f206deff5fad9013365334960dc5595c9050d35b9194c4e9763d85cae599ed57",
+    "logs/fence-msvc-12000000-stop.log": "d89d17de27200a8ea1b4d3c5fcdf6e05573bf838d23a13af21625d3597c4573b",
+    "logs/fence-msvc-12000000-reset.log": "47b3c3ddbdb3ecadce89d3bbfb3641e39fe0bc645ad984ac2f9e491146afee95",
+    "logs/fence-msvc-12000000-worker.log": "2e21728e8bf82d00750f02f79bdc4104bf1dce0659b27c95f0e002aafc07e5d4",
+    "logs/fence-gcc-16000000-baseline.log": "5ce1707b043afbb1f8d1bd42a25ed5056a5b922393557c5c07f17737e23b5335",
+    "logs/fence-gcc-16000000-return.log": "0ee0cd4a5544d974885c8e7881469e66535bfed3a77394df2cbe0b71dfc0981b",
+    "logs/fence-gcc-16000000-explicit.log": "0ee0cd4a5544d974885c8e7881469e66535bfed3a77394df2cbe0b71dfc0981b",
+    "logs/fence-gcc-16000000-throw.log": "a50f7eebd2d586496ecc96f9bd60e1914d69d9b8e8980ccc6aeff2a489b6bc45",
+    "logs/fence-gcc-16000000-retry.log": "2d7510388a363af8dc52ab8c1015ad932de5eebccbb43be770fa01dbc6a9c2bd",
+    "logs/fence-gcc-16000000-reenter.log": "4c18d18a766c3bbac5bcc545155af3ff628d63a4b1f8a76e1a72c53cc026ad54",
+    "logs/fence-gcc-16000000-stop.log": "43cb669bf9e3f948ffedd6f7e706563bcb1257c97f35601ae7e8d530084ef9c5",
+    "logs/fence-gcc-16000000-reset.log": "8f6a93deecf2bf5cc998a3799566ac8c83ae0c53eb763afe138d6904081afe07",
+    "logs/fence-gcc-16000000-worker.log": "9bc8753efda04e99ac38968b76afa5ed84f4635b8136fc9e6790047f636f5e50",
+    "logs/fence-msvc-16000000-baseline.log": "5ce1707b043afbb1f8d1bd42a25ed5056a5b922393557c5c07f17737e23b5335",
+    "logs/fence-msvc-16000000-return.log": "0ee0cd4a5544d974885c8e7881469e66535bfed3a77394df2cbe0b71dfc0981b",
+    "logs/fence-msvc-16000000-explicit.log": "0ee0cd4a5544d974885c8e7881469e66535bfed3a77394df2cbe0b71dfc0981b",
+    "logs/fence-msvc-16000000-throw.log": "a50f7eebd2d586496ecc96f9bd60e1914d69d9b8e8980ccc6aeff2a489b6bc45",
+    "logs/fence-msvc-16000000-retry.log": "2d7510388a363af8dc52ab8c1015ad932de5eebccbb43be770fa01dbc6a9c2bd",
+    "logs/fence-msvc-16000000-reenter.log": "4c18d18a766c3bbac5bcc545155af3ff628d63a4b1f8a76e1a72c53cc026ad54",
+    "logs/fence-msvc-16000000-stop.log": "43cb669bf9e3f948ffedd6f7e706563bcb1257c97f35601ae7e8d530084ef9c5",
+    "logs/fence-msvc-16000000-reset.log": "8f6a93deecf2bf5cc998a3799566ac8c83ae0c53eb763afe138d6904081afe07",
+    "logs/fence-msvc-16000000-worker.log": "9bc8753efda04e99ac38968b76afa5ed84f4635b8136fc9e6790047f636f5e50",
+    "logs/fence-gcc-168000000-baseline.log": "1f22be3b900d449f6a820816864b9e0278952787f2d5676f36713d22d3d2cb0d",
+    "logs/fence-gcc-168000000-return.log": "50315082f8ca6b1e5b078487ec35738fdd8901ad2cbc5c881f050d1577a9ced8",
+    "logs/fence-gcc-168000000-explicit.log": "50315082f8ca6b1e5b078487ec35738fdd8901ad2cbc5c881f050d1577a9ced8",
+    "logs/fence-gcc-168000000-throw.log": "316dca5d7a190fb8801ed6f5c182610007ec85daf85e34675ee83acec283f27f",
+    "logs/fence-gcc-168000000-retry.log": "1d5dba303231aefd739e2eca0fcf87c65ff4bef5c33e736ef010a01d59dbf1d7",
+    "logs/fence-gcc-168000000-reenter.log": "7068fca71a0bfd1013ef5621094200e096491ea3a01687f96adbb17d9bd12e18",
+    "logs/fence-gcc-168000000-stop.log": "1494f7cf54a0c9f9d0a09cd65eacc2ed878278a78cf5eb56222b33c7f4c3cdec",
+    "logs/fence-gcc-168000000-reset.log": "b543d3205d70fbdcbde5e47c7d786a998cf4b9e6f9a247ed2efb0247293a8db8",
+    "logs/fence-gcc-168000000-worker.log": "e3d6a036d1e2dcd66a249469ac1d7945ffbca3de7c7027205d7da620fd1d56a3",
+    "logs/fence-msvc-168000000-baseline.log": "1f22be3b900d449f6a820816864b9e0278952787f2d5676f36713d22d3d2cb0d",
+    "logs/fence-msvc-168000000-return.log": "50315082f8ca6b1e5b078487ec35738fdd8901ad2cbc5c881f050d1577a9ced8",
+    "logs/fence-msvc-168000000-explicit.log": "50315082f8ca6b1e5b078487ec35738fdd8901ad2cbc5c881f050d1577a9ced8",
+    "logs/fence-msvc-168000000-throw.log": "316dca5d7a190fb8801ed6f5c182610007ec85daf85e34675ee83acec283f27f",
+    "logs/fence-msvc-168000000-retry.log": "1d5dba303231aefd739e2eca0fcf87c65ff4bef5c33e736ef010a01d59dbf1d7",
+    "logs/fence-msvc-168000000-reenter.log": "7068fca71a0bfd1013ef5621094200e096491ea3a01687f96adbb17d9bd12e18",
+    "logs/fence-msvc-168000000-stop.log": "1494f7cf54a0c9f9d0a09cd65eacc2ed878278a78cf5eb56222b33c7f4c3cdec",
+    "logs/fence-msvc-168000000-reset.log": "b543d3205d70fbdcbde5e47c7d786a998cf4b9e6f9a247ed2efb0247293a8db8",
+    "logs/fence-msvc-168000000-worker.log": "e3d6a036d1e2dcd66a249469ac1d7945ffbca3de7c7027205d7da620fd1d56a3",
+    "logs/mutation-omit-queue-validation.log": "5bb229495d7f6530251261f7d0eb924dffd00d02ba4dbbdcf998a8f7e5455b50",
+    "logs/mutation-omit-work-generation.log": "5bb229495d7f6530251261f7d0eb924dffd00d02ba4dbbdcf998a8f7e5455b50",
+    "logs/mutation-omit-interrupt-call.log": "e2ab18c6105c8fa5c2ee0a934332a3b8dfaa1a47002cb211caf1f1424f6b430e",
+    "traces/decoded-trace-12000000.json": "eb13722bf7a1ad57bc1724b30ba54fe6120c67c94e9ad8b48b08ee3225920cb7",
+    "traces/decoded-preemption-12000000.json": "eed84cbecdc9e1787d077188340bc2e055f5e587692822842a080f35f2828113",
+    "traces/decoded-trace-16000000.json": "85e0ae5f7215f4c2758c8f959588eb02554bca6d53fd61a5478f4e8f3ffb2855",
+    "traces/decoded-preemption-16000000.json": "616da6292de1cf6144efc926332f30adb6a5fa64ef1949dea2dfaa84c7936130",
+    "traces/decoded-trace-168000000.json": "97ceb86ed8906dd90afa5ed8197c02e8d17e8be24e37c25446bfadf7dae220a9",
+    "traces/decoded-preemption-168000000.json": "efcf26fc9ecd4de52614b702ece3d93fc0400a9d1e0c0bf83bc6d3b44345adc1",
+    "source/engine/integration/qemu-static/test_speculation_frontier.py": "34df2c1cf6ea09cc5277e637fd0f13715893d2acd04b5f542af449b9a0d41953",
+    "source/engine/integration/qemu-static/test_causal_inputs.py": "f2f94783445eb2c213e32c1e627d6d9e6962a3857665d0fa2d7d750dbdcb9f22",
+    "source/core/src/simulation/Scheduler.cpp": "f58bcf0ee0c609d65fed0f46f18d48443d035eef847322651cfff9095e9bc2b8",
+    "source/core/src/mcu/lqemu/CheckedCpuSession.cpp": "5595faf104b42dcdb3cd5611c13d7dfc23e478f7a3bc27565d51b0938a763acc",
+    "source/core/src/mcu/lqemu/CheckedCpuService.cpp": "5fa8f1e703235548c9ff8f9207f9cf6c7973a55140bf0a45e9b6983e4c8137da",
+    "source/core/test/core/simulation/SchedulerSpeculationFrontierTest.cpp": "07141c0cb170aa16e2cf3562e5fe5ba14715e23455c3f55dc66b39a2eb2ea9c7",
+    "source/core/test/core/simulation/SchedulerSpeculationInterruptTest.cpp": "ac05bce4783feef3d522e9c174714f4b9d7762ea5ff6b3fef9bf6d2982ade8d0",
+    "source/core/test/core/simulation/SchedulerOwnerRetentionTest.cpp": "ec8ec05cad8a17a178e75a2a1f5c403b2277fdfeb45f5cd25ed9d7611b5684a9",
+    "source/engine/tests/core_checked_scheduler_checkpoint.cpp": "8745ffdfca9daf099107684e75c64ae2109b756b44af5ea171d80b79e260962c",
+    "source/engine/tests/core_checked_causal_inputs.cpp": "cb6914cafea81dbd34d03fa30b6a8bcbf79c3c32b811df2ac7106c8095eb8c6d",
+    "source/core/src/simulation/Scheduler.hpp": "54132097f14e1f7034bb925d4c0e80d27d5b1a60fdd2b88507dd7aeb3b58fd3e",
+    "source/core/src/mcu/lqemu/CheckedCpuSession.hpp": "180521010f350109868ab9418d8795e673a3ad1e9806ba56b83fc7b3e92c13d0",
+    "source/core/src/mcu/lqemu/CheckedCpuService.hpp": "fc0f217b2bf417a545f5a93063063aeccc2c6b4cf30b7632d74cba4d0e40c04a",
+    "source/engine/integration/qemu-static/publish_speculation_preemption.py": "d801d4a1828734f8745ae835c03350df1b5775fabdd4a514b603edd694a0ab95"
+  },
+  "functionalProcesses": 93,
+  "frontierProcesses": 2,
+  "frontierScenariosPerCompiler": 16,
+  "retentionProcesses": 2,
+  "interruptProcesses": 2,
+  "causalProcesses": 18,
+  "preemptionProcesses": 12,
+  "fenceProcesses": 54,
+  "mutationProcesses": 3,
+  "mutations": [
+    {
+      "name": "omit-queue-validation",
+      "scenario": "unlocked",
+      "detected": true
+    },
+    {
+      "name": "omit-work-generation",
+      "scenario": "pause-resume",
+      "detected": true
+    },
+    {
+      "name": "omit-interrupt-call",
+      "scenario": "interrupt",
+      "detected": true
+    }
+  ],
+  "preemptions": [
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "preempt-baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 0,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "24837f6992dd55fa0ba344d89075dcc4c6e06d1e1a13a4c00066f4ea8e3d6231",
+      "evidence": null
+    },
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "preempt",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 0,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "24837f6992dd55fa0ba344d89075dcc4c6e06d1e1a13a4c00066f4ea8e3d6231",
+      "evidence": {
+        "privateCycles": 3582582,
+        "limit": 64000000,
+        "interruptCalls": 1,
+        "nativeExit": true,
+        "requestInsideCall": true
+      }
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "preempt-baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 0,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "24837f6992dd55fa0ba344d89075dcc4c6e06d1e1a13a4c00066f4ea8e3d6231",
+      "evidence": null
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "preempt",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 0,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "24837f6992dd55fa0ba344d89075dcc4c6e06d1e1a13a4c00066f4ea8e3d6231",
+      "evidence": {
+        "privateCycles": 1031667,
+        "limit": 64000000,
+        "interruptCalls": 1,
+        "nativeExit": true,
+        "requestInsideCall": true
+      }
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "preempt-baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 0,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "8b1315620d22e521afb7495186e4285cbebfb5cbca8e7f6618c35b2ce7610527",
+      "evidence": null
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "preempt",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 0,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "8b1315620d22e521afb7495186e4285cbebfb5cbca8e7f6618c35b2ce7610527",
+      "evidence": {
+        "privateCycles": 8426727,
+        "limit": 64000000,
+        "interruptCalls": 1,
+        "nativeExit": true,
+        "requestInsideCall": true
+      }
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "preempt-baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 0,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "8b1315620d22e521afb7495186e4285cbebfb5cbca8e7f6618c35b2ce7610527",
+      "evidence": null
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "preempt",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 0,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "8b1315620d22e521afb7495186e4285cbebfb5cbca8e7f6618c35b2ce7610527",
+      "evidence": {
+        "privateCycles": 723032,
+        "limit": 64000000,
+        "interruptCalls": 1,
+        "nativeExit": true,
+        "requestInsideCall": true
+      }
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "preempt-baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 0,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "b81856cfe1612b2d4ab6d440151164da76805b6bbad0bf392e55ea9bc0b145c6",
+      "evidence": null
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "preempt",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 0,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "b81856cfe1612b2d4ab6d440151164da76805b6bbad0bf392e55ea9bc0b145c6",
+      "evidence": {
+        "privateCycles": 9856832,
+        "limit": 64000000,
+        "interruptCalls": 1,
+        "nativeExit": true,
+        "requestInsideCall": true
+      }
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "preempt-baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 0,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "b81856cfe1612b2d4ab6d440151164da76805b6bbad0bf392e55ea9bc0b145c6",
+      "evidence": null
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "preempt",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 0,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "b81856cfe1612b2d4ab6d440151164da76805b6bbad0bf392e55ea9bc0b145c6",
+      "evidence": {
+        "privateCycles": 695092,
+        "limit": 64000000,
+        "interruptCalls": 1,
+        "nativeExit": true,
+        "requestInsideCall": true
+      }
+    }
+  ],
+  "observations": [
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "631a278dd0a1153254565a3aefd070139aaba2913fb76e0f6a79e0b46d989b43",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "probe",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "631a278dd0a1153254565a3aefd070139aaba2913fb76e0f6a79e0b46d989b43",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "cancel",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "631a278dd0a1153254565a3aefd070139aaba2913fb76e0f6a79e0b46d989b43",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "631a278dd0a1153254565a3aefd070139aaba2913fb76e0f6a79e0b46d989b43",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "probe",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "631a278dd0a1153254565a3aefd070139aaba2913fb76e0f6a79e0b46d989b43",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "cancel",
+      "state": {
+        "cycles": 401,
+        "coreNs": 32000,
+        "ownPs": 33416666,
+        "phase": 2,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "631a278dd0a1153254565a3aefd070139aaba2913fb76e0f6a79e0b46d989b43",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "9991ad666c3579c296bd0ee0067434fbf0539826209318c9db42533002146732",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "probe",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "9991ad666c3579c296bd0ee0067434fbf0539826209318c9db42533002146732",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "cancel",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "9991ad666c3579c296bd0ee0067434fbf0539826209318c9db42533002146732",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "9991ad666c3579c296bd0ee0067434fbf0539826209318c9db42533002146732",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "probe",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "9991ad666c3579c296bd0ee0067434fbf0539826209318c9db42533002146732",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "cancel",
+      "state": {
+        "cycles": 401,
+        "coreNs": 24000,
+        "ownPs": 25062500,
+        "phase": 0,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "9991ad666c3579c296bd0ee0067434fbf0539826209318c9db42533002146732",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "804af24763b3b22d1ded7b6e650ea62de37191c2a9d4c0b945035de36d3c7750",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "probe",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "804af24763b3b22d1ded7b6e650ea62de37191c2a9d4c0b945035de36d3c7750",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "cancel",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "804af24763b3b22d1ded7b6e650ea62de37191c2a9d4c0b945035de36d3c7750",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "804af24763b3b22d1ded7b6e650ea62de37191c2a9d4c0b945035de36d3c7750",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "probe",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "804af24763b3b22d1ded7b6e650ea62de37191c2a9d4c0b945035de36d3c7750",
+      "priorTraceEqual": true
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "cancel",
+      "state": {
+        "cycles": 401,
+        "coreNs": 2285,
+        "ownPs": 2386904,
+        "phase": 16,
+        "irqCount": 2,
+        "systickCount": 3,
+        "mmio": 2,
+        "producers": 4,
+        "observers": 2
+      },
+      "traceSha256": "804af24763b3b22d1ded7b6e650ea62de37191c2a9d4c0b945035de36d3c7750",
+      "priorTraceEqual": true
+    }
+  ],
+  "coreCompilers": [
+    "gcc",
+    "msvc"
+  ],
+  "byteExactTraces": true,
+  "priorCausalTracesEqual": true,
+  "coreObjectsRebuiltPerCompiler": 1,
+  "coreObjectsReusedPerCompiler": 7,
+  "compilerJobs": 1,
+  "nativeRebuild": false,
+  "providerPromoted": false,
+  "automaticProductSpeculation": false,
+  "atomicAcceptanceImplemented": false,
+  "continuousBatchReservationImplemented": false,
+  "sdkBodiesPublished": false,
+  "pcTelemetryPublished": false,
+  "fullAuditComplete": false
+}

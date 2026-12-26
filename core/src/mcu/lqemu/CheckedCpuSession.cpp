@@ -38,6 +38,7 @@ struct CheckedCpuSession::State {
     bool attempted=false;
     bool unloadOnClose=false;
     mutable std::mutex requests;
+    bool exitRequestsEnabled=true; // protected by requests, revoked at destruction
     std::shared_ptr<CheckedCpuService> service;
     uint32_t core=0;
 };
@@ -140,6 +141,7 @@ int CheckedCpuSession::start()
 }
 CheckedCpuSession::~CheckedCpuSession()
 {
+    {std::lock_guard lock(m_state->requests);m_state->exitRequestsEnabled=false;}
     if(closed())return;
     const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
     int status;
@@ -180,7 +182,14 @@ int CheckedCpuSession::close()
 bool CheckedCpuSession::closed() const
 {std::lock_guard lock(m_state->requests);return !m_state->cpu && (!m_state->unloadOnClose || !m_state->module);}
 bool CheckedCpuSession::requestExit()
-{std::lock_guard lock(m_state->requests);return m_state->cpu && m_state->api->request_exit(m_state->cpu);}
+{return requestExitState(m_state);}
+bool CheckedCpuSession::requestExitState(const std::shared_ptr<State>& state)
+{std::lock_guard lock(state->requests);return state->exitRequestsEnabled && state->cpu && state->api->request_exit(state->cpu);}
+std::function<bool()> CheckedCpuSession::makeExitRequester() const
+{
+    const std::weak_ptr<State> weak=m_state;
+    return [weak]{const auto state=weak.lock();return state && requestExitState(state);};
+}
 int CheckedCpuSession::map(uint32_t base,std::shared_ptr<std::vector<uint8_t>> storage,unsigned access)
 {
     if(const int status=ownerStatus())return status;
