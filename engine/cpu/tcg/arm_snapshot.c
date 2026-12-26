@@ -30,6 +30,25 @@ static int save_core_systick(GByteArray *blob, SysTickState *s, const LqTcgPtime
     return status;
 }
 
+/* The non-security NVIC v4 payload has a fixed numeric shape: 512 vectors,
+ * priority group, then the standalone sentinel. Write every vector, including
+ * unused ones. The consumer still validates the same complete wire section.
+ * Other models/versions keep the generic producer below. */
+static int save_nvic_section(GByteArray *blob,const NVICState *s)
+{
+    uint8_t section[16 + NVIC_MAX_VECTORS * 6 + 4 + 1] = {0};
+    if(blob->len > UINT32_MAX-sizeof(section))return -EOVERFLOW;
+    stl_be_p(section,3);stl_be_p(section+4,4);
+    stl_be_p(section+8,sizeof(section)-16);
+    for(unsigned i=0;i<NVIC_MAX_VECTORS;++i){
+        const VecInfo *v=&s->vectors[i];uint8_t *p=section+16+i*6;
+        stw_be_p(p,(uint16_t)v->prio);
+        p[2]=v->enabled;p[3]=v->pending;p[4]=v->active;p[5]=v->level;
+    }
+    stl_be_p(section+16+NVIC_MAX_VECTORS*6,s->prigroup[M_REG_NS]);
+    g_byte_array_append(blob,section,sizeof(section));return 0;
+}
+
 static int save_section(GByteArray *blob, unsigned tag,
                         const VMStateDescription *desc, void *opaque)
 {
@@ -175,8 +194,10 @@ int lq_tcg_arm_snapshot_capture(LqTcgArmRunner *runner,uint8_t **data,size_t *si
     };
     void *objects[] = {cpu, arm, env->nvic, systick, dwt};
     for (unsigned i = 0; i < G_N_ELEMENTS(descs) && !status; ++i) {
-        status = i == 3 && route ? save_core_systick(blob,systick,&timer) :
-                                 save_section(blob, i + 1, descs[i], objects[i]);
+        status = i == 2 && descs[i] && descs[i]->version_id == 4 &&
+                 !arm_feature(env,ARM_FEATURE_M_SECURITY) ? save_nvic_section(blob,env->nvic) :
+                 i == 3 && route ? save_core_systick(blob,systick,&timer) :
+                                  save_section(blob, i + 1, descs[i], objects[i]);
     }
     if (!status) {
         stl_be_p(blob->data + 12, blob->len);

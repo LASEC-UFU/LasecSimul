@@ -25,7 +25,7 @@ def pack(args):
     before=inventory(root);output.mkdir(parents=True,exist_ok=False)
     shutil.copytree(root,output/'packet',copy_function=shutil.copy2)
     update=output/'update';update.mkdir();shutil.copy2(profile,update/'owned-update.json')
-    if owned['data']['version'] in (4,5):
+    if owned['data']['version'] in (4,5,6):
         for name in owned['inputs']:
             file=Path(name)
             if file==profile or not file.is_relative_to(profile.parent):continue
@@ -39,8 +39,9 @@ def pack(args):
                 shutil.copy2(child(profile.parent,row[key]),target)
     tools=output/'tools';tools.mkdir()
     names=['native_packet_sdk.py','native_owned_update.py']
-    if owned['data']['version'] in (4,5):names.append('native_checkpoint_update.py')
-    if owned['data']['version']==5:names.append('native_single_capture_update.py')
+    if owned['data']['version'] in (4,5,6):names.append('native_checkpoint_update.py')
+    if owned['data']['version'] in (5,6):names.append('native_single_capture_update.py')
+    if owned['data']['version']==6:names.append('native_nvic_snapshot_update.py')
     for name in names:shutil.copy2(Path(__file__).with_name(name),tools/name)
     shutil.copy2(__file__,output/'rebuild.py')
     descriptor=dict(schema=1,kind='reviewed-own-native-bundle',baseRecipeSha256=sha(root/'recipe.json'),
@@ -66,12 +67,15 @@ def validate(root):
     assert Path(sdk.__file__).resolve()==root/'tools/native_packet_sdk.py'
     assert Path(updates.__file__).resolve()==root/'tools/native_owned_update.py'
     owned=updates.load(root/'packet',sdk.packet(root/'packet'),root/'update/owned-update.json')
-    if owned['data']['version'] in (4,5):
+    if owned['data']['version'] in (4,5,6):
         module=importlib.import_module('native_checkpoint_update')
         assert Path(module.__file__).resolve()==root/'tools/native_checkpoint_update.py'
-    if owned['data']['version']==5:
+    if owned['data']['version'] in (5,6):
         module=importlib.import_module('native_single_capture_update')
         assert Path(module.__file__).resolve()==root/'tools/native_single_capture_update.py'
+    if owned['data']['version']==6:
+        module=importlib.import_module('native_nvic_snapshot_update')
+        assert Path(module.__file__).resolve()==root/'tools/native_nvic_snapshot_update.py'
     return data,owned
 
 
@@ -89,11 +93,15 @@ def replay(args):
         '--configuration-sdk-root',str(args.configuration_sdk_root.resolve()),'--configuration-python',str(args.configuration_python.resolve()),
         '--configuration-work-root',str(work)]
     env=dict(os.environ);env.pop('PYTHONPATH',None);env.pop('PYTHONHOME',None)
+    # -B on the launcher does not cover Python processes started by configure.
+    # Keep the archive SDK's declared file inventory immutable in descendants.
+    env['PYTHONDONTWRITEBYTECODE']='1'
     before=sha(root/'bundle.json');result=subprocess.run(command,cwd=root.parent,env=env)
     assert inventory(root)=={**data['files'],'bundle.json':sha(root/'bundle.json'),'bundle.sha256':sha(root/'bundle.sha256')}
     output.parent.mkdir(parents=True,exist_ok=True)
     save(receipt,dict(passed=result.returncode==0,bundleManifestSha256=before,command=command,cwd=str(root.parent),returncode=result.returncode,
-        ownedSourceUpdates=len(owned['payloads']),bundleChanged=False,pythonPathRemoved=True,reportSha256=sha(output/'report.json') if (output/'report.json').exists() else None,fullAuditComplete=False))
+        ownedSourceUpdates=len(owned['payloads']),bundleChanged=False,pythonPathRemoved=True,pythonBytecodeDisabled=True,
+        reportSha256=sha(output/'report.json') if (output/'report.json').exists() else None,fullAuditComplete=False))
     raise SystemExit(result.returncode)
 
 

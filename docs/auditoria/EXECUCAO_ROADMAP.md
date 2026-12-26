@@ -1,5 +1,19 @@
 # Execução da proposta auditada
 
+R02/R10: [serialização direta do NVIC](SERIALIZACAO_NVIC_R10.md) conserva
+todos os 512 vetores e o formato público, com o mesmo decoder/validações.
+Passaram 470 processos funcionais, dois controles de corrupção e 1.196.032
+combinações sintéticas de vetores. Em 300 janelas/100 trios, o caminho
+prefixo + Scheduler ficou aproximadamente 3 vezes mais rápido que a captura
+única anterior; abertura perfilada caiu de 129,02 para 40,44 µs. Lotes de 16
+ainda perdem para chamadas unitárias. Receita v6 relocada reconstruiu as
+722 unidades novas, sem reúso, com 205 exports/ordinais; replay de 232
+processos passou. Corrigida a geração de caches Python no SDK pelos
+descendentes do configure. Passaram 25 recusas de perfil/pacote. Publicadas
+2.278 entradas textuais e RAM completa deduplicada; leitor independente
+reconferiu os estados e recusou duas adulterações com fingerprints renovados.
+Runtime instalado não promovido; IRQ100k e demais gates continuam abertos.
+
 R02/R10: [captura com uma serialização](CAPTURA_UNICA_CHECKPOINT_R10.md)
 retira a produção duplicada do snapshot sem alterar formatos, decoder ou
 validações. Passaram 470 processos funcionais, dois controles de corrupção
