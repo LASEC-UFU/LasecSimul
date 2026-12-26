@@ -167,6 +167,31 @@ public:
      * Only one fence is allowed. Tokens remain unique across reset(). */
     uint64_t guardSpeculation(std::function<void()> rollback);
     void rollbackSpeculation(uint64_t token);
+    enum SpeculationChange : uint32_t {
+        SpeculationQueueChanged = 1u << 0,
+        SpeculationWorkArrived = 1u << 1,
+        SpeculationDirty = 1u << 2,
+        SpeculationInterrupted = 1u << 3,
+        SpeculationOwnerTaskPending = 1u << 4,
+        SpeculationTimeChanged = 1u << 5,
+        SpeculationResetChanged = 1u << 6,
+        SpeculationAdvanceLimitChanged = 1u << 7,
+        SpeculationRevisionExhausted = 1u << 8,
+    };
+    struct SpeculationFrontier {
+        uint64_t token = 0;
+        uint64_t openedNs = 0;
+        uint64_t deadlineNs = 0; // first boundary; grants still require admission
+        uint32_t changes = 0;  // sticky for the lifetime of this fence
+        bool invalidated() const { return changes != 0; }
+    };
+    /** Owner-only observation of a live fence. Caps the requested horizon at
+     * EVERY queued event, including quiet observers; later queries cannot
+     * extend it. Detects Scheduler ingress, not arbitrary board/RAM writers.
+     * An unchanged result is a point-in-time observation, NOT an atomic
+     * acceptance lease or permission to skip solver/producer callbacks.
+     * No work or native callback is executed by this query. */
+    SpeculationFrontier speculationFrontier(uint64_t token,uint64_t requestedDeadlineNs);
     /** Arma no instante `timeNs` (kTimerOff desarma). Quem decide o prazo sob o próprio mutex e só depois chama
      * aqui numera as decisões em `version`: uma mais velha que chegue atrasada não desfaz a mais nova. O callback
      * já retirado da fila por outra thread ainda roda: o dono confere o prazo dele. */
@@ -503,6 +528,7 @@ private:
 
     void pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, LockstepSync sync);
     void publishQueueLocked() {
+        if (m_queueRevision != UINT64_MAX) ++m_queueRevision;
         m_pendingEventSnapshot.store(m_events.size(), std::memory_order_relaxed);
         m_nextEventSnapshotNs.store(m_events.nextTimeNs(), std::memory_order_release);
         m_nextHardEventSnapshotNs.store(m_events.nextHardTimeNs(), std::memory_order_release);
@@ -548,6 +574,14 @@ private:
     std::function<void()> m_speculationRollback;
     uint64_t m_speculationToken = 0;
     uint64_t m_speculationSerial = 0;
+    uint64_t m_queueRevision = 0;
+    uint64_t m_speculationQueueRevision = 0;
+    uint64_t m_speculationWorkGeneration = 0;
+    uint64_t m_speculationAdvanceGeneration = 0;
+    uint64_t m_speculationResetGeneration = 0;
+    uint64_t m_speculationOpenedNs = 0;
+    uint64_t m_speculationDeadlineNs = UINT64_MAX;
+    uint32_t m_speculationChanges = 0;
     std::thread::id m_speculationOwner;
     std::thread::id m_settledCallbackOwner;
     bool m_speculationDraining = false;

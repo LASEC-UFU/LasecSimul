@@ -1,0 +1,154 @@
+"""Rebuild Scheduler consumers and verify speculative ingress invalidation.
+SPDX-License-Identifier: GPL-3.0-or-later
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+from native_packet_sdk import sha, save, environment
+from prepare_provider_resources import dependencies
+from test_context_retirement import verify
+from test_causal_inputs import decode_trace
+
+
+def main():
+    if not __debug__:raise SystemExit('Run without -O')
+    p=argparse.ArgumentParser(description=__doc__)
+    for name in ('native','checkpoint','fence','causal','vs','output'):p.add_argument('--'+name,type=Path,required=True)
+    a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
+    native=json.loads(a.native.read_text(encoding='utf-8'));verify(native)
+    prior=json.loads(a.fence.read_text(encoding='utf-8'));causal=json.loads(a.causal.read_text(encoding='utf-8'))
+    checkpoint=json.loads(a.checkpoint.read_text(encoding='utf-8'))
+    assert prior['passed'] and prior['functionalProcesses']==76 and causal['passed'] and causal['functionalProcesses']==72
+    for r in (prior,causal,checkpoint):
+        for group in ('generated','artifacts'):
+            for f,h in r[group].items():assert sha(f)==h,f
+    project=Path(__file__).resolve().parents[3]
+    sources=dict(scheduler=project/'core/src/simulation/Scheduler.cpp',
+        frontier=project/'core/test/core/simulation/SchedulerSpeculationFrontierTest.cpp',
+        retention=project/'core/test/core/simulation/SchedulerOwnerRetentionTest.cpp',
+        fence=project/'engine/tests/core_checked_scheduler_checkpoint.cpp',causal=project/'engine/tests/core_checked_causal_inputs.cpp')
+    dll=a.checkpoint.resolve().parent/'normal/checkpoint-api.dll';assert sha(dll)==checkpoint['artifacts'][str(dll)]
+    descriptor=next(Path(f) for f in checkpoint['inputs'] if f.endswith('.lqchip'));assert sha(descriptor)==checkpoint['inputs'][str(descriptor)]
+    inputs={str(f.resolve()):sha(f) for f in [a.native,a.checkpoint,a.fence,a.causal,Path(__file__),
+        project/'engine/integration/qemu-static/test_causal_inputs.py',dll,descriptor,*sources.values()]}
+    artifacts,generated,closures,reused,commands={},{},{},{},[]
+    env=environment(Path(native['sdkRoot']))
+    for key in list(env):
+        if key.startswith(('LQEMU_','LASECSIMUL_')):env.pop(key)
+    env['LASECSIMUL_LQEMU_CLOCK']='rational'
+
+    def run(name,cmd,run_env=env,negative=False):
+        cmd=list(map(str,cmd));r=subprocess.run(cmd,cwd=out,env=run_env,capture_output=True,timeout=180)
+        log=out/(name+'.log');log.write_bytes(r.stdout+r.stderr);artifacts[str(log)]=sha(log)
+        commands.append(dict(name=name,command=cmd,cwd=str(out),returncode=r.returncode,log=str(log)))
+        assert r.returncode==(1 if negative else 0),(name,r.returncode,log)
+        return (r.stdout+r.stderr).decode('utf-8',errors='replace')
+
+    batch=a.vs/'VC/Auxiliary/Build/vcvarsall.bat';inputs[str(batch.resolve())]=sha(batch)
+    script=out/'msvc-env.cmd';script.write_text('@echo off\ncall "'+str(batch)+'" amd64 >nul\nif errorlevel 1 exit /b %errorlevel%\nset\n',encoding='utf-8')
+    generated[str(script)]=sha(script)
+    r=subprocess.run([str(Path(os.environ['SystemRoot'])/'System32/cmd.exe'),'/d','/c',str(script)],capture_output=True,timeout=60);assert not r.returncode
+    values=dict(line.split('=',1) for line in r.stdout.decode(errors='replace').splitlines() if '=' in line and not line.startswith('='))
+    msvc_env=dict(env)
+    for key in ('PATH','INCLUDE','LIB','LIBPATH','VCToolsInstallDir'):msvc_env[key]=next(v for k,v in values.items() if k.upper()==key.upper())
+    msvc_env['VSLANG']='1033'
+    gcc=Path(native['sdkRoot'])/'bin/g++.exe';msvc=Path(msvc_env['VCToolsInstallDir'])/'bin/Hostx64/x64/cl.exe'
+    for f in (gcc,msvc):
+        assert sha(f)==prior['inputs'][str(f)];inputs[str(f)]=sha(f)
+    includes=[project/'core/src',project/'engine/cpu/include'];executables={};objects={}
+    for label,compiler,run_env in (('gcc',gcc,env),('msvc',msvc,msvc_env)):
+        folder=out/label;folder.mkdir();old=[];objects[label]={}
+        # Reuse only units whose own complete dependency closure is unchanged.
+        # In particular, no unit including Scheduler.hpp may be reused.
+        for stem in ('CheckedCpuSession','CheckedCpuService'):
+            obj=a.fence.resolve().parent/label/(stem+'.obj');dep=obj.with_suffix('.deps')
+            assert sha(obj)==prior['artifacts'][str(obj)] and sha(dep)==prior['generated'][str(dep)]
+            source=project/'core/src/mcu/lqemu'/(stem+'.cpp');assert sha(source)==prior['inputs'][str(source)]
+            deps=dependencies(dep.read_bytes(),a.fence.resolve().parent) if label=='gcc' else [Path(f) for f in json.loads(dep.read_text(encoding='utf-8-sig'))['Data']['Includes']]+[source]
+            assert not any(f.name=='Scheduler.hpp' for f in deps)
+            for f in deps:
+                assert sha(f)==prior['closures'][str(f.resolve())],f;closures[str(f.resolve())]=sha(f)
+            old.append(obj);reused[str(obj)]=sha(obj)
+        for kind,source in sources.items():
+            obj=folder/(kind+'.obj');dep=folder/(kind+'.deps')
+            if label=='gcc':
+                cmd=[compiler,'-std=c++20','-O2','-Wall','-Wextra','-Werror','-Wno-cast-function-type','-Wno-misleading-indentation',
+                     '-Wno-volatile','-Wno-unused-but-set-variable',*['-I'+str(f) for f in includes],'-MD','-MT','lqemu','-MF',dep,'-c',source,'-o',obj]
+            else:
+                cmd=[compiler,'/nologo','/std:c++20','/EHsc','/W4','/WX','/O2','/MD','/D_CRT_SECURE_NO_WARNINGS',
+                     *['/I'+str(f) for f in includes],'/sourceDependencies',dep,'/c',source,'/Fo'+str(obj)]
+            run('compile-'+label+'-'+kind,cmd,run_env)
+            deps=dependencies(dep.read_bytes(),out) if label=='gcc' else [Path(f) for f in json.loads(dep.read_text(encoding='utf-8-sig'))['Data']['Includes']]+[source]
+            for f in deps:closures[str(f.resolve())]=sha(f)
+            generated[str(dep)]=sha(dep);artifacts[str(obj)]=sha(obj);objects[label][kind]=obj
+            if kind=='scheduler':continue
+            exe=folder/(kind+'.exe');linked=[objects[label]['scheduler'],obj]+(old if kind in ('fence','causal') else [])
+            flags=[*(['-municode'] if kind in ('fence','causal') else []),'-static-libgcc','-static-libstdc++',*linked,'-o',exe] if label=='gcc' else ['/nologo',*linked,'/Fe'+str(exe)]
+            run('link-'+label+'-'+kind,[compiler,*flags],run_env);artifacts[str(exe)]=sha(exe);executables[label,kind]=exe
+    for label in ('gcc','msvc'):
+        body=run('frontier-'+label,[executables[label,'frontier']]);assert 'Scheduler speculation frontier passed: scenarios=16' in body
+        body=run('retention-'+label,[executables[label,'retention']]);assert 'Scheduler resident owner: identity=stable' in body
+    observations=[]
+    for hz in (12000000,16000000,168000000):
+        traces=[];states=[]
+        for label in ('gcc','msvc'):
+            for mode in ('baseline','probe','cancel'):
+                trace=out/(label+'-'+str(hz)+'-'+mode+'.trace')
+                body=run('causal-'+label+'-'+str(hz)+'-'+mode,[executables[label,'causal'],dll,descriptor,hz,mode,trace])
+                assert 'Causal input replay passed' in body and 'quarantined' not in body and 'pending=0' in body
+                state=json.loads(next(s.split('=',1)[1] for s in body.splitlines() if s.startswith('causalInputs=')))
+                previous=next(r for r in causal['observations'] if (r['compiler'],r['hz'],r['mode'])==(label,hz,mode))
+                previous_trace=a.causal.resolve().parent/trace.name
+                assert state==previous['state'] and sha(trace)==previous['traceSha256'] and trace.read_bytes()==previous_trace.read_bytes()
+                data=trace.read_bytes();decoded=decode_trace(data,hz);traces.append(data);states.append(state);artifacts[str(trace)]=sha(trace)
+                if label=='gcc' and mode=='baseline':
+                    text=out/('decoded-trace-'+str(hz)+'.json');save(text,decoded);artifacts[str(text)]=sha(text)
+                observations.append(dict(compiler=label,hz=hz,mode=mode,state=state,traceSha256=sha(trace),priorTraceEqual=True))
+        assert all(t==traces[0] for t in traces) and all(s==states[0] for s in states)
+    fence_observations=[]
+    for hz in (12000000,16000000,168000000):
+        states=[];rams=[]
+        for label in ('gcc','msvc'):
+            for mode in ('baseline','return','explicit','throw','retry','reenter','stop','reset','worker'):
+                ram=out/('fence-'+label+'-'+str(hz)+'-'+mode+'.ram')
+                body=run('fence-'+label+'-'+str(hz)+'-'+mode,[executables[label,'fence'],dll,descriptor,hz,mode,ram])
+                assert 'Scheduler checkpoint fence passed:' in body and 'quarantined' not in body and 'pending=0' in body
+                state=json.loads(next(s.split('=',1)[1] for s in body.splitlines() if s.startswith('schedulerCheckpointState=')))
+                previous=next(r for r in prior['observations'] if (r['compiler'],r['hz'],r['mode'])==(label,hz,mode))
+                assert state==previous['state'] and sha(ram)==previous['ramSha256']
+                states.append(state);rams.append(ram.read_bytes());artifacts[str(ram)]=sha(ram)
+                fence_observations.append(dict(compiler=label,hz=hz,mode=mode,state=state,ramSha256=sha(ram)))
+        assert all(s==states[0] for s in states) and all(r==rams[0] for r in rams) and len(rams[0])==128*1024
+    mutations=[];header=project/'core/src/simulation/Scheduler.hpp';body=sources['scheduler'].read_text(encoding='utf-8')
+    for name,old,new,target,scenario in (
+        ('omit-queue-validation','if (m_queueRevision != m_speculationQueueRevision)', 'if (false)','source','unlocked'),
+        ('omit-work-generation','if (m_workGeneration.load(std::memory_order_acquire) != m_speculationWorkGeneration)', 'if (false)','source','pause-resume')):
+        folder=out/name;folder.mkdir();source=folder/'Scheduler.cpp';local_header=folder/'Scheduler.hpp'
+        text=header.read_text(encoding='utf-8');assert (text if target=='header' else body).count(old)==1
+        source.write_text(body.replace(old,new) if target=='source' else body,encoding='utf-8',newline='\n')
+        local_header.write_text(text.replace(old,new) if target=='header' else text,encoding='utf-8',newline='\n')
+        for f in (source,local_header):generated[str(f)]=sha(f)
+        obj=folder/'Scheduler.obj';exe=folder/'mutant.exe'
+        run('compile-'+name,[gcc,'-std=c++20','-O2','-Wno-volatile',*['-I'+str(f) for f in includes+[header.parent]],'-c',source,'-o',obj])
+        run('link-'+name,[gcc,'-static-libgcc','-static-libstdc++',obj,objects['gcc']['frontier'],'-o',exe])
+        artifacts[str(obj)]=sha(obj);artifacts[str(exe)]=sha(exe)
+        result=run('mutation-'+name,[exe,scenario],negative=True);assert 'frontier line' in result
+        mutations.append(dict(name=name,scenario=scenario,detected=True))
+    for group in (inputs,generated,artifacts,closures,reused):
+        for f,h in group.items():assert sha(f)==h,f
+    for r in (prior,causal,checkpoint):
+        for group in ('generated','artifacts'):
+            for f,h in r[group].items():assert sha(f)==h,f
+    verify(native)
+    save(out/'report.json',dict(passed=True,inputs=inputs,generated=generated,artifacts=artifacts,closures=closures,reusedObjects=reused,commands=commands,
+        observations=observations,fenceObservations=fence_observations,mutations=mutations,functionalProcesses=78,
+        frontierProcesses=2,frontierScenariosPerCompiler=16,retentionProcesses=2,causalProcesses=18,fenceProcesses=54,mutationProcesses=2,
+        byteExactTraces=True,priorCausalTracesEqual=True,coreObjectsRebuiltPerCompiler=5,coreObjectsReusedPerCompiler=2,
+        compilerJobs=1,nativeRebuild=False,providerPromoted=False,atomicAcceptanceImplemented=False,
+        continuousBatchReservationImplemented=False,fullAuditComplete=False))
+    print(json.dumps(dict(passed=True,functionalProcesses=78,compilers=['gcc','msvc'])))
+
+
+if __name__=='__main__':main()

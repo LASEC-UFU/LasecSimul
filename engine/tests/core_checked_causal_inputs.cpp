@@ -108,28 +108,36 @@ int wmain(int argc,wchar_t** argv) {
         snapshot(0x435055,false);
         if(done<384)scheduler.setTimer(pump,edge(done+1),LockstepSync::Soft,done+1);
     });
-    auto open=Scheduler::makeSettledTimer([&]{
-        LqCpuCheckpointState opened{};uint64_t rollbackToken=0;
+    // The fence can outlive an exceptional return from this callback.
+    auto opened=std::make_shared<LqCpuCheckpointState>();
+    auto open=Scheduler::makeSettledTimer([&,opened]{
+        uint64_t rollbackToken=0;
         if(probe) {
-            rollbackToken=scheduler.guardSpeculation([&]{
-                if(!opened.token)return;
-                LqCpuCheckpointResolution r{sizeof(r),0,opened.generation,opened.token,0};LqCpuCheckpointState out{};
+            rollbackToken=scheduler.guardSpeculation([&,opened]{
+                if(!opened->token)return;
+                LqCpuCheckpointResolution r{sizeof(r),0,opened->generation,opened->token,0};LqCpuCheckpointState out{};
                 CHECK(!cpu.resolveCheckpoint(r,out));insideProbe=false;++rollbacks;
                 CHECK(*ram==saved && !std::memcmp(&out.own,&initial.own,sizeof(out.own)));
                 for(unsigned i=0;i<16;++i)CHECK(reg(cpu,i)==savedRegs[i]);
             });
+            const auto frontier=scheduler.speculationFrontier(rollbackToken,edge(80));
+            CHECK(!frontier.invalidated() && frontier.openedNs==0 && frontier.deadlineNs==edge(80));
             LqCpuCheckpointConfig c{sizeof(c),LQ_CPU_CHECKPOINT_EXPERIMENTAL,initial.generation,16*1024*1024,0,0};
-            CHECK(!cpu.beginCheckpoint(c,opened) && opened.maximum_cycles==123);insideProbe=true;run(cpu,80);
+            CHECK(!cpu.beginCheckpoint(c,*opened) && opened->maximum_cycles==123);insideProbe=true;run(cpu,80);
             CHECK(*ram!=saved && reg(cpu,0)!=savedRegs[0]);
         }
         // All three modes enqueue from a producer thread at this FIFO point.
         // In the speculative modes, its work arrives after native CPU/RAM
         // have already passed both the first IRQ and the first DMA deadline.
         std::thread producer([&]{queueInputs();if(cancel)CHECK(cpu.requestExit());});producer.join();
+        if(probe){
+            const auto frontier=scheduler.speculationFrontier(rollbackToken,edge(80));
+            CHECK(frontier.invalidated() && frontier.deadlineNs==edge(41));
+            CHECK((frontier.changes&(Scheduler::SpeculationQueueChanged|Scheduler::SpeculationWorkArrived))==
+                (Scheduler::SpeculationQueueChanged|Scheduler::SpeculationWorkArrived));
+        }
         scheduler.setTimer(pump,edge(1),LockstepSync::Soft,1);
-        // This callback must not return with a rollback capturing stack data.
-        // Explicitly resolve while opened is alive; the automatic fence is
-        // exercised separately by core_checked_scheduler_checkpoint.cpp.
+        // Resolve after observing invalidation, before accepting any input.
         if(probe)scheduler.rollbackSpeculation(rollbackToken);
     });
     scheduler.setTimer(open,0,LockstepSync::Soft,1);

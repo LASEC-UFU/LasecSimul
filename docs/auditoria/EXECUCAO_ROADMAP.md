@@ -510,3 +510,20 @@ alegar teste do periférico DMA completo. Nenhum grant ampliado ou ganho de
 throughput demonstrado. Reserva contínua de produtores/observadores e aceite
 de lotes, IRQ100k/velocidades/soak globais, sete plataformas/fidelidade,
 lifecycle e SDK/fontes/notices/CI/distribuição continuam abertos. Meta ativa.
+
+R01/R10: [fronteira especulativa do Scheduler](FRONTEIRA_ESPECULATIVA_SCHEDULER_R10.md)
+acrescenta consulta dona/token, revisão saturante da fila, gerações de
+notificações/teto e causas persistentes de invalidação. Inclui quiet no
+horizonte e impede que consultas posteriores o ampliem. O cliente causal
+exige invalidação após as entradas tardias e usa estado compartilhado para
+o rollback sobreviver à saída excepcional do callback. Passaram 78 processos:
+dois de fronteira com 16 cenários por compilador, dois de retenção do owner,
+18 causais com traces anteriores idênticos, 54 de rollback e dois mutantes
+detectados. Scheduler e quatro clientes recompilados por GCC/MSVC; apenas
+Session/Service, sem dependência de Scheduler.hpp e com closure conferida,
+foram reutilizados. Sem rebuild nativo, um compilador por vez, 91 entradas
+textuais. A consulta é observação pontual, não reserva/aceitação atômica ou
+cobertura de escritores/leitores externos. Reserva contínua, preempção,
+lotes maiores/desempenho, IRQ100k/velocidades/soak globais, sete plataformas
+e fidelidade, lifecycle e SDK/fontes/notices/CI/distribuição seguem abertos.
+A meta permanece ativa.

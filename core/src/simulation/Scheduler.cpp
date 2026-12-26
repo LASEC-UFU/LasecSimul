@@ -233,7 +233,43 @@ uint64_t Scheduler::guardSpeculation(std::function<void()> rollback) {
     m_speculationRollback = std::move(rollback);
     m_speculationOwner = std::this_thread::get_id();
     m_speculationToken = ++m_speculationSerial;
+    m_speculationQueueRevision = m_queueRevision;
+    m_speculationWorkGeneration = m_workGeneration.load(std::memory_order_acquire);
+    m_speculationAdvanceGeneration = m_advanceLimitGeneration.load(std::memory_order_acquire);
+    m_speculationResetGeneration = m_resetGeneration.load(std::memory_order_acquire);
+    m_speculationOpenedNs = m_nowNs;
+    m_speculationDeadlineNs = UINT64_MAX;
+    m_speculationChanges = 0;
     return m_speculationToken;
+}
+
+Scheduler::SpeculationFrontier Scheduler::speculationFrontier(uint64_t token,uint64_t requestedDeadlineNs) {
+    std::lock_guard lock(m_mutex);
+    if (!token || token != m_speculationToken || m_speculationDraining ||
+        m_speculationOwner != std::this_thread::get_id())
+        throw std::logic_error("speculation frontier requires its live owner token");
+    if (requestedDeadlineNs < m_speculationOpenedNs)
+        throw std::invalid_argument("speculation deadline precedes its origin");
+    uint32_t changes = 0;
+    if (m_queueRevision != m_speculationQueueRevision) changes |= SpeculationQueueChanged;
+    if (m_workGeneration.load(std::memory_order_acquire) != m_speculationWorkGeneration)
+        changes |= SpeculationWorkArrived;
+    if (m_advanceLimitGeneration.load(std::memory_order_acquire) != m_speculationAdvanceGeneration)
+        changes |= SpeculationAdvanceLimitChanged;
+    if (m_queueRevision == UINT64_MAX) changes |= SpeculationRevisionExhausted;
+    {
+        std::lock_guard pendingLock(m_pendingDirtyMutex);
+        if (!m_dirty.empty() || !m_pendingDirty.empty()) changes |= SpeculationDirty;
+    }
+    if (m_paused.load(std::memory_order_acquire) || m_stopRequested.load(std::memory_order_acquire))
+        changes |= SpeculationInterrupted;
+    if (m_ownerTaskPending.load(std::memory_order_acquire)) changes |= SpeculationOwnerTaskPending;
+    if (m_nowNs != m_speculationOpenedNs) changes |= SpeculationTimeChanged;
+    if (m_resetGeneration.load(std::memory_order_acquire) != m_speculationResetGeneration)
+        changes |= SpeculationResetChanged;
+    m_speculationChanges |= changes;
+    m_speculationDeadlineNs = std::min({m_speculationDeadlineNs,requestedDeadlineNs,m_events.nextTimeNs()});
+    return {m_speculationToken,m_speculationOpenedNs,m_speculationDeadlineNs,m_speculationChanges};
 }
 
 void Scheduler::rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock) {
