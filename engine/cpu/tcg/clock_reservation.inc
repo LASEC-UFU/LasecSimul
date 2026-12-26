@@ -113,6 +113,15 @@ int lq_tcg_clock_reservation_publication(CPUState *cpu,bool *deferred)
     *deferred=true;return 0;
 }
 
+int lq_tcg_clock_reservation_sample(CPUState *cpu,uint64_t token,LqTcgClockSample *out)
+{
+    if(!out || !token || token!=lq_clock_reservation.token)return -EINVAL;
+    int status=reservation_live(cpu,true);if(status)return status;
+    LqTcgClockSample sample=lq_clock_reservation.saved;
+    sample.own=lq_clock_read(lq_cpu_clock_storage(cpu));
+    *out=sample;return 0;
+}
+
 int lq_tcg_clock_resolve(CPUState *cpu,uint64_t token,bool commit)
 {
     int status=reservation_context(cpu);if(status)return status;

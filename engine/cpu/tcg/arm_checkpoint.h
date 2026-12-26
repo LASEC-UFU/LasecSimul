@@ -1,7 +1,7 @@
 /* Composition-private experimental checkpoint. SPDX-License-Identifier: GPL-3.0-or-later */
 #ifndef LQEMU_TCG_ARM_CHECKPOINT_H
 #define LQEMU_TCG_ARM_CHECKPOINT_H
-#include "arm_instance.h"
+#include "arm_checkpoint_owner.h"
 #include "arm_restore_cpu.h"
 #include "arm_restore.h"
 #include "arm_checkpoint_barrier.h"
@@ -21,7 +21,6 @@
  */
 int lq_tcg_arm_checkpoint_begin(LqTcgArmInstance *,size_t memory_limit,uint64_t *);
 int lq_tcg_arm_checkpoint_resolve(LqTcgArmInstance *,uint64_t,bool commit);
-bool lq_tcg_arm_checkpoint_active(const LqTcgArmInstance *);
 int lq_tcg_arm_checkpoint_allowance(const LqTcgArmInstance *,uint64_t requested,uint64_t *allowed);
 /* Queue-preserving preflight: ptimer must still equal the owned snapshot.
  * Timer state/queue are not rewritten by checkpoint abort. */

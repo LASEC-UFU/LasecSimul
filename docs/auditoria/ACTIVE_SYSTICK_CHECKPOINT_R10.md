@@ -136,3 +136,13 @@ ligar lotes contínuos. Sete plataformas/fidelidade, lifecycle terminal,
 IRQ100k/velocidades globais, soak/RSS e SDK/fontes/notices/CI/distribuição
 permanecem abertos. A meta integral continua ativa; não há ganho novo de
 velocidade medido ou alegação de tempo real.
+
+## Avanço posterior: sessão do Core
+
+A [API opcional de checkpoint no Core](CHECKPOINT_API_CORE_R10.md) expõe
+query/begin/resolve por geração/token e valida o loader. Dezoito processos
+de Session GCC/MSVC usam a API real sem acionar hooks, com referência,
+aborto e confirmação; o total da campanha é 54 com ausência, rejeições e
+regressões. A PE conserva os 204 ordinais anteriores e acrescenta lookup
+no 205. O provedor continua privado: reserva de produtores/observadores e
+grants do Scheduler ainda não foram ligados.

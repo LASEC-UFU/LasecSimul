@@ -34,4 +34,7 @@ int lq_tcg_clock_resolve(CPUState *,uint64_t token,bool commit);
  * Errors preserve the output. The caller still owns timer dispatch policy.
  */
 int lq_tcg_clock_reservation_publication(CPUState *,bool *deferred);
+/* Private read-only state of a live reserved clock, with matching token.
+ * Validates the sealed domain/horizon and preserves output on refusal. */
+int lq_tcg_clock_reservation_sample(CPUState *,uint64_t token,LqTcgClockSample *);
 #endif

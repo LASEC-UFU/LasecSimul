@@ -12,6 +12,7 @@
 #include "lqemu/cpu_clock.h"
 #include "lqemu/cpu_idle.h"
 #include "lqemu/cpu_io_admission.h"
+#include "lqemu/cpu_checkpoint.h"
 #include "lqemu/cpu_step.h"
 #include "lqemu/cpu_step_events.h"
 
@@ -53,6 +54,10 @@ public:
     bool supportsIoAdmission() const;
     int ioAdmission(LqCpuIoAdmissionState&);
     int configureIoAdmission(const LqCpuIoAdmissionConfig&,LqCpuIoAdmissionState&);
+    bool supportsCheckpoint() const;
+    int checkpoint(LqCpuCheckpointState&);
+    int beginCheckpoint(const LqCpuCheckpointConfig&,LqCpuCheckpointState&);
+    int resolveCheckpoint(const LqCpuCheckpointResolution&,LqCpuCheckpointState&);
     int clock(LqCpuClockState& result);
     int setFrequency(uint64_t hz,LqCpuClockState& result);
     int setIrq(unsigned line,bool level);

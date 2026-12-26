@@ -10,7 +10,9 @@
 #include <thread>
 #include <utility>
 #ifdef _WIN32
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #endif
@@ -21,6 +23,7 @@ struct CheckedCpuSession::State {
     const LqCpuClockApi* clockApi=nullptr;
     const LqCpuIdleApi* idleApi=nullptr;
     const LqCpuIoAdmissionApi* ioApi=nullptr;
+    const LqCpuCheckpointApi* checkpointApi=nullptr;
     const LqCpuStepApi* stepApi=nullptr;
     const LqCpuStepEventsApi* stepEvents=nullptr;
     LqCpu* cpu=nullptr;
@@ -103,6 +106,14 @@ int CheckedCpuSession::start()
             (io->flags&~LQ_CPU_IO_ADMISSION_EXPERIMENTAL) || io->reserved || !io->get || !io->configure))
             throw std::runtime_error("checked IO admission capability is incompatible");
         m_state->ioApi=io;}
+    using CheckpointLookup=const LqCpuCheckpointApi*(*)(const char*,uint32_t);
+    const auto checkpointLookup=reinterpret_cast<CheckpointLookup>(GetProcAddress(module,"lq_cpu_checkpoint_api"));
+    if(checkpointLookup){const auto* checkpoint=checkpointLookup(engine,LQ_CPU_CHECKPOINT_API_VERSION);
+        if(checkpoint && (checkpoint->api_version!=LQ_CPU_CHECKPOINT_API_VERSION || checkpoint->struct_size<sizeof(LqCpuCheckpointApi) ||
+            checkpoint->flags!=LQ_CPU_CHECKPOINT_EXPERIMENTAL || checkpoint->reserved ||
+            !checkpoint->query || !checkpoint->begin || !checkpoint->resolve))
+            throw std::runtime_error("checked CPU library has an incompatible checkpoint capability");
+        m_state->checkpointApi=checkpoint;}
     using StepLookup=const LqCpuStepApi*(*)(const char*,uint32_t);
     const auto stepLookup=reinterpret_cast<StepLookup>(GetProcAddress(module,"lq_cpu_step_api"));
     if(stepLookup){const auto* stepApi=stepLookup(engine,LQ_CPU_STEP_API_VERSION);
@@ -227,6 +238,32 @@ int CheckedCpuSession::configureIoAdmission(const LqCpuIoAdmissionConfig& config
 {if(const int status=ownerStatus())return status;return m_state->ioApi?m_state->ioApi->configure(m_state->cpu,&config,&out):-ENOTSUP;}
 bool CheckedCpuSession::supportsStepPlanning() const
 {return !ownerStatus() && m_state->stepApi;}
+bool CheckedCpuSession::supportsCheckpoint() const
+{return !ownerStatus() && m_state->checkpointApi;}
+int CheckedCpuSession::checkpoint(LqCpuCheckpointState& out)
+{
+    if(const int status=ownerStatus())return status;
+    if(!m_state->checkpointApi)return -ENOTSUP;
+    LqCpuCheckpointState next;const int status=m_state->checkpointApi->query(m_state->cpu,&next);
+    if(!status)out=next;
+    return status;
+}
+int CheckedCpuSession::beginCheckpoint(const LqCpuCheckpointConfig& config,LqCpuCheckpointState& out)
+{
+    if(const int status=ownerStatus())return status;
+    if(!m_state->checkpointApi)return -ENOTSUP;
+    LqCpuCheckpointState next;const int status=m_state->checkpointApi->begin(m_state->cpu,&config,&next);
+    if(!status)out=next;
+    return status;
+}
+int CheckedCpuSession::resolveCheckpoint(const LqCpuCheckpointResolution& resolution,LqCpuCheckpointState& out)
+{
+    if(const int status=ownerStatus())return status;
+    if(!m_state->checkpointApi)return -ENOTSUP;
+    LqCpuCheckpointState next;const int status=m_state->checkpointApi->resolve(m_state->cpu,&resolution,&next);
+    if(!status)out=next;
+    return status;
+}
 int CheckedCpuSession::beginStep(LqCpuStepPlan& out)
 {if(const int s=ownerStatus())return s;return m_state->stepApi?m_state->stepApi->begin(m_state->cpu,&out):-ENOTSUP;}
 int CheckedCpuSession::finishStep(uint64_t token,LqCpuCheckedRun& out)

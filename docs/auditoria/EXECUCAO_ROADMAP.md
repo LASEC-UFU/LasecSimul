@@ -460,3 +460,18 @@ Sem promoção, Core/produtores/observadores, coortes, DMA/entrada tardia,
 WFI reservado ou throughput. Sete plataformas/fidelidade, lifecycle,
 velocidades/soak globais e SDK/fontes/notices/CI/distribuição continuam
 abertos; a meta integral permanece ativa.
+
+R01/R10: [capacidade de checkpoint na sessão Core](CHECKPOINT_API_CORE_R10.md)
+acrescenta tabela opcional versionada, geração/token, estado próprio real,
+budget/deadline e linha IRQ após commit. CheckedCpuSession valida a tabela e
+expõe query/begin/resolve com thread dona e outputs preservados. Passaram
+18 processos GCC/MSVC comparando referência/aborto/confirmação em três
+frequências, dois sem capacidade, dez rejeições de metadados antes de create
+e 24 regressões: 54 processos, com RAM completa e 16 registradores idênticos
+por frequência. Preservados 204 ordinais; lookup novo no 205, imports iguais.
+Corrigido guard NOMINMAX de Session/Service para compilar com o SDK GCC.
+Três unidades nativas recompiladas/719 reutilizadas, wrappers standalone
+nos dois compiladores e 82 entradas textuais. Sem promover provedor, rebuild
+global ou reserva de produtores/observadores/grants do Scheduler. Sete
+plataformas/fidelidade, lifecycle, IRQ100k/velocidades/soak globais e
+SDK/fontes/notices/CI/distribuição seguem abertos. A meta continua ativa.
