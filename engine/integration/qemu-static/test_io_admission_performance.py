@@ -15,6 +15,7 @@ def main():
     if not __debug__:raise SystemExit('Run without Python -O')
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('native','reference','benchmark','output'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--current-core',type=Path,help='Verified current production Core graph with separate uninstrumented/trace clients')
     a=p.parse_args();native=json.loads(a.native.read_text());base=json.loads(a.reference.read_text());bench=json.loads(a.benchmark.read_text())
     assert base['passed'] and native['passed'] and bench['passed'];verify(base);verify(native)
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);dll=Path(native['provider'])
@@ -40,6 +41,13 @@ def main():
     template=next(row['command'] for row in bench['commands'] if row['name']=='0-exclusive-reference')
     traced=next(row['command'][0] for row in bench['commands'] if row['name']=='reference-exclusive-trace')
     broken=next(row['command'][3] for row in bench['commands'] if row['name']=='reference-exclusive-negative')
+    for value in (*template[2:4],broken):assert sha(value)==bench['protected'][value],value
+    if a.current_core:
+        current=json.loads(a.current_core.read_text(encoding='utf-8'));assert current['passed'] and current['currentCoreObjectGraph']
+        inputs[str(a.current_core.resolve())]=sha(a.current_core)
+        for group in ('inputs','protected','artifacts'):
+            for file,digest in current[group].items():assert sha(file)==digest,file;protected[file]=digest
+        template=list(template);template[0]=current['binaries']['benchmark'];traced=current['binaries']['traced']
     providers={'reference':Path(base['provider']),'candidate':dll};states=[];streams=[]
     for variant,provider in providers.items():
         for backend in ('exclusive','service'):
@@ -66,7 +74,7 @@ def main():
     for file,digest in {**inputs,**protected,**artifacts}.items():assert sha(file)==digest,file
     save(out/'report.json',dict(passed=True,inputs=inputs,protected=protected,artifacts=artifacts,commands=commands,performance=measurements,statistics=stats,
         nativeReport=str(a.native.resolve()),nativeReportSha256=sha(a.native),mmioEqual=True,ramEqual=True,traceControls=trace_controls,
-        admissionEnabled=False,grantsChanged=False,compilerJobs=0,fullAuditComplete=False))
+        admissionEnabled=False,grantsChanged=False,currentCoreObjectGraph=bool(a.current_core),compilerJobs=0,fullAuditComplete=False))
     print(json.dumps(dict(passed=True,statistics=stats)))
 
 

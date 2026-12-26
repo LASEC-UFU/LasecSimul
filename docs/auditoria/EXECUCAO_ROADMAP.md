@@ -1,5 +1,16 @@
 # Execução da proposta auditada
 
+R10: [IRQ100k no Core atual e no provedor reconstruído](CUSTO_IRQ_CORE_ATUAL_R10.md)
+passou em 56 janelas pareadas, MMIO/RAM iguais e controles negativos.
+Razões medianas de 1,001582 no exclusivo e 1,001176 no serviço, com
+dispersão: não há ganho prático demonstrado; IRQ100k segue em 0,28–0,29x.
+Seis processos de amostragem do Core e 12 nativos foram separados da
+medição de throughput. `cycles` representou aproximadamente 1,25–1,93%
+do tempo estimado de `pump` no exclusivo; não se removeu sua validação nem
+se criou API para esse ganho pequeno. O caminho de fatias de uma instrução
+continua prioritário. Reserva contínua/aceitação atômica/lotes e os demais
+gates da auditoria permanecem abertos. Publicadas 128 entradas textuais.
+
 R02/R10: [replay do checkpoint público na receita nativa](REPLAY_CHECKPOINT_PUBLICO_R02.md)
 integra 23 alterações fechadas ao perfil anterior, com 34 payloads na
 combinação e launcher/carregadores congelados em pacote de 1.720 arquivos.
