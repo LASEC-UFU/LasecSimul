@@ -1,5 +1,14 @@
 # Desempenho, precisão e custo
 
+Atualização IRQ100k: a [preparação limitada a uma unidade](PREPARACAO_LIMITADA_IRQ_R10.md)
+preservou RAM e contador no fixture, mas não mostrou ganho consistente.
+Em 56 janelas, a mediana pareada foi −1,486% no exclusivo e +1,034% no serviço,
+com dispersão e apenas 3/14 pares mais rápidos no exclusivo. Três unidades
+foram recompiladas em DLL privada; a referência completa do SDK restaurado
+permanece aceita. A candidata não foi promovida. O teste conserva consulta
+de deadlines e não amplia grants; reserva/rollback de entradas contínuas
+e IRQ100k em tempo real continuam pendentes.
+
 Atualização arquitetural IRQ100k: a [prova nativa de rendezvous antes de MMIO](RENDEZVOUS_MMIO_R10.md) preservou estados/flags/clock e RAM em 164 processos, incluindo IRQ pendente e prazo externo no meio de ALU. No programa base, foram 44→10 chamadas run para o mesmo trabalho, com recusas repetidas de propósito. São contagens de chamadas, não throughput ou fator de aceleração. A capability ainda não está no Scheduler; grants de produção continuam conservadores. Esse mecanismo permite investigar amortização maior sem executar callback no futuro, mas depende de horizonte correto de entradas/eventos e admissão serializada. IRQ100k e demais gates seguem abertos.
 
 Atualização IRQ100k: o [experimento de contabilização preparada](CONTABILIZACAO_PREPARADA_R10.md) preservou MMIO/RAM no fixture, mas não foi promovido. Em 56 janelas, a mediana pareada observada foi +0,60% no exclusivo/+0,68% no serviço, com 8/14 pares melhores e razões muito dispersas. A candidata ficou em 0,294659x/0,293416x; não demonstra ganho estável ou solução de tempo real. A DLL completa v2 e os fontes de produção permanecem intactos; corpus geral, transições de timeline/concorrência e causalidade histórica não foram provados por esse teste.

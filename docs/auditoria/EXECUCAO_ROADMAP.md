@@ -1,5 +1,21 @@
 # Execução da proposta auditada
 
+R10: [preparação limitada a uma unidade](PREPARACAO_LIMITADA_IRQ_R10.md)
+testa uma candidata privada que conserva deadlines, peers/lockstep, relógio
+global e finalização, evitando o orçamento grande antes do limite efetivo.
+Recompiladas três unidades/719 reutilizadas, sem modificar produto, SDK,
+ABI pública ou grants. Em 56 janelas IRQ100k, todas com 10.000 IRQs,
+mediana pareada −1,486% no exclusivo (3/14 mais rápidos) e +1,034% no serviço
+(10/14), com dispersão. RAM completa e quatro controles passaram no fixture;
+afinidade restaurada e plano de energia preservado, sem compilação/profiling
+durante a medição. A candidata não foi promovida e não recebeu rebuild/corpus
+completos. Publicadas 81 entradas textuais; ZIP SHA-256
+`7d4c84e9e90e65ca932a2368c4020a60a3cf2f35d7943b642090b3410b0f1ba6`.
+Preparação limitada não resolve o gargalo. Reserva/rollback para lotes
+contínuos, IRQ100k em tempo real, sete plataformas/fidelidade, lifecycle,
+soak/RSS, SDK/fontes/notices/CI/distribuição e velocidades globais seguem
+abertos. A meta integral permanece ativa.
+
 R02: [reconstrução ARM com runtime do SDK restaurado](SDK_RUNTIME_REBUILD_R02.md)
 compõe 61 archives assinados/17.970 arquivos com o bundle de 14 payloads,
 sem mudar esses fontes nativos. O perfil explícito confere inventário completo
