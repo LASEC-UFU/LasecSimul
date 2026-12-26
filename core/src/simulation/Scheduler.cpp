@@ -223,6 +223,49 @@ bool Scheduler::settleUntilStableLocked(std::unique_lock<std::mutex>& lock) {
     return hadWork;
 }
 
+uint64_t Scheduler::guardSpeculation(std::function<void()> rollback) {
+    std::lock_guard lock(m_mutex);
+    if (!rollback || m_settledCallbackOwner != std::this_thread::get_id() ||
+        m_speculationToken || m_speculationDraining)
+        throw std::logic_error("speculation requires an exclusive settled callback");
+    if (m_speculationSerial == UINT64_MAX)
+        throw std::overflow_error("speculation token exhausted");
+    m_speculationRollback = std::move(rollback);
+    m_speculationOwner = std::this_thread::get_id();
+    m_speculationToken = ++m_speculationSerial;
+    return m_speculationToken;
+}
+
+void Scheduler::rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock) {
+    if (m_speculationDraining)
+        throw std::logic_error("recursive speculation rollback");
+    if (!m_speculationToken) return;
+    if (m_speculationOwner != std::this_thread::get_id())
+        throw std::logic_error("speculation rollback requires its owner");
+    auto rollback = std::move(m_speculationRollback);
+    m_speculationDraining = true;
+    lock.unlock();
+    try {
+        rollback();
+    } catch (...) {
+        lock.lock();
+        m_speculationRollback = std::move(rollback);
+        m_speculationDraining = false;
+        throw;
+    }
+    lock.lock();
+    m_speculationDraining = false;
+    m_speculationToken = 0;
+    m_speculationOwner = {};
+}
+
+void Scheduler::rollbackSpeculation(uint64_t token) {
+    std::unique_lock lock(m_mutex);
+    if (!token || token != m_speculationToken)
+        throw std::logic_error("stale speculation token");
+    rollbackSpeculationLocked(lock);
+}
+
 bool Scheduler::processNextEventLocked(std::unique_lock<std::mutex>& lock) {
     EventQueue::Event event = m_events.popNext();
     publishQueueLocked();
@@ -237,9 +280,21 @@ bool Scheduler::processNextEventLocked(std::unique_lock<std::mutex>& lock) {
     if (!callback) return true;
     m_quietEvent = false;
     const size_t dirtyBefore = m_dirty.size();
+    const auto previousOwner = m_settledCallbackOwner;
+    m_settledCallbackOwner = event.timer && event.timer->m_afterSettled
+        ? std::this_thread::get_id() : std::thread::id{};
     lock.unlock();
-    callback();
+    try {
+        callback();
+    } catch (...) {
+        lock.lock();
+        m_settledCallbackOwner = previousOwner;
+        rollbackSpeculationLocked(lock);
+        throw;
+    }
     lock.lock();
+    m_settledCallbackOwner = previousOwner;
+    rollbackSpeculationLocked(lock);
     mergePendingDirtyLocked();
     return !m_quietEvent || m_dirty.size() != dirtyBefore;
 }
@@ -304,6 +359,11 @@ void Scheduler::reconcileAcceptedInputsLocked(std::unique_lock<std::mutex>& lock
 }
 
 void Scheduler::runUntil(uint64_t targetTimeNs) {
+    // Recover a failed rollback before any artifact, command or model callback.
+    {
+        std::unique_lock lock(m_mutex);
+        rollbackSpeculationLocked(lock);
+    }
     if (m_ownerParked.load(std::memory_order_acquire) && !isCurrentThreadWorker()) {
         submitOwnerTask([this,targetTimeNs]{runUntil(targetTimeNs);}).get();
         return;
@@ -520,7 +580,8 @@ void Scheduler::resetStateLocked() {
 void Scheduler::parkOwnerAndReset() {
     if(!isCurrentThreadWorker())throw std::runtime_error("parkOwnerAndReset requires an owner task");
     {
-        std::lock_guard lock(m_mutex);
+        std::unique_lock lock(m_mutex);
+        rollbackSpeculationLocked(lock);
         m_ownerParked.store(true,std::memory_order_release);
         resetStateLocked();
     }
@@ -539,6 +600,10 @@ std::future<void> Scheduler::submitOwnerTask(std::function<void()> action) {
     signalWorkAvailable();return future;
 }
 void Scheduler::start() {
+    {
+        std::unique_lock lock(m_mutex);
+        rollbackSpeculationLocked(lock);
+    }
     if (m_failNextStartForTesting.exchange(false, std::memory_order_acq_rel))
         throw std::runtime_error("Scheduler::start failure injected for test");
     if(hasOwnerWorker() && m_ownerParked.load(std::memory_order_acquire)) {
@@ -955,6 +1020,12 @@ void Scheduler::start() {
 }
 
 void Scheduler::stop() {
+    {
+        std::unique_lock lock(m_mutex);
+        if (m_speculationDraining || (m_speculationToken &&
+            (m_speculationOwner == std::this_thread::get_id() || !m_thread.joinable())))
+            rollbackSpeculationLocked(lock);
+    }
     m_stopRequested.store(true);
     // O contador atômico de trabalho torna o wake linearizável mesmo se ele ocorrer antes de a
     // worker entrar no bloqueio de baixo nível. Mantemos a troca sob m_mutex para preservar também

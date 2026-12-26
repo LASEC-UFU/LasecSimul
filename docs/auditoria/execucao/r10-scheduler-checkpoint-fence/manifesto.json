@@ -1,0 +1,1695 @@
+{
+  "passed": true,
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "f56d466e5bb3450c38953e73a3af4d9ee0cb1d07188aecc88ea131a55650cc58",
+  "textEntries": 89,
+  "entrySha256": {
+    "report.json": "d0edd504240634620dc57ceddbcf04cfebc427634058fbd0d1076ff83b11d90a",
+    "logs/fence-gcc-12000000-baseline.log": "06bbb0d0bcef55485ff6e69d1f325e1511bf74c14e3d4fcaa827df71e55961bf",
+    "logs/fence-gcc-12000000-return.log": "a91bdbcc4c93438894f9f42fdba82c3cb3b519f17d39a5cb61e2885c485b2365",
+    "logs/fence-gcc-12000000-explicit.log": "a91bdbcc4c93438894f9f42fdba82c3cb3b519f17d39a5cb61e2885c485b2365",
+    "logs/fence-gcc-12000000-throw.log": "238257a089ec241b1e75d0a4f73a7d6510025c1c65a2ce5cf67c4a14c4ed5350",
+    "logs/fence-gcc-12000000-retry.log": "167797701ff6d99af44ce8f0f8ae18c26a4f438d44bb7ecabb45a5c472af77e3",
+    "logs/fence-gcc-12000000-reenter.log": "f206deff5fad9013365334960dc5595c9050d35b9194c4e9763d85cae599ed57",
+    "logs/fence-gcc-12000000-stop.log": "d89d17de27200a8ea1b4d3c5fcdf6e05573bf838d23a13af21625d3597c4573b",
+    "logs/fence-gcc-12000000-reset.log": "47b3c3ddbdb3ecadce89d3bbfb3641e39fe0bc645ad984ac2f9e491146afee95",
+    "logs/fence-gcc-12000000-worker.log": "2e21728e8bf82d00750f02f79bdc4104bf1dce0659b27c95f0e002aafc07e5d4",
+    "logs/fence-msvc-12000000-baseline.log": "06bbb0d0bcef55485ff6e69d1f325e1511bf74c14e3d4fcaa827df71e55961bf",
+    "logs/fence-msvc-12000000-return.log": "a91bdbcc4c93438894f9f42fdba82c3cb3b519f17d39a5cb61e2885c485b2365",
+    "logs/fence-msvc-12000000-explicit.log": "a91bdbcc4c93438894f9f42fdba82c3cb3b519f17d39a5cb61e2885c485b2365",
+    "logs/fence-msvc-12000000-throw.log": "238257a089ec241b1e75d0a4f73a7d6510025c1c65a2ce5cf67c4a14c4ed5350",
+    "logs/fence-msvc-12000000-retry.log": "167797701ff6d99af44ce8f0f8ae18c26a4f438d44bb7ecabb45a5c472af77e3",
+    "logs/fence-msvc-12000000-reenter.log": "f206deff5fad9013365334960dc5595c9050d35b9194c4e9763d85cae599ed57",
+    "logs/fence-msvc-12000000-stop.log": "d89d17de27200a8ea1b4d3c5fcdf6e05573bf838d23a13af21625d3597c4573b",
+    "logs/fence-msvc-12000000-reset.log": "47b3c3ddbdb3ecadce89d3bbfb3641e39fe0bc645ad984ac2f9e491146afee95",
+    "logs/fence-msvc-12000000-worker.log": "2e21728e8bf82d00750f02f79bdc4104bf1dce0659b27c95f0e002aafc07e5d4",
+    "logs/fence-gcc-16000000-baseline.log": "5ce1707b043afbb1f8d1bd42a25ed5056a5b922393557c5c07f17737e23b5335",
+    "logs/fence-gcc-16000000-return.log": "0ee0cd4a5544d974885c8e7881469e66535bfed3a77394df2cbe0b71dfc0981b",
+    "logs/fence-gcc-16000000-explicit.log": "0ee0cd4a5544d974885c8e7881469e66535bfed3a77394df2cbe0b71dfc0981b",
+    "logs/fence-gcc-16000000-throw.log": "a50f7eebd2d586496ecc96f9bd60e1914d69d9b8e8980ccc6aeff2a489b6bc45",
+    "logs/fence-gcc-16000000-retry.log": "2d7510388a363af8dc52ab8c1015ad932de5eebccbb43be770fa01dbc6a9c2bd",
+    "logs/fence-gcc-16000000-reenter.log": "4c18d18a766c3bbac5bcc545155af3ff628d63a4b1f8a76e1a72c53cc026ad54",
+    "logs/fence-gcc-16000000-stop.log": "43cb669bf9e3f948ffedd6f7e706563bcb1257c97f35601ae7e8d530084ef9c5",
+    "logs/fence-gcc-16000000-reset.log": "8f6a93deecf2bf5cc998a3799566ac8c83ae0c53eb763afe138d6904081afe07",
+    "logs/fence-gcc-16000000-worker.log": "9bc8753efda04e99ac38968b76afa5ed84f4635b8136fc9e6790047f636f5e50",
+    "logs/fence-msvc-16000000-baseline.log": "5ce1707b043afbb1f8d1bd42a25ed5056a5b922393557c5c07f17737e23b5335",
+    "logs/fence-msvc-16000000-return.log": "0ee0cd4a5544d974885c8e7881469e66535bfed3a77394df2cbe0b71dfc0981b",
+    "logs/fence-msvc-16000000-explicit.log": "0ee0cd4a5544d974885c8e7881469e66535bfed3a77394df2cbe0b71dfc0981b",
+    "logs/fence-msvc-16000000-throw.log": "a50f7eebd2d586496ecc96f9bd60e1914d69d9b8e8980ccc6aeff2a489b6bc45",
+    "logs/fence-msvc-16000000-retry.log": "2d7510388a363af8dc52ab8c1015ad932de5eebccbb43be770fa01dbc6a9c2bd",
+    "logs/fence-msvc-16000000-reenter.log": "4c18d18a766c3bbac5bcc545155af3ff628d63a4b1f8a76e1a72c53cc026ad54",
+    "logs/fence-msvc-16000000-stop.log": "43cb669bf9e3f948ffedd6f7e706563bcb1257c97f35601ae7e8d530084ef9c5",
+    "logs/fence-msvc-16000000-reset.log": "8f6a93deecf2bf5cc998a3799566ac8c83ae0c53eb763afe138d6904081afe07",
+    "logs/fence-msvc-16000000-worker.log": "9bc8753efda04e99ac38968b76afa5ed84f4635b8136fc9e6790047f636f5e50",
+    "logs/fence-gcc-168000000-baseline.log": "1f22be3b900d449f6a820816864b9e0278952787f2d5676f36713d22d3d2cb0d",
+    "logs/fence-gcc-168000000-return.log": "50315082f8ca6b1e5b078487ec35738fdd8901ad2cbc5c881f050d1577a9ced8",
+    "logs/fence-gcc-168000000-explicit.log": "50315082f8ca6b1e5b078487ec35738fdd8901ad2cbc5c881f050d1577a9ced8",
+    "logs/fence-gcc-168000000-throw.log": "316dca5d7a190fb8801ed6f5c182610007ec85daf85e34675ee83acec283f27f",
+    "logs/fence-gcc-168000000-retry.log": "1d5dba303231aefd739e2eca0fcf87c65ff4bef5c33e736ef010a01d59dbf1d7",
+    "logs/fence-gcc-168000000-reenter.log": "7068fca71a0bfd1013ef5621094200e096491ea3a01687f96adbb17d9bd12e18",
+    "logs/fence-gcc-168000000-stop.log": "1494f7cf54a0c9f9d0a09cd65eacc2ed878278a78cf5eb56222b33c7f4c3cdec",
+    "logs/fence-gcc-168000000-reset.log": "b543d3205d70fbdcbde5e47c7d786a998cf4b9e6f9a247ed2efb0247293a8db8",
+    "logs/fence-gcc-168000000-worker.log": "e3d6a036d1e2dcd66a249469ac1d7945ffbca3de7c7027205d7da620fd1d56a3",
+    "logs/fence-msvc-168000000-baseline.log": "1f22be3b900d449f6a820816864b9e0278952787f2d5676f36713d22d3d2cb0d",
+    "logs/fence-msvc-168000000-return.log": "50315082f8ca6b1e5b078487ec35738fdd8901ad2cbc5c881f050d1577a9ced8",
+    "logs/fence-msvc-168000000-explicit.log": "50315082f8ca6b1e5b078487ec35738fdd8901ad2cbc5c881f050d1577a9ced8",
+    "logs/fence-msvc-168000000-throw.log": "316dca5d7a190fb8801ed6f5c182610007ec85daf85e34675ee83acec283f27f",
+    "logs/fence-msvc-168000000-retry.log": "1d5dba303231aefd739e2eca0fcf87c65ff4bef5c33e736ef010a01d59dbf1d7",
+    "logs/fence-msvc-168000000-reenter.log": "7068fca71a0bfd1013ef5621094200e096491ea3a01687f96adbb17d9bd12e18",
+    "logs/fence-msvc-168000000-stop.log": "1494f7cf54a0c9f9d0a09cd65eacc2ed878278a78cf5eb56222b33c7f4c3cdec",
+    "logs/fence-msvc-168000000-reset.log": "b543d3205d70fbdcbde5e47c7d786a998cf4b9e6f9a247ed2efb0247293a8db8",
+    "logs/fence-msvc-168000000-worker.log": "e3d6a036d1e2dcd66a249469ac1d7945ffbca3de7c7027205d7da620fd1d56a3",
+    "logs/regression-core-gcc-12000000-baseline.log": "67a32ab8124246dc0dbf775a740e17e646aae93cbb0286bbea6c7f985a399719",
+    "logs/regression-core-gcc-12000000-abort.log": "67a32ab8124246dc0dbf775a740e17e646aae93cbb0286bbea6c7f985a399719",
+    "logs/regression-core-gcc-12000000-commit.log": "67a32ab8124246dc0dbf775a740e17e646aae93cbb0286bbea6c7f985a399719",
+    "logs/regression-core-msvc-12000000-baseline.log": "67a32ab8124246dc0dbf775a740e17e646aae93cbb0286bbea6c7f985a399719",
+    "logs/regression-core-msvc-12000000-abort.log": "67a32ab8124246dc0dbf775a740e17e646aae93cbb0286bbea6c7f985a399719",
+    "logs/regression-core-msvc-12000000-commit.log": "67a32ab8124246dc0dbf775a740e17e646aae93cbb0286bbea6c7f985a399719",
+    "logs/regression-core-gcc-16000000-baseline.log": "9e41927701040790255847ed5a21017d830f5148dbc83b20d576da45fd2e0316",
+    "logs/regression-core-gcc-16000000-abort.log": "9e41927701040790255847ed5a21017d830f5148dbc83b20d576da45fd2e0316",
+    "logs/regression-core-gcc-16000000-commit.log": "9e41927701040790255847ed5a21017d830f5148dbc83b20d576da45fd2e0316",
+    "logs/regression-core-msvc-16000000-baseline.log": "9e41927701040790255847ed5a21017d830f5148dbc83b20d576da45fd2e0316",
+    "logs/regression-core-msvc-16000000-abort.log": "9e41927701040790255847ed5a21017d830f5148dbc83b20d576da45fd2e0316",
+    "logs/regression-core-msvc-16000000-commit.log": "9e41927701040790255847ed5a21017d830f5148dbc83b20d576da45fd2e0316",
+    "logs/regression-core-gcc-168000000-baseline.log": "13e620138335d55e3c0c764ac55919a8af3819618e1435332a21b94576afa161",
+    "logs/regression-core-gcc-168000000-abort.log": "13e620138335d55e3c0c764ac55919a8af3819618e1435332a21b94576afa161",
+    "logs/regression-core-gcc-168000000-commit.log": "13e620138335d55e3c0c764ac55919a8af3819618e1435332a21b94576afa161",
+    "logs/regression-core-msvc-168000000-baseline.log": "13e620138335d55e3c0c764ac55919a8af3819618e1435332a21b94576afa161",
+    "logs/regression-core-msvc-168000000-abort.log": "13e620138335d55e3c0c764ac55919a8af3819618e1435332a21b94576afa161",
+    "logs/regression-core-msvc-168000000-commit.log": "13e620138335d55e3c0c764ac55919a8af3819618e1435332a21b94576afa161",
+    "logs/owner-retention-gcc.log": "430b8fae75bf5ba18c811fac4cbb552a630f1e26098b753b5068cd8152c21a75",
+    "logs/owner-retention-msvc.log": "430b8fae75bf5ba18c811fac4cbb552a630f1e26098b753b5068cd8152c21a75",
+    "logs/mutation-omit-return-rollback.log": "a07f80560561ff017e764ee2de0ac03f58440d76f5581dad46e0a639340d338c",
+    "logs/mutation-omit-exception-rollback.log": "a07f80560561ff017e764ee2de0ac03f58440d76f5581dad46e0a639340d338c",
+    "source/engine/integration/qemu-static/test_scheduler_checkpoint.py": "e0fda6938c1758b94dd4d86f2476525ac7160027498147adf1b3dcc425b4e2e9",
+    "source/core/src/mcu/lqemu/CheckedCpuSession.cpp": "b67bda7cd59593a857a45e3c42c1b814c0af8d34216404a7fe587b5a897e9b2e",
+    "source/core/src/mcu/lqemu/CheckedCpuService.cpp": "5fa8f1e703235548c9ff8f9207f9cf6c7973a55140bf0a45e9b6983e4c8137da",
+    "source/core/src/simulation/Scheduler.cpp": "b69af79761161dda7ee2ae0afbc5d4d4727c1b43238fd9c62109edc25949b5c1",
+    "source/engine/tests/core_checked_scheduler_checkpoint.cpp": "8745ffdfca9daf099107684e75c64ae2109b756b44af5ea171d80b79e260962c",
+    "source/core/test/core/simulation/SchedulerOwnerRetentionTest.cpp": "ec8ec05cad8a17a178e75a2a1f5c403b2277fdfeb45f5cd25ed9d7611b5684a9",
+    "source/core/src/mcu/lqemu/CheckedCpuSession.hpp": "1229635a98239d4b04066d9728a095145f3fc7a86f11fb34af9038efcf394187",
+    "source/core/src/mcu/lqemu/CheckedCpuService.hpp": "fc0f217b2bf417a545f5a93063063aeccc2c6b4cf30b7632d74cba4d0e40c04a",
+    "source/core/src/simulation/Scheduler.hpp": "b3eeb278c8534ba6e9030421f1201de84e3ff2b2350f78b7b9508efb5ade9ced",
+    "source/core/src/simulation/EventQueue.hpp": "f72b76cf0e0709d11b3d7db3ff9bf5461bbec73f5ad57ff92500c7c24a7ace3b",
+    "source/core/src/simulation/SparseSet.hpp": "dd334c55971d7f3c0f2eaf0feed40a52a4235e26445b7a621ac891f13157afeb",
+    "source/engine/integration/qemu-static/publish_scheduler_checkpoint.py": "f8b156ad43a3ac5554abb86f683633a74276ff3e6d69f1e60b1cada6ac89831d"
+  },
+  "functionalProcesses": 76,
+  "fenceProcesses": 54,
+  "regressionProcesses": 18,
+  "ownerRetentionProcesses": 2,
+  "mutationProcesses": 2,
+  "mutations": [
+    {
+      "name": "omit-return-rollback",
+      "mode": "return",
+      "detected": true
+    },
+    {
+      "name": "omit-exception-rollback",
+      "mode": "throw",
+      "detected": true
+    }
+  ],
+  "observations": [
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "return",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "explicit",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "throw",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "retry",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "reenter",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "stop",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "reset",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 12000000,
+      "mode": "worker",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "return",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "explicit",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "throw",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "retry",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "reenter",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "stop",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "reset",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 12000000,
+      "mode": "worker",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "return",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "explicit",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "throw",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "retry",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "reenter",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "stop",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "reset",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 16000000,
+      "mode": "worker",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "return",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "explicit",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "throw",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "retry",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "reenter",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "stop",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "reset",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 16000000,
+      "mode": "worker",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "return",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "explicit",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "throw",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "retry",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "reenter",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "stop",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "reset",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "gcc",
+      "hz": 168000000,
+      "mode": "worker",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "return",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "explicit",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "throw",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "retry",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "reenter",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "stop",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "reset",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "compiler": "msvc",
+      "hz": 168000000,
+      "mode": "worker",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    }
+  ],
+  "coreCompilers": [
+    "gcc",
+    "msvc"
+  ],
+  "fullRamEqual": true,
+  "compilerJobs": 1,
+  "nativeRebuild": false,
+  "providerPromoted": false,
+  "automaticProductSpeculation": false,
+  "continuousBatchReservationImplemented": false,
+  "sdkBodiesPublished": false,
+  "pcTelemetryPublished": false,
+  "fullAuditComplete": false
+}

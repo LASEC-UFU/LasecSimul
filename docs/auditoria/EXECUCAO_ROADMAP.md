@@ -475,3 +475,22 @@ nos dois compiladores e 82 entradas textuais. Sem promover provedor, rebuild
 global ou reserva de produtores/observadores/grants do Scheduler. Sete
 plataformas/fidelidade, lifecycle, IRQ100k/velocidades/soak globais e
 SDK/fontes/notices/CI/distribuição seguem abertos. A meta continua ativa.
+
+R01/R10: [barreira de checkpoint no Scheduler](BARREIRA_CHECKPOINT_SCHEDULER_R10.md)
+liga o rollback privado à saída dos temporizadores de estado aceito. Registro
+exclusivo na thread dona, token não reutilizado por reset, restauração fora
+do mutex e tratamento de exceção/reentrada impedem a próxima chamada do
+Scheduler de consumir o estado futuro. Uma restauração falha conserva a
+barreira até a dona completá-la. Sem especulação automática no produto.
+Passaram 54 cenários reais de CPU/Scheduler GCC/MSVC em três frequências,
+com RAM completa, registradores e relógio iguais à referência, solver dirty
+e observadores verificados; mais 18 regressões de checkpoint, duas de
+retenção do owner e dois mutantes detectados: 76 processos. Quatro fontes
+recompilados por compilador, sem rebuild nativo, e 89 entradas textuais.
+Ainda faltam a reserva contínua dos produtores/observadores, aceitação de
+lotes maiores e medição de ganho. Leitores externos de RAM precisam de
+protocolo próprio antes de habilitar o caminho no produto. A mudança de
+layout de Scheduler exige recompilar seus consumidores; os clientes desta
+campanha foram recompilados, sem alegar rebuild da aplicação inteira.
+Sete plataformas/fidelidade, lifecycle, IRQ100k/velocidades/soak globais e
+SDK/fontes/notices/CI/distribuição continuam abertos. A meta permanece ativa.

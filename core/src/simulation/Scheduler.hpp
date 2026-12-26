@@ -157,6 +157,16 @@ public:
     static std::shared_ptr<Timer> makeSettledTimer(EventCallback callback) {
         return std::make_shared<Timer>(std::move(callback),true);
     }
+    /** Experimental owner-only rollback fence, available only inside a settled
+     * timer callback. Register BEFORE opening private CPU state. The callback
+     * must not publish that state, call observers, or mutate accepted inputs.
+     * Rollback runs outside m_mutex before the timer returns to the Scheduler,
+     * including exceptional exits. This grants no future-time acceptance.
+     * A throwing rollback retains the fence and prevents further execution;
+     * its owner must retry rollbackSpeculation before destroying captured data.
+     * Only one fence is allowed. Tokens remain unique across reset(). */
+    uint64_t guardSpeculation(std::function<void()> rollback);
+    void rollbackSpeculation(uint64_t token);
     /** Arma no instante `timeNs` (kTimerOff desarma). Quem decide o prazo sob o próprio mutex e só depois chama
      * aqui numera as decisões em `version`: uma mais velha que chegue atrasada não desfaz a mais nova. O callback
      * já retirado da fila por outra thread ainda roda: o dono confere o prazo dele. */
@@ -516,6 +526,7 @@ private:
     bool artifactAnsweredSoon(uint64_t observedWork, uint64_t observedAdvance);
     /** Roda o próximo evento da fila. Devolve false quando ele declarou não ter mudado nada (noteQuietEvent()). */
     bool processNextEventLocked(std::unique_lock<std::mutex>& lock);
+    void rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock);
     void setNowLocked(uint64_t timeNs) {
         m_nowNs = timeNs;
         m_nowSnapshotNs.store(timeNs, std::memory_order_release);
@@ -534,6 +545,12 @@ private:
     /** Há marcações em m_pendingDirty: sem nenhuma, incorporá-las não custa um mutex por evento. */
     std::atomic<bool> m_hasPendingDirty{false};
     EventQueue m_events;
+    std::function<void()> m_speculationRollback;
+    uint64_t m_speculationToken = 0;
+    uint64_t m_speculationSerial = 0;
+    std::thread::id m_speculationOwner;
+    std::thread::id m_settledCallbackOwner;
+    bool m_speculationDraining = false;
     uint64_t m_nowNs = 0;
     std::atomic<uint64_t> m_nowSnapshotNs{0};
     std::atomic<uint64_t> m_resetGeneration{0};
