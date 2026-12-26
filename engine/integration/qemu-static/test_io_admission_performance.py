@@ -16,6 +16,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('native','reference','benchmark','output'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--current-core',type=Path,help='Verified current production Core graph with separate uninstrumented/trace clients')
+    p.add_argument('--reference-core',type=Path,help='Frozen historical Core clients for a Core comparison; keeps all historical artifacts strict')
     a=p.parse_args();native=json.loads(a.native.read_text());base=json.loads(a.reference.read_text());bench=json.loads(a.benchmark.read_text())
     assert base['passed'] and native['passed'] and bench['passed'];verify(base);verify(native)
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);dll=Path(native['provider'])
@@ -48,20 +49,33 @@ def main():
         for group in ('inputs','protected','artifacts'):
             for file,digest in current[group].items():assert sha(file)==digest,file;protected[file]=digest
         template=list(template);template[0]=current['binaries']['benchmark'];traced=current['binaries']['traced']
+    clients={'reference':template[0],'candidate':template[0]};traces={'reference':traced,'candidate':traced};historical_differences={}
+    if a.reference_core:
+        assert a.current_core
+        previous=json.loads(a.reference_core.read_text(encoding='utf-8'))
+        assert previous['passed'] and previous['currentCoreObjectGraph']
+        inputs[str(a.reference_core.resolve())]=sha(a.reference_core)
+        for group in ('inputs','protected','artifacts'):
+            for file,digest in previous[group].items():
+                path=Path(file);actual=sha(path)
+                if actual!=digest and group!='artifacts' and path.is_relative_to(ROOT) and path.suffix in ('.c','.h','.cpp','.hpp','.txt','.cmake','.py','.inc'):
+                    historical_differences[file]=dict(recordedSha256=digest,currentSha256=actual)
+                else:assert actual==digest,file;protected[file]=digest
+        clients['reference']=previous['binaries']['benchmark'];traces['reference']=previous['binaries']['traced']
     providers={'reference':Path(base['provider']),'candidate':dll};states=[];streams=[]
     for variant,provider in providers.items():
         for backend in ('exclusive','service'):
             state=out/(variant+'-'+backend+'-state.json')
-            raw=run('trace-'+variant+'-'+backend,[traced,provider,*template[2:10],backend,state])
+            raw=run('trace-'+variant+'-'+backend,[traces[variant],provider,*template[2:10],backend,state])
             stream=parse_trace(raw.decode());fixture_oracle(stream);streams.append(stream);states.append(json.loads(state.read_text()));artifacts[str(state)]=sha(state)
-            bad=[template[0],provider,*template[2:10],backend];bad[3]=broken
+            bad=[clients[variant],provider,*template[2:10],backend];bad[3]=broken
             assert b'before==warmup/(1000000000/hz)-1' in run('negative-'+variant+'-'+backend,bad,expected=1)
     for stream in streams:compare(streams[0],stream)
     assert all(state==states[0] for state in states);trace_controls=controls(streams[0])
     for pair in range(14):
         for backend in (('exclusive','service') if pair%2==0 else ('service','exclusive')):
             for variant in (('reference','candidate') if pair%2==0 else ('candidate','reference')):
-                raw=run(f'perf-{pair}-{backend}-{variant}',[template[0],providers[variant],*template[2:10],backend])
+                raw=run(f'perf-{pair}-{backend}-{variant}',[clients[variant],providers[variant],*template[2:10],backend])
                 result=json.loads(next(line.split(b'=',1)[1] for line in raw.splitlines() if line.startswith(b'checkedIrqBench=')))
                 assert result['passed'] and result['interrupts']==10000 and result['affinityRestored'] and result['shutdownCompleted'] and not result['profileEnabled'] and not result['stateSnapshot']
                 measurements.append(dict(pair=pair,backendName=backend,variant=variant,**result));save(out/'performance.json',measurements)
@@ -74,7 +88,8 @@ def main():
     for file,digest in {**inputs,**protected,**artifacts}.items():assert sha(file)==digest,file
     save(out/'report.json',dict(passed=True,inputs=inputs,protected=protected,artifacts=artifacts,commands=commands,performance=measurements,statistics=stats,
         nativeReport=str(a.native.resolve()),nativeReportSha256=sha(a.native),mmioEqual=True,ramEqual=True,traceControls=trace_controls,
-        admissionEnabled=False,grantsChanged=False,currentCoreObjectGraph=bool(a.current_core),compilerJobs=0,fullAuditComplete=False))
+        admissionEnabled=False,grantsChanged=False,currentCoreObjectGraph=bool(a.current_core),compilerJobs=0,
+        comparisonAxis='core' if a.reference_core else 'provider',historicalCoreSourceDifferences=historical_differences,fullAuditComplete=False))
     print(json.dumps(dict(passed=True,statistics=stats)))
 
 

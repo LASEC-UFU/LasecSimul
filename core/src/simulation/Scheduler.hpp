@@ -231,6 +231,23 @@ public:
      * Borrowed views must not escape the protected callback. This does NOT
      * reserve other board locks/raw buffers or authorize future acceptance. */
     void reserveSpeculationAccess(uint64_t token);
+    /** Read-only barrier for owner-serialized borrowed-memory devices. Unlike
+     * a cancelled poll ticket, unavailable stays true throughout restoration,
+     * including a failed attempt. It never waits or takes the Core mutex.
+     * This is NOT a lease: devices must retain their existing owner protocol. */
+    class AcceptedAccessView {
+    public:
+        AcceptedAccessView()=default;
+        bool available() const noexcept {
+            const auto state=m_blocked.lock();
+            return state && !state->load(std::memory_order_acquire);
+        }
+    private:
+        friend class Scheduler;
+        explicit AcceptedAccessView(const std::shared_ptr<std::atomic<bool>>& blocked):m_blocked(blocked) {}
+        std::weak_ptr<const std::atomic<bool>> m_blocked;
+    };
+    AcceptedAccessView acceptedAccessView() const noexcept {return AcceptedAccessView(m_borrowedAccessBlocked);}
     /** Producer declarations are unknown until published. All actual input
      * mutations retain the existing Core/owner serialization: invalidate
      * BEFORE mutation, publish AFTER acceptance. The handle never calls the
@@ -680,6 +697,7 @@ private:
     uint64_t m_speculationInputRevision = 0;
     uint32_t m_speculationInputKinds = 0;
     bool m_speculationInputRequested = false,m_speculationInputClosed = false;
+    std::shared_ptr<std::atomic<bool>> m_borrowedAccessBlocked=std::make_shared<std::atomic<bool>>(false);
     uint64_t m_speculationOpenedNs = 0;
     uint64_t m_speculationDeadlineNs = UINT64_MAX;
     uint32_t m_speculationChanges = 0;

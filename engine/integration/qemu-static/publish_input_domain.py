@@ -14,8 +14,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('campaign', 'main', 'editor', 'ctest', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
+    for name in ('dma', 'dma-client', 'dma-reference', 'performance', 'irq-client', 'irq-reference'):
+        parser.add_argument('--' + name, type=Path)
     args = parser.parse_args()
     paths = {name: getattr(args, name).resolve() for name in ('campaign', 'main', 'editor', 'ctest')}
+    if args.dma:
+        assert args.dma_client and args.dma_reference
+        paths.update({'dma': args.dma.resolve(), 'dma-client': args.dma_client.resolve(), 'dma-reference': args.dma_reference.resolve()})
+    if args.performance:
+        assert args.irq_client and args.irq_reference
+        paths.update({'performance': args.performance.resolve(), 'irq-client': args.irq_client.resolve(), 'irq-reference': args.irq_reference.resolve()})
     reports = {name: json.loads(file.read_text(encoding='utf-8')) for name, file in paths.items()}
     payload, text_artifacts, campaign_logs = {}, {}, {}
 
@@ -33,10 +41,15 @@ def main():
         assert report['passed'], name
         for group in ('inputs', 'protected', 'closures', 'artifacts'):
             for file, digest in report.get(group, {}).items():
+                if name=='irq-reference' and group!='artifacts':
+                    # Exact historical receipt bytes are bound by the fresh
+                    # performance run. Current source differences are recorded
+                    # there; historical binaries/maps/logs remain strict.
+                    continue
                 assert sha(file) == digest, (name, group, file)
         add('reports/' + name + '.json', paths[name])
         text_artifacts[name] = {}
-        for file, digest in report['artifacts'].items():
+        for file, digest in report.get('artifacts', {}).items():
             path = Path(file)
             if path.suffix in ('.json', '.log', '.cpp', '.hpp'):
                 entry = add('data/' + digest + path.suffix, path, digest)
@@ -49,13 +62,16 @@ def main():
             entry = add('data/' + expected + '.log', file, expected)
             if name == 'campaign':
                 campaign_logs[row['name']] = entry
-    for group in ('inputs', 'closures'):
-        for file, digest in reports['campaign'][group].items():
+    for report_name in ('campaign', 'dma-client'):
+      for group in ('inputs', 'closures'):
+        for file, digest in reports.get(report_name, {}).get(group, {}).items():
             path = Path(file)
-            if path.is_relative_to(ROOT):
+            own_roots = (ROOT/'core/src', ROOT/'core/test', ROOT/'test/core', ROOT/'engine/core', ROOT/'engine/cpu', ROOT/'engine/tests', Path(__file__).parent.resolve())
+            if any(path.is_relative_to(root) for root in own_roots):
                 add('source/' + path.relative_to(ROOT).as_posix(), path, digest)
     for name in ('build_avr_clock_editor.py', 'test_development_arm_editor.py', 'test_scheduler_commit_main.py',
-                 'publish_input_domain.py', 'verify_input_domain_evidence.py', 'test_input_domain_evidence.py'):
+                 'publish_input_domain.py', 'verify_input_domain_evidence.py', 'test_input_domain_evidence.py',
+                 'link_current_core_client.py', 'test_current_dma_memory_guard.py', 'test_io_admission_performance.py'):
         file = Path(__file__).parent / name
         add('source/engine/integration/qemu-static/' + name, file)
     args.output.mkdir(parents=True, exist_ok=False)

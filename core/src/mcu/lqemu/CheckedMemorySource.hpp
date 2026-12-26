@@ -2,6 +2,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <span>
 #include <vector>
@@ -18,7 +19,14 @@ struct CheckedMemoryRange {uint32_t address;size_t size;};
  * rules (for example STM32 DMA cannot access CCM just because the CPU can). */
 class CheckedMemorySource {
 public:
+    using AccessGuard=std::function<void(bool writing)>;
     virtual ~CheckedMemorySource()=default;
+    /** Optional private-probe barrier, installed before binding. A supporting
+     * source calls it before exposing/mutating memory, before its controller
+     * starts a transaction, and before draining invalidations. A rejection
+     * throws, never becomes a guest bus error. Legacy sources return false
+     * and cannot certify this capability. Actual ownership remains unchanged. */
+    virtual bool setCheckedMemoryAccessGuard(AccessGuard) {return false;}
     virtual void bindCheckedMemory(std::span<const CheckedMemoryRegion>)=0;
     virtual std::vector<CheckedMemoryRange> takeCheckedMemoryWrites()=0;
     virtual void releaseCheckedMemory() noexcept=0;

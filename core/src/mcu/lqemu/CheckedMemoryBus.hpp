@@ -13,7 +13,12 @@ class CheckedMemoryBus final {
     std::vector<CheckedMemoryRegion> m_regions;
     std::vector<CheckedMemoryRange> m_writes;
     std::thread::id m_owner;
+    CheckedMemorySource::AccessGuard m_accessGuard;
 public:
+    void setAccessGuard(CheckedMemorySource::AccessGuard);
+    // Preflight before a peripheral starts an operation that might touch RAM.
+    // Safe under component/Core locks: a guard must not wait or call the CPU.
+    void guardAccess(bool writing) const;
     void bind(std::span<const CheckedMemoryRegion>);
     void release() noexcept;
     bool bound() const {return bool(m_bus);}

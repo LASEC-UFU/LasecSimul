@@ -4,6 +4,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
 import argparse
 import hashlib
 import json
+import re
+import statistics
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -26,13 +28,21 @@ def verify(directory):
                for name in ('campaign', 'main', 'editor', 'ctest')}
     assert all(report['passed'] for report in reports.values())
     campaign, main, editor, ctest = (reports[name] for name in ('campaign', 'main', 'editor', 'ctest'))
-    assert campaign['functionalProcesses'] == 114 and campaign['negativeControls'] == 6
+    borrowed = campaign.get('borrowedMemoryBarrierImplemented', False)
+    if borrowed:
+        reports.update({name:json.loads(payload['reports/'+name+'.json'])
+                        for name in ('dma','dma-client','dma-reference','performance','irq-client','irq-reference')})
+        assert all(report['passed'] for report in reports.values())
+    functional, negative = (148, 9) if borrowed else (114, 6)
+    assert campaign['functionalProcesses'] == functional and campaign['negativeControls'] == negative
     assert campaign['inputDomainScenarios'] == 66 and campaign['inputSourceRaces'] == 400
     assert campaign['acceptedScenarios'] == 280 and campaign['ingressRaces'] == 4000
     assert campaign['declaredInputWindowsImplemented'] and not campaign['futureTimeAccepted']
     assert not campaign['continuousBatchReservationImplemented'] and not campaign['throughputMeasured']
     expected_mutants = {'omit-validation', 'omit-participant', 'allow-future',
                         'missing-input-kind', 'omit-input-cancel', 'accept-stale-input'}
+    if borrowed:
+        expected_mutants |= {'omit-borrowed-block', 'early-borrowed-open', 'omit-memory-guard'}
     assert set(campaign['mutants']) == expected_mutants
     commands = {row['name']: row for row in campaign['commands']}
     assert len(commands) == len(campaign['commands'])
@@ -44,19 +54,22 @@ def verify(directory):
         assert hashlib.sha256(data).hexdigest() == campaign['artifacts'][row['log']]
         return row, data.decode('utf-8')
 
-    assert len(campaign['cases']) == 114
+    assert len(campaign['cases']) == functional
     seen = set()
     for case in campaign['cases']:
         assert case['compiler'] in ('gcc', 'msvc')
         assert case['kind'] in {'accepted', 'inputdomain', 'nativedomain', 'nativeaccess', 'nativecommit',
-                                'accessinterrupt', 'access', 'interrupt', 'poll', 'frontier', 'retention', 'general'}
+                                'accessinterrupt', 'access', 'interrupt', 'poll', 'frontier', 'retention', 'general',
+                                'borrowedview', 'memoryguard', 'nativeborrowed'}
         kind = case['kind']
         if kind == 'accepted':
             suffix = 'accepted-' + str(case['repeat'])
         elif kind == 'inputdomain':
             suffix = 'input-domain'
-        elif kind in ('nativeaccess', 'nativecommit', 'nativedomain'):
-            prefix = 'native-domain' if kind == 'nativedomain' else kind
+        elif kind in ('borrowedview', 'memoryguard'):
+            suffix = kind
+        elif kind in ('nativeaccess', 'nativecommit', 'nativedomain', 'nativeborrowed'):
+            prefix = {'nativedomain':'native-domain', 'nativeborrowed':'native-borrowed'}.get(kind,kind)
             suffix = f"{prefix}-{case['hz']}-{case['mode']}"
         else:
             suffix = 'regression-' + kind
@@ -84,22 +97,93 @@ def verify(directory):
     for name in expected_mutants:
         row, body = log('gcc-negative-' + name)
         assert row['returncode'] == 1
-        assert ('input domain line' if name in {'missing-input-kind', 'omit-input-cancel', 'accept-stale-input'}
-                else 'accepted commit line') in body
+        marker = ('input domain line' if name in {'missing-input-kind', 'omit-input-cancel', 'accept-stale-input'}
+                  else 'borrowed access line' if name in {'omit-borrowed-block', 'early-borrowed-open'}
+                  else 'memory guard line' if name == 'omit-memory-guard' else 'accepted commit line')
+        assert marker in body
+    if borrowed:
+        assert campaign['nativeBorrowedMemoryProcesses'] == 30
+        for compiler in ('gcc', 'msvc'):
+            assert 'scenarios=6 failedRestoreClosed=1 lifetime=1' in log(compiler+'-borrowedview')[1]
+            assert 'privateRead=denied privateWrite=denied preflight=denied aliases=2 acceptedWrite=1 lifetime=1' in log(compiler+'-memoryguard')[1]
+            for hz in (12000000,16000000,168000000):
+                for mode in ('read','write','drain','preflight','restore-fail'):
+                    row, body = log(f'{compiler}-native-borrowed-{hz}-{mode}')
+                    marker = (f'hz={hz} RAM=128KiB registers=17 exactClock=1 futureTimeAccepted=0 '
+                              'privateReadsExposed=0 privateWrites=0 acceptedWrites=1 '
+                              f'restoreAttempts={2 if mode=="restore-fail" else 1}')
+                    assert row['returncode'] == 0 and marker in body
+                    assert 'RCU callbacks drained and thread joined; pending=0' in body
     assert main['productionMain'] and main['compilerJobs'] == 1
     header = next(file for file in main['inputs'] if file.replace('\\', '/').endswith('/simulation/InputDomain.hpp'))
     assert hashlib.sha256(payload['source/core/src/simulation/InputDomain.hpp']).hexdigest() == main['inputs'][header]
     assert editor['core'] == main['core'] and editor['productionMain'] and editor['baselineHistoriesEqual']
+    assert hashlib.sha256(payload['reports/main.json']).hexdigest() in editor['inputs'].values()
     assert editor['epochs'] == 28 and editor['positiveProcesses'] == 7 and editor['negativeProcesses'] == 1
     assert editor['requestedRates'] == ['0', '1', '1.5', '2', '2.5', '3', 'switch']
     assert editor['sdkPathRemoved'] and not editor['globalSettingsChanged']
-    assert ctest['tests'] == 2 and ctest['mainArtifactsUnchanged']
+    assert ctest['tests'] == (4 if borrowed else 2) and ctest['mainArtifactsUnchanged']
     for name, report in reports.items():
         for file, entry in manifest['textArtifacts'][name].items():
             assert hashlib.sha256(payload[entry]).hexdigest() == report['artifacts'][file]
+    if borrowed:
+        dma, client, reference = (reports[name] for name in ('dma','dma-client','dma-reference'))
+        assert dma['currentCoreObjectGraph'] and dma['baselineDmaTracesEqual'] and dma['privatePreflightRejected']
+        assert dma['functionalProcesses']==182 and dma['negativeControls']==1 and len(dma['cases'])==182
+        assert hashlib.sha256(payload['reports/main.json']).hexdigest() in client['inputs'].values()
+        assert hashlib.sha256(payload['reports/dma-reference.json']).hexdigest() in dma['inputs'].values()
+        assert hashlib.sha256(payload['reports/dma-client.json']).hexdigest() in dma['inputs'].values()
+        previous=[row for row in reference['runs'] if row['kind']=='dma']
+        assert len(previous)==182
+        for case, old in zip(dma['cases'],previous):
+            index=case['index'];assert case==dma['cases'][index]
+            row=dma['commands'][index];assert row['name']=='dma-'+str(index) and row['returncode']==0
+            body=payload[manifest['textArtifacts']['dma'][row['log']]].decode('utf-8').replace('\r\n','\n')
+            trace=lambda value:dict(re.findall(r'^(dma(?:Ram|Data|Programs|Clocks|Irqs))=(.*)$',value.replace('\r\n','\n'),re.M))
+            assert trace(body)==case['traces']==trace(old['output'])
+            assert 'dmaCold=clockRollback,gate,resume,reset,noLateWrite' in body and 'leases=retired' in body
+            for key in ('clock','rate','origin','mode'):assert case[key]==old[key]
+        control=dma['commands'][-1];assert control['name']=='negative-preflight' and control['returncode']==1
+        assert 'dmaCold=' not in payload[manifest['textArtifacts']['dma'][control['log']]].decode('utf-8')
+        performance=reports['performance'];measurements=performance['performance']
+        assert performance['comparisonAxis']=='core' and performance['mmioEqual'] and performance['ramEqual']
+        assert not performance['admissionEnabled'] and not performance['grantsChanged'] and not performance['compilerJobs']
+        assert hashlib.sha256(payload['reports/irq-reference.json']).hexdigest() in performance['inputs'].values()
+        assert hashlib.sha256(payload['reports/irq-client.json']).hexdigest() in performance['inputs'].values()
+        assert hashlib.sha256(payload['reports/main.json']).hexdigest() in reports['irq-client']['inputs'].values()
+        assert len(measurements)==56
+        commands={row['name']:row for row in performance['commands']}
+        streams=[];states=[];providers=[]
+        for variant in ('reference','candidate'):
+            for backend in ('exclusive','service'):
+                row=commands[f'trace-{variant}-{backend}'];assert not row['returncode']
+                body=payload['data/'+row['logSha256']+'.log'].decode('utf-8')
+                streams.append([line for line in body.splitlines() if line.startswith('irqMmio=')])
+                states.append(json.loads(payload[manifest['textArtifacts']['performance'][row['command'][-1]]]))
+                providers.append(performance['protected'][row['command'][1]])
+        assert len(set(providers))==1 and len(streams[0])==20006
+        assert all(stream==streams[0] for stream in streams) and all(state==states[0] for state in states)
+        assert states[0]['ramBytes']==131072
+        assert len(states[0]['warmRamHex'])==len(states[0]['endRamHex'])==2*states[0]['ramBytes']
+        seen=set()
+        for sample in measurements:
+            key=(sample['pair'],sample['backendName'],sample['variant']);assert key not in seen;seen.add(key)
+            row=commands[f'perf-{key[0]}-{key[1]}-{key[2]}'];assert not row['returncode']
+            body=payload['data/'+row['logSha256']+'.log']
+            result=json.loads(next(line.split(b'=',1)[1] for line in body.splitlines() if line.startswith(b'checkedIrqBench=')))
+            assert all(sample[key]==value for key,value in result.items())
+            assert result['passed'] and result['interrupts']==10000 and not result['profileEnabled'] and not result['stateSnapshot']
+        for backend in ('exclusive','service'):
+            ratios=[next(row['achievedFactor'] for row in measurements if row['pair']==pair and row['backendName']==backend and row['variant']=='candidate')/
+                    next(row['achievedFactor'] for row in measurements if row['pair']==pair and row['backendName']==backend and row['variant']=='reference') for pair in range(14)]
+            stats=performance['statistics'][backend]
+            assert stats['pairedRatios']==ratios and stats['medianPairedRatio']==statistics.median(ratios)
+            assert stats['fasterPairs']==sum(ratio>1 for ratio in ratios)
     assert not manifest['futureTimeAccepted'] and not manifest['fullAuditComplete']
-    return dict(passed=True, functionalProcesses=114, negativeControls=6,
-                nativeInputDomainProcesses=30, editorEpochs=28, ctestTests=2, futureTimeAccepted=False)
+    return dict(passed=True, functionalProcesses=functional, negativeControls=negative,
+                nativeInputDomainProcesses=30, nativeBorrowedMemoryProcesses=30 if borrowed else 0,
+                dmaProcesses=182 if borrowed else 0, performanceWindows=56 if borrowed else 0,
+                editorEpochs=28, ctestTests=ctest['tests'], futureTimeAccepted=False)
 
 
 if __name__ == '__main__':

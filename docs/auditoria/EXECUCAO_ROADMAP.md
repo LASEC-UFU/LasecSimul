@@ -1,5 +1,20 @@
 # Execução da proposta auditada
 
+R01/R10: [barreira de memória emprestada e DMA real](MEMORIA_EMPRESTADA_R10.md)
+liga o registro de entradas ao barramento, adaptador STM32 e runtime do MCU.
+A barreira continua fechada durante restauração/erro; o DMA verifica antes
+de iniciar a operação. Não há espera ou chamada nativa sob locks do Core.
+O produtor real permanece desconhecido até existir prazo demonstrável.
+Passaram 148 processos GCC/MSVC, nove mutantes, 182 casos DMA com traces
+iguais, um mutante do adaptador, quatro CTests e 28 épocas do editor.
+Main recompilado com cache, 20 tarefas; pacote com 325 entradas textuais
+e três recusas do leitor com hashes renovados. Em 56 janelas com a mesma
+DLL v8, razões medianas Core atual/anterior de 1,0030/1,0117, com dispersão;
+RAM completa e 20.006 acessos MMIO iguais. Não é ganho relevante ou solução
+de IRQ100k: candidato em aproximadamente 0,31–0,32x. Cobertura dos demais
+produtores, aceitação temporal, lotes maiores, desempenho sustentado,
+plataformas/fidelidade, soak e distribuição continuam abertos. Meta ativa.
+
 R01/R10: [domínio declarado de entradas](DOMINIO_ENTRADAS_R10.md) acrescenta
 promessas revogáveis por produtor e prazo limitado pelos eventos quiet e
 demais entradas da fila. CPU/memória são obrigatórias e callbacks ativos

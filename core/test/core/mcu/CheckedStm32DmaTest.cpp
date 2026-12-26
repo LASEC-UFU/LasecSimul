@@ -59,6 +59,7 @@ public:
     bool acceptInputs(uint64_t at) override {return dynamic_cast<CheckedAcceptedInputs*>(m_inner.get())->acceptInputs(at);}
     std::vector<CheckedIrq> sampleCheckedIrqs(uint64_t at) override {auto changes=dynamic_cast<CheckedIrqSource*>(m_inner.get())->sampleCheckedIrqs(at);for(const auto& c:changes)m_state->irqs.emplace_back(at,c);return changes;}
     void bindCheckedMemory(std::span<const CheckedMemoryRegion> regions) override {memory()->bindCheckedMemory(regions);m_state->bound=true;}
+    bool setCheckedMemoryAccessGuard(AccessGuard guard) override {return memory()->setCheckedMemoryAccessGuard(std::move(guard));}
     std::vector<CheckedMemoryRange> takeCheckedMemoryWrites() override {auto writes=memory()->takeCheckedMemoryWrites();for(const auto& r:writes)m_state->invalidated+=static_cast<unsigned>(r.size);
         if(!writes.empty() && m_state->stop && !m_state->paused){m_state->paused=true;m_state->scheduler->pause();}return writes;}
     void releaseCheckedMemory() noexcept override {memory()->releaseCheckedMemory();m_state->bound=false;++m_state->releases;}
@@ -69,6 +70,8 @@ static void cold(std::span<const uint8_t> descriptor){
     auto* clock=dynamic_cast<CheckedClockSource*>(adapter.get());auto* memory=dynamic_cast<CheckedMemorySource*>(adapter.get());
     QemuModule* rcc=nullptr;QemuModule* dma=nullptr;for(const auto& p:modules){if(p->kind()==ModuleKind::Reset)rcc=p.get();if(p->kind()==ModuleKind::Dma)dma=p.get();}CHECK(rcc && dma && clock && memory);
     clock->startClock(0);auto bytes=std::make_shared<std::array<uint8_t,4096>>();(*bytes)[0]=0x5a;
+    bool blocked=false;unsigned guarded=0;
+    CHECK(memory->setCheckedMemoryAccessGuard([&](bool){++guarded;if(blocked)throw std::logic_error("private DMA preflight");}));
     const CheckedMemoryRegion region{0x20000000,4096,7,bytes->data(),bytes};memory->bindCheckedMemory(std::span(&region,1));
     auto plan=[&](uint32_t offset,uint32_t value,uint64_t at,bool success){rcc->writeRegisterAt(rcc->memStart()+offset,value,at);auto request=clock->prepareClock(at);CHECK(request);clock->finishClock(request->token,success);};
     auto rd=[&](unsigned offset,uint64_t at){return dynamic_cast<CheckedTimedModule*>(dma)->readCheckedAt(dma->memStart()+offset,at);};
@@ -76,7 +79,11 @@ static void cold(std::span<const uint8_t> descriptor){
     plan(0x30,0x00500001,0,false);CHECK(rcc->readRegister(rcc->memStart()+0x30)==0x100000 && rd(0x24,0)==0);
     plan(0x30,0x00500001,0,true);CHECK(rd(0x24,0)==0x21);
     wr(0x14,16,0);wr(0x18,0x20000000,0);wr(0x1c,0x20000100,0);wr(0x24,3,0);wr(0x10,0x695,0);CHECK(rd(0x24,0)==0x27);
-    CHECK(dma->nextWakeupDelayNs(0)==63);dma->onWakeup(63);CHECK(rd(0x14,63)==15 && memory->takeCheckedMemoryWrites().empty());
+    CHECK(dma->nextWakeupDelayNs(0)==63);
+    const auto snapshot=*bytes;const auto previousGuards=guarded;blocked=true;bool denied=false;
+    try{dma->onWakeup(63);}catch(const std::logic_error&){denied=true;}
+    blocked=false;CHECK(denied && guarded==previousGuards+1 && *bytes==snapshot && rd(0x14,0)==16 && memory->takeCheckedMemoryWrites().empty());
+    dma->onWakeup(63);CHECK(rd(0x14,63)==15 && memory->takeCheckedMemoryWrites().empty());
     plan(0x30,0x00100001,100,true);CHECK(dma->nextWakeupDelayNs(100)==QemuModule::kNoWakeup);
     dma->onWakeup(1000);CHECK(memory->takeCheckedMemoryWrites().empty());plan(0x30,0x00500001,1000,true);
     CHECK(rd(0x14,1000)==15 && dma->nextWakeupDelayNs(1000)==63);dma->onWakeup(1063);CHECK(rd(0x14,1063)==14);

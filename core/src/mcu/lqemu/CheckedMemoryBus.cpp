@@ -3,6 +3,15 @@
 #include <algorithm>
 #include <stdexcept>
 namespace lasecsimul::mcu::lqemu {
+void CheckedMemoryBus::setAccessGuard(CheckedMemorySource::AccessGuard guard){
+    if(m_bus)throw std::logic_error("checked memory guard must precede binding");
+    m_accessGuard=std::move(guard);
+}
+void CheckedMemoryBus::guardAccess(bool writing) const {
+    if(!m_bus)return;
+    if(m_owner!=std::this_thread::get_id())throw std::logic_error("checked memory guard lost owner");
+    if(m_accessGuard)m_accessGuard(writing);
+}
 void CheckedMemoryBus::bind(std::span<const CheckedMemoryRegion> regions){
     if(m_bus || regions.empty())throw std::invalid_argument("checked memory bus already bound or empty");
     std::unique_ptr<LqMemory,decltype(&lq_memory_destroy)> next(lq_memory_create(),lq_memory_destroy);
@@ -12,12 +21,16 @@ void CheckedMemoryBus::bind(std::span<const CheckedMemoryRegion> regions){
         throw std::invalid_argument("invalid/overlapping checked peripheral memory map");
     m_regions=std::move(leases);m_bus=std::move(next);m_owner=std::this_thread::get_id();
 }
-void CheckedMemoryBus::release() noexcept {m_writes.clear();m_bus.reset();m_regions.clear();m_owner={};}
+void CheckedMemoryBus::release() noexcept {m_writes.clear();m_bus.reset();m_regions.clear();m_owner={};m_accessGuard={};}
 LqMemStatus CheckedMemoryBus::read(uint32_t address,unsigned size,uint32_t& value){
     if(!m_bus)return LQ_MEM_UNMAPPED;
     if(m_owner!=std::this_thread::get_id())return LQ_MEM_DENIED;
     if(size!=1 && size!=2 && size!=4)return LQ_MEM_ARGUMENT;
     if(address%size)return LQ_MEM_ALIGNMENT;
+    void* host=nullptr;const auto status=lq_memory_translate(m_bus.get(),address,size,LQ_ACCESS_READ,&host);
+    if(status!=LQ_MEM_OK)return status;
+    if(!host)return LQ_MEM_UNMAPPED;
+    guardAccess(false);
     LqMmioResult result{};return lq_memory_read(m_bus.get(),address,size,0,&value,&result);
 }
 LqMemStatus CheckedMemoryBus::write(uint32_t address,unsigned size,uint32_t value){
@@ -28,6 +41,7 @@ LqMemStatus CheckedMemoryBus::write(uint32_t address,unsigned size,uint32_t valu
     void* host=nullptr;const auto status=lq_memory_translate(m_bus.get(),address,size,LQ_ACCESS_WRITE,&host);
     if(status!=LQ_MEM_OK)return status;
     if(!host)return LQ_MEM_UNMAPPED;
+    guardAccess(true);
     // Allocate/log before the store: an allocation failure cannot leave an
     // unreported executable-memory change. Include every guest view of the
     // same host bytes, even when a read-only alias has its own native RAMBlock.
@@ -51,6 +65,7 @@ LqMemStatus CheckedMemoryBus::write(uint32_t address,unsigned size,uint32_t valu
 }
 std::vector<CheckedMemoryRange> CheckedMemoryBus::takeWrites(){
     if(m_bus && m_owner!=std::this_thread::get_id())throw std::logic_error("checked memory invalidation drain lost owner");
+    guardAccess(false);
     std::vector<CheckedMemoryRange> out;out.swap(m_writes);return out;
 }
 }

@@ -18,7 +18,10 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('native','descriptor','output'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--input-domain',action='store_true',help='Include declared-input windows, native rollback and altered-ledger controls')
+    p.add_argument('--borrowed-access',action='store_true',help='Include real borrowed-memory barriers and failed-restoration controls')
+    p.add_argument('--compiler-jobs',type=int,choices=(1,2),default=2)
     a=p.parse_args();native=json.loads(a.native.read_text());verify(native)
+    assert not a.borrowed_access or a.input_domain
     assert native['passed'];provider=Path(native['provider']);descriptor=a.descriptor.resolve()
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     base=ROOT/'core/test/core/simulation'
@@ -38,6 +41,11 @@ def main():
         'nativecommit':ROOT/'engine/tests/core_checked_accepted_commit.cpp'}
     if a.input_domain:
         sources.update(inputdomain=base/'SchedulerInputDomainTest.cpp',nativedomain=ROOT/'engine/tests/core_checked_input_domain.cpp')
+    if a.borrowed_access:
+        sources.update(borrowedview=base/'SchedulerBorrowedAccessTest.cpp',
+            memoryguard=ROOT/'core/test/core/mcu/CheckedMemoryGuardTest.cpp',
+            nativeborrowed=ROOT/'engine/tests/core_checked_borrowed_memory.cpp',
+            memorybus=ROOT/'core/src/mcu/lqemu/CheckedMemoryBus.cpp',memorycore=ROOT/'engine/core/src/memory.c')
     inputs={str(f.resolve()):sha(f) for f in [a.native,descriptor,provider,Path(__file__),*sources.values()]}
     # Compiler groups run independently, at most one compiler each. No
     # throughput timing is collected while either group is active.
@@ -57,8 +65,11 @@ def main():
             assert r.returncode==(1 if negative else 0),(name,r.returncode,log)
             return log.read_text(encoding='utf-8',errors='replace')
         def compile_source(kind,source,private_include=None):
-            obj=folder/(kind+'.obj');dep=folder/(kind+'.deps');includes=([private_include] if private_include else [])+[ROOT/'core/src',ROOT/'core/src/simulation',ROOT/'engine/cpu/include']
+            obj=folder/(kind+'.obj');dep=folder/(kind+'.deps');includes=([private_include] if private_include else [])+[ROOT/'core/src',ROOT/'core/src/simulation',ROOT/'core/src/mcu/lqemu',ROOT/'engine/cpu/include',ROOT/'engine/core/include']
             flags=['-std=c++20','-O2','-Wall','-Wextra','-Werror','-Wno-cast-function-type','-Wno-misleading-indentation','-Wno-volatile','-Wno-unused-but-set-variable',*['-I'+str(f) for f in includes],'-MD','-MT','lqemu','-MF',dep,'-c',source,'-o',obj] if label=='gcc' else ['/nologo','/std:c++20','/EHsc','/W4','/WX','/O2','/MD','/D_CRT_SECURE_NO_WARNINGS',*['/I'+str(f) for f in includes],'/sourceDependencies',dep,'/c',source,'/Fo'+str(obj)]
+            if Path(source).suffix=='.c':
+                if label=='gcc':flags=['-x','c','-std=c11',*[f for f in flags if f not in ('-std=c++20','-Wno-volatile')]]
+                else:flags=['/TC','/std:c11',*[f for f in flags if f not in ('/std:c++20','/EHsc')]]
             if label=='msvc' and kind=='general':flags.insert(1,'/wd4389') # Existing signed/unsigned assertion in the general test.
             run('compile-'+kind,[compiler,*flags])
             files=dependencies(dep.read_bytes(),folder) if label=='gcc' else [source,*map(Path,json.loads(dep.read_text(encoding='utf-8-sig'))['Data']['Includes'])]
@@ -71,9 +82,10 @@ def main():
             run('link-'+kind,[compiler,*flags]);artifacts[str(exe)]=sha(exe);return exe
         for kind,source in sources.items():objects[kind]=compile_source(kind,source)
         for kind in sources:
-            if kind in ('scheduler','session','service'):continue
+            if kind in ('scheduler','session','service','memorybus','memorycore'):continue
             native_case=kind.startswith('native')
             linked=[objects['scheduler'],objects[kind]]+([objects['session'],objects['service']] if native_case else [])
+            if kind in ('memoryguard','nativeborrowed'):linked += [objects['memorybus'],objects['memorycore']]
             exes[kind]=link(kind,linked,native_case)
         for repeat in range(10):
             body=run('accepted-'+str(repeat),[exes['accepted']]);assert 'scenarios=14 ingressRaces=200 futureTimeAccepted=0' in body
@@ -83,6 +95,11 @@ def main():
         if a.input_domain:
             body=run('input-domain',[exes['inputdomain']]);assert 'scenarios=33 sourceRaces=200 futureTimeAccepted=0' in body
             cases.append(dict(kind='inputdomain',compiler=label))
+        if a.borrowed_access:
+            for kind,marker in (('borrowedview','scenarios=6 failedRestoreClosed=1 lifetime=1'),
+                                ('memoryguard','privateRead=denied privateWrite=denied preflight=denied aliases=2 acceptedWrite=1 lifetime=1')):
+                assert marker in run(kind,[exes[kind]])
+                cases.append(dict(kind=kind,compiler=label))
         for hz in (12000000,16000000,168000000):
             for kind,modes in (('nativeaccess',('reader','writer','try','failure','interrupt')),('nativecommit',('commit','reject','throw'))):
                 for mode in modes:
@@ -94,6 +111,12 @@ def main():
                     body=run('native-domain-'+str(hz)+'-'+mode,[exes['nativedomain'],provider,descriptor,hz,mode])
                     assert 'RAM=128KiB registers=17 exactClock=1 futureTimeAccepted=0' in body
                     cases.append(dict(kind='nativedomain',compiler=label,hz=hz,mode=mode))
+            if a.borrowed_access:
+                for mode in ('read','write','drain','preflight','restore-fail'):
+                    body=run('native-borrowed-'+str(hz)+'-'+mode,[exes['nativeborrowed'],provider,descriptor,hz,mode])
+                    assert 'RAM=128KiB registers=17 exactClock=1 futureTimeAccepted=0 privateReadsExposed=0 privateWrites=0 acceptedWrites=1' in body
+                    assert 'restoreAttempts='+str(2 if mode=='restore-fail' else 1) in body
+                    cases.append(dict(kind='nativeborrowed',compiler=label,hz=hz,mode=mode))
         mutants=[]
         if label=='gcc':
             text=sources['scheduler'].read_text(encoding='utf-8')
@@ -124,13 +147,28 @@ def main():
                     checks=compile_source(name+'-checks',sources['inputdomain'],directory)
                     exe=link(name,[changed,checks]);body=run('negative-'+name,[exe],negative=True)
                     assert 'input domain line' in body;mutants.append(name)
+            if a.borrowed_access:
+                text=sources['scheduler'].read_text(encoding='utf-8')
+                for name,old,new in (
+                    ('omit-borrowed-block','m_borrowedAccessBlocked->store(true,std::memory_order_release);','m_borrowedAccessBlocked->store(false,std::memory_order_release);'),
+                    ('early-borrowed-open','        rollback();','        m_borrowedAccessBlocked->store(false,std::memory_order_release);\n        rollback();')):
+                    assert text.count(old)==1
+                    file=folder/(name+'.cpp');file.write_bytes(text.replace(old,new).encode());artifacts[str(file)]=sha(file)
+                    exe=link(name,[compile_source(name,file),objects['borrowedview']])
+                    assert 'borrowed access line' in run('negative-'+name,[exe],negative=True);mutants.append(name)
+                name='omit-memory-guard';text=sources['memorybus'].read_text(encoding='utf-8')
+                assert text.count('    guardAccess(false);')==2 and text.count('    guardAccess(true);')==1
+                file=folder/(name+'.cpp');file.write_bytes(text.replace('    guardAccess(false);','').replace('    guardAccess(true);','').encode());artifacts[str(file)]=sha(file)
+                exe=link(name,[compile_source(name,file),objects['scheduler'],objects['memoryguard'],objects['memorycore']])
+                assert 'memory guard line' in run('negative-'+name,[exe],negative=True);mutants.append(name)
         return dict(inputs=compiler_hash,closures=closures,artifacts=artifacts,commands=commands,cases=cases,mutants=mutants)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:groups=list(pool.map(compiler_group,('gcc','msvc')))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=a.compiler_jobs) as pool:groups=list(pool.map(compiler_group,('gcc','msvc')))
     result=dict(passed=True,inputs=inputs,closures={},artifacts={},commands=[],cases=[],mutants=[])
     for group in groups:
         for field in ('inputs','closures','artifacts'):result[field].update(group[field])
         for field in ('commands','cases','mutants'):result[field].extend(group[field])
     count=114 if a.input_domain else 82;negative=6 if a.input_domain else 3
+    if a.borrowed_access:count+=34;negative+=3
     assert len(result['cases'])==count and len(result['mutants'])==negative
     for field in ('inputs','closures','artifacts'):
         for file,digest in result[field].items():assert sha(file)==digest,file
@@ -139,10 +177,11 @@ def main():
         if path.is_relative_to(ROOT):
             copy=out/'source'/path.relative_to(ROOT);copy.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,copy)
     result.update(functionalProcesses=count,negativeControls=negative,acceptedScenarios=280,ingressRaces=4000,
-        nativeAccessProcesses=30,nativeCommitProcesses=18,maxConcurrentCompilers=2,
+        nativeAccessProcesses=30,nativeCommitProcesses=18,maxConcurrentCompilers=a.compiler_jobs,
         declaredInputWindowsImplemented=a.input_domain,inputDomainProcesses=32 if a.input_domain else 0,
         nativeInputDomainProcesses=30 if a.input_domain else 0,inputDomainScenarios=66 if a.input_domain else 0,
         inputSourceRaces=400 if a.input_domain else 0,
+        borrowedMemoryBarrierImplemented=a.borrowed_access,nativeBorrowedMemoryProcesses=30 if a.borrowed_access else 0,
         futureTimeAccepted=False,continuousBatchReservationImplemented=False,throughputMeasured=False)
     save(out/'report.json',result);print(json.dumps(dict(passed=True,functionalProcesses=count,negativeControls=negative)))
 

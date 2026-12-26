@@ -405,6 +405,7 @@ void Scheduler::reserveSpeculationAccess(uint64_t token) {
         throw std::logic_error("accepted-state access is already waiting");
     m_speculationAccessFailed=false;
     m_speculationAccessReserved=true;
+    m_borrowedAccessBlocked->store(true,std::memory_order_release);
 }
 
 bool Scheduler::admitSpeculationAccessLocked(std::unique_lock<std::mutex>& lock,bool blocking) {
@@ -473,6 +474,7 @@ bool Scheduler::commitSpeculationAt(uint64_t token,uint64_t acceptedNs,const std
     m_speculationOwner={};
     m_speculationAccessReserved=false;
     m_speculationAccessFailed=false;
+    m_borrowedAccessBlocked->store(false,std::memory_order_release);
     m_speculationAccessWake.notify_all();
     return true;
 }
@@ -516,6 +518,7 @@ void Scheduler::rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock) {
     m_speculationOwner = {};
     m_speculationAccessReserved=false;
     m_speculationAccessFailed=false;
+    m_borrowedAccessBlocked->store(false,std::memory_order_release);
     m_speculationAccessWake.notify_all();
 }
 

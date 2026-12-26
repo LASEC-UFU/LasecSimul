@@ -614,6 +614,9 @@ if(WIN32)
     add_executable(checked_memory_bus_test test/core/mcu/CheckedMemoryBusTest.cpp)
     target_include_directories(checked_memory_bus_test PRIVATE include src ../engine/core/include ../engine/cpu/include)
     target_link_libraries(checked_memory_bus_test PRIVATE lqemu_checked_host)
+    add_executable(checked_memory_guard_test test/core/mcu/CheckedMemoryGuardTest.cpp src/simulation/Scheduler.cpp)
+    target_include_directories(checked_memory_guard_test PRIVATE include src ../engine/core/include ../engine/cpu/include)
+    target_link_libraries(checked_memory_guard_test PRIVATE lqemu_checked_host)
     add_executable(checked_peripheral_memory_test test/core/mcu/CheckedPeripheralMemoryTest.cpp ${TEST_COMMON_SOURCES})
     target_include_directories(checked_peripheral_memory_test PRIVATE include src ../engine/core/include ../engine/cpu/include)
     target_link_libraries(checked_peripheral_memory_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
@@ -1525,6 +1528,14 @@ add_executable(scheduler_accepted_commit_test test/core/simulation/SchedulerAcce
 target_include_directories(scheduler_accepted_commit_test PRIVATE include src)
 add_test(NAME scheduler_accepted_commit COMMAND scheduler_accepted_commit_test)
 set_tests_properties(scheduler_accepted_commit PROPERTIES TIMEOUT 30)
+add_executable(scheduler_input_domain_test test/core/simulation/SchedulerInputDomainTest.cpp src/simulation/Scheduler.cpp)
+target_include_directories(scheduler_input_domain_test PRIVATE include src)
+add_test(NAME scheduler_input_domain COMMAND scheduler_input_domain_test)
+set_tests_properties(scheduler_input_domain PROPERTIES TIMEOUT 30)
+add_executable(scheduler_borrowed_access_test test/core/simulation/SchedulerBorrowedAccessTest.cpp src/simulation/Scheduler.cpp)
+target_include_directories(scheduler_borrowed_access_test PRIVATE include src)
+add_test(NAME scheduler_borrowed_access COMMAND scheduler_borrowed_access_test)
+set_tests_properties(scheduler_borrowed_access PROPERTIES TIMEOUT 30)
 add_executable(clock_restart_test test/core/simulation/ClockRestartTest.cpp src/simulation/Scheduler.cpp)
 target_include_directories(clock_restart_test PRIVATE include src)
 add_test(NAME clock_restart COMMAND clock_restart_test)
@@ -3230,7 +3241,7 @@ set(LASECSIMUL_HERMETIC_TESTS
     ipc_response_encoding
     pause_expression logic_analyzer_vector resource_governor resource_worker_pool resource_queues shared_host_capacity simulation_plan signal_engine param_expr kernel_engine library_block_session library_continuous_discrete library_pid library_discontinuity_logic_lookup library_sources_math library_routing_attributes signal_dynamics signal_recorder instrument_history_filter signal_bridge signal_graph_wiring signal_graph_subcircuit_boundary process_subcircuit simulation_plan_session dense_hot_path voltage_divider circuit_group_reuse independent_pins independent_pins_ground_in_matrix diode zener_led
     inert_components_fix probe_pause_on_change subcircuit simulide_sources_meters voltmeter
-    component_removal netlist union_find scheduler scheduler_owner_retention scheduler_access_interrupt scheduler_accepted_commit clock_restart sparse_set circuit_group circuit_gauge_equivalence opamp_group_conditioning logic_value
+    component_removal netlist union_find scheduler scheduler_owner_retention scheduler_access_interrupt scheduler_accepted_commit scheduler_input_domain scheduler_borrowed_access clock_restart sparse_set circuit_group circuit_gauge_equivalence opamp_group_conditioning logic_value
     softap_networks
     session_execution_identity causal_trace_off causal_trace_counters causal_trace_detailed vnext_b_arbiter vnext_b_wait_dispatcher drain_cutoff_gate dynamic_component_dispatch i2c_fast_path_dispatch mcu_pin_transition_observers hart_engine hart_ld301 hart_tt301 hart_physical_layer hart_wire_loop
     ghdl_arena_bridge ghdl_process_manager fpga_port_mapper mna_solver sha256 passive_components

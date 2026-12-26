@@ -27,6 +27,7 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
     lqemu::CheckedEpochSource* m_epochSource;
     lqemu::CheckedAcceptedInputs* m_inputs;
     lqemu::CheckedMemorySource* m_memory;
+    std::shared_ptr<simulation::InputDomain::Producer> m_memoryInput;
     std::exception_ptr m_inputFailure;
     std::atomic<bool> m_running{false};
     std::atomic<bool> m_failed{false};
@@ -91,6 +92,8 @@ public:
          m_clockSource(checkedClockSource(owner.m_adapter.get())),m_epochSource(dynamic_cast<lqemu::CheckedEpochSource*>(owner.m_adapter.get())),
          m_inputs(dynamic_cast<lqemu::CheckedAcceptedInputs*>(owner.m_adapter.get())),
          m_memory(dynamic_cast<lqemu::CheckedMemorySource*>(owner.m_adapter.get())),
+         m_memoryInput(m_memory?std::make_shared<simulation::InputDomain::Producer>(
+             owner.m_scheduler.registerInputProducer(simulation::InputDomain::Kind::BorrowedMemory)):nullptr),
          m_driver(makeDriver({
             [this](uint32_t address,unsigned size,uint64_t at){
                 if((size!=1 && size!=2 && size!=4) || m_owner.m_scheduler.nowNs()!=at)throw std::runtime_error("checked MCU requires settled 32-bit module reads");
@@ -155,6 +158,16 @@ public:
             if(m_epochSource){std::lock_guard lock(m_owner.m_callbackState->mutex);m_epochSource->startCheckedEpoch(origin);}
             if(m_clockSource){std::lock_guard lock(m_owner.m_callbackState->mutex);m_clockSource->startClock(origin);}
             if(m_memory){
+                const auto access=m_owner.m_scheduler.acceptedAccessView();
+                const auto producer=m_memoryInput;
+                // Unknown until the complete board can publish a proven
+                // stability interval. This guard is revocation, not coverage.
+                // It uses only metadata and never enters Scheduler/native locks.
+                std::lock_guard lock(m_owner.m_callbackState->mutex);
+                (void)m_memory->setCheckedMemoryAccessGuard([access,producer](bool){
+                    if(!producer->invalidate() || !access.available())
+                        throw std::logic_error("checked peripheral memory is private or retired");
+                });
                 std::vector<lqemu::CheckedMemoryRegion> regions;regions.reserve(m_image.memory.size());
                 for(const auto& map:m_image.memory){
                     if(map.bytes){
@@ -162,7 +175,7 @@ public:
                         regions.push_back({map.base,static_cast<uint32_t>(map.bytes->size()),map.access,map.bytes->data(),map.bytes});
                     }else regions.push_back({map.base,map.size,map.access,map.host,map.owner});
                 }
-                std::lock_guard lock(m_owner.m_callbackState->mutex);m_memory->bindCheckedMemory(regions);
+                m_memory->bindCheckedMemory(regions);
             }
             status=m_driver->start([this](lqemu::CheckedCpuSession& cpu){
             if(m_clockSource && m_clockSource->requiresCheckedClock()){

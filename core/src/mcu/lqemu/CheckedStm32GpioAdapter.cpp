@@ -75,7 +75,7 @@ struct ClockSignals:Signals {
         }return false;
     }
     struct DmaAccess {ClockSignals& signals;const DmaConfig& config;size_t slot;};
-    void advanceDma(uint64_t at){for(size_t i=0;i<dmas.size();++i){auto& d=dmas[i];DmaAccess access{*this,d.config,i};
+    void advanceDma(uint64_t at){memory.guardAccess(true);for(size_t i=0;i<dmas.size();++i){auto& d=dmas[i];DmaAccess access{*this,d.config,i};
         const LqStDmaBus bus{&access,
             [](void* p,uint32_t a,unsigned size,uint32_t* value,uint64_t){auto& x=*static_cast<DmaAccess*>(p);return reachable(x.config,a,size,false) && x.signals.memory.read(a,size,*value)==LQ_MEM_OK;},
             [](void* p,uint32_t a,unsigned size,uint32_t value,uint64_t){auto& x=*static_cast<DmaAccess*>(p);return reachable(x.config,a,size,true) && x.signals.memory.write(a,size,value)==LQ_MEM_OK;},
@@ -685,6 +685,10 @@ public:
     void bindMemory(std::span<const CheckedMemoryRegion> regions) {if(auto s=m_clockSignals.lock();s && !s->dmas.empty())s->memory.bind(regions);}
     std::vector<CheckedMemoryRange> takeMemoryWrites() {if(auto s=m_clockSignals.lock();s && !s->dmas.empty())return s->memory.takeWrites();return {};}
     void releaseMemory() noexcept {if(auto s=m_clockSignals.lock())s->memory.release();}
+    void setMemoryAccessGuard(CheckedMemorySource::AccessGuard guard) {
+        if(auto s=m_clockSignals.lock())s->memory.setAccessGuard(std::move(guard));
+        else throw std::logic_error("checked DMA memory guard has no models");
+    }
     bool usesAcceptedInputs() const override {return m_withCapture;}
     bool acceptInputs(uint64_t at) override {
         auto s=m_clockSignals.lock();if(!m_withCapture || !s || s->stopped || !s->captureDirty)return false;
@@ -732,6 +736,7 @@ public:
         return d.size()==m_descriptor.size() && std::equal(d.begin(),d.end(),m_descriptor.begin());
     }
     void bindCheckedMemory(std::span<const CheckedMemoryRegion> regions) override {bindMemory(regions);}
+    bool setCheckedMemoryAccessGuard(AccessGuard guard) override {setMemoryAccessGuard(std::move(guard));return true;}
     std::vector<CheckedMemoryRange> takeCheckedMemoryWrites() override {return takeMemoryWrites();}
     void releaseCheckedMemory() noexcept override {releaseMemory();}
 };

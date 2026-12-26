@@ -13,6 +13,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('core', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--borrowed-access', action='store_true')
     args = parser.parse_args()
     report = json.loads(args.core.read_text(encoding='utf-8'))
     assert report['passed'] and report['productionMain']
@@ -38,11 +39,17 @@ def main():
     env['PATH'] = 'C:/Program Files/CMake/bin;C:/SourceCode/tools/msys64/ucrt64/bin;' + env['PATH']
     env['VSLANG'] = '1033'
     commands, artifacts = [], {}
+    targets = ['scheduler_access_interrupt_test', 'scheduler_accepted_commit_test']
+    pattern = '^scheduler_(access_interrupt|accepted_commit)$'
+    tests = 2
+    if args.borrowed_access:
+        targets += ['scheduler_input_domain_test', 'scheduler_borrowed_access_test']
+        pattern = '^scheduler_(access_interrupt|accepted_commit|input_domain|borrowed_access)$'
+        tests = 4
     for name, command in (
         ('configure', configure),
-        ('build', ['cmake', '--build', str(build), '--target', 'scheduler_access_interrupt_test',
-                   'scheduler_accepted_commit_test', '--parallel', '1']),
-        ('ctest', ['ctest', '--test-dir', str(build), '-R', '^scheduler_(access_interrupt|accepted_commit)$',
+        ('build', ['cmake', '--build', str(build), '--target', *targets, '--parallel', '1']),
+        ('ctest', ['ctest', '--test-dir', str(build), '-R', pattern,
                    '--output-on-failure'])):
         log = out / (name + '.log')
         with log.open('wb') as stream:
@@ -51,15 +58,14 @@ def main():
         artifacts[str(log)] = sha(log)
         save(out / 'commands.json', commands)
         assert not result.returncode, log
-    assert '100% tests passed out of 2' in (out / 'ctest.log').read_text(encoding='utf-8')
-    for file in (build / 'scheduler_access_interrupt_test.exe', build / 'scheduler_accepted_commit_test.exe',
-                 build / 'CTestTestfile.cmake'):
+    assert f'100% tests passed out of {tests}' in (out / 'ctest.log').read_text(encoding='utf-8')
+    for file in (*(build / (target + '.exe') for target in targets), build / 'CTestTestfile.cmake'):
         artifacts[str(file)] = sha(file)
     verify()
     save(out / 'report.json', dict(passed=True,
         inputs={str(file.resolve()): sha(file) for file in (args.core, Path(__file__))},
-        artifacts=artifacts, commands=commands, tests=2, productionConfiguration=True, mainArtifactsUnchanged=True))
-    print(json.dumps(dict(passed=True, tests=2)))
+        artifacts=artifacts, commands=commands, tests=tests, productionConfiguration=True, mainArtifactsUnchanged=True))
+    print(json.dumps(dict(passed=True, tests=tests)))
 
 
 if __name__ == '__main__':

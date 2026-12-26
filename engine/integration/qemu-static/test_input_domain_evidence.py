@@ -21,9 +21,12 @@ def main():
         source = {name: archive.read(name) for name in archive.namelist()}
     args.output.mkdir(parents=True, exist_ok=False)
     results = []
-    for name, command, before, after in (
+    controls = [
         ('denied-native-ran', 'gcc-native-domain-12000000-unknown', b'privateRuns=0', b'privateRuns=1'),
-        ('lost-source-race', 'msvc-input-domain', b'sourceRaces=200', b'sourceRaces=199')):
+        ('lost-source-race', 'msvc-input-domain', b'sourceRaces=200', b'sourceRaces=199')]
+    if json.loads(source['reports/campaign.json']).get('borrowedMemoryBarrierImplemented'):
+        controls.append(('exposed-private-ram','gcc-native-borrowed-12000000-read',b'privateReadsExposed=0',b'privateReadsExposed=1'))
+    for name, command, before, after in controls:
         payload = dict(source)
         manifest = json.loads(json.dumps(original))
         campaign = json.loads(payload['reports/campaign.json'])
