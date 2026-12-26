@@ -1,5 +1,15 @@
 # Execução da proposta auditada
 
+R02/R10: [composição sem comandos privados](CHECKPOINT_SEM_GANCHOS_R02.md)
+retira os três ganchos diagnósticos de relógio/checkpoint/SysTick e os
+helpers de teste do ptimer, mantendo as APIs v1/v2 e os 205 exports.
+Passaram 192 processos GCC/MSVC; os 24 testes dos comandos privados ficam
+no perfil diagnóstico anterior. As 138 observações públicas e hashes de
+RAM coincidem com o aceite congelado. Seis unidades recompiladas e 716
+objetos reutilizados. Main/editor anteriores foram verificados e reutilizados,
+sem nova execução. Receita independente, build completo/CI/distribuição,
+integração de lotes/ganho e os demais gates continuam abertos.
+
 R10: [barreira nos helpers de exceção](BARREIRA_HELPERS_EXCECAO_R10.md)
 protege operações de stack/vetor que usavam address_space sem passar pelo
 caminho traduzido. Passaram 208 processos: 194 anteriores, 12 casos

@@ -22,6 +22,7 @@ def main():
     if not __debug__:raise SystemExit('Run without -O')
     p=argparse.ArgumentParser(description=__doc__)
     for n in ('native','active','previous-api','vs','output'):p.add_argument('--'+n,type=Path,required=True)
+    p.add_argument('--without-test-hooks',action='store_true',help='Compose only public checkpoint/clock entry points; rebuild ptimer without private diagnostics')
     a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     base=json.loads(a.native.read_text(encoding='utf-8'));verify(base)
     prior=json.loads(a.active.read_text(encoding='utf-8'));assert prior['passed'] and prior['functionalProcesses']==26
@@ -53,8 +54,8 @@ def main():
     for row in base['commands']:
         if '-c' not in row['command']:continue
         f=Path(row['command'][row['command'].index('-c')+1]);f=f if f.is_absolute() else (Path(row['cwd'])/f).resolve()
-        if f.name in ('clock-composed.c','arm_instance.c','arm_engine.c','arm_map.c','m_helper.c'):rows[f.name]=(f,row)
-    assert len(rows)==5
+        if f.name in ('clock-composed.c','arm_instance.c','arm_engine.c','arm_map.c','m_helper.c') or (a.without_test_hooks and f.name=='ptimer-composed.c'):rows[f.name]=(f,row)
+    assert len(rows)==(6 if a.without_test_hooks else 5)
     source={}
     for n in ('clock-composed.c','arm_instance.c'):
         f=root/'normal'/n;assert sha(f)==prior['generated'][str(f)];source[n]=f.read_text(encoding='utf-8')
@@ -78,7 +79,31 @@ def main():
         if path.parent==root/'normal' and path.suffix in ('.h','.inc') and path.name not in own:
             own[path.name]=path.read_text(encoding='utf-8')
     source['arm_instance.c']+='\n#include "arm_checkpoint_api.inc"\n'
-    own['arm_checkpoint.h']+='\nvoid lq_test_ptimer_requeue(ptimer_state *);\nint64_t lq_test_ptimer_last(ptimer_state *);\n'
+    if a.without_test_hooks:
+        source['arm_instance.c']=once(source['arm_instance.c'],'static int active_timer_command(LqTcgArmInstance *,LqClock *,uint64_t *,bool *);\n','')
+        source['arm_instance.c']=once(source['arm_instance.c'],'static int checkpoint_test_command(LqTcgArmInstance *,LqClock *,uint64_t *,bool *);\n','')
+        source['arm_instance.c']=once(source['arm_instance.c'],
+            '    bool handled=false;\n    status=change?0:active_timer_command(instance,out,physical,&handled);\n'
+            '    if(!status && !change && !handled)status=checkpoint_test_command(instance,out,physical,&handled);\n'
+            '    if(!status && !handled)status=frequency_locked(instance,hz,change,out,physical);',
+            '    status=frequency_locked(instance,hz,change,out,physical);')
+        for name in ('tcg-arm-checkpoint-hook.inc','tcg-active-systick-hook.inc'):
+            source['arm_instance.c']=once(source['arm_instance.c'],'#include "'+name+'"\n','')
+            del own[name]
+        source['clock-composed.c']=once(source['clock-composed.c'],
+            '#define lq_tcg_clock_capture lq_tcg_clock_capture_uninstrumented\n#include "clock_reservation.inc"\n'
+            '#undef lq_tcg_clock_capture\n#include "tcg-clock-reservation-hook.inc"',
+            '#include "clock_reservation.inc"')
+        assert own['clock_capture.inc'].count('lq_tcg_clock_capture_uninstrumented')==2
+        own['clock_capture.inc']=own['clock_capture.inc'].replace('lq_tcg_clock_capture_uninstrumented','lq_tcg_clock_capture')
+        del own['tcg-clock-reservation-hook.inc']
+        ptimer=root/'normal/ptimer-composed.c';assert sha(ptimer)==prior['generated'][str(ptimer)]
+        source['ptimer-composed.c']=once(ptimer.read_text(encoding='utf-8'),
+            '\nvoid lq_test_ptimer_requeue(ptimer_state *s)\n'
+            '{int64_t expiry=timer_expire_time_ns(s->timer);timer_del(s->timer);timer_mod_ns(s->timer,expiry);}\n'
+            '\nint64_t lq_test_ptimer_last(ptimer_state *s)\n{return s->last_event;}\n','\n')
+        assert not any('LQEMU_TEST_' in body or 'lq_test_ptimer_' in body for body in (*source.values(),*own.values()))
+    else:own['arm_checkpoint.h']+='\nvoid lq_test_ptimer_requeue(ptimer_state *);\nint64_t lq_test_ptimer_last(ptimer_state *);\n'
     source['arm_engine.c']=once(source['arm_engine.c'],'#include "arm_instance.h"','#include "arm_instance.h"\n#include "arm_checkpoint_api.h"')
     source['arm_engine.c']=once(source['arm_engine.c'],'IO_ADMISSION_GET,IO_ADMISSION_CONFIG',
         'IO_ADMISSION_GET,IO_ADMISSION_CONFIG,CHECKPOINT_QUERY,CHECKPOINT_BEGIN,CHECKPOINT_RESOLVE,CHECKPOINT_BEGIN_PREFIX,CHECKPOINT_COMMIT_PREFIX')
@@ -95,6 +120,7 @@ def main():
         'arm_instance.c':str(root/'normal/arm_instance.c.obj'),'arm_engine.c':str(engine_obj),'arm_map.c':str(map_obj)}
     helper_object=Path(helper_row['command'][helper_row['command'].index('-o')+1]).resolve()
     old_targets['m_helper.c']=next(f for f in initial if Path(f).resolve()==helper_object)
+    if a.without_test_hooks:old_targets['ptimer-composed.c']=str(root/'normal/ptimer-composed.c.obj')
     assert all(initial.count(f)==1 for f in old_targets.values())
     env=environment(Path(base['sdkRoot']))
     for k in list(env):
@@ -193,6 +219,10 @@ def main():
     assert len(metadata['checkpoint']['exports'])==205 and metadata['base']['imports']==metadata['checkpoint']['imports']
     assert [r for r in metadata['checkpoint']['exports'] if r[2]!='lq_cpu_checkpoint_api']==metadata['base']['exports']
     assert next(r[1] for r in metadata['checkpoint']['exports'] if r[2]=='lq_cpu_checkpoint_api')=='205'
+    if a.without_test_hooks:
+        assert not re.search(rb'LQEMU_TEST_[A-Z_]+',dll.read_bytes())
+        symbols=run('metadata-public-symbols',[Path(base['sdkRoot'])/'bin/objdump.exe','-t',dll])
+        assert not re.search(r'checkpoint_test_|active_timer_command|active_systick_|reservation_test_|lq_test_ptimer_|capture_uninstrumented',symbols)
     observations=[]
     for hz in (12000000,16000000,168000000):
         states=[];rams=[]
@@ -217,11 +247,12 @@ def main():
             bad.append(dict(variant=variant,compiler=compiler,rejected=True))
     regressions=[]
     for row in prior['commands']:
+        if a.without_test_hooks:break  # Their 24 private-hook cases belong only to the diagnostic composition.
         if not row['name'].startswith(('timer-','regression-')):continue
         cmd=list(row['command']);cmd[1]=str(dll)
         if row['name'].startswith('timer-'):cmd[-1]=str(out/('regression-'+row['name']+'.ram'))
         run('regression-'+row['name'],cmd);regressions.append(row['name'])
-    assert len(regressions)==24
+    assert len(regressions)==(0 if a.without_test_hooks else 24)
     prefix_client=project/'engine/tests/core_checked_checkpoint_prefix.cpp'
     inputs[str(prefix_client)]=sha(prefix_client)
     prefix_executables={}
@@ -248,6 +279,16 @@ def main():
                     states.append(state);rams.append(ram.read_bytes());artifacts[str(ram)]=sha(ram)
                     prefix_observations.append(dict(compiler=compiler,hz=hz,kind=kind,mode=mode,state=state,ramSha256=sha(ram)))
             assert all(s==states[0] for s in states) and all(r==rams[0] for r in rams) and len(rams[0])==128*1024
+    ignored_hooks=[]
+    if a.without_test_hooks:
+        expected=next(row for row in prefix_observations if row['compiler']=='gcc' and row['hz']==16000000 and row['kind']=='plain' and row['mode']=='baseline')
+        for hook in ('LQEMU_TEST_ARM_CHECKPOINT','LQEMU_TEST_ACTIVE_SYSTICK','LQEMU_TEST_CLOCK_RESERVATION','LQEMU_TEST_SYSTICK_MAXIMUM'):
+            for compiler,exe in prefix_executables.items():
+                hostile=dict(env);hostile[hook]='invalid-private-command';name='ignored-'+hook+'-'+compiler;ram=out/(name+'.ram')
+                body=run(name,[exe,dll,descriptor,16000000,'plain','baseline',ram],run_env=hostile)
+                state=json.loads(next(s.split('=',1)[1] for s in body.splitlines() if s.startswith('prefixState=')))
+                assert state==expected['state'] and sha(ram)==expected['ramSha256'] and 'RCU callbacks drained and thread joined; pending=0' in body
+                artifacts[str(ram)]=sha(ram);ignored_hooks.append(dict(hook=hook,compiler=compiler,stateEqual=True,ramEqual=True))
     prefix_guards=[]
     old_report=a.previous_api.resolve()
     old=json.loads(old_report.read_text());assert old['passed'] and old['functionalProcesses']==54
@@ -285,11 +326,11 @@ def main():
         for f,h in group.items():assert sha(f)==h,f
     verify(base)
     save(out/'report.json',dict(passed=True,inputs=inputs,generated=generated,artifacts=artifacts,closures=closures,commands=commands,
-        observations=observations,prefixObservations=prefix_observations,prefixGuards=prefix_guards,mutants=mutants,metadata=metadata,rejectedTables=bad,regressions=regressions,functionalProcesses=208,
-        coreProcesses=18,absentProcesses=2,rejectedTableProcesses=10,regressionProcesses=24,fullRamEqual=True,
-        nativeUnitsRebuiltNormal=5,nativeObjectsReused=717,compilerJobs=1,providerPromoted=False,
+        observations=observations,prefixObservations=prefix_observations,prefixGuards=prefix_guards,mutants=mutants,metadata=metadata,rejectedTables=bad,regressions=regressions,ignoredHooks=ignored_hooks,functionalProcesses=192 if a.without_test_hooks else 208,
+        coreProcesses=18,absentProcesses=2,rejectedTableProcesses=10,regressionProcesses=len(regressions),fullRamEqual=True,
+        withoutTestHooks=a.without_test_hooks,nativeUnitsRebuiltNormal=len(rows),nativeObjectsReused=722-len(rows),compilerJobs=1,providerPromoted=False,
         schedulerReservationImplemented=False,fullAuditComplete=False))
-    print(json.dumps(dict(passed=True,functionalProcesses=208,coreCompilers=['gcc','msvc'],exports=205)))
+    print(json.dumps(dict(passed=True,functionalProcesses=192 if a.without_test_hooks else 208,coreCompilers=['gcc','msvc'],exports=205)))
 
 
 if __name__=='__main__':main()
