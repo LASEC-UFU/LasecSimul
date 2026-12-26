@@ -430,3 +430,18 @@ o provedor ou modificar SDK/objetos aceitos. Publicadas 26 entradas textuais.
 MMIO/DMA/peers ou reserva de produtores. IRQ100k, velocidades/soak globais,
 sete plataformas/fidelidade, lifecycle terminal e SDK/fontes/notices/CI/
 distribuição continuam abertos. A meta integral permanece ativa.
+
+R10: [checkpoint ARM agregado](CHECKPOINT_ARM_AGREGADO_R10.md) junta a reserva
+de relógio ao plano CPU/NVIC/SysTick/DWT e ao journal dos mapas graváveis.
+Valida antes de executar e, no aborto, só aplica commits prevalidados após
+resolver o relógio; conserva o pedido de saída e o contrato anterior de load.
+A composição privada bloqueia mutações/close e intercepta MMIO nativo/host;
+MMIO diferido exige aborto. Passaram 12 cenários em 12/16/168 MHz, três
+regressões e cinco mutantes: 20 processos. Compara 16 registradores e 128 KiB
+em duas vistas, repete CPU/SRAM e executa código restaurado. Corrigido o
+probe de uma instrução que não detectava TB obsoleto; o de 16 detecta o
+mutante sem flush. Cinco unidades recompiladas, 716 objetos base e um clock
+anterior reutilizados por hash, com uma unidade extra por mutante. Publicadas
+42 entradas textuais. Sem promoção, Core/grants, timers ativos, DMA/IRQ tardia,
+coortes ou throughput. Sete plataformas/fidelidade, lifecycle, velocidades/
+soak globais e SDK/fontes/notices/CI/distribuição seguem abertos; meta ativa.

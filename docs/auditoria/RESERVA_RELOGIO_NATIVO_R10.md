@@ -143,3 +143,13 @@ retirada em erros. A extensão de serviço/coortes não pode usar este estado
 global de uma CPU sem novo contrato. As sete plataformas, fidelidade,
 IRQ100k/velocidades globais, soak/RSS, lifecycle terminal e SDK/fontes/notices/
 CI/distribuição continuam pendentes. Não houve promoção ou benchmark novo.
+
+## Avanço posterior: checkpoint agregado
+
+O [checkpoint ARM agregado](CHECKPOINT_ARM_AGREGADO_R10.md) compõe essa
+primitiva com plano CPU/controladores e cópia da memória gravável, preserva
+cancelamento e intercepta MMIO antes do dispositivo, ainda sem timers ativos.
+Passaram 12 cenários normais nas três frequências, três regressões de load e
+cinco controles por mutação, incluindo tradução obsoleta após restore de
+código SRAM. É uma DLL privada: não promove o provedor, não aumenta grants
+e não fecha reserva de produtores/observadores do Core ou os demais gates.

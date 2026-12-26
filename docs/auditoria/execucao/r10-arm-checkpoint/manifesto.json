@@ -1,0 +1,655 @@
+{
+  "passed": true,
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "5ff55a85ae98ee1d2b5cb38860448ae45383db95f6a84caa943310ed739d91ff",
+  "textEntries": 42,
+  "entrySha256": {
+    "report.json": "9212d97e93a847df53e890a45e0e41942926b73bc0be18a5654b833a4a112aa2",
+    "commands.json": "57a537131ba882f35602e3629a2cc5b5dba18f2eb02569e96b3fea679c6092c8",
+    "logs/normal-12000000-replay.log": "f1d80c013b9b1b818c593263d5087f4101b4188021549bc4d4e5c2604bb58074",
+    "logs/normal-12000000-code.log": "a0edd6ea20dd1903fee5e6e51506cd51ead5958c65582aaaec2ed73a78d930d1",
+    "logs/normal-12000000-native-mmio.log": "3ac81427a431c2bb10c3985dbdf3ce360ddac3e729c1c80a2b2f09d2723645bf",
+    "logs/normal-12000000-host-mmio.log": "1086ffc41fc5fae7c7236055c7b1f7413a69d1952168244d44a2bea2d4673fe1",
+    "logs/normal-16000000-replay.log": "bf875243959dd21e83b0c6c7ec2b1dcac6be6186f7b73d949f8cc6b7834db947",
+    "logs/normal-16000000-code.log": "c142044b388d7aa516d2f37eea6cfa961ab52118cb9bd005459ae9ab7a4ad6e0",
+    "logs/normal-16000000-native-mmio.log": "73d0d85bab0ae25ee855fb893071be4117895d2d74c8459230f30b7e7221f2f1",
+    "logs/normal-16000000-host-mmio.log": "384728785dcb86096c17bf78b971c279c8058c602d9fc69b0dc4226e09acbc69",
+    "logs/normal-168000000-replay.log": "94545d0d31e59da9b38fce27468d487a0a10fc98bc34f9036523d64eea28b793",
+    "logs/normal-168000000-code.log": "6d6c6afe15ef248ff81986e99d337a4ef37f198b198f42c6e4449d038f0a1ca1",
+    "logs/normal-168000000-native-mmio.log": "336ba723cfdef4494d5488aaa299f9b2bd2026821a4568fab5a70bcca099b7d8",
+    "logs/normal-168000000-host-mmio.log": "673f1c8ab6732ee0323b80b00f7a652a587c97a87706fdc0d90d66c4c83d7167",
+    "logs/load-regression-12000000.log": "54657cc736390759a557eb6fd41d1b2e6d1721a3fd21fedb25fb4e508c5ab9b4",
+    "logs/load-regression-16000000.log": "193602c672fc49f8aabdde4a8c19305c076f8f13efc2f73ce8d74afabb4c0046",
+    "logs/load-regression-168000000.log": "3fcf47721cfed26f688ea58defa197eb8c310803ee27097b1060bf71133273f3",
+    "logs/negative-drop-memory.log": "7628b1376767dc1e3a02bb6899eaa6e978b20776dcbe43e7609db0162ecddf2f",
+    "logs/negative-drop-cpu.log": "ca74653b0723c0f0169281bdc778beb7662b247d9517f5d2678190f77d91d1a1",
+    "logs/negative-drop-cancel.log": "869dc7ef90bd9655daad46aec926b97d796477067ebf0b0ab1be08d8bd3ce60d",
+    "logs/negative-drop-tb-flush.log": "dfe2e529a838813bb642256be8cf6299f2eeb8b805287048c1785f8bb303aa1d",
+    "logs/negative-drop-mmio.log": "0a89b164671ad23d35ecfd8eafc1b3c25843481f86d286f26db2d57c0300c550",
+    "closures/normal-arm_instance.c-closure.json": "b6a6f6a71215d8799cd29a7ff6be08123e98e8420705d7a89ec07cdbb3df3128",
+    "closures/normal-arm_engine.c-closure.json": "2daeaa1ee16c033022bbe05179d01e8e934317b546e375a8cca14e2bf6452b8a",
+    "closures/normal-arm_map.c-closure.json": "d7c9277312ab3e5ec25fd2022d8077266deb07152f502fd7fddd1c6ad3661194",
+    "closures/normal-arm_restore_cpu.c-closure.json": "d2721b41270a0941cfca3b3e6a4e61907d26cea0a1dc9dcbabc94ff8e1760046",
+    "closures/normal-cputlb.c-closure.json": "8887b429dff1da3079ab896e4cc4a461e860892c5709afa4d3c934d71cade750",
+    "closures/drop-memory-arm_map.c-closure.json": "58f8a754253325fa84803bcfe8f00aca39a87842735e1ce7e836d27f1c24f5c5",
+    "closures/drop-cpu-arm_restore_cpu.c-closure.json": "b62dcd3ed084fabee8713b86764f811caa562402569f1972478bf2204b61172d",
+    "closures/drop-cancel-arm_restore_cpu.c-closure.json": "d97dac7bc8e8b8052a6e6dd55d5fbb50963dfcfbe464660f90f4b19ff7ef3702",
+    "closures/drop-tb-flush-arm_restore_cpu.c-closure.json": "365446e4775b21cfc8d305c384d594a1d7b0f0167e1d50e81d8111457a9fa2b7",
+    "closures/drop-mmio-arm_instance.c-closure.json": "fbdbcd0e9176fa28c515a0d3dd63eb7079e555e70f2fc9b97bea8f5378b0b028",
+    "source/test_arm_checkpoint_native.py": "312f4a6ea10c9af8d85e036a39ce86792e7f918a17cfcec8107f1b88fa73347e",
+    "source/arm_checkpoint.h": "fef44f6c43286d91d22bb91de0a72c6adba0cc9c7240a0facb30047920568c5f",
+    "source/arm_checkpoint.inc": "466539128cbb3a0e95043f162916fa29b6b0b22a133dc6a691adb1729f38c848",
+    "source/arm_checkpoint_memory.inc": "c7ec8bf0bbe4384d60c8295444a9d91c33dc94c1d24383a0337077ee3a2515ad",
+    "source/arm_checkpoint_barrier.h": "c85929904336017d025a0899ee0ad69b3030589c832a05d799001c031ea326dc",
+    "source/clock_reservation.h": "5dcddab36907ef9e7d95fa5cac639d32d96e8d8a9c22b736396aa008499a6495",
+    "source/tcg-arm-checkpoint-hook.inc": "254c79a86cb56f9d94e8ea6d8b0d50f894bc0a8cab14e417c9391d20fd34c865",
+    "source/cpu_checked_arm_checkpoint_client.c": "4181d040e142b49f7e5409eae307228546581ee688c7826f57b457050c00218d",
+    "source/cpu_checked_snapshot_time_client.c": "085d2f7d574de3acce10dea0d54b93cf48c9cf14ee09f3026b80f7d5af3bc18e",
+    "source/publish_arm_checkpoint_native.py": "6a42d6348e1e901a0bf8000697da9156bb438714c2ccba4db81006828e5ec508"
+  },
+  "observations": [
+    {
+      "hz": 12000000,
+      "scenario": "replay",
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 337,
+          "ownPs": 28083333,
+          "phase": 1,
+          "denominator": 3,
+          "deferredMmio": 0,
+          "checks": 5
+        },
+        {
+          "operation": "inspect",
+          "cycles": 674,
+          "ownPs": 56166666,
+          "phase": 2,
+          "denominator": 3,
+          "deferredMmio": 0,
+          "checks": 12
+        },
+        {
+          "operation": "abort",
+          "cycles": 337,
+          "ownPs": 28083333,
+          "phase": 1,
+          "denominator": 3,
+          "deferredMmio": 0,
+          "checks": 19
+        },
+        {
+          "operation": "begin",
+          "cycles": 674,
+          "ownPs": 56166666,
+          "phase": 2,
+          "denominator": 3,
+          "deferredMmio": 0,
+          "checks": 24
+        },
+        {
+          "operation": "inspect",
+          "cycles": 1011,
+          "ownPs": 84250000,
+          "phase": 0,
+          "denominator": 3,
+          "deferredMmio": 0,
+          "checks": 31
+        },
+        {
+          "operation": "commit",
+          "cycles": 1011,
+          "ownPs": 84250000,
+          "phase": 0,
+          "denominator": 3,
+          "deferredMmio": 0,
+          "checks": 38
+        }
+      ],
+      "result": {
+        "scenario": "replay",
+        "fullRamRestored": true,
+        "registersRestored": 16,
+        "hostWrites": 0,
+        "guards": 11
+      }
+    },
+    {
+      "hz": 12000000,
+      "scenario": "code",
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 337,
+          "ownPs": 28083333,
+          "phase": 1,
+          "denominator": 3,
+          "deferredMmio": 0,
+          "checks": 5
+        },
+        {
+          "operation": "inspect",
+          "cycles": 674,
+          "ownPs": 56166666,
+          "phase": 2,
+          "denominator": 3,
+          "deferredMmio": 0,
+          "checks": 12
+        },
+        {
+          "operation": "abort",
+          "cycles": 337,
+          "ownPs": 28083333,
+          "phase": 1,
+          "denominator": 3,
+          "deferredMmio": 0,
+          "checks": 19
+        }
+      ],
+      "result": {
+        "scenario": "code",
+        "fullRamRestored": true,
+        "registersRestored": 16,
+        "hostWrites": 0,
+        "guards": 11
+      }
+    },
+    {
+      "hz": 12000000,
+      "scenario": "native-mmio",
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 0,
+          "ownPs": 0,
+          "phase": 0,
+          "denominator": 3,
+          "deferredMmio": 0,
+          "checks": 5
+        },
+        {
+          "operation": "blocked-commit",
+          "cycles": 2,
+          "ownPs": 166666,
+          "phase": 2,
+          "denominator": 3,
+          "deferredMmio": 1,
+          "checks": 13
+        },
+        {
+          "operation": "abort",
+          "cycles": 0,
+          "ownPs": 0,
+          "phase": 0,
+          "denominator": 3,
+          "deferredMmio": 1,
+          "checks": 20
+        }
+      ],
+      "result": {
+        "scenario": "native-mmio",
+        "fullRamRestored": true,
+        "registersRestored": 16,
+        "hostWrites": 0,
+        "guards": 11
+      }
+    },
+    {
+      "hz": 12000000,
+      "scenario": "host-mmio",
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 0,
+          "ownPs": 0,
+          "phase": 0,
+          "denominator": 3,
+          "deferredMmio": 0,
+          "checks": 5
+        },
+        {
+          "operation": "blocked-commit",
+          "cycles": 2,
+          "ownPs": 166666,
+          "phase": 2,
+          "denominator": 3,
+          "deferredMmio": 1,
+          "checks": 13
+        },
+        {
+          "operation": "abort",
+          "cycles": 0,
+          "ownPs": 0,
+          "phase": 0,
+          "denominator": 3,
+          "deferredMmio": 1,
+          "checks": 20
+        }
+      ],
+      "result": {
+        "scenario": "host-mmio",
+        "fullRamRestored": true,
+        "registersRestored": 16,
+        "hostWrites": 0,
+        "guards": 11
+      }
+    },
+    {
+      "hz": 16000000,
+      "scenario": "replay",
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 337,
+          "ownPs": 21062500,
+          "phase": 0,
+          "denominator": 1,
+          "deferredMmio": 0,
+          "checks": 5
+        },
+        {
+          "operation": "inspect",
+          "cycles": 674,
+          "ownPs": 42125000,
+          "phase": 0,
+          "denominator": 1,
+          "deferredMmio": 0,
+          "checks": 12
+        },
+        {
+          "operation": "abort",
+          "cycles": 337,
+          "ownPs": 21062500,
+          "phase": 0,
+          "denominator": 1,
+          "deferredMmio": 0,
+          "checks": 19
+        },
+        {
+          "operation": "begin",
+          "cycles": 674,
+          "ownPs": 42125000,
+          "phase": 0,
+          "denominator": 1,
+          "deferredMmio": 0,
+          "checks": 24
+        },
+        {
+          "operation": "inspect",
+          "cycles": 1011,
+          "ownPs": 63187500,
+          "phase": 0,
+          "denominator": 1,
+          "deferredMmio": 0,
+          "checks": 31
+        },
+        {
+          "operation": "commit",
+          "cycles": 1011,
+          "ownPs": 63187500,
+          "phase": 0,
+          "denominator": 1,
+          "deferredMmio": 0,
+          "checks": 38
+        }
+      ],
+      "result": {
+        "scenario": "replay",
+        "fullRamRestored": true,
+        "registersRestored": 16,
+        "hostWrites": 0,
+        "guards": 11
+      }
+    },
+    {
+      "hz": 16000000,
+      "scenario": "code",
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 337,
+          "ownPs": 21062500,
+          "phase": 0,
+          "denominator": 1,
+          "deferredMmio": 0,
+          "checks": 5
+        },
+        {
+          "operation": "inspect",
+          "cycles": 674,
+          "ownPs": 42125000,
+          "phase": 0,
+          "denominator": 1,
+          "deferredMmio": 0,
+          "checks": 12
+        },
+        {
+          "operation": "abort",
+          "cycles": 337,
+          "ownPs": 21062500,
+          "phase": 0,
+          "denominator": 1,
+          "deferredMmio": 0,
+          "checks": 19
+        }
+      ],
+      "result": {
+        "scenario": "code",
+        "fullRamRestored": true,
+        "registersRestored": 16,
+        "hostWrites": 0,
+        "guards": 11
+      }
+    },
+    {
+      "hz": 16000000,
+      "scenario": "native-mmio",
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 0,
+          "ownPs": 0,
+          "phase": 0,
+          "denominator": 1,
+          "deferredMmio": 0,
+          "checks": 5
+        },
+        {
+          "operation": "blocked-commit",
+          "cycles": 2,
+          "ownPs": 125000,
+          "phase": 0,
+          "denominator": 1,
+          "deferredMmio": 1,
+          "checks": 13
+        },
+        {
+          "operation": "abort",
+          "cycles": 0,
+          "ownPs": 0,
+          "phase": 0,
+          "denominator": 1,
+          "deferredMmio": 1,
+          "checks": 20
+        }
+      ],
+      "result": {
+        "scenario": "native-mmio",
+        "fullRamRestored": true,
+        "registersRestored": 16,
+        "hostWrites": 0,
+        "guards": 11
+      }
+    },
+    {
+      "hz": 16000000,
+      "scenario": "host-mmio",
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 0,
+          "ownPs": 0,
+          "phase": 0,
+          "denominator": 1,
+          "deferredMmio": 0,
+          "checks": 5
+        },
+        {
+          "operation": "blocked-commit",
+          "cycles": 2,
+          "ownPs": 125000,
+          "phase": 0,
+          "denominator": 1,
+          "deferredMmio": 1,
+          "checks": 13
+        },
+        {
+          "operation": "abort",
+          "cycles": 0,
+          "ownPs": 0,
+          "phase": 0,
+          "denominator": 1,
+          "deferredMmio": 1,
+          "checks": 20
+        }
+      ],
+      "result": {
+        "scenario": "host-mmio",
+        "fullRamRestored": true,
+        "registersRestored": 16,
+        "hostWrites": 0,
+        "guards": 11
+      }
+    },
+    {
+      "hz": 168000000,
+      "scenario": "replay",
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 337,
+          "ownPs": 2005952,
+          "phase": 8,
+          "denominator": 21,
+          "deferredMmio": 0,
+          "checks": 5
+        },
+        {
+          "operation": "inspect",
+          "cycles": 674,
+          "ownPs": 4011904,
+          "phase": 16,
+          "denominator": 21,
+          "deferredMmio": 0,
+          "checks": 12
+        },
+        {
+          "operation": "abort",
+          "cycles": 337,
+          "ownPs": 2005952,
+          "phase": 8,
+          "denominator": 21,
+          "deferredMmio": 0,
+          "checks": 19
+        },
+        {
+          "operation": "begin",
+          "cycles": 674,
+          "ownPs": 4011904,
+          "phase": 16,
+          "denominator": 21,
+          "deferredMmio": 0,
+          "checks": 24
+        },
+        {
+          "operation": "inspect",
+          "cycles": 1011,
+          "ownPs": 6017857,
+          "phase": 3,
+          "denominator": 21,
+          "deferredMmio": 0,
+          "checks": 31
+        },
+        {
+          "operation": "commit",
+          "cycles": 1011,
+          "ownPs": 6017857,
+          "phase": 3,
+          "denominator": 21,
+          "deferredMmio": 0,
+          "checks": 38
+        }
+      ],
+      "result": {
+        "scenario": "replay",
+        "fullRamRestored": true,
+        "registersRestored": 16,
+        "hostWrites": 0,
+        "guards": 11
+      }
+    },
+    {
+      "hz": 168000000,
+      "scenario": "code",
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 337,
+          "ownPs": 2005952,
+          "phase": 8,
+          "denominator": 21,
+          "deferredMmio": 0,
+          "checks": 5
+        },
+        {
+          "operation": "inspect",
+          "cycles": 674,
+          "ownPs": 4011904,
+          "phase": 16,
+          "denominator": 21,
+          "deferredMmio": 0,
+          "checks": 12
+        },
+        {
+          "operation": "abort",
+          "cycles": 337,
+          "ownPs": 2005952,
+          "phase": 8,
+          "denominator": 21,
+          "deferredMmio": 0,
+          "checks": 19
+        }
+      ],
+      "result": {
+        "scenario": "code",
+        "fullRamRestored": true,
+        "registersRestored": 16,
+        "hostWrites": 0,
+        "guards": 11
+      }
+    },
+    {
+      "hz": 168000000,
+      "scenario": "native-mmio",
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 0,
+          "ownPs": 0,
+          "phase": 0,
+          "denominator": 21,
+          "deferredMmio": 0,
+          "checks": 5
+        },
+        {
+          "operation": "blocked-commit",
+          "cycles": 2,
+          "ownPs": 11904,
+          "phase": 16,
+          "denominator": 21,
+          "deferredMmio": 1,
+          "checks": 13
+        },
+        {
+          "operation": "abort",
+          "cycles": 0,
+          "ownPs": 0,
+          "phase": 0,
+          "denominator": 21,
+          "deferredMmio": 1,
+          "checks": 20
+        }
+      ],
+      "result": {
+        "scenario": "native-mmio",
+        "fullRamRestored": true,
+        "registersRestored": 16,
+        "hostWrites": 0,
+        "guards": 11
+      }
+    },
+    {
+      "hz": 168000000,
+      "scenario": "host-mmio",
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 0,
+          "ownPs": 0,
+          "phase": 0,
+          "denominator": 21,
+          "deferredMmio": 0,
+          "checks": 5
+        },
+        {
+          "operation": "blocked-commit",
+          "cycles": 2,
+          "ownPs": 11904,
+          "phase": 16,
+          "denominator": 21,
+          "deferredMmio": 1,
+          "checks": 13
+        },
+        {
+          "operation": "abort",
+          "cycles": 0,
+          "ownPs": 0,
+          "phase": 0,
+          "denominator": 21,
+          "deferredMmio": 1,
+          "checks": 20
+        }
+      ],
+      "result": {
+        "scenario": "host-mmio",
+        "fullRamRestored": true,
+        "registersRestored": 16,
+        "hostWrites": 0,
+        "guards": 11
+      }
+    }
+  ],
+  "negativeControls": [
+    {
+      "variant": "drop-memory",
+      "returncode": 1,
+      "detected": true
+    },
+    {
+      "variant": "drop-cpu",
+      "returncode": 1,
+      "detected": true
+    },
+    {
+      "variant": "drop-cancel",
+      "returncode": 72,
+      "detected": true
+    },
+    {
+      "variant": "drop-tb-flush",
+      "returncode": 1,
+      "detected": true
+    },
+    {
+      "variant": "drop-mmio",
+      "returncode": 1,
+      "detected": true
+    }
+  ],
+  "functionalProcesses": 20,
+  "normalProcesses": 12,
+  "regressionProcesses": 3,
+  "negativeProcesses": 5,
+  "compilerJobs": 1,
+  "nativeUnitsRebuiltNormal": 5,
+  "baseNativeObjectsReused": 716,
+  "previousClockObjectsReused": 1,
+  "productionChanged": false,
+  "candidatePromoted": false,
+  "coreReservationImplemented": false,
+  "activeTimersSupported": false,
+  "sdkBodiesPublished": false,
+  "pcTelemetryPublished": false,
+  "fullAuditComplete": false
+}

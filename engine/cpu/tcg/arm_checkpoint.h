@@ -1,0 +1,30 @@
+/* Composition-private experimental checkpoint. SPDX-License-Identifier: GPL-3.0-or-later */
+#ifndef LQEMU_TCG_ARM_CHECKPOINT_H
+#define LQEMU_TCG_ARM_CHECKPOINT_H
+#include "arm_instance.h"
+#include "arm_restore_cpu.h"
+#include "arm_checkpoint_barrier.h"
+
+/* Owner/BQL, M4F exclusive rational CPU, no active native timers/Core binding.
+ * Caller excludes every observer, backing writer, device and lifetime change.
+ * Complete mutable mapped backing is copied before reserve; all decoding and
+ * allocations finish before execution. Requires native pre-MMIO barriers and
+ * the instance dispatch guard. This is not a public API or Core reservation.
+ * Resolve failures leave ALL legs intact and the checkpoint live. After its
+ * clock resolve succeeds, abort performs only prevalidated infallible commits.
+ * Raw work counters and concurrent request_exit survive. MMIO is never applied
+ * speculatively; encountering it requires abort (commit returns EAGAIN).
+ */
+int lq_tcg_arm_checkpoint_begin(LqTcgArmInstance *,size_t memory_limit,uint64_t *);
+int lq_tcg_arm_checkpoint_resolve(LqTcgArmInstance *,uint64_t,bool commit);
+bool lq_tcg_arm_checkpoint_active(const LqTcgArmInstance *);
+/* Private additional entry in the composed CPU restorer. Legacy load keeps
+ * its original exit-clearing policy; the checkpoint entry never clears it. */
+void lq_tcg_arm_checkpoint_cpu_commit(LqTcgArmRunner *,const LqTcgArmCpuSnapshot *);
+
+typedef struct LqTcgArmCheckpointMemory LqTcgArmCheckpointMemory;
+int lq_tcg_arm_checkpoint_memory_capture(LqTcgHostIo *,size_t,LqTcgArmCheckpointMemory **);
+int lq_tcg_arm_checkpoint_memory_check(const LqTcgArmCheckpointMemory *);
+void lq_tcg_arm_checkpoint_memory_commit(const LqTcgArmCheckpointMemory *);
+void lq_tcg_arm_checkpoint_memory_free(LqTcgArmCheckpointMemory **);
+#endif
