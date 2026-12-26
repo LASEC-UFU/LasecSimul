@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "functionalProcesses": 186,
+  "negativeControls": 15,
+  "nativeInputDomainProcesses": 30,
+  "nativeBorrowedMemoryProcesses": 30,
+  "nativeCpuAccessProcesses": 18,
+  "nativeCommandInputProcesses": 18,
+  "commandIngressRaces": 400,
+  "commandPublicationRaces": 200,
+  "commandSessionProcesses": 1,
+  "dmaProcesses": 182,
+  "performanceWindows": 56,
+  "editorEpochs": 56,
+  "ctestTests": 5,
+  "futureTimeAccepted": false
+}

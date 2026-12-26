@@ -249,7 +249,8 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
       m_scheduler(componentCapacity, [this] { return settleStep(); }),
       m_pythonRuntime(m_resourceGovernor.budget()),
       m_instrumentCaptures(m_resourceGovernor.budget().scopeHistoryBytes),
-      m_commandQueue(m_resourceGovernor.budget().commandQueueCapacity) {
+      m_commandQueue(m_resourceGovernor.budget().commandQueueCapacity,
+          m_scheduler.registerInputProducer(simulation::InputDomain::Kind::Commands),m_scheduler.acceptedAccessView()) {
     m_scheduler.setBeforeExecutionCallback([this] {
         beginExecutionIfNeeded();
         if (!publishSimulationPlan()) {
@@ -264,6 +265,7 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
         // electrical dirty work, the first accepted step otherwise skips t=0.
         if (m_runtimeState.virtualTimeNs == 0 && m_runtimeState.signals.graph())
             m_scheduler.scheduleAt(0, [] {}, simulation::LockstepSync::Hard);
+        (void)m_commandQueue.acceptEmpty(m_scheduler.nowNs());
     });
     m_scheduler.setTimeStepCallbacks(
         [this](uint64_t previous, uint64_t current) {
@@ -934,13 +936,17 @@ void SimulationSession::enqueueCommand(CommandQueue::Command command) {
         // MESMA thread se desbloquear sozinha na próxima iteração de drenagem, sem nenhum outro
         // consumidor concorrente possível nesse caso. Aplicar direto preserva o mesmo contrato
         // observável (síncrono do ponto de vista de quem chama) sem a alocação/fila/espera.
+        auto application=m_commandQueue.beginDirect();
         command(*this);
+        (void)application.acceptedAt(m_scheduler.nowNs());
         return;
     }
     const CommandQueue::PushResult result = m_commandQueue.push(std::move(command));
     if (result == CommandQueue::PushResult::Full) {
         throw std::runtime_error("fila de comandos atingiu a capacidade do ResourceBudget");
     }
+    if (result == CommandQueue::PushResult::Retired)
+        throw std::runtime_error("dominio de comandos aposentado");
     if (result == CommandQueue::PushResult::First) m_scheduler.notifyCommandPending();
 }
 
@@ -949,8 +955,13 @@ void SimulationSession::drainCommandQueue() {
     // std::deque do MSVC aloca já no construtor padrão (medido: 1 alocação por deque vazio), e o
     // `return {}` do takeAll() custava uma alocação e uma liberação por iteração (~0,6% da thread).
     if (!m_commandQueue.hasPending()) return;
-    std::deque<CommandQueue::Command> commands = m_commandQueue.takeAll();
-    for (CommandQueue::Command& command : commands) command(*this);
+    auto application=m_commandQueue.takeForApplication();
+    if(!application)return;
+    for(CommandQueue::Command& command:application.commands()){
+        application.checkAccepted();
+        command(*this);
+    }
+    (void)application.acceptedAt(m_scheduler.nowNs());
 }
 
 void SimulationSession::setTransientSettings(const TransientSettings& settings) {

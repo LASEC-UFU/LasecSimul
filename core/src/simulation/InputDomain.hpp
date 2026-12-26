@@ -36,7 +36,7 @@ public:
     };
 private:
     friend struct InputDomainTestAccess;
-    struct Record { Kind kind; bool known=false;uint64_t acceptedNs=0,untilNs=0; };
+    struct Record { Kind kind; bool known=false;uint64_t acceptedNs=0,untilNs=0;bool continuous=false; };
     struct State {
         std::mutex mutex;
         std::map<uint64_t,Record> records;
@@ -83,6 +83,18 @@ public:
             row->second.known=false;state->changed();return true;
         }
         bool publish(uint64_t acceptedNs,uint64_t stableUntilNs) const {
+            return publishState(acceptedNs,stableUntilNs,false);
+        }
+        /** Opt-in promise about an unchanged source throughout an interval,
+         * not a snapshot of one accepted instant. Every change must revoke
+         * it BEFORE mutation, under the source's own serialization. Intended
+         * for clock-independent predicates such as an empty command queue.
+         * Ordinary publish() retains its exact-origin/stale semantics. */
+        bool publishUnchangedSince(uint64_t acceptedNs,uint64_t stableUntilNs) const {
+            return publishState(acceptedNs,stableUntilNs,true);
+        }
+    private:
+        bool publishState(uint64_t acceptedNs,uint64_t stableUntilNs,bool continuous) const {
             const auto state=m_state.lock();if(!state || !m_id)return false;
             std::lock_guard lock(state->mutex);const auto row=state->records.find(m_id);
             if(state->closed || row==state->records.end())return false;
@@ -90,8 +102,9 @@ public:
             value.known=false;state->changed(); // invalid publication also revokes the old promise
             if(acceptedNs==UINT64_MAX || stableUntilNs<acceptedNs)
                 throw std::invalid_argument("invalid input stability interval");
-            value.acceptedNs=acceptedNs;value.untilNs=stableUntilNs;value.known=true;return true;
+            value.acceptedNs=acceptedNs;value.untilNs=stableUntilNs;value.continuous=continuous;value.known=true;return true;
         }
+    public:
         void close() noexcept {
             const auto state=m_state.lock();const auto id=std::exchange(m_id,0);m_state.reset();
             if(!state || !id)return;
@@ -116,7 +129,7 @@ public:
         result.producers=m_state->records.size();result.exhausted=m_state->exhausted || result.revision==UINT64_MAX;
         for(const auto& [id,row]:m_state->records){
             if(!row.known){++result.unknown;continue;}
-            if(row.acceptedNs!=acceptedNs){++result.stale;continue;}
+            if(row.acceptedNs!=acceptedNs && (!row.continuous || row.acceptedNs>acceptedNs)){++result.stale;continue;}
             result.coveredKinds|=bit(row.kind);result.deadlineNs=std::min(result.deadlineNs,row.untilNs);
         }
         result.missingKinds=requiredKinds&~result.coveredKinds;

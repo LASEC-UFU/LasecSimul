@@ -1,5 +1,19 @@
 # Execução da proposta auditada
 
+R01/R10: [entrada de comandos e aplicação aceita](ENTRADAS_COMANDOS_R10.md)
+integra a fila real e o caminho direto da Session. Uma promessa contínua
+opcional cobre apenas a condição vazia/sem aplicação, com revogação anterior
+ao ingresso; a publicação comum conserva origem exata e recusa de promessa
+antiga. Lotes em aplicação permanecem desconhecidos. Passaram 186 processos
+GCC/MSVC, 15 controles, 400 corridas de ingresso, 200 de publicação e 18
+processos ARM novos. Session real/objeto com guarda retirada: um positivo e
+um negativo. Main/cinco CTests, 182 replays DMA/um controle e 56 épocas de
+editor aprovados. IRQ100k em 56 janelas preserva RAM/MMIO e não mostra
+diferença relevante: razões medianas 1,0036/0,9983; aproximadamente 0,30–0,31x.
+Pacote textual/leitor conservam a evidência. Demais produtores, aceitação
+temporal/lotes reais, tempo real/fatores sustentados, hardware/fidelidade,
+soak, UI real e distribuição continuam na meta integral ativa.
+
 R01/R10: [acesso à CPU durante reserva privada](ACESSO_CPU_RESERVADO_R10.md)
 protege referências já obtidas à sessão, liga os dois construtores reais ao
 produtor NativeCpu e mantém essa declaração desconhecida. A autorização é

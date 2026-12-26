@@ -30,13 +30,16 @@ def verify(directory):
     campaign, main, editor, ctest = (reports[name] for name in ('campaign', 'main', 'editor', 'ctest'))
     borrowed = campaign.get('borrowedMemoryBarrierImplemented', False)
     cpu = campaign.get('cpuAccessBarrierImplemented', False)
+    command_input=campaign.get('commandInputImplemented',False)
     assert not cpu or borrowed
+    assert not command_input or cpu
     if borrowed:
         reports.update({name:json.loads(payload['reports/'+name+'.json'])
                         for name in ('dma','dma-client','dma-reference','performance','irq-client','irq-reference')})
         assert all(report['passed'] for report in reports.values())
     functional, negative = (148, 9) if borrowed else (114, 6)
     if cpu:functional+=18;negative+=2
+    if command_input:functional+=20;negative+=4
     assert campaign['functionalProcesses'] == functional and campaign['negativeControls'] == negative
     assert campaign['inputDomainScenarios'] == 66 and campaign['inputSourceRaces'] == 400
     assert campaign['acceptedScenarios'] == 280 and campaign['ingressRaces'] == 4000
@@ -47,6 +50,7 @@ def verify(directory):
     if borrowed:
         expected_mutants |= {'omit-borrowed-block', 'early-borrowed-open', 'omit-memory-guard'}
     if cpu:expected_mutants |= {'omit-cpu-barrier','reuse-retired-permit'}
+    if command_input:expected_mutants |= {'omit-command-ingress','omit-command-access','publish-applying-commands','accept-future-interval'}
     assert set(campaign['mutants']) == expected_mutants
     commands = {row['name']: row for row in campaign['commands']}
     assert len(commands) == len(campaign['commands'])
@@ -64,16 +68,17 @@ def verify(directory):
         assert case['compiler'] in ('gcc', 'msvc')
         assert case['kind'] in {'accepted', 'inputdomain', 'nativedomain', 'nativeaccess', 'nativecommit',
                                 'accessinterrupt', 'access', 'interrupt', 'poll', 'frontier', 'retention', 'general',
-                                'borrowedview', 'memoryguard', 'nativeborrowed', 'nativecpuaccess'}
+                                'borrowedview', 'memoryguard', 'nativeborrowed', 'nativecpuaccess','commandinput','nativecommands'}
         kind = case['kind']
         if kind == 'accepted':
             suffix = 'accepted-' + str(case['repeat'])
         elif kind == 'inputdomain':
             suffix = 'input-domain'
+        elif kind=='commandinput':suffix='command-input'
         elif kind in ('borrowedview', 'memoryguard'):
             suffix = kind
-        elif kind in ('nativeaccess', 'nativecommit', 'nativedomain', 'nativeborrowed', 'nativecpuaccess'):
-            prefix = {'nativedomain':'native-domain', 'nativeborrowed':'native-borrowed','nativecpuaccess':'native-cpu-access'}.get(kind,kind)
+        elif kind in ('nativeaccess', 'nativecommit', 'nativedomain', 'nativeborrowed', 'nativecpuaccess','nativecommands'):
+            prefix = {'nativedomain':'native-domain', 'nativeborrowed':'native-borrowed','nativecpuaccess':'native-cpu-access','nativecommands':'native-command'}.get(kind,kind)
             suffix = f"{prefix}-{case['hz']}-{case['mode']}"
         else:
             suffix = 'regression-' + kind
@@ -104,6 +109,7 @@ def verify(directory):
         marker = ('input domain line' if name in {'missing-input-kind', 'omit-input-cancel', 'accept-stale-input'}
                   else 'borrowed access line' if name in {'omit-borrowed-block', 'early-borrowed-open','reuse-retired-permit'}
                   else 'Causal inputs' if name=='omit-cpu-barrier'
+                  else 'command input line' if name in {'omit-command-ingress','omit-command-access','publish-applying-commands','accept-future-interval'}
                   else 'memory guard line' if name == 'omit-memory-guard' else 'accepted commit line')
         assert marker in body
     if borrowed:
@@ -145,6 +151,37 @@ def verify(directory):
             file=next(file for file in main['inputs'] if file.replace('\\','/').endswith('/'+suffix))
             source=payload['source/core/src/'+suffix]
             assert hashlib.sha256(source).hexdigest()==main['inputs'][file]
+    if command_input:
+        assert campaign['nativeCommandInputProcesses']==18 and campaign['commandInputScenarios']==24
+        assert campaign['commandIngressRaces']==400 and campaign['commandPublicationRaces']==200
+        for compiler in ('gcc','msvc'):
+            row,body=log(compiler+'-command-input')
+            assert row['returncode']==0 and 'scenarios=12 ingressRaces=200 publicationRaces=100' in body
+            races=re.search(r'accepted=(\d+) rejected=(\d+) futureTimeAccepted=0',body)
+            assert races and all(int(value)>0 for value in races.groups()) and sum(map(int,races.groups()))==200
+            for hz in (12000000,16000000,168000000):
+                for mode in ('queued','direct','restore-fail'):
+                    row,body=log(f'{compiler}-native-command-{hz}-{mode}')
+                    marker=(f'hz={hz} RAM=128KiB registers=17 exactClock=1 futureTimeAccepted=0 acceptedWrites=1 '
+                            f'denied={2 if mode=="restore-fail" else 1} restoreAttempts={2 if mode=="restore-fail" else 1}')
+                    assert row['returncode']==0 and marker in body and 'RCU callbacks drained and thread joined; pending=0' in body
+        for suffix in ('CommandQueue.hpp','SimulationSession.hpp','SimulationSession.cpp'):
+            file=next(file for file in main['inputs'] if file.replace('\\','/').endswith('/session/'+suffix))
+            assert hashlib.sha256(payload['source/core/src/session/'+suffix]).hexdigest()==main['inputs'][file]
+        session,client=(json.loads(payload['reports/'+name+'.json']) for name in ('command-session','command-client'))
+        reports.update({'command-session':session,'command-client':client})
+        assert session['passed'] and client['passed'] and session['currentCoreObjectGraph'] and client['currentCoreObjectGraph']
+        assert session['positiveProcesses']==1 and session['negativeControls']==1 and not session['futureTimeAccepted']
+        assert hashlib.sha256(payload['reports/main.json']).hexdigest() in client['inputs'].values()
+        assert hashlib.sha256(payload['reports/command-client.json']).hexdigest() in session['inputs'].values()
+        for row in session['commands']:
+            body=payload[manifest['textArtifacts']['command-session'][row['log']]].decode('utf-8')
+            if row['name']=='normal':
+                assert row['returncode']==0 and 'Command direct guard: denied=1 restores=1 acceptedWrite=1' in body and 'CommandQueue via SimulationSession: OK' in body
+            else:assert row['name']=='omit-command-direct' and row['returncode']==1 and 'FALHOU: command direct guard' in body
+        link=next(row for row in client['commands'] if row['name']=='link-omit-command-direct')['command']
+        assert any(value.endswith('omit-command-direct.obj') for value in link)
+        assert not any(value.endswith('SimulationSession.cpp.obj') for value in link)
     assert main['productionMain'] and main['compilerJobs'] == 1
     header = next(file for file in main['inputs'] if file.replace('\\', '/').endswith('/simulation/InputDomain.hpp'))
     assert hashlib.sha256(payload['source/core/src/simulation/InputDomain.hpp']).hexdigest() == main['inputs'][header]
@@ -153,7 +190,7 @@ def verify(directory):
     assert editor['epochs'] == 28 and editor['positiveProcesses'] == 7 and editor['negativeProcesses'] == 1
     assert editor['requestedRates'] == ['0', '1', '1.5', '2', '2.5', '3', 'switch']
     assert editor['sdkPathRemoved'] and not editor['globalSettingsChanged']
-    assert ctest['tests'] == (4 if borrowed else 2) and ctest['mainArtifactsUnchanged']
+    assert ctest['tests'] == (5 if command_input else 4 if borrowed else 2) and ctest['mainArtifactsUnchanged']
     for name, report in reports.items():
         for file, entry in manifest['textArtifacts'][name].items():
             assert hashlib.sha256(payload[entry]).hexdigest() == report['artifacts'][file]
@@ -214,6 +251,8 @@ def verify(directory):
     return dict(passed=True, functionalProcesses=functional, negativeControls=negative,
                 nativeInputDomainProcesses=30, nativeBorrowedMemoryProcesses=30 if borrowed else 0,
                 nativeCpuAccessProcesses=18 if cpu else 0,
+                nativeCommandInputProcesses=18 if command_input else 0,commandIngressRaces=400 if command_input else 0,
+                commandPublicationRaces=200 if command_input else 0,commandSessionProcesses=1 if command_input else 0,
                 dmaProcesses=182 if borrowed else 0, performanceWindows=56 if borrowed else 0,
                 editorEpochs=56 if cpu else 28, ctestTests=ctest['tests'], futureTimeAccepted=False)
 

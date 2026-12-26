@@ -46,6 +46,26 @@ int main() {
     // Antes do primeiro start(): worker não existe -- caminho de aplicação direta (sem fila).
     const uint32_t before = session.addComponent("sources.rail", {});
     const uint32_t beforeSecond = session.addComponent("sources.rail", {});
+    {
+        unsigned denied=0,restores=0;auto& scheduler=session.scheduler();
+        auto event=simulation::Scheduler::makeSettledTimer([&]{
+            const auto token=scheduler.guardSpeculation([&]{++restores;});
+            auto poll=scheduler.speculationPoll(token);scheduler.reserveSpeculationAccess(token);
+            try{(void)session.setProperty(before,"voltage",PropertyValue{42.0});}
+            catch(const std::logic_error&){++denied;}
+            if(denied!=1 || !poll.cancelled()){
+                std::printf("FALHOU: command direct guard did not revoke before application\n");++failures;
+            }
+        });scheduler.setTimer(event,0,simulation::LockstepSync::Soft,1);scheduler.runUntil(0);
+        const auto value=session.propertyValueOf(before,"voltage");
+        if(!value || std::get<double>(*value)!=0.0 || restores!=1){
+            std::printf("FALHOU: comando direto privado alterou propriedade ou nao restaurou\n");++failures;
+        }
+        if(session.setProperty(before,"voltage",PropertyValue{0.5}))++failures;
+        const auto accepted=session.propertyValueOf(before,"voltage");
+        if(!accepted || std::get<double>(*accepted)!=0.5)++failures;
+        std::printf("Command direct guard: denied=%u restores=%u acceptedWrite=1\n",denied,restores);
+    }
     session.scheduler().start();
 
     bool addRejected = false;

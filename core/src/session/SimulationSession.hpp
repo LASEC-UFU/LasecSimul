@@ -1,6 +1,7 @@
 #pragma once
 
 #include "InstrumentHistorySnapshot.hpp"
+#include "CommandQueue.hpp"
 #include "InstrumentHistoryCaptures.hpp"
 #include "mcu/CheckedFirmware.hpp"
 #include "mcu/CheckedFirmwareLoader.hpp"
@@ -189,75 +190,6 @@ struct TelemetryFrameSnapshot {
     uint64_t timestampNs = 0;
     std::shared_ptr<const NodeVoltageSnapshot> nodeVoltages;
     std::vector<std::vector<uint8_t>> componentStates;
-};
-
-class SimulationSession; // ver CommandQueue::Command logo abaixo -- só usado por referência aqui
-
-/** Fila de comandos de escrita (fase 2 do redesign de concorrência, ver
- * .claude/plans/idempotent-floating-cat.md) -- toda mutação estrutural de `SimulationSession`
- * (`connectWire`, `removeComponent`, `setProperty`, etc.) empurra um fechamento aqui pela thread de
- * IPC em vez de mutar `m_netlist`/`m_componentInstances` direto; só a thread do Scheduler drena e
- * aplica (`SimulationSession::drainCommandQueue()`, chamado via `Scheduler::CommandDrainFn`). Isso
- * elimina a data race real que existia entre a thread de IPC e a thread do Scheduler nesses
- * containers -- não é uma janela mais estreita, é zero escritores concorrentes. A fila em si tem
- * único produtor de fato (a fila de IPC é estritamente serial, ver IpcServer::processLoop), então um
- * mutex simples (não lock-free) é suficiente. */
-class CommandQueue {
-public:
-    using Command = std::function<void(SimulationSession&)>;
-    enum class PushResult { First, Queued, Full };
-
-    explicit CommandQueue(size_t capacity = 1024) : m_capacity(capacity) {
-        if (capacity == 0) throw std::invalid_argument("CommandQueue exige capacidade positiva");
-    }
-
-    /** Devolve `First` só na transição vazio->não-vazio -- quem chama usa isso pra decidir se
-     * precisa acordar a thread do Scheduler. `Queued` preserva FIFO sem novo wakeup e `Full`
-     * torna o overflow explícito para o produtor. */
-    PushResult push(Command command) {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        if (m_commands.size() >= m_capacity) return PushResult::Full;
-        const bool wasEmpty = m_commands.empty();
-        m_commands.push_back(std::move(command));
-        m_hasPending.store(true, std::memory_order_release);
-        return wasEmpty ? PushResult::First : PushResult::Queued;
-    }
-
-    /** Bug real de desempenho corrigido 2026-07-19 (achado testando ao vivo na extensão, não pela
-     * suíte): `settleUntilStableLocked()` chama `CommandDrainFn` a CADA iteração do settle, não só
-     * quando ocioso (ver doc-comment de `CommandDrainFn` em Scheduler.hpp) -- uma simulação com MCU
-     * ativo pode rodar centenas de milhares de iterações de settle por segundo, e antes deste fix
-     * CADA uma delas tomava `m_mutex` aqui incondicionalmente, mesmo com a fila vazia (o caso
-     * comum). Isso virou um custo por iteração que não existia antes do redesign de concorrência --
-     * sintoma real: taxa de simulação estabilizando bem abaixo de 100% de forma ESTÁVEL (não os
-     * picos/travamentos do bug original, que já tinha sido corrigido -- um custo por iteração novo,
-     * não um artefato de medição). `m_hasPending` deixa o caminho comum (fila vazia) virar uma única
-     * leitura atômica, sem tocar `m_mutex` nunca. */
-    std::deque<Command> takeAll() {
-        if (!m_hasPending.load(std::memory_order_acquire)) return {};
-        std::lock_guard<std::mutex> lock(m_mutex);
-        m_hasPending.store(false, std::memory_order_release);
-        return std::exchange(m_commands, {}); // não std::move -- precisa garantir vazio depois
-    }
-
-    /** Usado só como `Scheduler::CommandPendingFn` -- leitura atômica lock-free (mesmo raciocínio de
-     * `takeAll()` acima), por isso é seguro chamar de dentro do predicado de `m_wake.wait(...)` sem
-     * o produtor (`push`) e o predicado compartilharem lock nenhum -- ver notifyCommandPending(). */
-    bool hasPending() const {
-        return m_hasPending.load(std::memory_order_acquire);
-    }
-
-    size_t capacity() const { return m_capacity; }
-    size_t size() const {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        return m_commands.size();
-    }
-
-private:
-    const size_t m_capacity;
-    std::atomic<bool> m_hasPending{false};
-    mutable std::mutex m_mutex;
-    std::deque<Command> m_commands;
 };
 
 /**

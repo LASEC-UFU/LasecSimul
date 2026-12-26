@@ -15,6 +15,7 @@ def main():
     for name in ('core','source','output'):
         parser.add_argument('--'+name,type=Path,required=True)
     parser.add_argument('--dma-preflight-control',action='store_true')
+    parser.add_argument('--command-direct-control',action='store_true')
     args=parser.parse_args();report=json.loads(args.core.read_text(encoding='utf-8'))
     assert report['passed'] and report['productionMain']
     protected={}
@@ -42,7 +43,7 @@ def main():
         row=next(row for row in rows if Path(row['file']).resolve()==template.resolve())
         command=tokens(row['command']);command[-1]=str(copy);obj=out/(name+'.obj');dep=out/(name+'.deps.json')
         command=['/Fo'+str(obj) if item.startswith('/Fo') else '/Fd'+str(out/(name+'.pdb')) if item.startswith('/Fd') else item for item in command]
-        command[1:1]=['/sourceDependencies',str(dep),'/I'+str(ROOT/'core/src/mcu/lqemu')]
+        command[1:1]=['/sourceDependencies',str(dep),'/I'+str(ROOT/'core/src/mcu/lqemu'),'/I'+str(original.parent)]
         run('compile-'+name,command)
         for file in json.loads(dep.read_text(encoding='utf-8-sig'))['Data']['Includes']:
             inputs[str(Path(file).resolve())]=sha(file)
@@ -65,15 +66,25 @@ def main():
         assert body.count(old)==1
         changed=compile('omit-dma-preflight',original,original,body.replace(old,'void advanceDma(uint64_t at){'))
         variants.append(('omit-dma-preflight',[changed]))
+    if args.command_direct_control:
+        original=ROOT/'core/src/session/SimulationSession.cpp';body=original.read_text(encoding='utf-8')
+        old='        auto application=m_commandQueue.beginDirect();\n        command(*this);\n        (void)application.acceptedAt(m_scheduler.nowNs());'
+        assert body.count(old)==1
+        changed=compile('omit-command-direct',original,original,body.replace(old,'        command(*this);'))
+        variants.append(('omit-command-direct',[changed]))
     binaries={}
     for name,extra in variants:
         executable=out/(name+'.exe');mapfile=out/(name+'.map')
         command=['/out:'+str(executable) if item.lower().startswith('/out:') else
                  '/pdb:'+str(out/(name+'.pdb')) if item.lower().startswith('/pdb:') else
                  '/implib:'+str(out/(name+'.lib')) if item.lower().startswith('/implib:') else item for item in link]
+        if name=='omit-command-direct':
+            replaced=[item for item in command if Path(item).name=='SimulationSession.cpp.obj'];assert len(replaced)==1
+            command.remove(replaced[0])
         command += [str(client),*map(str,extra),'/MAP:'+str(mapfile)]
         run('link-'+name,command)
-        if extra:assert not re.search(r'lqemu_checked_host[^\s]*:CheckedStm32GpioAdapter\.cpp\.obj',mapfile.read_text(errors='replace'),re.I)
+        if name=='omit-dma-preflight':assert not re.search(r'lqemu_checked_host[^\s]*:CheckedStm32GpioAdapter\.cpp\.obj',mapfile.read_text(errors='replace'),re.I)
+        if name=='omit-command-direct':assert 'omit-command-direct.obj' in mapfile.read_text(errors='replace')
         binaries[name]=str(executable)
         for file in (executable,mapfile):artifacts[str(file)]=sha(file)
     for group in (inputs,protected,artifacts):

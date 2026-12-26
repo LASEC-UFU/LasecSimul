@@ -14,7 +14,9 @@ def main():
     for name in ('core', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--borrowed-access', action='store_true')
+    parser.add_argument('--command-input', action='store_true')
     args = parser.parse_args()
+    assert not args.command_input or args.borrowed_access
     report = json.loads(args.core.read_text(encoding='utf-8'))
     assert report['passed'] and report['productionMain']
 
@@ -46,6 +48,10 @@ def main():
         targets += ['scheduler_input_domain_test', 'scheduler_borrowed_access_test']
         pattern = '^scheduler_(access_interrupt|accepted_commit|input_domain|borrowed_access)$'
         tests = 4
+    if args.command_input:
+        targets += ['command_queue_input_test']
+        pattern = '^((scheduler_(access_interrupt|accepted_commit|input_domain|borrowed_access))|command_queue_input)$'
+        tests = 5
     for name, command in (
         ('configure', configure),
         ('build', ['cmake', '--build', str(build), '--target', *targets, '--parallel', '1']),

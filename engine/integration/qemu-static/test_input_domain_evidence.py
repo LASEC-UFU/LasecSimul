@@ -30,6 +30,10 @@ def main():
         controls.extend([
             ('cpu-access-not-refused','gcc-native-cpu-access-12000000-guard',b'denied=32',b'denied=31'),
             ('cpu-restore-not-retried','msvc-native-cpu-access-16000000-restore-fail',b'restoreAttempts=2',b'restoreAttempts=1')])
+    if json.loads(source['reports/campaign.json']).get('commandInputImplemented'):
+        controls.extend([
+            ('command-applied-twice','gcc-native-command-12000000-queued',b'acceptedWrites=1',b'acceptedWrites=2'),
+            ('lost-command-publication-race','msvc-command-input',b'publicationRaces=100',b'publicationRaces=99')])
     for name, command, before, after in controls:
         payload = dict(source)
         manifest = json.loads(json.dumps(original))

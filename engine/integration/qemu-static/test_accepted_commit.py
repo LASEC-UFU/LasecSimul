@@ -20,10 +20,12 @@ def main():
     p.add_argument('--input-domain',action='store_true',help='Include declared-input windows, native rollback and altered-ledger controls')
     p.add_argument('--borrowed-access',action='store_true',help='Include real borrowed-memory barriers and failed-restoration controls')
     p.add_argument('--cpu-access',action='store_true',help='Include token-bound real CPU access, retry and callback reentry')
+    p.add_argument('--command-input',action='store_true',help='Include real command ingress/application and continuous empty-source promises')
     p.add_argument('--compiler-jobs',type=int,choices=(1,2),default=2)
     a=p.parse_args();native=json.loads(a.native.read_text());verify(native)
     assert not a.borrowed_access or a.input_domain
     assert not a.cpu_access or a.borrowed_access
+    assert not a.command_input or a.cpu_access
     assert native['passed'];provider=Path(native['provider']);descriptor=a.descriptor.resolve()
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     base=ROOT/'core/test/core/simulation'
@@ -49,6 +51,7 @@ def main():
             nativeborrowed=ROOT/'engine/tests/core_checked_borrowed_memory.cpp',
             memorybus=ROOT/'core/src/mcu/lqemu/CheckedMemoryBus.cpp',memorycore=ROOT/'engine/core/src/memory.c')
     if a.cpu_access:sources['nativecpuaccess']=ROOT/'engine/tests/core_checked_cpu_access.cpp'
+    if a.command_input:sources.update(commandinput=base/'CommandQueueInputTest.cpp',nativecommands=ROOT/'engine/tests/core_checked_command_inputs.cpp')
     inputs={str(f.resolve()):sha(f) for f in [a.native,descriptor,provider,Path(__file__),*sources.values()]}
     # Compiler groups run independently, at most one compiler each. No
     # throughput timing is collected while either group is active.
@@ -103,6 +106,9 @@ def main():
                                 ('memoryguard','privateRead=denied privateWrite=denied preflight=denied aliases=2 acceptedWrite=1 lifetime=1')):
                 assert marker in run(kind,[exes[kind]])
                 cases.append(dict(kind=kind,compiler=label))
+        if a.command_input:
+            assert 'scenarios=12 ingressRaces=200 publicationRaces=100' in run('command-input',[exes['commandinput']])
+            cases.append(dict(kind='commandinput',compiler=label))
         for hz in (12000000,16000000,168000000):
             for kind,modes in (('nativeaccess',('reader','writer','try','failure','interrupt')),('nativecommit',('commit','reject','throw'))):
                 for mode in modes:
@@ -127,6 +133,13 @@ def main():
                     assert 'denied='+str(64 if mode=='restore-fail' else 32) in body
                     assert 'restoreAttempts='+str(2 if mode=='restore-fail' else 1) in body
                     cases.append(dict(kind='nativecpuaccess',compiler=label,hz=hz,mode=mode))
+            if a.command_input:
+                for mode in ('queued','direct','restore-fail'):
+                    body=run('native-command-'+str(hz)+'-'+mode,[exes['nativecommands'],provider,descriptor,hz,mode])
+                    assert 'RAM=128KiB registers=17 exactClock=1 futureTimeAccepted=0 acceptedWrites=1' in body
+                    assert 'denied='+str(2 if mode=='restore-fail' else 1) in body
+                    assert 'restoreAttempts='+str(2 if mode=='restore-fail' else 1) in body
+                    cases.append(dict(kind='nativecommands',compiler=label,hz=hz,mode=mode))
         mutants=[]
         if label=='gcc':
             text=sources['scheduler'].read_text(encoding='utf-8')
@@ -145,7 +158,7 @@ def main():
                 controls={
                     'missing-input-kind':('!result.missingKinds','true'),
                     'omit-input-cancel':('if(const auto poll=ticket.load(std::memory_order_acquire))poll->store(true,std::memory_order_release);','(void)ticket;'),
-                    'accept-stale-input':('if(row.acceptedNs!=acceptedNs)','if(false && row.acceptedNs!=acceptedNs)')}
+                    'accept-stale-input':('if(row.acceptedNs!=acceptedNs && (!row.continuous || row.acceptedNs>acceptedNs))','if(false && row.acceptedNs!=acceptedNs && (!row.continuous || row.acceptedNs>acceptedNs))')}
                 for name,(old,new) in controls.items():
                     assert original.count(old)==1,(name,original.count(old))
                     directory=folder/name;private=directory/'simulation';private.mkdir(parents=True)
@@ -185,6 +198,25 @@ def main():
                     file.write_bytes(body.encode());artifacts[str(file)]=sha(file)
                 exe=link(name,[objects['scheduler'],compile_source(name,sources['borrowedview'],directory)])
                 assert 'borrowed access line' in run('negative-'+name,[exe],negative=True);mutants.append(name)
+            if a.command_input:
+                controls={
+                    'omit-command-ingress':('CommandQueue.hpp','if(m_input && (m_access.retired() || !m_input->invalidate()))','if(m_input && m_access.retired())'),
+                    'omit-command-access':('CommandQueue.hpp','if(!live || !m_access.available())','if(!live)'),
+                    'publish-applying-commands':('CommandQueue.hpp','if(m_applications || !m_commands.empty())return false;','if(!m_commands.empty())return false;'),
+                    'accept-future-interval':('InputDomain.hpp','(!row.continuous || row.acceptedNs>acceptedNs)','!row.continuous')}
+                for name,(header,old,new) in controls.items():
+                    directory=folder/name;private=directory/'simulation';private.mkdir(parents=True)
+                    session=directory/'session';session.mkdir()
+                    for source in (ROOT/'core/src/simulation/Scheduler.hpp',sources['scheduler'],ROOT/'core/src/simulation/InputDomain.hpp',ROOT/'core/src/session/CommandQueue.hpp'):
+                        text=source.read_text(encoding='utf-8')
+                        if source.name==header:
+                            assert text.count(old)==1
+                            text=text.replace(old,new)
+                        file=(session if source.name=='CommandQueue.hpp' else private)/source.name
+                        file.write_bytes(text.encode());artifacts[str(file)]=sha(file)
+                    obj=compile_source(name,private/'Scheduler.cpp',directory)
+                    checks=compile_source(name+'-checks',sources['commandinput'],directory)
+                    exe=link(name,[obj,checks]);assert 'command input line' in run('negative-'+name,[exe],negative=True);mutants.append(name)
         return dict(inputs=compiler_hash,closures=closures,artifacts=artifacts,commands=commands,cases=cases,mutants=mutants)
     with concurrent.futures.ThreadPoolExecutor(max_workers=a.compiler_jobs) as pool:groups=list(pool.map(compiler_group,('gcc','msvc')))
     result=dict(passed=True,inputs=inputs,closures={},artifacts={},commands=[],cases=[],mutants=[])
@@ -194,6 +226,7 @@ def main():
     count=114 if a.input_domain else 82;negative=6 if a.input_domain else 3
     if a.borrowed_access:count+=34;negative+=3
     if a.cpu_access:count+=18;negative+=2
+    if a.command_input:count+=20;negative+=4
     assert len(result['cases'])==count and len(result['mutants'])==negative
     for field in ('inputs','closures','artifacts'):
         for file,digest in result[field].items():assert sha(file)==digest,file
@@ -208,6 +241,9 @@ def main():
         inputSourceRaces=400 if a.input_domain else 0,
         borrowedMemoryBarrierImplemented=a.borrowed_access,nativeBorrowedMemoryProcesses=30 if a.borrowed_access else 0,
         cpuAccessBarrierImplemented=a.cpu_access,nativeCpuAccessProcesses=18 if a.cpu_access else 0,
+        commandInputImplemented=a.command_input,nativeCommandInputProcesses=18 if a.command_input else 0,
+        commandInputScenarios=24 if a.command_input else 0,commandIngressRaces=400 if a.command_input else 0,
+        commandPublicationRaces=200 if a.command_input else 0,
         futureTimeAccepted=False,continuousBatchReservationImplemented=False,throughputMeasured=False)
     save(out/'report.json',result);print(json.dumps(dict(passed=True,functionalProcesses=count,negativeControls=negative)))
 
