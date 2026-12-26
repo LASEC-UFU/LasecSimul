@@ -1,0 +1,85 @@
+{
+  "passed": true,
+  "controls": [
+    {
+      "name": "denied-native-ran",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "lost-source-race",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "exposed-private-ram",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "cpu-access-not-refused",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "cpu-restore-not-retried",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "command-applied-twice",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "lost-command-publication-race",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "late-preparation-claim",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "peripheral-deadline-expanded",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "peripheral-refusal-latched",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "lost-pending-write-check",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "untracked-storage-declared-safe",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "owned-private-read-exposed",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "mixed-owner-wrongly-certified",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "owned-loader-raw-view",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "owned-avr-ram-injected",
+      "rejected": true,
+      "hashesRenewed": true
+    }
+  ]
+}

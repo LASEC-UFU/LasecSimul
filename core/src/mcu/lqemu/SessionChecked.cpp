@@ -26,12 +26,14 @@ RuntimeLaunchIdentity SimulationSession::loadCheckedMcuFirmware(uint32_t index,m
     return identity;
 }
 RuntimeLaunchIdentity SimulationSession::loadCheckedMcuFirmwareFile(uint32_t index,const mcu::CheckedFirmwareFile& file) {
-    return loadCheckedMcuFirmware(index,mcu::loadCheckedFirmwareFile(file));
+    auto owned=file;owned.managedMemory=true;
+    return loadCheckedMcuFirmware(index,mcu::loadCheckedFirmwareFile(owned));
 }
 std::vector<RuntimeLaunchIdentity> SimulationSession::loadCheckedMcuFirmwareFileGroup(const std::vector<mcu::CheckedMcuFileLaunch>& files) {
     if(files.empty() || files.size()>2)throw std::invalid_argument("checked service group needs one or two MCUs");
     std::vector<mcu::CheckedMcuLaunch> launches;launches.reserve(files.size());
-    for(const auto& entry:files)launches.push_back({entry.componentIndex,mcu::loadCheckedFirmwareFile(entry.file)});
+    for(const auto& entry:files){auto owned=entry.file;owned.managedMemory=true;
+        launches.push_back({entry.componentIndex,mcu::loadCheckedFirmwareFile(owned)});}
     return loadCheckedMcuFirmwareGroup(std::move(launches));
 }
 std::vector<RuntimeLaunchIdentity> SimulationSession::loadCheckedMcuFirmwareGroup(std::vector<mcu::CheckedMcuLaunch> launches) {

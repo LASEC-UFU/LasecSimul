@@ -43,19 +43,31 @@ def main():
         controls.extend([
             ('lost-pending-write-check','gcc-memory-inputs',b'pendingWritesRefused=1',b'pendingWritesRefused=0'),
             ('untracked-storage-declared-safe','peripheral-session:runtime',b'memoryControllerCovered=1,otherOwnersUnknown=1',b'memoryControllerCovered=1,otherOwnersUnknown=0')])
+    if json.loads(source['reports/campaign.json']).get('ownedMemoryStorageImplemented'):
+        controls.extend([
+            ('owned-private-read-exposed','peripheral-session:runtime-owned',b'ownedObservations=privateDenied',b'ownedObservations=privateExposed'),
+            ('mixed-owner-wrongly-certified','peripheral-session:runtime-mixed',b'ownedMemoryMode=2,dirty=0,unknown=2,ownershipCovered=0',b'ownedMemoryMode=2,dirty=0,unknown=1,ownershipCovered=1'),
+            ('owned-loader-raw-view','peripheral-session:loader',b'rawViewsExposed=0 nativeCalls=0',b'rawViewsExposed=1 nativeCalls=0'),
+            ('owned-avr-ram-injected','avr-editor:atmega328p-msvc-0',b'RAM-injection=none',b'RAM-injection=present')])
     for name, command, before, after in controls:
         payload = dict(source)
         manifest = json.loads(json.dumps(original))
         report_name,command=command.split(':',1) if ':' in command else ('campaign',command)
         campaign = json.loads(payload['reports/'+report_name+'.json'])
-        if report_name=='campaign':entry = manifest['campaignLogs'][command]
+        if report_name=='campaign':
+            entry = manifest['campaignLogs'][command]
+            artifact=next(row['log'] for row in campaign['commands'] if row['name']==command)
         else:
             row=next(row for row in campaign['commands'] if row['name']==command)
-            entry=manifest['textArtifacts'][report_name][row['log']]
+            artifact=next(file for file in manifest['textArtifacts'][report_name]
+                          if file==row['log'] or file.replace('\\','/').endswith('/'+row['log'].replace('\\','/')))
+            entry=manifest['textArtifacts'][report_name][artifact]
         assert payload[entry].count(before) == 1
         payload[entry] = payload[entry].replace(before, after)
         row = next(row for row in campaign['commands'] if row['name'] == command)
-        campaign['artifacts'][row['log']] = hashlib.sha256(payload[entry]).hexdigest()
+        digest=hashlib.sha256(payload[entry]).hexdigest()
+        campaign['artifacts'][artifact] = digest
+        if 'logSha256' in row:row['logSha256']=digest
         payload['reports/'+report_name+'.json'] = (json.dumps(campaign, indent=2) + '\n').encode()
         directory = args.output / name
         directory.mkdir()

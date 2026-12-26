@@ -9,6 +9,9 @@
 #include "mcu/lqemu/CheckedSubwordModule.hpp"
 #include "mcu/lqemu/CheckedCpuSession.hpp"
 #include "mcu/McuComponent.hpp"
+#include "mcu/CheckedMemoryStorage.hpp"
+#include "mcu/CheckedFirmwareLoader.hpp"
+#include <algorithm>
 #include "session/SimulationSession.hpp"
 #include "plugins/GlobalPluginCache.hpp"
 #include <array>
@@ -169,30 +172,51 @@ public:
     void releaseCheckedMemory() noexcept override{dynamic_cast<CheckedMemorySource&>(*inner).releaseCheckedMemory();}
     std::vector<CheckedIrq> sampleCheckedIrqs(uint64_t at)override{return dynamic_cast<CheckedIrqSource&>(*inner).sampleCheckedIrqs(at);}
 };
-static void runtime(const std::vector<uint8_t>& chip,const wchar_t* library,bool dirtyOnly=false){
+static void runtime(const std::vector<uint8_t>& chip,const wchar_t* library,bool dirtyOnly=false,unsigned memoryMode=0,
+                    const wchar_t* firmware=nullptr,const wchar_t* descriptorPath=nullptr){
     plugins::GlobalPluginCache cache;session::SimulationSession session(cache);ObservedAdapter* adapter=nullptr;mcu::McuComponent* component=nullptr;
     session.components().registerFactory("peripheral-test",[&](const registry::ComponentParams&){auto a=std::make_unique<ObservedAdapter>(chip);adapter=a.get();auto c=std::make_unique<mcu::McuComponent>(std::move(a),session.scheduler());component=c.get();return c;});
     const auto index=session.addComponent("peripheral-test",{});session.scheduler().start();session.scheduler().pause();
     auto flash=std::make_shared<std::vector<uint8_t>>(4096),ram=std::make_shared<std::vector<uint8_t>>(128*1024);
     put(*flash,0,0x2001f000);put(*flash,4,0x101);(*flash)[0x100]=0x30;(*flash)[0x101]=0xbf;(*flash)[0x102]=0xfe;(*flash)[0x103]=0xe7;
+    if(memoryMode){put(*flash,0x100,0x4902205a);put(*flash,0x104,0xbf306008);put(*flash,0x108,0xbf00e7fe);put(*flash,0x10c,0x20000040);}
     mcu::CheckedFirmware image;image.library=library;image.model="cortex-m4f";image.descriptor=chip;image.memory={{0,flash,5},{0x20000000,ram,3}};
-    session.loadCheckedMcuFirmware(index,std::move(image));
+    std::shared_ptr<mcu::CheckedMemoryStorage> ownedFlash,ownedRam;
+    if(memoryMode==1 || memoryMode==2){
+        ownedFlash=mcu::CheckedMemoryStorage::copy(0,*flash,5);
+        image.memory[0]={};image.memory[0].base=0;image.memory[0].access=5;image.memory[0].size=4096;image.memory[0].managed=ownedFlash;
+        std::fill(flash->begin(),flash->end(),0xcc);
+        if(memoryMode==1){ownedRam=mcu::CheckedMemoryStorage::copy(0x20000000,*ram,3);
+            image.memory[1]={};image.memory[1].base=0x20000000;image.memory[1].access=3;image.memory[1].size=128*1024;image.memory[1].managed=ownedRam;
+            std::fill(ram->begin(),ram->end(),0xa5);}
+    }
+    if(memoryMode==3){mcu::CheckedFirmwareFile file;file.library=library;file.descriptor=descriptorPath;file.firmware=firmware;
+        file.format=mcu::CheckedFirmwareFile::Format::Raw;file.managedMemory=false;session.loadCheckedMcuFirmwareFile(index,file);
+    }else session.loadCheckedMcuFirmware(index,std::move(image));
+    const bool complete=memoryMode==1 || memoryMode==3;
     const unsigned count=dirtyOnly?1:2;
     for(unsigned pass=0;pass<count;++pass){const unsigned dirty=dirtyOnly?1:pass;const uint64_t at=1000*(pass+1);
         unsigned denied=0,restored=0;std::exception_ptr failure;std::promise<void> done;auto future=done.get_future();
         auto probe=Scheduler::makeSettledTimer([&]{try{
             CHECK(session.scheduler().nowNs()==at && component->firmwareRunning());
+            if(ownedFlash){CHECK(ownedFlash->read(0,0,4)==std::vector<uint8_t>({0,0xf0,1,0x20}));unsigned foreignDenied=0;
+                std::thread foreign([&]{try{(void)ownedFlash->read(0,0,4);}catch(const std::logic_error&){++foreignDenied;}});foreign.join();CHECK(foreignDenied==1);}
             if(dirty)for(auto* module:adapter->modules)if(module->kind()==ModuleKind::Gpio && module->index()==0){module->setInputLevel(0,true);break;}
             auto token=session.scheduler().guardSpeculation([&]{++restored;});auto poll=session.scheduler().speculationPoll(token);session.scheduler().reserveSpeculationAccess(token);
             const auto window=session.scheduler().speculationInputWindow(token,at+1000000);
             CHECK(!window.inputs.closed && ((window.inputs.coveredKinds&InputDomain::bit(InputDomain::Kind::AcceptedInputs))!=0)==!dirty);
-            CHECK(((window.inputs.coveredKinds&InputDomain::bit(InputDomain::Kind::BorrowedMemory))!=0)==!dirty);
-            CHECK(window.inputs.unknown==2+2*dirty); // NativeCpu plus other storage holders; dirty controller/model add two.
-            std::cout<<"memoryControllerCovered="<<!dirty<<",otherOwnersUnknown=1,globalWindowClosed=0\n";
+            CHECK(((window.inputs.coveredKinds&InputDomain::bit(InputDomain::Kind::BorrowedMemory))!=0)==(!dirty || complete));
+            if(complete)CHECK(window.inputs.unknown==1+2*dirty);
+            else CHECK(window.inputs.unknown==2+2*dirty);
+            if(!memoryMode)std::cout<<"memoryControllerCovered="<<!dirty<<",otherOwnersUnknown=1,globalWindowClosed=0\n";
+            else std::cout<<"ownedMemoryMode="<<memoryMode<<",dirty="<<dirty<<",unknown="<<window.inputs.unknown<<",ownershipCovered="<<complete<<"\n";
+            if(ownedFlash){unsigned privateDenied=0;try{(void)ownedFlash->read(0,0,4);}catch(const std::logic_error&){++privateDenied;}
+                CHECK(privateDenied==1 && poll.cancelled());}
             try{component->acceptCheckedInputs(at);}catch(const std::logic_error&){++denied;}
             CHECK(poll.cancelled());
         }catch(...){failure=std::current_exception();}});
-        auto tail=Scheduler::makeSettledTimer([&]{session.scheduler().pause();done.set_value();});
+        auto tail=Scheduler::makeSettledTimer([&]{try{if(ownedRam)CHECK(ownedRam->read(0,64,4)==std::vector<uint8_t>({0x5a,0,0,0}));}
+            catch(...){failure=std::current_exception();}session.scheduler().pause();done.set_value();});
         session.scheduler().setTimer(probe,at,LockstepSync::Quiet,1);session.scheduler().setTimer(tail,at+1,LockstepSync::Quiet,1);session.scheduler().resume();
         CHECK(future.wait_for(std::chrono::seconds(15))==std::future_status::ready);
         const auto logs=component->qemuLogs();const bool alive=component->firmwareRunning();
@@ -203,10 +227,33 @@ static void runtime(const std::vector<uint8_t>& chip,const wchar_t* library,bool
         std::cout<<"peripheralRuntime="<<dirty<<",denied=1,noFaultLatched=1,restores=1,globalWindowClosed=0\n";
     }
     session.stopSimulation();
+    if(ownedFlash){CHECK(ownedFlash->read(0,0,4)==std::vector<uint8_t>({0,0xf0,1,0x20}));
+        CHECK((*flash)[0]==0xcc);std::cout<<"ownedObservations=privateDenied,foreignDenied,acceptedCopy,retiredCopy,inputIndependent\n";}
+    if(ownedRam){CHECK(ownedRam->read(0,64,4)==std::vector<uint8_t>({0x5a,0,0,0}));CHECK((*ram)[64]==0xa5);}
     std::cout<<"Peripheral runtime passed: epochs=1 probes="<<count<<" automaticPublication="<<!dirtyOnly<<" dirtyRefused=1 futureTimeAccepted=0\n";
 }
+static void loader(const wchar_t* chip,const wchar_t* library,const wchar_t* firmware){
+    mcu::CheckedFirmwareFile file;file.library=library;file.descriptor=chip;file.firmware=firmware;file.format=mcu::CheckedFirmwareFile::Format::Raw;
+    auto legacy=mcu::loadCheckedFirmwareFile(file);file.managedMemory=true;auto owned=mcu::loadCheckedFirmwareFile(file);
+    CHECK(legacy.memory.size()==owned.memory.size());std::shared_ptr<mcu::CheckedMemoryStorage> common;
+    std::vector<uint8_t> boot,flash;
+    for(size_t i=0;i<owned.memory.size();++i){const auto& before=legacy.memory[i];const auto& map=owned.memory[i];
+        CHECK(before.host && before.owner && !before.managed);CHECK(map.managed && !map.host && !map.owner && !map.bytes);
+        if(common)CHECK(common==map.managed);else common=map.managed;
+        const auto bytes=map.managed->read(map.managedRegion,0,map.size);
+        CHECK(bytes==std::vector<uint8_t>(static_cast<uint8_t*>(before.host),static_cast<uint8_t*>(before.host)+before.size));
+        if(map.base==0)boot=map.managed->read(map.managedRegion,0,256);
+        if(map.base==0x08000000)flash=map.managed->read(map.managedRegion,0,256);
+    }
+    CHECK(!boot.empty() && boot==flash);
+    std::cout<<"Owned loader passed: maps="<<owned.memory.size()<<" aliasesEqual=1 legacyEqual=1 rawViewsExposed=0 nativeCalls=0\n";
+}
 int wmain(int argc,wchar_t** argv){try{
-    CHECK(argc==4);const auto chip=descriptor(argv[1]);const std::wstring mode=argv[3];
-    if(mode==L"raw")raw(chip);else if(mode==L"native")native(chip,argv[2]);else{CHECK(mode==L"runtime" || mode==L"runtime-dirty");runtime(chip,argv[2],mode==L"runtime-dirty");}
+    CHECK(argc==4 || argc==5);const auto chip=descriptor(argv[1]);const std::wstring mode=argv[3];
+    if(mode==L"raw")raw(chip);else if(mode==L"native")native(chip,argv[2]);
+    else if(mode==L"runtime-owned" || mode==L"runtime-mixed")runtime(chip,argv[2],false,mode==L"runtime-owned"?1:2);
+    else if(mode==L"runtime-file"){CHECK(argc==5);runtime(chip,argv[2],false,3,argv[4],argv[1]);}
+    else if(mode==L"loader"){CHECK(argc==5);loader(argv[1],argv[2],argv[4]);}
+    else{CHECK(mode==L"runtime" || mode==L"runtime-dirty");runtime(chip,argv[2],mode==L"runtime-dirty");}
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

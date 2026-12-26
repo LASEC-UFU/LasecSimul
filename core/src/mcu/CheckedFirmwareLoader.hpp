@@ -10,6 +10,9 @@ struct CheckedFirmwareFile {
     std::optional<uint32_t> rawBase;
     size_t maximumFileBytes=64u*1024*1024;
     uint64_t maximumMemoryBytes=256u*1024*1024;
+    // Internal owner boundary. Session file loads always enable this; direct
+    // legacy callers retain their existing host mappings unless requested.
+    bool managedMemory=false;
 };
 struct CheckedMcuFileLaunch {uint32_t componentIndex;CheckedFirmwareFile file;};
 // Bounded cold read of validated CPU descriptor metadata; no native library.

@@ -9,6 +9,7 @@
 #include <vector>
 namespace lasecsimul {class QemuModule;}
 namespace lasecsimul::mcu {
+class CheckedMemoryStorage;
 namespace lqemu {struct CheckedServiceBinding;}
 /** Explicit experimental CPU-library image. Backing allocations cannot be
  * resized until retirement. Board MMIO/pins still come from IMcuAdapter.
@@ -18,6 +19,8 @@ struct CheckedFirmware {
         uint32_t base;std::shared_ptr<std::vector<uint8_t>> bytes;unsigned access;
         // Alternative descriptor-owned allocation (including shared aliases).
         std::shared_ptr<void> owner;void* host=nullptr;uint32_t size=0;
+        // Alternative encapsulated storage. No bytes/owner/host may accompany it.
+        std::shared_ptr<CheckedMemoryStorage> managed{};uint32_t managedRegion=0;
     };
     std::filesystem::path library;
     std::string model;

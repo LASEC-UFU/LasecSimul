@@ -33,10 +33,12 @@ def verify(directory):
     command_input=campaign.get('commandInputImplemented',False)
     peripheral=campaign.get('peripheralInputsPrepared',False)
     memory_input=campaign.get('memoryControllerInputsPrepared',False)
+    owned=campaign.get('ownedMemoryStorageImplemented',False)
     assert not cpu or borrowed
     assert not command_input or cpu
     assert not peripheral or command_input
     assert not memory_input or peripheral
+    assert not owned or memory_input
     if borrowed:
         reports.update({name:json.loads(payload['reports/'+name+'.json'])
                         for name in ('dma','dma-client','dma-reference','performance','irq-client','irq-reference')})
@@ -46,6 +48,7 @@ def verify(directory):
     if command_input:functional+=20;negative+=4
     if peripheral:functional+=2;negative+=3
     if memory_input:functional+=2;negative+=3
+    if owned:functional+=2;negative+=2
     assert campaign['functionalProcesses'] == functional and campaign['negativeControls'] == negative
     assert campaign['inputDomainScenarios'] == 66 and campaign['inputSourceRaces'] == 400
     assert campaign['acceptedScenarios'] == 280 and campaign['ingressRaces'] == 4000
@@ -59,6 +62,7 @@ def verify(directory):
     if command_input:expected_mutants |= {'omit-command-ingress','omit-command-access','publish-applying-commands','accept-future-interval'}
     if peripheral:expected_mutants |= {'omit-input-preparation','late-input-preparation','release-reserved-peripherals'}
     if memory_input:expected_mutants |= {'ignore-pending-memory-writes','ignore-memory-owner','ignore-memory-guard'}
+    if owned:expected_mutants |= {'borrow-owned-storage-input','ignore-owned-read-permission'}
     assert set(campaign['mutants']) == expected_mutants
     commands = {row['name']: row for row in campaign['commands']}
     assert len(commands) == len(campaign['commands'])
@@ -76,7 +80,7 @@ def verify(directory):
         assert case['compiler'] in ('gcc', 'msvc')
         assert case['kind'] in {'accepted', 'inputdomain', 'nativedomain', 'nativeaccess', 'nativecommit',
                                 'accessinterrupt', 'access', 'interrupt', 'poll', 'frontier', 'retention', 'general',
-                                'borrowedview', 'memoryguard', 'nativeborrowed', 'nativecpuaccess','commandinput','nativecommands','preparedinputs','memoryinputs'}
+                                'borrowedview', 'memoryguard', 'nativeborrowed', 'nativecpuaccess','commandinput','nativecommands','preparedinputs','memoryinputs','ownedstorage'}
         kind = case['kind']
         if kind == 'accepted':
             suffix = 'accepted-' + str(case['repeat'])
@@ -85,6 +89,7 @@ def verify(directory):
         elif kind=='commandinput':suffix='command-input'
         elif kind=='preparedinputs':suffix='prepared-inputs'
         elif kind=='memoryinputs':suffix='memory-inputs'
+        elif kind=='ownedstorage':suffix='owned-storage'
         elif kind in ('borrowedview', 'memoryguard'):
             suffix = kind
         elif kind in ('nativeaccess', 'nativecommit', 'nativedomain', 'nativeborrowed', 'nativecpuaccess','nativecommands'):
@@ -122,6 +127,7 @@ def verify(directory):
                   else 'command input line' if name in {'omit-command-ingress','omit-command-access','publish-applying-commands','accept-future-interval'}
                   else 'prepared inputs line' if name in {'omit-input-preparation','late-input-preparation','release-reserved-peripherals'}
                   else 'memory inputs line' if name in {'ignore-pending-memory-writes','ignore-memory-owner','ignore-memory-guard'}
+                  else 'owned memory line' if name in {'borrow-owned-storage-input','ignore-owned-read-permission'}
                   else 'memory guard line' if name == 'omit-memory-guard' else 'accepted commit line')
         assert marker in body
     if borrowed:
@@ -202,7 +208,7 @@ def verify(directory):
         session,client=(json.loads(payload['reports/'+name+'.json']) for name in ('peripheral-session','peripheral-client'))
         reports.update({'peripheral-session':session,'peripheral-client':client})
         assert session['passed'] and client['passed'] and session['currentCoreObjectGraph'] and client['currentCoreObjectGraph']
-        assert session['positiveProcesses']==3 and session['negativeControls']==3+int(memory_input) and session['rawMutationCases']==30
+        assert session['positiveProcesses']==3+4*int(owned) and session['negativeControls']==3+int(memory_input)+3*int(owned) and session['rawMutationCases']==30
         assert session['runtimeEpochs']==1 and session['runtimeProbes']==2 and not session['futureTimeAccepted']
         assert session['nativeRamBytes']==131072 and session['nativeRegisters']==17 and session['exactClock'] and session['modelUnchanged']
         assert session['automaticPublication'] and session['dirtyInputsRefused'] and session['refusalDoesNotLatchFault']
@@ -210,10 +216,11 @@ def verify(directory):
         assert hashlib.sha256(payload['reports/peripheral-client.json']).hexdigest() in session['inputs'].values()
         expected_names={'raw','native','runtime','omit-peripheral-timer-guard','extend-peripheral-deadline','latch-peripheral-refusal'}
         if memory_input:expected_names.add('publish-untracked-memory-owners')
+        if owned:expected_names|={'runtime-owned','runtime-mixed','runtime-file','loader','omit-owned-observation','accept-mixed-memory-ownership','bypass-session-owned-file'}
         assert {row['name'] for row in session['commands']}==expected_names and len(session['commands'])==len(expected_names)
         for row in session['commands']:
             name=row['name'];body=payload[manifest['textArtifacts']['peripheral-session'][row['log']]].decode('utf-8')
-            assert row['returncode']==(0 if name in {'raw','native','runtime'} else 1)
+            assert row['returncode']==(0 if name in {'raw','native','runtime','runtime-owned','runtime-mixed','runtime-file','loader'} else 1)
             if name=='raw':
                 cases=re.findall(r'peripheralCase=([^,]+),denied=1,stateEqual=1',body)
                 assert len(cases)==len(set(cases))==30
@@ -227,9 +234,20 @@ def verify(directory):
             elif name=='omit-peripheral-timer-guard':assert 'peripheral fixture line' in body and 'denied==1' in body
             elif name=='extend-peripheral-deadline':assert 'checkedPeripheralDeadline(0)==10000' in body
             elif name=='latch-peripheral-refusal':assert 'faultLogged=1' in body
-            else:assert 'window.inputs.unknown==2+2*dirty' in body
+            elif name in ('publish-untracked-memory-owners','accept-mixed-memory-ownership'):assert 'window.inputs.unknown==2+2*dirty' in body
+            elif name=='omit-owned-observation':assert 'privateDenied==1' in body
+            elif name=='bypass-session-owned-file':assert 'window.inputs.unknown==1+2*dirty' in body
+            elif name=='loader':assert re.search(r'Owned loader passed: maps=[1-9][0-9]* aliasesEqual=1 legacyEqual=1 rawViewsExposed=0 nativeCalls=0',body)
+            else:
+                number={'runtime-owned':1,'runtime-mixed':2,'runtime-file':3}[name];complete=name!='runtime-mixed'
+                for dirty in (0,1):
+                    unknown=(1 if complete else 2)+2*dirty
+                    assert f'ownedMemoryMode={number},dirty={dirty},unknown={unknown},ownershipCovered={int(complete)}' in body
+                assert 'Peripheral runtime passed: epochs=1 probes=2 automaticPublication=1 dirtyRefused=1 futureTimeAccepted=0' in body
+                if name!='runtime-file':assert 'ownedObservations=privateDenied,foreignDenied,acceptedCopy,retiredCopy,inputIndependent' in body
         variants=['omit-peripheral-timer-guard','extend-peripheral-deadline','latch-peripheral-refusal']
         if memory_input:variants.append('publish-untracked-memory-owners')
+        if owned:variants.extend(('omit-owned-observation','accept-mixed-memory-ownership','bypass-session-owned-file'))
         for variant in variants:
             link=next(row for row in client['commands'] if row['name']=='link-'+variant)['command']
             assert any(value.endswith(variant+'.obj') for value in link)
@@ -274,6 +292,41 @@ def verify(directory):
         for suffix in ('mcu/lqemu/CheckedMemoryBus.hpp','mcu/lqemu/CheckedMemoryBus.cpp','mcu/lqemu/CheckedMemorySource.hpp'):
             file=next(file for file in main['inputs'] if file.replace('\\','/').endswith('/'+suffix))
             assert hashlib.sha256(payload['source/core/src/'+suffix]).hexdigest()==main['inputs'][file]
+    if owned:
+        assert campaign['ownedMemoryCopyProcesses']==2 and session['ownedMemoryStorageImplemented']
+        assert session['ownedMemoryRuntimeEpochs']==3 and session['ownedMemoryRuntimeProbes']==6
+        for flag in ('ownedMemoryMixedRefused','ownedMemoryPrivateReadsRefused','ownedMemoryForeignReadsRefused','ownedFileLoaderAliasesEqual','sessionFileStorageManaged'):
+            assert session[flag]
+        assert hal['ownedMemoryStorageImplemented'] and hal['guardedRamObservations']
+        assert reports['irq-client']['managedStorage']
+        assert all(row['managedStorage'] for row in reports['performance']['performance'] if row['variant']=='candidate')
+        managed_fixture=next(entry for file,entry in manifest['textArtifacts']['peripheral-hal'].items() if file.endswith('CheckedF411HalDmaTest.cpp'))
+        assert b'file.managedMemory=true;' in payload[managed_fixture] and b'owned->read(part,4*i,4)' in payload[managed_fixture]
+        for compiler in ('gcc','msvc'):
+            row,body=log(compiler+'-owned-storage')
+            assert row['returncode']==0 and 'Owned memory copy passed: independentInput=1 independentOutput=1 ranges=1 permissions=1 coldForeignRead=1 rawViewsExposed=0' in body
+        for suffix in ('mcu/CheckedMemoryStorage.hpp','mcu/CheckedFirmwareLoader.hpp','mcu/lqemu/CheckedFirmwareLoader.cpp','mcu/lqemu/SessionChecked.cpp'):
+            file=next(file for file in main['inputs'] if file.replace('\\','/').endswith('/'+suffix))
+            assert hashlib.sha256(payload['source/core/src/'+suffix]).hexdigest()==main['inputs'][file]
+        avr,avr_reference=(json.loads(payload['reports/'+name+'.json']) for name in ('avr-editor','avr-reference'))
+        reports.update({'avr-editor':avr,'avr-reference':avr_reference})
+        assert avr['passed'] and avr_reference['passed'] and avr['productionMain'] and not avr['smoke']
+        assert avr['epochs']==len(avr['histories'])==32 and avr['positiveProcesses']==16 and avr['negativeProcesses']==2
+        assert avr['productionHistoryFlow'] and avr['captureContinuesPastNativeRing'] and not avr['ramInjected'] and not avr['sdkPatched']
+        assert hashlib.sha256(payload['reports/main.json']).hexdigest() in avr['protected'].values()
+        canonical=lambda histories:[{key:value for key,value in row.items() if key!='generation'} for row in histories]
+        assert canonical(avr['histories'])==canonical(avr_reference['histories'])
+        assert {row['model'] for row in avr['histories']}=={'atmega328p','atmega32u4'}
+        for row in avr['histories']:assert row['rows']==1251 and len(row['transitions'])==6
+        assert len(avr['commands'])==18
+        for row in avr['commands']:
+            assert row['returncode']==(1 if row['expectedFailure'] else 0)
+            entry=next(entry for file,entry in manifest['textArtifacts']['avr-editor'].items()
+                       if file.replace('\\','/').endswith('/'+row['log'].replace('\\','/')) or file==row['log'])
+            assert hashlib.sha256(payload[entry]).hexdigest()==row['logSha256']
+            body=payload[entry].decode('utf-8')
+            if row['expectedFailure']:assert 'AVR CLOCK EDITOR passed=1' not in body
+            else:assert 'AVR CLOCK EDITOR passed=1' in body and 'SDK=original RAM-injection=none shutdown=clean' in body
     assert main['productionMain'] and main['compilerJobs'] == 1
     header = next(file for file in main['inputs'] if file.replace('\\', '/').endswith('/simulation/InputDomain.hpp'))
     assert hashlib.sha256(payload['source/core/src/simulation/InputDomain.hpp']).hexdigest() == main['inputs'][header]
@@ -347,7 +400,10 @@ def verify(directory):
                 commandPublicationRaces=200 if command_input else 0,commandSessionProcesses=1 if command_input else 0,
                 preparedInputScenarios=14 if peripheral else 0,peripheralRawCases=30 if peripheral else 0,
                 peripheralRuntimeEpochs=1 if peripheral else 0,peripheralRuntimeProbes=2 if peripheral else 0,
-                peripheralNegativeControls=3+int(memory_input) if peripheral else 0,
+                peripheralNegativeControls=3+int(memory_input)+3*int(owned) if peripheral else 0,
+                ownedMemoryCopyProcesses=2 if owned else 0,ownedMemoryRuntimeEpochs=3 if owned else 0,
+                ownedMemoryRuntimeProbes=6 if owned else 0,
+                ownedAvrEditorEpochs=32 if owned else 0,
                 memoryInputScenarios=20 if memory_input else 0,
                 peripheralHalProcesses=28 if peripheral else 0,
                 dmaProcesses=182 if borrowed else 0, performanceWindows=56 if borrowed else 0,

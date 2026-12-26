@@ -23,6 +23,7 @@ def main():
     p.add_argument('--command-input',action='store_true',help='Include real command ingress/application and continuous empty-source promises')
     p.add_argument('--peripheral-input',action='store_true',help='Include prepared input publication and peripheral mutation metadata guards')
     p.add_argument('--memory-input',action='store_true',help='Include guarded-controller readiness without covering other storage owners')
+    p.add_argument('--owned-memory',action='store_true',help='Include encapsulated storage copies and hostile borrowed-view/permission controls')
     p.add_argument('--compiler-jobs',type=int,choices=(1,2),default=2)
     a=p.parse_args();native=json.loads(a.native.read_text());verify(native)
     assert not a.borrowed_access or a.input_domain
@@ -30,6 +31,7 @@ def main():
     assert not a.command_input or a.cpu_access
     assert not a.peripheral_input or a.command_input
     assert not a.memory_input or a.peripheral_input
+    assert not a.owned_memory or a.memory_input
     assert native['passed'];provider=Path(native['provider']);descriptor=a.descriptor.resolve()
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     base=ROOT/'core/test/core/simulation'
@@ -58,6 +60,7 @@ def main():
     if a.command_input:sources.update(commandinput=base/'CommandQueueInputTest.cpp',nativecommands=ROOT/'engine/tests/core_checked_command_inputs.cpp')
     if a.peripheral_input:sources['preparedinputs']=base/'SchedulerPreparedInputsTest.cpp'
     if a.memory_input:sources['memoryinputs']=ROOT/'core/test/core/mcu/CheckedMemoryInputsTest.cpp'
+    if a.owned_memory:sources['ownedstorage']=ROOT/'core/test/core/mcu/CheckedMemoryStorageTest.cpp'
     inputs={str(f.resolve()):sha(f) for f in [a.native,descriptor,provider,Path(__file__),*sources.values()]}
     # Compiler groups run independently, at most one compiler each. No
     # throughput timing is collected while either group is active.
@@ -121,6 +124,9 @@ def main():
         if a.memory_input:
             assert 'scenarios=10 pureQueries=2000 aliases=2 foreignRefused=1 pendingWritesRefused=1 unsupportedUnknown=1' in run('memory-inputs',[exes['memoryinputs']])
             cases.append(dict(kind='memoryinputs',compiler=label))
+        if a.owned_memory:
+            assert 'Owned memory copy passed: independentInput=1 independentOutput=1 ranges=1 permissions=1 coldForeignRead=1 rawViewsExposed=0' in run('owned-storage',[exes['ownedstorage']])
+            cases.append(dict(kind='ownedstorage',compiler=label))
         for hz in (12000000,16000000,168000000):
             for kind,modes in (('nativeaccess',('reader','writer','try','failure','interrupt')),('nativecommit',('commit','reject','throw'))):
                 for mode in modes:
@@ -253,6 +259,15 @@ def main():
                     file=folder/(name+'.cpp');file.write_bytes(body.replace(old,'').encode('utf-8'))
                     exe=link(name,[compile_source(name,file),objects['memorycore'],objects['memoryinputs']])
                     assert 'memory inputs line' in run('negative-'+name,[exe],negative=True);mutants.append(name)
+            if a.owned_memory:
+                original=ROOT/'core/src/mcu/CheckedMemoryStorage.hpp';body=original.read_text(encoding='utf-8')
+                for name,old,new in (('borrow-owned-storage-input','storage->data()','const_cast<uint8_t*>(bytes.data())'),
+                                     ('ignore-owned-read-permission','!(r.access&1) || ','')):
+                    assert body.count(old)==1
+                    directory=folder/name;header=directory/'mcu/CheckedMemoryStorage.hpp';header.parent.mkdir(parents=True)
+                    header.write_bytes(body.replace(old,new).encode('utf-8'))
+                    exe=link(name,[objects['scheduler'],compile_source(name,sources['ownedstorage'],directory)])
+                    assert 'owned memory line' in run('negative-'+name,[exe],negative=True);mutants.append(name)
         return dict(inputs=compiler_hash,closures=closures,artifacts=artifacts,commands=commands,cases=cases,mutants=mutants)
     with concurrent.futures.ThreadPoolExecutor(max_workers=a.compiler_jobs) as pool:groups=list(pool.map(compiler_group,('gcc','msvc')))
     result=dict(passed=True,inputs=inputs,closures={},artifacts={},commands=[],cases=[],mutants=[])
@@ -265,6 +280,7 @@ def main():
     if a.command_input:count+=20;negative+=4
     if a.peripheral_input:count+=2;negative+=3
     if a.memory_input:count+=2;negative+=3
+    if a.owned_memory:count+=2;negative+=2
     assert len(result['cases'])==count and len(result['mutants'])==negative
     for field in ('inputs','closures','artifacts'):
         for file,digest in result[field].items():assert sha(file)==digest,file
@@ -284,6 +300,7 @@ def main():
         commandPublicationRaces=200 if a.command_input else 0,
         peripheralInputsPrepared=a.peripheral_input,preparedInputScenarios=14 if a.peripheral_input else 0,
         memoryControllerInputsPrepared=a.memory_input,memoryInputScenarios=20 if a.memory_input else 0,
+        ownedMemoryStorageImplemented=a.owned_memory,ownedMemoryCopyProcesses=2 if a.owned_memory else 0,
         futureTimeAccepted=False,continuousBatchReservationImplemented=False,throughputMeasured=False)
     save(out/'report.json',result);print(json.dumps(dict(passed=True,functionalProcesses=count,negativeControls=negative)))
 

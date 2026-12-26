@@ -1,5 +1,19 @@
 # Execução da proposta auditada
 
+R01/R10: [memória encapsulada](MEMORIA_ENCAPSULADA_R10.md) migra as rotas de
+arquivo da Session para armazenamento sem vistas cruas públicas. A autoridade
+é publicada só para imagens inteiramente gerenciadas; legadas/mistas seguem
+desconhecidas. Observação exige a dona e visão disponível, e revoga antes da
+cópia. Passaram 192 processos GCC/MSVC, 23 controles, sete clientes positivos
+e sete negativos, incluindo memória mista, leitura privada e desvio da rota
+da Session. Main/seis CTests, 182 replays DMA, 28 HAL/DMA gerenciados, 56
+épocas F411 e 32 Uno/Leonardo conservaram as referências. IRQ100k gerenciado
+preserva RAM/MMIO em 56 janelas: razões medianas 1,0035/0,9991, aproximadamente
+0,30x, sem ganho relevante. NativeCpu/solver/demais entradas, tempo futuro/
+lotes, fatores sustentados, regressão gerenciada SAM3X/Xtensa, sete plataformas/
+fidelidade, soak, UI real e fontes/SDK/notices/CI/distribuição permanecem
+na meta integral ativa.
+
 R01/R10: [prontidão da memória DMA](ENTRADAS_MEMORIA_DMA_R10.md) integra uma
 consulta pura do barramento ao prazo dos periféricos. Só o controlador
 guardado, vinculado, sem invalidações e na thread dona pode declarar sua

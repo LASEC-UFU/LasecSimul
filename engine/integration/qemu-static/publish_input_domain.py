@@ -24,8 +24,13 @@ def main():
     parser.add_argument('--peripheral-client',type=Path)
     parser.add_argument('--peripheral-hal',type=Path)
     parser.add_argument('--peripheral-hal-client',type=Path)
+    parser.add_argument('--avr-editor',type=Path)
+    parser.add_argument('--avr-reference',type=Path)
     args = parser.parse_args()
     paths = {name: getattr(args, name).resolve() for name in ('campaign', 'main', 'editor', 'ctest')}
+    if args.avr_editor:
+        assert args.avr_reference
+        paths.update({'avr-editor':args.avr_editor.resolve(),'avr-reference':args.avr_reference.resolve()})
     if args.peripheral_session:
         assert args.peripheral_client and args.peripheral_hal and args.peripheral_hal_client
         paths.update({'peripheral-session':args.peripheral_session.resolve(),'peripheral-client':args.peripheral_client.resolve(),
@@ -59,7 +64,7 @@ def main():
         assert report['passed'], name
         for group in ('inputs', 'protected', 'closures', 'artifacts'):
             for file, digest in report.get(group, {}).items():
-                if name=='irq-reference' and group!='artifacts':
+                if name in ('irq-reference','avr-reference') and group!='artifacts':
                     # Exact historical receipt bytes are bound by the fresh
                     # performance run. Current source differences are recorded
                     # there; historical binaries/maps/logs remain strict.
@@ -109,10 +114,14 @@ def main():
         for suffix in ('mcu/lqemu/CheckedMemoryBus.hpp','mcu/lqemu/CheckedMemoryBus.cpp','mcu/lqemu/CheckedMemorySource.hpp'):
             file=ROOT/'core/src'/suffix
             add('source/core/src/'+suffix,file,reports['main']['inputs'][str(file)])
+    if reports['campaign'].get('ownedMemoryStorageImplemented'):
+        for suffix in ('mcu/CheckedMemoryStorage.hpp','mcu/CheckedFirmwareLoader.hpp','mcu/lqemu/CheckedFirmwareLoader.cpp','mcu/lqemu/SessionChecked.cpp'):
+            file=ROOT/'core/src'/suffix
+            add('source/core/src/'+suffix,file,reports['main']['inputs'][str(file)])
     for name in ('build_avr_clock_editor.py', 'test_development_arm_editor.py', 'test_scheduler_commit_main.py',
                  'publish_input_domain.py', 'verify_input_domain_evidence.py', 'test_input_domain_evidence.py',
                  'link_current_core_client.py', 'test_current_dma_memory_guard.py', 'test_io_admission_performance.py',
-                 'test_current_command_input.py','test_current_peripheral_inputs.py','test_current_peripheral_hal.py'):
+                 'test_current_command_input.py','test_current_peripheral_inputs.py','test_current_peripheral_hal.py','build_owned_irq_benchmark.py'):
         file = Path(__file__).parent / name
         add('source/engine/integration/qemu-static/' + name, file)
     args.output.mkdir(parents=True, exist_ok=False)

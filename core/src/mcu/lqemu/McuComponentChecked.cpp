@@ -10,6 +10,8 @@
 #include "CheckedAcceptedInputs.hpp"
 #include "CheckedPeripheralAccess.hpp"
 #include "CheckedMemorySource.hpp"
+#include "mcu/CheckedMemoryStorage.hpp"
+#include <algorithm>
 #include "CheckedFirmwareProfile.hpp"
 #include "lqemu/chip_cpu.h"
 #include <cerrno>
@@ -33,11 +35,12 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
     bool m_peripheralsBound=false;
     lqemu::CheckedMemorySource* m_memory;
     std::shared_ptr<simulation::InputDomain::Producer> m_memoryInput;
-    // Storage leases expose host pointers. Controller readiness cannot prove
-    // that every other holder obeys the accepted-state barrier. Keep that
-    // distinct ownership declaration unknown until an authority exists.
+    // Controller readiness cannot certify other storage holders. Only an
+    // entirely managed image can publish this separate ownership condition.
     std::shared_ptr<simulation::InputDomain::Producer> m_memoryOwnershipInput;
     bool m_memoryGuarded=false;
+    std::vector<std::shared_ptr<CheckedMemoryStorage>> m_ownedStorage;
+    bool m_allMemoryManaged=false;
     std::exception_ptr m_inputFailure;
     std::atomic<bool> m_running{false};
     std::atomic<bool> m_failed{false};
@@ -108,8 +111,8 @@ public:
          m_memory(dynamic_cast<lqemu::CheckedMemorySource*>(owner.m_adapter.get())),
          m_memoryInput(m_memory?std::make_shared<simulation::InputDomain::Producer>(
              owner.m_scheduler.registerInputProducer(simulation::InputDomain::Kind::BorrowedMemory)):nullptr),
-         m_memoryOwnershipInput(m_memory?std::make_shared<simulation::InputDomain::Producer>(
-             owner.m_scheduler.registerInputProducer(simulation::InputDomain::Kind::BorrowedMemory)):nullptr),
+         m_memoryOwnershipInput(std::make_shared<simulation::InputDomain::Producer>(
+             owner.m_scheduler.registerInputProducer(simulation::InputDomain::Kind::BorrowedMemory))),
          m_driver(makeDriver({
             [this](uint32_t address,unsigned size,uint64_t at){
                 if((size!=1 && size!=2 && size!=4) || m_owner.m_scheduler.nowNs()!=at)throw std::runtime_error("checked MCU requires settled 32-bit module reads");
@@ -175,6 +178,15 @@ public:
         int status;
         try{
             const auto origin=m_owner.m_scheduler.nowNs();
+            m_ownedStorage.reserve(m_image.memory.size());m_allMemoryManaged=!m_image.memory.empty();
+            for(const auto& map:m_image.memory){
+                if(!map.managed){m_allMemoryManaged=false;continue;}
+                if(std::find(m_ownedStorage.begin(),m_ownedStorage.end(),map.managed)!=m_ownedStorage.end())continue;
+                const auto producer=m_memoryOwnershipInput;
+                if(!map.managed->bind(this,m_acceptedAccess,[producer]{return producer->invalidate();}))
+                    throw std::logic_error("owned memory is already bound or has no accepted owner");
+                m_ownedStorage.push_back(map.managed);
+            }
             if(m_peripherals){
                 const auto producer=m_inputSource;
                 std::lock_guard lock(m_owner.m_callbackState->mutex);
@@ -197,7 +209,10 @@ public:
                 });
                 std::vector<lqemu::CheckedMemoryRegion> regions;regions.reserve(m_image.memory.size());
                 for(const auto& map:m_image.memory){
-                    if(map.bytes){
+                    if(map.managed){
+                        const auto r=map.managed->nativeView(this,map.managedRegion);
+                        regions.push_back({map.base,r.size,map.access,r.host,map.managed});
+                    }else if(map.bytes){
                         if(map.owner || map.host || map.size || map.bytes->empty() || map.bytes->size()>UINT32_MAX)throw std::invalid_argument("invalid checked shared byte mapping");
                         regions.push_back({map.base,static_cast<uint32_t>(map.bytes->size()),map.access,map.bytes->data(),map.bytes});
                     }else regions.push_back({map.base,map.size,map.access,map.host,map.owner});
@@ -212,6 +227,10 @@ public:
                    !config.reset_hz || clock.frequency_hz!=config.reset_hz)return -EINVAL;
             }
             for(const auto& map:m_image.memory){
+                if(map.managed){
+                    const auto r=map.managed->nativeView(this,map.managedRegion);
+                    const int s=cpu.mapStorage(map.base,r.size,r.host,map.managed,map.access);if(s)return s;continue;
+                }
                 if(map.bytes && (map.owner || map.host || map.size))return -EINVAL;
                 const int s=map.bytes?cpu.map(map.base,map.bytes,map.access):cpu.mapStorage(map.base,map.size,map.host,map.owner,map.access);if(s)return s;
             }
@@ -261,9 +280,14 @@ public:
     bool failed() const override {return m_failed.load(std::memory_order_acquire);}
     bool publishAcceptedInputWindow(uint64_t at) override {
         if(m_memoryInput)(void)m_memoryInput->invalidate();
-        if(!m_inputSource || !m_inputSource->invalidate())return false;
-        if(!running() || failed() || !m_peripheralsBound || !m_acceptedAccess.available() ||
+        if(m_inputSource)(void)m_inputSource->invalidate();
+        if(!m_memoryOwnershipInput->invalidate() || !running() || failed() || m_inputFailure || !m_acceptedAccess.available() ||
            at!=m_owner.m_scheduler.nowNs())return false;
+        const uint64_t bound=at>UINT64_MAX-1000000?UINT64_MAX:at+1000000;
+        if(m_allMemoryManaged && !m_ownedStorage.empty() && bound>at &&
+           std::all_of(m_ownedStorage.begin(),m_ownedStorage.end(),[this](const auto& storage){return storage->ready(this);}))
+            (void)m_memoryOwnershipInput->publish(at,bound);
+        if(!m_inputSource || !m_peripheralsBound)return false;
         const auto deadline=m_peripherals->checkedPeripheralDeadline(at);
         if(!deadline || *deadline<=at || !m_inputSource->publish(at,*deadline))return false;
         if(m_memoryInput && m_memoryGuarded && m_memory->checkedMemoryInputReady())
@@ -294,6 +318,8 @@ public:
                 m_peripherals->releaseCheckedPeripheralAccess();m_peripheralsBound=false;
             }
             if(m_memory){std::lock_guard lock(m_owner.m_callbackState->mutex);m_memory->releaseCheckedMemory();m_memoryGuarded=false;}
+            for(const auto& storage:m_ownedStorage)storage->release(this);
+            m_ownedStorage.clear();m_allMemoryManaged=false;
             {
                 std::lock_guard lock(m_owner.m_callbackState->mutex);
                 if(m_clockSource && m_clockSource->requiresCheckedClock())m_clockSource->stopClock();
@@ -329,8 +355,13 @@ bool McuComponent::validateCheckedFirmware(const CheckedFirmware& image,bool sha
     std::vector<std::pair<uint64_t,uint64_t>> ranges;bool entryMapped=false;
     for(const auto& map:image.memory){
         const uint64_t size=map.bytes?map.bytes->size():map.size;
+        if(map.managed){
+            const auto r=map.managed->info(map.managedRegion);
+            if(map.bytes || map.owner || map.host || map.base!=r.base || map.size!=r.size || (map.access&~r.access))
+                throw std::invalid_argument("invalid owned checked firmware mapping");
+        }else if(map.managedRegion)throw std::invalid_argument("owned region index without storage");
         if(!size || size>UINT32_MAX || static_cast<uint64_t>(map.base)+size>0x100000000ULL || !map.access || (map.access&~7u) ||
-           (map.bytes?(map.owner || map.host || map.size):(!map.owner || !map.host)))throw std::invalid_argument("invalid checked firmware memory mapping");
+           (!map.managed && (map.bytes?(map.owner || map.host || map.size):(!map.owner || !map.host))))throw std::invalid_argument("invalid checked firmware memory mapping");
         for(const auto& range:ranges)if(map.base<range.second && range.first<static_cast<uint64_t>(map.base)+size)throw std::invalid_argument("overlapping checked firmware memory");
         ranges.emplace_back(map.base,static_cast<uint64_t>(map.base)+size);
         if(image.entryPoint && (map.access&4u) && *image.entryPoint>=map.base &&

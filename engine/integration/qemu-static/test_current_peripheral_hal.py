@@ -16,7 +16,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('core','native','baseline','output'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--memory-input',action='store_true')
+    p.add_argument('--owned-memory',action='store_true')
     a=p.parse_args();native=json.loads(a.native.read_text(encoding='utf-8'))
+    assert not a.owned_memory or a.memory_input
     reference=json.loads((a.baseline/'report.json').read_text(encoding='utf-8'))
     assert reference['passed'];verify(native)
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
@@ -45,7 +47,21 @@ def main():
     bool checkedMemoryInputReady() const override {return dynamic_cast<const CheckedMemorySource&>(*m_inner).checkedMemoryInputReady();}
 '''+old)
     header=out/original.name;header.write_bytes(body.encode('utf-8'))
-    fixture=out/source.name;fixture.write_bytes(source.read_bytes())
+    fixture=out/source.name;fixture_body=source.read_text(encoding='utf-8')
+    if a.owned_memory:
+        fixture_body='#include "mcu/CheckedMemoryStorage.hpp"\n'+fixture_body
+        old='auto image=mcu::loadCheckedFirmwareFile(file);';assert fixture_body.count(old)==1
+        fixture_body=fixture_body.replace(old,'file.managedMemory=true;'+old)
+        old='    uint8_t* ram=nullptr;std::weak_ptr<void> lease;for(const auto& m:image.memory)if(m.base==0x20000000){ram=static_cast<uint8_t*>(m.host);lease=m.owner;}CHECK(ram);'
+        new='    std::shared_ptr<mcu::CheckedMemoryStorage> owned;uint32_t part=0;std::weak_ptr<void> lease;for(const auto& m:image.memory)if(m.base==0x20000000){CHECK(m.managed && !m.host && !m.owner && !m.bytes);owned=m.managed;part=m.managedRegion;lease=owned;}CHECK(owned);'
+        assert fixture_body.count(old)==1;fixture_body=fixture_body.replace(old,new)
+        old='    auto word=[&](unsigned i){uint32_t v;std::memcpy(&v,ram+4*i,4);return v;};'
+        new='    auto word=[&](unsigned i){const auto bytes=owned->read(part,4*i,4);uint32_t v;std::memcpy(&v,bytes.data(),4);return v;};'
+        assert fixture_body.count(old)==1;fixture_body=fixture_body.replace(old,new)
+        assert fixture_body.count('component->stopFirmware();')==1 and fixture_body.count('session.stopSimulation();')==2
+        fixture_body=fixture_body.replace('component->stopFirmware();','owned.reset();component->stopFirmware();')
+        fixture_body=fixture_body.replace('session.stopSimulation();','owned.reset();session.stopSimulation();')
+    fixture.write_bytes(fixture_body.encode('utf-8'))
     command=[sys.executable,'-B',str(helper),'--core',str(a.core.resolve()),'--source',str(fixture),'--output',str(out/'client')]
     log=out/'build-client.log'
     with log.open('wb') as stream:subprocess.run(command,cwd=ROOT,stdout=stream,stderr=subprocess.STDOUT,check=True,timeout=240)
@@ -79,6 +95,7 @@ def main():
     save(out/'report.json',dict(passed=True,inputs=inputs,artifacts=artifacts,commands=commands,cases=cases,
         functionalProcesses=len(cases),baselineTracesEqual=True,peripheralCapabilityForwarded=True,
         memoryCapabilityForwarded=a.memory_input,
+        ownedMemoryStorageImplemented=a.owned_memory,guardedRamObservations=a.owned_memory,
         currentCoreObjectGraph=True,futureTimeAccepted=False))
     print(json.dumps(dict(passed=True,functionalProcesses=len(cases),peripheralCapabilityForwarded=True)))
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "mcu/CheckedFirmwareLoader.hpp"
+#include "mcu/CheckedMemoryStorage.hpp"
 #include "lqemu/chip_cpu.h"
 extern "C" {
 #include "lqemu/chip_memory.h"
@@ -149,7 +150,14 @@ CheckedFirmware loadCheckedFirmwareFile(const CheckedFirmwareFile& options){
     for(const auto& s:plan){const auto begin=reinterpret_cast<uintptr_t>(pointer(region(memory.get(),s.address,s.size),s.address));if(reset>=begin && reset+2<=begin+s.fileSize)loaded=true;}
     if(!loaded)bad("reset PC does not point into loaded bytes");
     }
-    for(uint32_t i=0;i<lq_chip_memory_count(memory.get());++i){const auto* r=lq_chip_memory_region(memory.get(),i);
+    if(options.managedMemory){
+        std::vector<CheckedMemoryStorage::Region> regions;
+        for(uint32_t i=0;i<lq_chip_memory_count(memory.get());++i){const auto* r=lq_chip_memory_region(memory.get(),i);
+            regions.push_back({r->base,r->size,r->access,static_cast<uint8_t*>(r->host)});}
+        auto storage=std::shared_ptr<CheckedMemoryStorage>(new CheckedMemoryStorage(memory,std::move(regions)));
+        for(uint32_t i=0;i<storage->regions();++i){const auto r=storage->info(i);CheckedFirmware::Mapping map{};
+            map.base=r.base;map.access=r.access;map.size=r.size;map.managed=storage;map.managedRegion=i;image.memory.push_back(std::move(map));}
+    }else for(uint32_t i=0;i<lq_chip_memory_count(memory.get());++i){const auto* r=lq_chip_memory_region(memory.get(),i);
         image.memory.push_back({r->base,{},r->access,memory,r->host,r->size});}
     return image;
 }
