@@ -1,5 +1,24 @@
 # Execução da proposta auditada
 
+R02: [reconstrução ARM com runtime do SDK restaurado](SDK_RUNTIME_REBUILD_R02.md)
+compõe 61 archives assinados/17.970 arquivos com o bundle de 14 payloads,
+sem mudar esses fontes nativos. O perfil explícito confere inventário completo
+e Python dentro do SDK; dez recusas de runtime e dez do bundle passaram.
+Foram copiados/conferidos 11.214 fontes de configuração e recompiladas
+722 unidades, sem objetos nativos anteriores, com dois jobs. Seis headers,
+2.090 descritores, 287 comandos de geração, 632 saídas e 1.427 grafos foram
+conferidos. Preservados 203 ordinais mais lookup 204, 22 imports e recurso;
+religação legada conserva 203 exports. Passaram 706 processos funcionais,
+incluindo referências/ABI malformada, e 28 épocas do editor com históricos
+HAL iguais. Clientes/Core foram reutilizados por hash; não houve rebuild
+global do aplicativo nem medição de throughput. Publicadas 751 entradas
+textuais. A sondagem do Python/PE e os comandos/dependências nativos deixam
+de usar workspace/MSYS2 antigo; rastreamento completo de arquivos/processos
+continua pendente. Python de geração, provisionamento/GPG/keyring e SO ainda
+são externos. SDK por fontes, notices/licenças, confiança/bootstrap, CI e
+distribuição, sete plataformas/fidelidade, lifecycle, soak/RSS, IRQ100k e
+velocidades globais permanecem abertos. A meta integral continua ativa.
+
 R10: [prova de parada antes de MMIO](RENDEZVOUS_MMIO_R10.md) implementa probe privado antes da contabilização/callback, usando restauração nativa de PC/estado/decrementer. Passaram 164 processos: 96 positivos/68 negativos, oito padrões Thumb, 16/12 MHz e exclusivo/serviço de um core. Incluem writeback, IT, STM/LDM, leitura com efeito, IRQ com MMIO pendente e prazo no meio do bloco ALU; estados/flags/clock e RAM final coincidiram com referência. Ignorar a restauração, admissão ou prazo foi recusado. No fixture base, chamadas run caíram de 44 para 10, sem medição de throughput. Uma unidade nativa/721 objetos reutilizados, um export privado; não integra Scheduler ou muda grants/ABI tables/provider de produção. Publicadas 175 entradas textuais. Capability por instância e planejamento de fronteiras/entradas no Core continuam necessários; demais gates integrais e a meta permanecem abertos.
 
 R10: [guarda de contabilização preparada](CONTABILIZACAO_PREPARADA_R10.md) testa uma cópia privada que evita atualização repetida somente com CPU única ativa e nenhuma instrução pendente. Uma unidade compilada/721 objetos reutilizados, quatro traces MMIO/RAM iguais, sete corrupções e quatro firmwares incorretos recusados. Em 56 janelas/14 pares por caminho, medianas pareadas +0,60% exclusivo/+0,68% serviço, somente 8/14 pares favoráveis e dispersão alta. Não promovido; fonte/provider/perfil v2 de produção intactos. Publicadas 80 entradas textuais, sem binários/terceiros/PC logs. Não houve corpus completo ou prova de transições/concorrência geral. IRQ100k segue perto de 0,30x; rendezvous antes de MMIO, plataformas/fidelidade, fatores globais, lifecycle/soak e distribuição/licenças/CI permanecem abertos. A meta integral permanece ativa.

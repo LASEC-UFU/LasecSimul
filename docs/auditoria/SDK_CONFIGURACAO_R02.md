@@ -1,5 +1,11 @@
 # Configure ARM com SDK e Python restaurados
 
+Atualização posterior: a [reconstrução ARM com runtime do SDK](SDK_RUNTIME_REBUILD_R02.md)
+compõe o SDK de archives com o bundle de 14 fontes, recompila 722 unidades
+e passa em 706 processos funcionais. O novo perfil usa o Python base e o
+compilador restaurados, sem o launcher de configuração do workspace.
+Bootstrap externo, fontes/notices, CI e fechamento integral seguem abertos.
+
 Continuação: o [SDK reobtido](SDK_REOBTIDO_R02.md) substitui os 16 conjuntos
 locais por archives recuperados e verificados, mantendo os 17.970 arquivos
 e reproduzindo novamente a configuração. Os limites abaixo conservam o

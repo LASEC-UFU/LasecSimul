@@ -1,5 +1,11 @@
 # Reconstrução completa do perfil de admissão — R02
 
+Atualização posterior: o [runtime restaurado do SDK](SDK_RUNTIME_REBUILD_R02.md)
+substitui o launcher Python e o SDK instalados no caminho da configuração,
+com novo build das 722 unidades e replay de 706 processos. Os payloads
+nativos são os mesmos; a composição anterior e seus limites ficam preservados
+abaixo. A variante nova ainda não prova bootstrap/CI ou fechamento de syscalls.
+
 O perfil de 14 payloads próprios passou na reconstrução integral e no replay funcional. A API de admissão deixa de depender somente da composição incremental de três unidades: existe agora uma DLL com **722 unidades recompiladas**, configuração/geração refeitas e nenhum objeto nativo anterior reutilizado. Esta é a conclusão da campanha iniciada no [preflight](PERFIL_ADMISSAO_PREFLIGHT_R02.md), não da auditoria inteira.
 
 ## Pacote e fontes

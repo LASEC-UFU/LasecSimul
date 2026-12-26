@@ -20,6 +20,9 @@ HEADERS = ('config-host.h','arm-softmmu-config-target.h','arm-softmmu-config-dev
 TOOLS = ('native_configured_recipe.py','native_configuration_driver.py','probe_native_configuration.py','native_configuration_graph.py')
 METADATA_EVIDENCE_SHA256 = 'ab002526e4f2869a73bfacc9863d95c2a2caa7509602691fb7e2b7e0d038c132'
 COMPILER_SIGNATURE = '8000d657451d7daa6c25889f356dbc9319ce3e030230a2d91319b098482c704f'
+ARCHIVE_SDK_DESCRIPTOR = '0641a9aa0d38a9b09615f6fde55991bc130f4d507e89dfcfc2d0682ee41c913b'
+ARCHIVE_RUNTIME_PROFILE = dict(schema=1, kind='msys2-archive-configuration-sdk-v2',
+    descriptor='configuration-sdk.json', descriptorSha256=ARCHIVE_SDK_DESCRIPTOR)
 
 
 def validate_metadata(packet,recipe):
@@ -61,6 +64,38 @@ def save(path,value):
     Path(path).write_text(json.dumps(value,indent=2)+'\n',encoding='utf-8',newline='\n')
 
 
+def archive_runtime_profile(packet,recipe,sdk=None,python=None):
+    profile=recipe['configuration'].get('runtimeProfile')
+    if profile is None:return None
+    assert profile==ARCHIVE_RUNTIME_PROFILE,'unreviewed configuration runtime profile'
+    descriptor=packet/profile['descriptor']
+    assert sha(descriptor)==ARCHIVE_SDK_DESCRIPTOR,'archive SDK descriptor fingerprint changed'
+    model=json.loads(descriptor.read_text(encoding='utf-8'))
+    assert model['schema']==2 and model['localFiles']=={} and len(model['files'])==17970 and len(model['packages'])==61
+    assert 'localArchive' not in model and 'localArchiveSha256' not in model
+    declared={}
+    for row in model['packages']:
+        assert row['source']=='cached-package' and row['archivedFiles']==row['selectedFiles']
+        for name,digest in row['selectedFiles'].items():
+            assert name not in declared
+            declared[name]=digest
+    assert declared==model['files']
+    for name in declared:
+        assert name and not name.startswith('/') and '\\' not in name and ':' not in name
+        assert all(part not in ('','.','..') for part in name.split('/')),'archive SDK path escapes root'
+    if sdk is not None:
+        root=sdk.resolve().parent
+        assert sdk.resolve()==root/'ucrt64','archive configuration SDK requires its ucrt64 layout'
+        actual={}
+        for file in root.rglob('*'):
+            if not file.is_file():continue
+            assert file.resolve().is_relative_to(root),'archive SDK file link escapes root'
+            actual[file.relative_to(root).as_posix()]=sha(file)
+        assert actual==declared,'archive configuration SDK inventory changed'
+        assert python is not None and python.resolve()==root/'ucrt64/bin/python.exe','configuration Python is outside archive SDK'
+    return model
+
+
 def validate(packet,recipe):
     spec = recipe['configuration']
     parent_file = packet/'configuration-parent-recipe.json'
@@ -93,6 +128,7 @@ def validate(packet,recipe):
     assert set(spec['tools'])==set(TOOLS)
     for row in report['comparisons']:
         assert targets['fs/native/out-module/'+row['name']]['templateSha256']==row['expectedTemplateSha256']
+    archive_runtime_profile(packet,recipe)
     return dict(parent=parent,headers=targets,inventory=inventory,evidenceReport=report)
 
 
@@ -104,13 +140,15 @@ def preflight(packet,recipe,args):
     assert not work.exists(),'configuration work root already exists'
     assert not any(c.isspace() for c in str(work)),'upstream configure requires a work root without whitespace'
     sdk = args.configuration_sdk_root.resolve()
+    archive_sdk=archive_runtime_profile(packet,recipe,sdk,args.configuration_python)
     for name,digest in recipe['sdkFiles'].items():
         assert sha(sdk/name)==digest,('configuration SDK prerequisite changed',name)
     evidence = data['evidenceReport']['inputs']
     runtime = {'bash.exe':sdk.parent/'usr/bin/bash.exe','ninja.exe':sdk/'bin/ninja.exe','python.exe':args.configuration_python.resolve()}
     runtime_hashes = {}
     for basename,path in runtime.items():
-        candidates = [digest for name,digest in evidence.items() if Path(name).name==basename]
+        candidates = ([archive_sdk['files']['ucrt64/bin/python.exe']] if basename=='python.exe' and archive_sdk else
+            [digest for name,digest in evidence.items() if Path(name).name==basename])
         assert len(candidates)==1 and sha(path)==candidates[0],('configuration runtime fingerprint changed',basename)
         runtime_hashes[str(path)] = candidates[0]
     source = args.configuration_source_root.resolve()
@@ -123,7 +161,8 @@ def preflight(packet,recipe,args):
             assert path.resolve().is_relative_to(source),'configuration source link escapes root'
             actual[relative.as_posix()] = sha(path)
     assert actual==data['inventory'],'configuration source inventory changed'
-    return dict(sourceFiles=len(actual),sourceInventorySha256=hashlib.sha256(json.dumps(actual,sort_keys=True).encode()).hexdigest(),runtimeHashes=runtime_hashes)
+    return dict(sourceFiles=len(actual),sourceInventorySha256=hashlib.sha256(json.dumps(actual,sort_keys=True).encode()).hexdigest(),runtimeHashes=runtime_hashes,
+        archiveRuntimeProfile=recipe['configuration'].get('runtimeProfile'),archiveSdkFilesVerified=len(archive_sdk['files']) if archive_sdk else 0)
 
 
 def header_templates(report_root,recipe,configuration_sdk):
@@ -166,6 +205,7 @@ def run(packet,recipe,args,source,output,sdk):
     assert done.returncode==0,('configuration stage failed; private log',str(log))
     work = args.configuration_work_root.resolve()
     templates = header_templates(work,recipe,args.configuration_sdk_root.resolve())
+    archive_sdk=archive_runtime_profile(packet,recipe,args.configuration_sdk_root,args.configuration_python)
     hashes = {}
     for name,raw in templates.items():
         path = source/name[3:]
@@ -179,6 +219,7 @@ def run(packet,recipe,args,source,output,sdk):
         upstreamReport=str(work/'report.json'),upstreamReportSha256=sha(work/'report.json'),
         evidenceSha256=EVIDENCE_SHA256,compilerDescriptorsEqual=2090,configuredHeaderSnapshotsReused=False,
         freshGeneratorCommandsMatched=287 if recipe['version']==8 else None,generatedMetadataSnapshotsReused=False if recipe['version']==8 else None,
+        archiveRuntimeProfile=recipe['configuration'].get('runtimeProfile'),archiveSdkFilesVerified=len(archive_sdk['files']) if archive_sdk else 0,
         fullSdkProvisioned=False,processAndFileClosureProved=False,fullAuditComplete=False))
     return hashes
 
