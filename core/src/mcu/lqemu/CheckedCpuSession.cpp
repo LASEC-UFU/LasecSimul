@@ -25,6 +25,7 @@ struct CheckedCpuSession::State {
     const LqCpuIoAdmissionApi* ioApi=nullptr;
     const LqCpuCheckpointApi* checkpointApi=nullptr;
     const LqCpuStepApi* stepApi=nullptr;
+    const LqCpuCheckpointPrefixApi* checkpointPrefixApi=nullptr;
     const LqCpuStepEventsApi* stepEvents=nullptr;
     LqCpu* cpu=nullptr;
     void* module=nullptr; // Native ARM/Xtensa stay loaded: global roots still exist
@@ -114,7 +115,16 @@ int CheckedCpuSession::start()
             checkpoint->flags!=LQ_CPU_CHECKPOINT_EXPERIMENTAL || checkpoint->reserved ||
             !checkpoint->query || !checkpoint->begin || !checkpoint->resolve))
             throw std::runtime_error("checked CPU library has an incompatible checkpoint capability");
-        m_state->checkpointApi=checkpoint;}
+        m_state->checkpointApi=checkpoint;
+        const auto* extended=checkpointLookup(engine,LQ_CPU_CHECKPOINT_PREFIX_API_VERSION);
+        if(extended){
+            const auto* prefix=reinterpret_cast<const LqCpuCheckpointPrefixApi*>(extended);
+            if(extended->api_version!=LQ_CPU_CHECKPOINT_PREFIX_API_VERSION || extended->struct_size<sizeof(*prefix) ||
+               extended->flags!=LQ_CPU_CHECKPOINT_EXPERIMENTAL || extended->reserved || !extended->query ||
+               !extended->begin || !extended->resolve || !prefix->commit_prefix)
+                throw std::runtime_error("checked CPU library has an incompatible checkpoint prefix capability");
+            m_state->checkpointPrefixApi=prefix;
+        }}
     using StepLookup=const LqCpuStepApi*(*)(const char*,uint32_t);
     const auto stepLookup=reinterpret_cast<StepLookup>(GetProcAddress(module,"lq_cpu_step_api"));
     if(stepLookup){uint32_t version=LQ_CPU_STEP_PHASE_API_VERSION;
@@ -251,6 +261,22 @@ bool CheckedCpuSession::supportsStepPlanning() const
 {return !ownerStatus() && m_state->stepApi;}
 bool CheckedCpuSession::supportsCheckpoint() const
 {return !ownerStatus() && m_state->checkpointApi;}
+bool CheckedCpuSession::supportsCheckpointPrefix() const
+{return !ownerStatus() && m_state->checkpointPrefixApi;}
+int CheckedCpuSession::beginCheckpointPrefix(const LqCpuCheckpointConfig& config,LqCpuCheckpointState& out)
+{
+    if(const int status=ownerStatus())return status;
+    if(!m_state->checkpointPrefixApi)return -ENOTSUP;
+    LqCpuCheckpointState next;const int status=m_state->checkpointPrefixApi->base.begin(m_state->cpu,&config,&next);
+    if(!status)out=next;return status;
+}
+int CheckedCpuSession::commitCheckpointPrefix(const LqCpuCheckpointResolution& resolution,LqCpuCheckpointState& out)
+{
+    if(const int status=ownerStatus())return status;
+    if(!m_state->checkpointPrefixApi)return -ENOTSUP;
+    LqCpuCheckpointState next;const int status=m_state->checkpointPrefixApi->commit_prefix(m_state->cpu,&resolution,&next);
+    if(!status)out=next;return status;
+}
 int CheckedCpuSession::checkpoint(LqCpuCheckpointState& out)
 {
     if(const int status=ownerStatus())return status;

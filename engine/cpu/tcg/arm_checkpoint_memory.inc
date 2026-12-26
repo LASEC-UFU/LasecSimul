@@ -71,3 +71,22 @@ void lq_tcg_arm_checkpoint_memory_commit(const LqTcgArmCheckpointMemory *s)
     /* The following CPU commit flushes TB and TLB, including speculative
      * translations of restored executable SRAM and its mapped aliases. */
 }
+int lq_tcg_arm_checkpoint_code16(const LqTcgArmCheckpointMemory *s,uint32_t pc,uint16_t *out)
+{
+    if(!out || (pc&1))return -EINVAL;
+    int status=lq_tcg_arm_checkpoint_memory_check(s);if(status)return status;
+    const uint8_t *code=NULL;
+    for(size_t i=0;i<s->count;++i){const CheckpointMemoryRegion *v=&s->regions[i];
+        if(v->host && v->size>=2 && pc>=v->base && pc-v->base<=v->size-2 &&
+           (v->access&(LQ_ACCESS_READ|LQ_ACCESS_WRITE|LQ_ACCESS_EXEC))==(LQ_ACCESS_READ|LQ_ACCESS_EXEC))
+            code=(const uint8_t*)v->host+(pc-v->base);
+    }
+    if(!code)return -ENOTSUP;
+    const uintptr_t first=(uintptr_t)code;
+    for(size_t i=0;i<s->count;++i){const CheckpointMemoryRegion *v=&s->regions[i];
+        if(!v->host || !(v->access&LQ_ACCESS_WRITE))continue;
+        const uintptr_t base=(uintptr_t)v->host;
+        if(first>=base?first-base<v->size:base-first<2)return -ENOTSUP;
+    }
+    *out=(uint16_t)(code[0]|((unsigned)code[1]<<8));return 0;
+}

@@ -5,6 +5,10 @@
 #include "arm_snapshot_internal.h"
 #include "exec/cpu-common.h"
 
+typedef struct CheckpointPrefix {
+    CPUARMState cpu;
+    NVICState nvic;
+} CheckpointPrefix;
 typedef struct ArmCheckpoint {
     LqTcgArmInstance *instance;
     LqTcgArmSnapshotState plan;
@@ -12,6 +16,8 @@ typedef struct ArmCheckpoint {
     uint64_t token;
     uint64_t maximum_cycles;
     bool deferred;
+    bool deferred_instruction;
+    CheckpointPrefix *prefix;
 } ArmCheckpoint;
 static ArmCheckpoint *arm_checkpoint;
 
@@ -35,7 +41,7 @@ static int checkpoint_context(LqTcgArmInstance *in,ARMv7MState **system)
     if(!cpu_work_list_empty(in->cpu))return -EBUSY;
     return lq_tcg_arm_snapshot_context(&in->runner,system);
 }
-int lq_tcg_arm_checkpoint_begin(LqTcgArmInstance *in,size_t limit,uint64_t *out)
+static int checkpoint_begin_common(LqTcgArmInstance *in,size_t limit,uint64_t *out,bool prefix)
 {
     if(!out || !limit)return -EINVAL;
     ARMv7MState *system;int status=checkpoint_context(in,&system);if(status)return status;
@@ -54,19 +60,46 @@ int lq_tcg_arm_checkpoint_begin(LqTcgArmInstance *in,size_t limit,uint64_t *out)
     if(!status)status=lq_tcg_arm_restore_ptimer_check(system->systick[M_REG_NS].ptimer);
     if(!status)status=lq_tcg_arm_checkpoint_ptimer_unchanged(system->systick[M_REG_NS].ptimer,&s->plan.controllers);
     if(!status)status=lq_tcg_arm_checkpoint_memory_capture(&in->io,limit,&s->memory);
+    if(!status && prefix){
+        s->prefix=g_try_new(CheckpointPrefix,1);if(!s->prefix)status=-ENOMEM;
+        else {s->prefix->cpu=ARM_CPU(in->cpu)->env;s->prefix->nvic=system->nvic;}
+    }
     s->maximum_cycles=UINT64_MAX;
     if(!status)status=s->plan.controllers.timer_enabled?
         lq_tcg_clock_reserve_window(in->cpu,s->plan.controllers.timer_expiry,&s->token,&s->maximum_cycles):
         lq_tcg_clock_reserve(in->cpu,&s->token);
-    if(status){lq_tcg_arm_checkpoint_memory_free(&s->memory);g_free(s);return status;}
+    if(status){lq_tcg_arm_checkpoint_memory_free(&s->memory);g_free(s->prefix);g_free(s);return status;}
     s->instance=in;arm_checkpoint=s;*out=s->token;return 0;
 }
-int lq_tcg_arm_checkpoint_resolve(LqTcgArmInstance *in,uint64_t token,bool commit)
+int lq_tcg_arm_checkpoint_begin(LqTcgArmInstance *in,size_t limit,uint64_t *out)
+{return checkpoint_begin_common(in,limit,out,false);}
+int lq_tcg_arm_checkpoint_begin_prefix(LqTcgArmInstance *in,size_t limit,uint64_t *out)
+{return checkpoint_begin_common(in,limit,out,true);}
+static bool checkpoint_prefix_safe(const ArmCheckpoint *s,const ARMv7MState *system)
+{
+    if(!s->prefix || !s->deferred_instruction || s->instance->cpu->exception_index>=0)return false;
+    CPUARMState current=ARM_CPU(s->instance->cpu)->env;
+    if(!current.thumb)return false;
+    uint16_t op=0;if(lq_tcg_arm_checkpoint_code16(s->memory,current.regs[15],&op))return false;
+    if(!((op&0xe000)==0x6000 || (op&0xf000)==0x5000 || (op&0xf000)==0x8000 || (op&0xf000)==0x9000))return false;
+    for(unsigned i=0;i<16;++i)if(i!=13)current.regs[i]=s->prefix->cpu.regs[i];
+    current.NF=s->prefix->cpu.NF;current.ZF=s->prefix->cpu.ZF;
+    current.CF=s->prefix->cpu.CF;current.VF=s->prefix->cpu.VF;
+    current.QF=s->prefix->cpu.QF;current.condexec_bits=s->prefix->cpu.condexec_bits;
+    /* cpu_loop_exit_restore fills the interrupted instruction's data-abort
+     * syndrome even though this barrier dispatched no guest exception.
+     * It is translation restore scratch, not a retired system register. */
+    current.exception.syndrome=s->prefix->cpu.exception.syndrome;
+    return !memcmp(&current,&s->prefix->cpu,sizeof(current)) &&
+        !memcmp(&system->nvic,&s->prefix->nvic,sizeof(system->nvic));
+}
+static int checkpoint_resolve_common(LqTcgArmInstance *in,uint64_t token,bool commit,bool prefix)
 {
     ARMv7MState *system;int status=checkpoint_context(in,&system);if(status)return status;
     ArmCheckpoint *s=arm_checkpoint;
     if(!s || s->instance!=in || !token || token!=s->token)return -EINVAL;
-    if(commit && s->deferred)return -EAGAIN;
+    if(prefix && !s->prefix)return -ENOTSUP;
+    if(commit && s->deferred && (!prefix || !checkpoint_prefix_safe(s,system)))return -EAGAIN;
     if(qatomic_read(&in->cpu->interrupt_request)&(CPU_INTERRUPT_HALT|CPU_INTERRUPT_DEBUG|CPU_INTERRUPT_RESET))return -EBUSY;
     for(unsigned i=NVIC_INTERNAL_VECTORS;i<s->plan.controllers.num_irq;++i)
         if(s->plan.controllers.vectors[i].level!=system->nvic.vectors[i].level)return -EXDEV;
@@ -89,12 +122,17 @@ int lq_tcg_arm_checkpoint_resolve(LqTcgArmInstance *in,uint64_t token,bool commi
         dwt->count=s->plan.controllers.dwt_count;dwt->since_ns=s->plan.controllers.dwt_since;
         lq_tcg_arm_restore_irq_commit(&system->nvic,&s->plan.controllers);
     }
-    arm_checkpoint=NULL;lq_tcg_arm_checkpoint_memory_free(&s->memory);g_free(s);return 0;
+    arm_checkpoint=NULL;lq_tcg_arm_checkpoint_memory_free(&s->memory);g_free(s->prefix);g_free(s);return 0;
 }
+int lq_tcg_arm_checkpoint_resolve(LqTcgArmInstance *in,uint64_t token,bool commit)
+{return checkpoint_resolve_common(in,token,commit,false);}
+int lq_tcg_arm_checkpoint_commit_prefix(LqTcgArmInstance *in,uint64_t token)
+{return checkpoint_resolve_common(in,token,true,true);}
 void lq_tcg_arm_checkpoint_before_mmio(CPUState *cpu,uintptr_t ra)
 {
     ArmCheckpoint *s=arm_checkpoint;
     if(!s || s->instance->cpu!=cpu)return;
+    s->deferred_instruction=ra && cpu->exception_index<0;
     s->deferred=true;s->instance->io.mmio_exit=true;
     cpu->exception_index=EXCP_INTERRUPT;
     if(ra)cpu_loop_exit_restore(cpu,ra);

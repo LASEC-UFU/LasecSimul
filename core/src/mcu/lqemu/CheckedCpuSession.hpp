@@ -63,6 +63,9 @@ public:
     int checkpoint(LqCpuCheckpointState&);
     int beginCheckpoint(const LqCpuCheckpointConfig&,LqCpuCheckpointState&);
     int resolveCheckpoint(const LqCpuCheckpointResolution&,LqCpuCheckpointState&);
+    bool supportsCheckpointPrefix() const;
+    int beginCheckpointPrefix(const LqCpuCheckpointConfig&,LqCpuCheckpointState&);
+    int commitCheckpointPrefix(const LqCpuCheckpointResolution&,LqCpuCheckpointState&);
     int clock(LqCpuClockState& result);
     int setFrequency(uint64_t hz,LqCpuClockState& result);
     int setIrq(unsigned line,bool level);

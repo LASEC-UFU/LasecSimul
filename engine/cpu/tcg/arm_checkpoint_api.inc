@@ -31,21 +31,22 @@ int lq_tcg_arm_checkpoint_call(LqTcgArmInstance *in,unsigned operation,const voi
     int status=operation_begin(in);if(status)return status;
     LqCpuCheckpointState result;
     if(operation==LQ_ARM_CHECKPOINT_QUERY)status=checkpoint_state(in,&result);
-    else if(operation==LQ_ARM_CHECKPOINT_BEGIN){
+    else if(operation==LQ_ARM_CHECKPOINT_BEGIN || operation==LQ_ARM_CHECKPOINT_BEGIN_PREFIX){
         const LqCpuCheckpointConfig *c=input;
         if(!c || c->struct_size<sizeof(*c) || c->flags!=LQ_CPU_CHECKPOINT_EXPERIMENTAL || c->reserved0 || c->reserved1 ||
            c->generation!=in->admission.generation || !c->memory_limit)status=-EINVAL;
         else{
             size_t limit=(size_t)c->memory_limit;uint64_t token;
             if((uint64_t)limit!=c->memory_limit)status=-E2BIG;
-            else status=lq_tcg_arm_checkpoint_begin(in,limit,&token);
+            else status=operation==LQ_ARM_CHECKPOINT_BEGIN_PREFIX?lq_tcg_arm_checkpoint_begin_prefix(in,limit,&token):lq_tcg_arm_checkpoint_begin(in,limit,&token);
             if(!status){int sampled=checkpoint_state(in,&result);g_assert(!sampled);}
         }
-    }else if(operation==LQ_ARM_CHECKPOINT_RESOLVE){
+    }else if(operation==LQ_ARM_CHECKPOINT_RESOLVE || operation==LQ_ARM_CHECKPOINT_COMMIT_PREFIX){
         const LqCpuCheckpointResolution *r=input;
-        if(!r || r->struct_size<sizeof(*r) || r->reserved || r->commit>1 || r->generation!=in->admission.generation)status=-EINVAL;
+        if(!r || r->struct_size<sizeof(*r) || r->reserved || r->commit>1 || r->generation!=in->admission.generation ||
+           (operation==LQ_ARM_CHECKPOINT_COMMIT_PREFIX && r->commit!=1))status=-EINVAL;
         else{
-            status=lq_tcg_arm_checkpoint_resolve(in,r->token,r->commit!=0);
+            status=operation==LQ_ARM_CHECKPOINT_COMMIT_PREFIX?lq_tcg_arm_checkpoint_commit_prefix(in,r->token):lq_tcg_arm_checkpoint_resolve(in,r->token,r->commit!=0);
             if(!status){
                 if(r->commit)qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL);
                 int sampled=checkpoint_state(in,&result);g_assert(!sampled);

@@ -1,5 +1,17 @@
 # Execução da proposta auditada
 
+R10: [commit de prefixo anterior ao MMIO](PREFIXO_CHECKPOINT_R10.md)
+acrescenta capacidade v2 opcional, mantendo a API v1 e os 205 exports.
+Passaram 194 processos GCC/MSVC: 54 anteriores, 120 diferenciais com RAM,
+registradores/xPSR, tempo e trace MMIO iguais, 14 guardas e seis controles
+negativos. STM com escrita parcial em RAM, código/alias gravável e mudanças
+de SP/sistema recusam e mantêm aborto/replay. Quatro unidades nativas
+recompiladas e 718 objetos reutilizados. Main oficial e gráficos do editor
+continuam no gate de regressão descrito na evidência. Esta capacidade não
+aceita tempo futuro no Scheduler, não amplia grants e não mede IRQ100k.
+Reserva integral, aceitação atômica, lotes maiores e demais gates da
+auditoria continuam abertos; a meta permanece ativa.
+
 R01/R04/R10: [barreira para acesso aceito durante probes](ACESSO_ACEITO_SCHEDULER_R10.md)
 protege synchronized/trySynchronized por opt-in antes de CPU/RAM privadas.
 Leitor/escritor cancela o ticket, espera restauração ou recebe recusa;

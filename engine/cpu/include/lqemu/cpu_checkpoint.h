@@ -7,6 +7,7 @@
 extern "C" {
 #endif
 #define LQ_CPU_CHECKPOINT_API_VERSION 1u
+#define LQ_CPU_CHECKPOINT_PREFIX_API_VERSION 2u
 #define LQ_CPU_CHECKPOINT_EXPERIMENTAL 1u
 #define LQ_CPU_CHECKPOINT_ACTIVE 1u
 #define LQ_CPU_CHECKPOINT_MMIO_BLOCKED 2u
@@ -36,6 +37,22 @@ typedef struct LqCpuCheckpointApi {
     int (*resolve)(LqCpu *,const LqCpuCheckpointResolution *,LqCpuCheckpointState *);
 } LqCpuCheckpointApi;
 
+typedef struct LqCpuCheckpointPrefixApi {
+    LqCpuCheckpointApi base;
+    int (*commit_prefix)(LqCpu *,const LqCpuCheckpointResolution *,LqCpuCheckpointState *);
+} LqCpuCheckpointPrefixApi;
+/* Lookup version 2 returns the base of this larger table. begin additionally
+ * captures eligibility state; query and resolve keep version-1 semantics.
+ * commit_prefix accepts only commit=1. A blocked MMIO can commit completed
+ * preceding instructions only when native preflight certifies the interrupted
+ * instruction has no earlier effects. Unsupported cases return EAGAIN, keeping
+ * the checkpoint live for ordinary abort/replay. A v1 begin is never upgraded.
+ * The first profile certifies single-access 16-bit Thumb loads/stores from
+ * immutable executable backing, with unchanged SP/system/controller state.
+ * Writable-code aliases, exception-entry accesses and multi-access operations
+ * refuse. No host MMIO is executed by this operation. All external reservation
+ * requirements below still apply; this does not accept future Core time. */
+
 /* Serialized owner, outside callbacks/native lock, between completed slices.
  * Optional table: absence/unsupported profiles never authorize larger grants.
  * Native M4F exclusive rational profile only; no service/cohort/Core timers.
@@ -44,7 +61,7 @@ typedef struct LqCpuCheckpointApi {
  * It captures CPU/controllers/all writable mapped backing, then seals the
  * clock. maximum_cycles bounds progress from start_cycles (UINT64_MAX when
  * there is no native timer). Native run also enforces this budget.
- * MMIO is stopped before dispatch; MMIO_BLOCKED requires abort, not commit.
+ * MMIO is stopped before dispatch; v1 resolve requires abort when MMIO_BLOCKED.
  * resolve validates generation/token; duplicate/stale resolutions refuse.
  * Abort restores guest state/time without rewinding raw executed-work counts.
  * Commit publishes time and dispatches due native timers before returning.
