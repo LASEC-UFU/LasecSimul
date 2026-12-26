@@ -215,6 +215,27 @@ static int read_core_systick(Reader *r, SysTickState *live, LqTcgControllerSnaps
     return finish(r);
 }
 
+int lq_tcg_arm_snapshot_controllers_view(ARMv7MState *system,const LqTcgArmSnapshotView *view,LqTcgControllerSnapshot *out)
+{
+    int status=0;
+    LqTcgControllerSnapshot state = {
+        .saved_ns = view->saved_ns, .shift_ns = view->shift_ns,
+        .num_irq = system->nvic.num_irq,
+        .core_timer = view->core_timer,
+    };
+    for (unsigned i = 2; i < LQ_TCG_ARM_SNAPSHOT_SECTIONS && !status; ++i) {
+        Reader r = {view->sections[i].data, view->sections[i].size, 0};
+        status = i == 2 ? read_nvic(&r, &state) :
+                 i == 3 ? (view->core_timer ? read_core_systick(&r, &system->systick[M_REG_NS], &state) :
+                                            read_systick(&r, &system->systick[M_REG_NS], &state)) :
+                          read_dwt(&r, &system->dwt, &state);
+    }
+    if (!status) {
+        *out = state;
+    }
+    return status;
+}
+
 int lq_tcg_arm_snapshot_controllers(LqTcgArmRunner *runner, const void *buf,
                                    size_t size, LqTcgControllerSnapshot *out)
 {
@@ -236,20 +257,5 @@ int lq_tcg_arm_snapshot_controllers(LqTcgArmRunner *runner, const void *buf,
     if (status) {
         return status;
     }
-    LqTcgControllerSnapshot state = {
-        .saved_ns = view.saved_ns, .shift_ns = view.shift_ns,
-        .num_irq = system->nvic.num_irq,
-        .core_timer = view.core_timer,
-    };
-    for (unsigned i = 2; i < LQ_TCG_ARM_SNAPSHOT_SECTIONS && !status; ++i) {
-        Reader r = {view.sections[i].data, view.sections[i].size, 0};
-        status = i == 2 ? read_nvic(&r, &state) :
-                 i == 3 ? (view.core_timer ? read_core_systick(&r, &system->systick[M_REG_NS], &state) :
-                                            read_systick(&r, &system->systick[M_REG_NS], &state)) :
-                          read_dwt(&r, &system->dwt, &state);
-    }
-    if (!status) {
-        *out = state;
-    }
-    return status;
+    return lq_tcg_arm_snapshot_controllers_view(system,&view,out);
 }

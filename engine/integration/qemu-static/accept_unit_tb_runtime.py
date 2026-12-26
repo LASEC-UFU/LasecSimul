@@ -17,9 +17,12 @@ def main():
              'irq-fixture', 'functional-reference', 'wire-reference', 'editor-reference', 'compilation', 'output')
     for name in names:
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--main-current',type=Path,help='Reuse an already rebuilt Main after verifying its complete receipt')
     args = parser.parse_args()
     native = json.loads(args.native.read_text())
     assert native['passed'] and native['sourceUnits'] == 722 and not native['nativeObjectReuse']
+    profile_version=json.loads(args.update.read_text())['version']
+    assert profile_version in (8,9)
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     tools = Path(__file__).resolve().parent
@@ -33,6 +36,7 @@ def main():
         path = getattr(args, name.replace('-', '_')).resolve()
         if path.is_file():
             inputs[str(path)] = sha(path)
+    if args.main_current:inputs[str(args.main_current.resolve())]=sha(args.main_current)
     paths, commands = {}, []
 
     def run(name, source, flags):
@@ -65,7 +69,14 @@ def main():
 
     run('verification', 'verify_native_owned_build.py', ['--native', args.native, '--parent-native', args.parent_native,
         '--packet', args.packet, '--update', args.update, '--executed-loader', args.executed_loader])
-    run('main', 'build_avr_clock_editor.py', ['--reference', args.main_reference, '--cache-root', args.main_cache])
+    if args.main_current:
+        main=json.loads(args.main_current.read_text());assert main['passed'] and main['productionMain']
+        for group in ('inputs','protected','artifacts'):
+            for file,digest in main[group].items():assert sha(file)==digest,file
+        paths['main']=str(args.main_current.resolve())
+        print('verified existing main',flush=True)
+    else:
+        run('main', 'build_avr_clock_editor.py', ['--reference', args.main_reference, '--cache-root', args.main_cache])
     run('irq-core', 'build_current_irq_benchmark.py', ['--core', paths['main']])
     run('functional', 'test_unit_tb_hint.py', ['--candidate', args.native, '--parent-native', args.parent_native,
         '--reference', args.functional_reference])
@@ -75,13 +86,13 @@ def main():
     run('performance', 'test_io_admission_performance.py', ['--native', args.native, '--reference', args.parent_native,
         '--benchmark', args.irq_fixture, '--current-core', paths['irq-core']])
     tag = native['providerSha256'][:12] + '-' + uuid.uuid4().hex[:8]
-    runtime_directory = ROOT / 'build/lqemu-dev' / ('arm-unit-v8-' + tag)
+    runtime_directory = ROOT / 'build/lqemu-dev' / (('arm-view-v9-' if profile_version==9 else 'arm-unit-v8-') + tag)
     runtime = run('runtime', 'prepare_development_arm_runtime.py', ['--native', args.native,
         '--verification', paths['verification'], '--functional', paths['functional'],
         '--reference-functional', args.wire_reference, '--destination', runtime_directory])
     run('editor', 'test_development_arm_editor.py', ['--core', paths['main'], '--runtime', paths['runtime'],
         '--reference', args.editor_reference, '--compilation', args.compilation])
-    bundle_directory = ROOT / 'build/lqemu-dev' / ('f411-main-v8-' + tag)
+    bundle_directory = ROOT / 'build/lqemu-dev' / ('f411-main-v'+str(profile_version)+'-' + tag)
     bundle = run('bundle', 'prepare_development_f411_bundle.py', ['--core', paths['main'], '--runtime', paths['runtime'],
         '--editor', paths['editor'], '--destination', bundle_directory])
     final = run('relocated-editor', 'test_development_arm_editor.py', ['--core', paths['bundle'], '--runtime', paths['bundle'],
@@ -96,6 +107,7 @@ def main():
         nativeReportSha256=sha(args.native), providerSha256=native['providerSha256'], core=bundle['core'],
         provider=bundle['provider'], runtimeManifest=bundle['runtimeManifest'], finalLayoutEpochs=28,
         compilerJobs=1, sourceUnits=722, nativeObjectReuse=False, globalSettingsChanged=False,
+        mainReceiptReused=bool(args.main_current),ownedProfileVersion=profile_version,
         fullSam3xAcceptance=False, fullAuditComplete=False))
     print(json.dumps(dict(passed=True, stages=len(paths), finalLayoutEpochs=28, provider=bundle['provider'])))
 

@@ -53,8 +53,8 @@ int lq_tcg_arm_snapshot_state(LqTcgArmRunner *runner, const void *buf,
     status = lq_tcg_arm_snapshot_context(runner, &system);
     if (status) return status;
     g_autofree LqTcgArmSnapshotState *candidate = g_new0(LqTcgArmSnapshotState, 1);
-    status = lq_tcg_arm_snapshot_cpu(runner, buf, size, &candidate->cpu);
-    if (!status) status = lq_tcg_arm_snapshot_controllers(runner, buf, size, &candidate->controllers);
+    status = lq_tcg_arm_snapshot_cpu_view(system, &view, &candidate->cpu);
+    if (!status) status = lq_tcg_arm_snapshot_controllers_view(system, &view, &candidate->controllers);
     if (!status) status = vector_invariants(&candidate->controllers, system->nvic.num_prio_bits);
     if (!status) status = lq_tcg_arm_snapshot_irq(runner, &candidate->cpu, &candidate->controllers, &candidate->irq);
     if (!status && candidate->irq.line_asserted != !!(candidate->cpu.interrupt_request & CPU_INTERRUPT_HARD)) {

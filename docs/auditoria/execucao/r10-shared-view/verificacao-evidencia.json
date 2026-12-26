@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "fullReplayProcesses": 1392,
+  "publicAbiProcesses": 48,
+  "syntheticIrqComparisons": 76800,
+  "malformedBufferComparisons": 20700,
+  "nativeSourceUnits": 722,
+  "throughputWindows": 252,
+  "profileProcesses": 36,
+  "editorEpochs": 56,
+  "fullAuditComplete": false
+}

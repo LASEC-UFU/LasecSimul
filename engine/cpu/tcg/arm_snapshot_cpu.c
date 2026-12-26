@@ -301,6 +301,41 @@ static int read_tail(CpuReader *r, const LqTcgArmSnapshotView *view,
     return finish(r);
 }
 
+int lq_tcg_arm_snapshot_cpu_view(ARMv7MState *system,const LqTcgArmSnapshotView *view,LqTcgArmCpuSnapshot *out)
+{
+    int status=0;
+    ARMCPU *live = system->cpu;
+    if (strcmp(object_get_typename(OBJECT(live)), "cortex-m4-arm-cpu") ||
+        live->cpreg_array_len || !live->pmsav7_dregion || live->pmsav7_dregion > 16) {
+        return -ENOTSUP;
+    }
+    LqTcgArmCpuSnapshot state = {
+        .cycles = view->cycles, .saved_ns = view->saved_ns,
+        .halt_reason = view->halt_reason, .event_register = view->event_register,
+        .crash_occurred = view->crash_occurred,
+        .has_fpu = cpu_isar_feature(aa32_vfp_simd, live),
+        .mpu_regions = live->pmsav7_dregion,
+        .common_size = view->sections[0].size, .arm_size = view->sections[1].size,
+    };
+    if (state.common_size > sizeof(state.common_bytes) || state.arm_size > sizeof(state.arm_bytes)) return -E2BIG;
+    CpuReader common = {view->sections[0].data, state.common_size, 0};
+    status = read_common(&common, view, &state);
+    CpuReader arm = {view->sections[1].data, state.arm_size, 0};
+    if (!status) status = read_base(&arm, &state);
+    if (!status && state.has_fpu) status = read_vfp(&arm, live, &state);
+    if (!status) status = read_m(&arm, live, system->nvic.num_irq, &state);
+    if (!status) status = read_tail(&arm, view, &state);
+    if (!status && (state.powered_off != (state.halt_reason == HALT_PSCI) ||
+                    (state.powered_off && !state.halted) ||
+                    (!state.halted && state.halt_reason != NOT_HALTED))) status = -EBADMSG;
+    if (!status) {
+        memcpy(state.common_bytes, view->sections[0].data, state.common_size);
+        memcpy(state.arm_bytes, view->sections[1].data, state.arm_size);
+        *out = state;
+    }
+    return status;
+}
+
 int lq_tcg_arm_snapshot_cpu(LqTcgArmRunner *runner, const void *buf,
                            size_t size, LqTcgArmCpuSnapshot *out)
 {
@@ -314,34 +349,5 @@ int lq_tcg_arm_snapshot_cpu(LqTcgArmRunner *runner, const void *buf,
     ARMv7MState *system;
     status = lq_tcg_arm_snapshot_context(runner, &system);
     if (status) return status;
-    ARMCPU *live = system->cpu;
-    if (strcmp(object_get_typename(OBJECT(live)), "cortex-m4-arm-cpu") ||
-        live->cpreg_array_len || !live->pmsav7_dregion || live->pmsav7_dregion > 16) {
-        return -ENOTSUP;
-    }
-    LqTcgArmCpuSnapshot state = {
-        .cycles = view.cycles, .saved_ns = view.saved_ns,
-        .halt_reason = view.halt_reason, .event_register = view.event_register,
-        .crash_occurred = view.crash_occurred,
-        .has_fpu = cpu_isar_feature(aa32_vfp_simd, live),
-        .mpu_regions = live->pmsav7_dregion,
-        .common_size = view.sections[0].size, .arm_size = view.sections[1].size,
-    };
-    if (state.common_size > sizeof(state.common_bytes) || state.arm_size > sizeof(state.arm_bytes)) return -E2BIG;
-    CpuReader common = {view.sections[0].data, state.common_size, 0};
-    status = read_common(&common, &view, &state);
-    CpuReader arm = {view.sections[1].data, state.arm_size, 0};
-    if (!status) status = read_base(&arm, &state);
-    if (!status && state.has_fpu) status = read_vfp(&arm, live, &state);
-    if (!status) status = read_m(&arm, live, system->nvic.num_irq, &state);
-    if (!status) status = read_tail(&arm, &view, &state);
-    if (!status && (state.powered_off != (state.halt_reason == HALT_PSCI) ||
-                    (state.powered_off && !state.halted) ||
-                    (!state.halted && state.halt_reason != NOT_HALTED))) status = -EBADMSG;
-    if (!status) {
-        memcpy(state.common_bytes, view.sections[0].data, state.common_size);
-        memcpy(state.arm_bytes, view.sections[1].data, state.arm_size);
-        *out = state;
-    }
-    return status;
+    return lq_tcg_arm_snapshot_cpu_view(system,&view,out);
 }

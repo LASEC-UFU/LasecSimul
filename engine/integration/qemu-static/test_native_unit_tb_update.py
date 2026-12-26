@@ -19,7 +19,9 @@ def main():
     root, manifest = args.packet.resolve(), args.update.resolve()
     recipe = packet(root)
     accepted = load(root, recipe, manifest)
-    assert accepted['data']['version'] == 8 and len(accepted['payloads']) == 37
+    assert accepted['data']['version'] in (8,9)
+    expected_payloads=40 if accepted['data']['version']==9 else 37
+    assert len(accepted['payloads']) == expected_payloads
     before = inventory(manifest.parent)
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -67,7 +69,7 @@ def main():
         else:
             raise AssertionError('altered profile accepted: ' + kind)
     assert len(cases) == 8 and inventory(manifest.parent) == before
-    assert len(load(root, recipe, manifest)['payloads']) == 37
+    assert len(load(root, recipe, manifest)['payloads']) == expected_payloads
     for file, digest in inputs.items():
         assert sha(file) == digest
     save(out / 'report.json', dict(passed=True, inputs=inputs, cases=cases, negativeControls=8,

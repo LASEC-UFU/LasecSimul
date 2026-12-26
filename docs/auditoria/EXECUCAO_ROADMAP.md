@@ -1,5 +1,23 @@
 # Execução da proposta auditada
 
+R02/R03/R10: [decodificação com validação compartilhada](DECODIFICACAO_COMPARTILHADA_R10.md)
+preserva as guardas públicas e todos os leitores de campos/IRQ/tempo,
+reutilizando o envelope validado na composição privada. O experimento de
+estruturas locais de IRQ não mostrou ganho relevante no Core e foi descartado.
+O candidato selecionado passou 464 processos, 16 ABI e dois controles;
+outra campanha passou 232 processos, oito ABI e 20.700 verificações de
+buffers malformados/saídas. Perfil v9, 40 payloads e sete carregadores
+congelados reconstruíram 722 unidades novas, sem reúso, com 2.178 dependências
+e mesmos exports/ordinais/imports/recursos. Replay final, guardas, 48 sessões
+SAM3X/96 épocas, Main/quatro CTests e 56 épocas de editor aprovados.
+Na DLL reconstruída, 84 janelas indicam ganho de aproximadamente 7–11% no
+custo de prefixo/checkpoint, mantendo estado e RAM completos. Outras 56
+janelas IRQ100k não mostram ganho relevante; aproximadamente 0,31–0,32x.
+Bundle local v9 validado sem SDK no PATH e sem mudar preferências globais.
+Pacote textual e leitor independente recusam dois controles com hashes
+renovados. Tempo futuro/lotes reais, IRQ100k/tempo real, fatores sustentados,
+sete plataformas/fidelidade, soak e distribuição continuam abertos. Meta ativa.
+
 R01/R10: [barreira de memória emprestada e DMA real](MEMORIA_EMPRESTADA_R10.md)
 liga o registro de entradas ao barramento, adaptador STM32 e runtime do MCU.
 A barreira continua fechada durante restauração/erro; o DMA verifica antes

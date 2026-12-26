@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "controls": [
+    {
+      "name": "changed-register",
+      "rejected": true,
+      "hashesRenewed": true
+    },
+    {
+      "name": "changed-ratio",
+      "rejected": true,
+      "hashesRenewed": true
+    }
+  ]
+}
