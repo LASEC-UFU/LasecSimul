@@ -15,7 +15,7 @@ template<class F> static void refused(F action){bool caught=false;try{action();}
 int main(int argc,char** argv){try{
     CHECK(argc==4);CheckedFirmwareFile file;file.library=argv[1];file.descriptor=argv[2];file.firmware=argv[3];
     auto image=loadCheckedFirmwareFile(file);const bool u4=image.model=="atmega32u4";const unsigned ports=u4?5:3;
-    auto adapter=makeCheckedAvrGpioAdapter(image.descriptor);CHECK(adapter->memoryRegions().size()==ports+(u4?15u:11u));
+    auto adapter=makeCheckedAvrGpioAdapter(image.descriptor);CHECK(adapter->memoryRegions().size()==ports+(u4?19u:11u));
     auto modules=adapter->createModules();auto* epoch=dynamic_cast<CheckedEpochSource*>(adapter.get());
     auto* irqs=dynamic_cast<CheckedIrqSource*>(adapter.get());auto* accept=dynamic_cast<CheckedIrqAcceptance*>(adapter.get());CHECK(epoch && irqs && accept);
     auto* zero=dynamic_cast<CheckedSubwordModule*>(modules[ports].get());auto* one=dynamic_cast<CheckedSubwordModule*>(modules[ports+3].get());
@@ -43,6 +43,6 @@ int main(int argc,char** argv){try{
     refused([&]{accept->acceptCheckedIrq(0,ns(99999));});CHECK(level(zeroLine,ns(2)) && level(line,ns(2)));
     accept->acceptCheckedIrq(line,ns(2));CHECK(level(zeroLine,ns(2)) && !level(line,ns(2)));
     accept->acceptCheckedIrq(zeroLine,ns(2));CHECK(!level(zeroLine,ns(2)));
-    epoch->stopCheckedEpoch();std::cout<<"AVR Timer1/Core contracts: model="<<image.model<<" regions="<<ports+6
+    epoch->stopCheckedEpoch();std::cout<<"AVR Timer1/Core contracts: model="<<image.model<<" regions="<<adapter->memoryRegions().size()
         <<" width=byte GTCCR=atomicShared IRQ=independent deadline=2336 cycles reset=epoch failures=atomic\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

@@ -38,14 +38,13 @@ int main(void)
         for(unsigned set=0;set<2;++set)for(unsigned reg=0;reg<32;++reg)for(unsigned bit=0;bit<8;++bit)for(unsigned value=0;value<256;++value)
             if(check(model,(set?0xfe00:0xfc00)|(reg<<4)|bit,following[n],length,16383,reg,value,reg,value,(int)set))return 1;
     }
-    /* Overflow and IO skip opcodes must have no effects. The latter cannot
-     * be planned by this pure decoder and remain explicitly unsupported. */
+    /* Overflow and IO skips without a read callback must have no effects. */
     for(unsigned n=0;n<5;++n){
         LqAvrPrototype s={0};s.sram=ram;s.sram_size=sizeof(ram);s.cycles=n==0?UINT64_MAX-2:0;s.instructions=n==1?UINT64_MAX:0;
         put(0,n<2?0x1000:n==2?0x9900:n==3?0x9b00:0xfc08);put(1,0x940e);
         const LqAvrPrototype before=s;unsigned used=99;int want=n<2?-ERANGE:-ENOTSUP;
         if(lq_avr_prototype_step(&s,flash,sizeof(flash),3,&used)!=want || used!=99 || memcmp(&s,&before,sizeof(s)) || memcmp(ram,saved,sizeof(ram)))return 1;
     }
-    printf("AVR register skip: cases=%lu cpseBytes=65536 registerPairs=1024 bitBytes=256 nextShapes=12 PC=wrap cost=1,2,3 shortBudget=atomic skipped=notRetired ioSkip=refused\n",cases);
+    printf("AVR register skip: cases=%lu cpseBytes=65536 registerPairs=1024 bitBytes=256 nextShapes=12 PC=wrap cost=1,2,3 shortBudget=atomic skipped=notRetired missingIo=refused\n",cases);
     return 0;
 }

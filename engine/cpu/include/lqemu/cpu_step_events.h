@@ -14,7 +14,8 @@ typedef struct LqCpuStepEventsApi {
 } LqCpuStepEventsApi;
 /* Read-only, same owner/lifetime/reentry rules as checked v2. A successful
  * positive-cycle finish publishes one receipt keyed by its plan token. It
- * contains the accepted external line, or NO_IRQ for an ordinary instruction.
+ * contains the accepted external line, or NO_IRQ for an ordinary instruction
+ * or a committed instruction phase negotiated through step API version 2.
  * begin, cancel, refused/failed finish, breakpoint and cancelled exit publish
  * nothing. The last receipt persists until another successful finish/reset.
  * Queries may repeat; the host must dispatch each committed token only once.

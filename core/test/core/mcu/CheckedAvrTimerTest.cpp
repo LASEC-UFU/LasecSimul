@@ -26,7 +26,7 @@ template<class F> static void refused(F action){bool caught=false;try{action();}
 static void module_contract(const std::vector<uint8_t>& descriptor,bool u4){
     auto a=makeCheckedAvrGpioAdapter(descriptor);auto modules=a->createModules();const unsigned n=u4?5:3;
     auto* epoch=dynamic_cast<CheckedEpochSource*>(a.get());auto* irq=dynamic_cast<CheckedIrqSource*>(a.get());
-    auto* ack=dynamic_cast<CheckedIrqAcceptance*>(a.get());CHECK(epoch && irq && ack && modules.size()==n+(u4?15u:11u));
+    auto* ack=dynamic_cast<CheckedIrqAcceptance*>(a.get());CHECK(epoch && irq && ack && modules.size()==n+(u4?19u:11u));
     auto* counter=dynamic_cast<CheckedSubwordModule*>(modules[n].get());
     auto* flags=dynamic_cast<CheckedSubwordModule*>(modules[n+1].get());
     auto* mask=dynamic_cast<CheckedSubwordModule*>(modules[n+2].get());CHECK(counter && flags && mask);

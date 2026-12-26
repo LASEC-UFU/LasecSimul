@@ -15,7 +15,7 @@ int main(int argc,char** argv){try{
     CHECK(argc==4);CheckedFirmwareFile file;file.library=argv[1];file.descriptor=argv[2];file.firmware=argv[3];
     auto image=loadCheckedFirmwareFile(file);CHECK(image.model=="atmega32u4");
     auto adapter=makeCheckedAvrGpioAdapter(image.descriptor);auto modules=adapter->createModules();
-    CHECK(modules.size()==20 && adapter->memoryRegions().size()==20);
+    CHECK(modules.size()==24 && adapter->memoryRegions().size()==24);
     auto* epoch=dynamic_cast<CheckedEpochSource*>(adapter.get());auto* irqs=dynamic_cast<CheckedIrqSource*>(adapter.get());
     auto* accept=dynamic_cast<CheckedIrqAcceptance*>(adapter.get());CHECK(epoch && irqs && accept);
     auto ns=[](uint64_t c){return (c*125+1)/2;};

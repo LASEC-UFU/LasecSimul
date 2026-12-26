@@ -235,7 +235,7 @@ static int set_cpu(LqCpu *cpu,unsigned reg,uint64_t value)
 {
     int status=guard(cpu);if(status)return status;
     if(!cpu->initialized)return -EBUSY;
-    if(cpu->planning)return -EBUSY;
+    if(cpu->planning || cpu->core.skip_cycles)return -EBUSY;
     if(reg<33 && value>255)return -ERANGE;
     if(reg<32)cpu->core.r[reg]=(uint8_t)value;
     else if(reg==32){cpu->core.sreg=(uint8_t)value;cpu->core.irq_delay=0;}
@@ -248,7 +248,7 @@ static int debug_cpu(LqCpu *cpu,uint32_t address,void *buffer,size_t size,bool w
 {
     int status=guard(cpu);if(status)return status;
     if(!buffer || !size || (uint64_t)size>UINT64_C(0x100000000)-address)return -EINVAL;
-    if(write && cpu->planning)return -EBUSY;
+    if(write && (cpu->planning || cpu->core.skip_cycles))return -EBUSY;
     uint8_t *target=NULL;
     if(cpu->flash && address<32768 && size<=32768-address)target=cpu->flash+address;
     else if(cpu->ram && address>=DATA_TAG+0x100 && (uint64_t)address+size<=DATA_TAG+0x100+cpu->profile->sram_bytes)
@@ -285,7 +285,7 @@ static int load_cpu(LqCpu *cpu,const void *buffer,size_t size)
 static int idle_cpu(LqCpu *cpu,uint64_t budget,LqCpuIdleResult *out)
 {(void)budget;(void)out;const int status=guard(cpu);return status?status:-ENOTSUP;}
 static const char *const models[]={"atmega328p","atmega32u4",NULL};
-static int begin_step(LqCpu *cpu,LqCpuStepPlan *out)
+static int begin_step_common(LqCpu *cpu,LqCpuStepPlan *out,bool phases)
 {
     int status=guard(cpu);if(status)return status;
     if(!out)return -EINVAL;
@@ -295,11 +295,16 @@ static int begin_step(LqCpu *cpu,LqCpuStepPlan *out)
     LqAvrPrototype prepared=cpu->core;prepared.irq_pending|=cpu->levels;
     unsigned cycles=0;bool stopped=peek(&cpu->exit_requested)!=0;
     for(unsigned i=0;i<cpu->break_count;++i)if(cpu->breaks[i]==2u*prepared.pc)stopped=true;
+    const unsigned opcode=cpu->flash[2u*prepared.pc]|((unsigned)cpu->flash[2u*prepared.pc+1]<<8);
+    const bool irq_admitted=!prepared.skip_cycles && prepared.irq_pending && (prepared.sreg&0x80) && !prepared.irq_delay;
+    if(!stopped && !phases && !irq_admitted && (prepared.skip_cycles || (opcode&0xfd00)==0x9900))return -ENOTSUP;
     if(!stopped){status=lq_avr_prototype_next_cycles(&prepared,cpu->flash,cpu->profile->flash_bytes,&cycles);if(status)return status;}
     if(prepared.cycles>UINT64_MAX-cycles)return -ERANGE;
     const LqCpuStepPlan plan={cpu->next_token+1,prepared.cycles,cycles,2u*prepared.pc};
     cpu->prepared=prepared;cpu->plan=plan;cpu->next_token=plan.token;cpu->planning=true;*out=plan;return 0;
 }
+static int begin_step(LqCpu *cpu,LqCpuStepPlan *out){return begin_step_common(cpu,out,false);}
+static int begin_phase(LqCpu *cpu,LqCpuStepPlan *out){return begin_step_common(cpu,out,true);}
 static int cancel_step(LqCpu *cpu,uint64_t token)
 {
     const int status=guard(cpu);if(status)return status;
@@ -317,7 +322,7 @@ static int finish_step(LqCpu *cpu,uint64_t token,LqCpuCheckedRun *out)
     }
     LqAvrPrototype candidate=cpu->prepared;unsigned used=0;
     uint32_t accepted_irq=LQ_CPU_STEP_NO_IRQ;
-    if(candidate.irq_pending && (candidate.sreg&0x80) && !candidate.irq_delay){
+    if(!candidate.skip_cycles && candidate.irq_pending && (candidate.sreg&0x80) && !candidate.irq_delay){
         accepted_irq=0;while(!(candidate.irq_pending&(UINT64_C(1)<<accepted_irq)))++accepted_irq;
     }
     cpu->busy=true;
@@ -339,7 +344,9 @@ static int finish_step(LqCpu *cpu,uint64_t token,LqCpuCheckedRun *out)
 const LqCpuStepApi *lq_cpu_step_api(const char *engine,uint32_t version)
 {
     static const LqCpuStepApi api={LQ_CPU_STEP_API_VERSION,sizeof(LqCpuStepApi),begin_step,finish_step,cancel_step};
-    return engine && !strcmp(engine,"avr-experimental") && version==LQ_CPU_STEP_API_VERSION?&api:NULL;
+    static const LqCpuStepApi phases={LQ_CPU_STEP_PHASE_API_VERSION,sizeof(LqCpuStepApi),begin_phase,finish_step,cancel_step};
+    if(!engine || strcmp(engine,"avr-experimental"))return NULL;
+    return version==LQ_CPU_STEP_API_VERSION?&api:version==LQ_CPU_STEP_PHASE_API_VERSION?&phases:NULL;
 }
 static int completed_irq(LqCpu *cpu,uint64_t token,uint32_t *line)
 {

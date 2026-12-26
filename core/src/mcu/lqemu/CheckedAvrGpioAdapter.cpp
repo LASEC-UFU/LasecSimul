@@ -17,6 +17,7 @@ extern "C" {
 #include "timer4.h"
 #include "adc.h"
 #include "usart.h"
+#include "usb.h"
 }
 #include <algorithm>
 #include <array>
@@ -37,6 +38,7 @@ struct Signals {
     LqAvrTimer4 timer4{};
     LqAvrAdc adc{};
     LqAvrUsart usart{};
+    LqAvrUsb usb{};
     std::array<MonitorByteQueue,2> usartMonitor;
     std::string model;
     uint64_t origin=0;bool timerActive=false;
@@ -45,7 +47,7 @@ struct Signals {
     std::array<std::array<double,8>,5> acceptedVoltage{};
     std::array<std::array<uint64_t,8>,5> stamped{};
     uint64_t accepted=0;bool observed=false;
-    explicit Signals(const std::string& name):model(name){if(lq_avr_gpio_init(&gpio,model.c_str()) || lq_avr_timer0_init(&timer,model.c_str()) || lq_avr_timer1_init(&timer1,model.c_str()) || lq_avr_adc_init(&adc,model.c_str()) || lq_avr_usart_init(&usart,model.c_str()) || (model=="atmega32u4"?(lq_avr_timer3_init(&timer3,model.c_str()) || lq_avr_timer4_init(&timer4,model.c_str())):lq_avr_timer2_init(&timer2,model.c_str())))throw std::runtime_error("invalid AVR GPIO/peripheral model");}
+    explicit Signals(const std::string& name):model(name){if(lq_avr_gpio_init(&gpio,model.c_str()) || lq_avr_timer0_init(&timer,model.c_str()) || lq_avr_timer1_init(&timer1,model.c_str()) || lq_avr_adc_init(&adc,model.c_str()) || lq_avr_usart_init(&usart,model.c_str()) || (model=="atmega32u4"?(lq_avr_timer3_init(&timer3,model.c_str()) || lq_avr_timer4_init(&timer4,model.c_str()) || lq_avr_usb_init(&usb,model.c_str())):lq_avr_timer2_init(&timer2,model.c_str())))throw std::runtime_error("invalid AVR GPIO/peripheral model");}
     unsigned rxBit() const {return model=="atmega32u4"?2:0;}
     unsigned txBit() const {return rxBit()+1;}
     std::array<uint32_t,14> analogInputs(const std::array<std::array<double,8>,5>& volts) const {
@@ -200,6 +202,37 @@ public:
     void onWakeup(uint64_t ns) override {
         if(!state->timerActive)return;auto next=state->usart;
         if(lq_avr_usart_advance(&next,state->cycleAt(ns)))throw std::runtime_error("AVR USART wakeup failed");state->commitUsart(next);
+    }
+};
+class UsbModule final:public QemuModule,public CheckedSubwordModule,public CheckedTimedModule {
+    std::shared_ptr<Signals> state;
+    void address(uint64_t at,unsigned size) const {if(size!=1 || !owns(at))throw std::runtime_error("AVR USB requires a mapped byte register");}
+public:
+    UsbModule(std::shared_ptr<Signals> s,unsigned instance,unsigned first,unsigned last)
+        :QemuModule(ModuleKind::Power,instance,dataTag+first,dataTag+last),state(std::move(s)){}
+    uint64_t readCheckedAt(uint64_t at,uint64_t ns) override {return readCheckedWidth(at,1,ns);}
+    uint64_t readRegister(uint64_t) override {throw std::runtime_error("AVR USB read requires accepted time");}
+    void writeRegister(uint64_t,uint64_t) override {throw std::runtime_error("AVR USB write requires accepted time");}
+    void writeRegisterAt(uint64_t at,uint64_t value,uint64_t ns) override {if(value>255)throw std::runtime_error("AVR USB exceeds byte");writeCheckedWidth(at,uint32_t(value),1,ns);}
+    void reset() override {if(!index() && lq_avr_usb_init(&state->usb,state->model.c_str()))throw std::runtime_error("AVR USB reset failed");}
+    bool supportsCheckedWidth(uint64_t at,unsigned size,bool) const override {return owns(at) && size==1;}
+    uint32_t readCheckedWidth(uint64_t at,unsigned size,uint64_t ns) override {
+        address(at,size);auto next=state->usb;uint8_t value=0;
+        if(lq_avr_usb_read(&next,uint16_t(at-dataTag),state->cycleAt(ns),&value))throw std::runtime_error("unsupported AVR USB register/read");
+        state->usb=next;return value;
+    }
+    void writeCheckedWidth(uint64_t at,uint32_t value,unsigned size,uint64_t ns) override {
+        address(at,size);if(value>255)throw std::runtime_error("AVR USB byte value overflow");auto next=state->usb;
+        if(lq_avr_usb_write(&next,uint16_t(at-dataTag),uint8_t(value),state->cycleAt(ns)))throw std::runtime_error("unsupported AVR USB register/write");
+        state->usb=next;
+    }
+    uint64_t nextWakeupDelayNs(uint64_t now) const override {
+        if(index() || !state->timerActive)return kNoWakeup;uint64_t due=UINT64_MAX;
+        if(lq_avr_usb_deadline(&state->usb,&due))throw std::runtime_error("AVR USB PLL deadline failed");
+        const auto ns=due==UINT64_MAX?UINT64_MAX:state->timeAt(due);return ns==UINT64_MAX?kNoWakeup:ns>now?ns-now:0;
+    }
+    void onWakeup(uint64_t ns) override {
+        if(!index() && state->timerActive && lq_avr_usb_advance(&state->usb,state->cycleAt(ns)))throw std::runtime_error("AVR USB PLL wakeup failed");
     }
 };
 class AdcModule final:public QemuModule,public CheckedSubwordModule,public CheckedTimedModule {
@@ -417,6 +450,10 @@ public:
             m_regions.push_back({dataTag+0x72,dataTag+0x72,ModuleKind::Timer,12});
             m_regions.push_back({dataTag+0x78,dataTag+0x7e,ModuleKind::Adc,0});
             m_regions.push_back({dataTag+0xc8,dataTag+0xce,ModuleKind::Usart,1});
+            m_regions.push_back({dataTag+0x49,dataTag+0x49,ModuleKind::Power,0});
+            m_regions.push_back({dataTag+0x52,dataTag+0x52,ModuleKind::Power,1});
+            m_regions.push_back({dataTag+0xd7,dataTag+0xda,ModuleKind::Power,2});
+            m_regions.push_back({dataTag+0xe0,dataTag+0xe3,ModuleKind::Power,3});
         }else{
             m_regions.push_back({dataTag+0xb0,dataTag+0xb6,ModuleKind::Timer,6});
             m_regions.push_back({dataTag+0x37,dataTag+0x37,ModuleKind::Timer,7});
@@ -454,6 +491,12 @@ public:
             modules.push_back(std::make_unique<AdcModule>(state));
         }
         modules.push_back(std::make_unique<UsartModule>(state));
+        if(m_model=="atmega32u4"){
+            modules.push_back(std::make_unique<UsbModule>(state,0,0x49,0x49));
+            modules.push_back(std::make_unique<UsbModule>(state,1,0x52,0x52));
+            modules.push_back(std::make_unique<UsbModule>(state,2,0xd7,0xda));
+            modules.push_back(std::make_unique<UsbModule>(state,3,0xe0,0xe3));
+        }
         m_signals=state;return modules;
     }
     void startCheckedEpoch(uint64_t origin) override {
@@ -464,6 +507,7 @@ public:
             (m_model=="atmega32u4"?lq_avr_timer3_init(&s->timer3,m_model.c_str()):lq_avr_timer2_init(&s->timer2,m_model.c_str())))throw std::runtime_error("AVR timer epoch reset failed");
         s->origin=origin;s->timerActive=true;
         if(m_model=="atmega32u4" && lq_avr_timer4_init(&s->timer4,m_model.c_str()))throw std::runtime_error("AVR Timer4 epoch reset failed");
+        if(m_model=="atmega32u4" && lq_avr_usb_init(&s->usb,m_model.c_str()))throw std::runtime_error("AVR USB epoch reset failed");
         auto uv=s->analogInputs(s->acceptedVoltage);
         if(lq_avr_adc_init(&s->adc,m_model.c_str()) || lq_avr_adc_channels_at(&s->adc,uv.data(),m_model=="atmega32u4"?14:6,0))throw std::runtime_error("AVR ADC epoch reset failed");
         if(lq_avr_usart_init(&s->usart,m_model.c_str()) || lq_avr_usart_input(&s->usart,true,(s->pads[2]&(1u<<s->rxBit()))!=0,0))throw std::runtime_error("AVR USART epoch reset failed");

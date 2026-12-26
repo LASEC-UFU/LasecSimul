@@ -22,7 +22,10 @@ using namespace lasecsimul::registry;
 int main(int argc,char** argv){try{
     CHECK(argc==9 || argc==10 || argc==11 || argc==12);const bool constructor=argc>=11;
     mcu::CheckedFirmwareFile file;file.library=argv[1];file.descriptor=argv[2];file.firmware=argv[3];
-    const std::string rate=argv[4],control=argc==(constructor?12:10)?argv[constructor?11:9]:"";const uint64_t origin=std::stoull(argv[5]);
+    const std::string rate=argv[4];std::string control=argc==(constructor?12:10)?argv[constructor?11:9]:"";
+    const bool usbStartup=control.starts_with("usb-startup");
+    if(usbStartup)control=control.size()>11?control.substr(12):"";
+    const uint64_t origin=std::stoull(argv[5]);
     const auto inputAt=std::stoul(argv[6]),outputAt=std::stoul(argv[7]),resultsAt=std::stoul(argv[8]);
     const auto cookieAt=constructor?std::stoul(argv[9]):0,callsAt=constructor?std::stoul(argv[10]):0;
     auto first=mcu::loadCheckedFirmwareFile(file);const bool u4=first.model=="atmega32u4";
@@ -46,15 +49,17 @@ int main(int argc,char** argv){try{
             ram[cookieAt-0x800100]=ram[callsAt-0x800100]=0xa5;
         }
         const auto base=origin+epoch*12345;session.scheduler().runUntil(base);unsigned observations=0;std::exception_ptr failure;
-        for(unsigned i=0;i<2;++i)session.scheduler().scheduleAt(base+30000+20000*i,[&]{try{
-            auto* component=session.mcuComponentForTesting(chip);CHECK(component->firmwareRunning() && component->health()==PluginHealthStatus::Ok);
+        const uint64_t firstObservation=usbStartup?10000000:30000;
+        for(unsigned i=0;i<2;++i)session.scheduler().scheduleAt(base+firstObservation+20000*i,[&]{try{
+            auto* component=session.mcuComponentForTesting(chip);
+            if(!component->firmwareRunning() || component->health()!=PluginHealthStatus::Ok)throw std::runtime_error(component->qemuLogs());
             CHECK(ram[resultsAt-0x800100]==(epoch?0:1) && ram[resultsAt+1-0x800100]==(epoch?0:1));
             CHECK(ram[inputAt-0x800100]==7 && ram[outputAt-0x800100]==8);
             if(constructor)CHECK(ram[cookieAt-0x800100]==0x6d && ram[callsAt-0x800100]==2);
             const double voltage=epoch?0:5.0*1000/1040;
             CHECK(std::abs(session.nodeVoltageOfPin(r,"p")-voltage)<1e-5);++observations;
         }catch(...){failure=std::current_exception();session.scheduler().pause();}});
-        session.scheduler().scheduleAt(base+55000,[&]{session.scheduler().pause();});
+        session.scheduler().scheduleAt(base+firstObservation+25000,[&]{session.scheduler().pause();});
         if(rate=="switch"){
             session.scheduler().scheduleAt(base+1000,[&]{session.scheduler().setRealTimeRate(3);});
             session.scheduler().scheduleAt(base+5000,[&]{session.scheduler().setRealTimeRate(0);});
@@ -69,6 +74,6 @@ int main(int argc,char** argv){try{
 #endif
     }
     std::cout<<"AVR Arduino digital/Core: model="<<(u4?"atmega32u4":"atmega328p")<<" rate="<<rate<<" origin="<<origin
-             <<" epochs=2 SDK=digitalAPI entry="<<(control=="framework"?"sdkMain":"own")<<" inputPin=7 outputPin=8 samples=1,1;0,0 GPIO=4.807692,0 leases=retired dll=unloaded"
+             <<" epochs=2 SDK=digitalAPI entry="<<((control=="framework" || usbStartup)?"sdkMain":"own")<<" inputPin=7 outputPin=8 samples=1,1;0,0 GPIO=4.807692,0 leases=retired dll=unloaded"
              <<(constructor?" constructor=109 indirectCalls=2":"")<<'\n';return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

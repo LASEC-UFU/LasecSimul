@@ -1,5 +1,20 @@
 # Execução da proposta auditada
 
+R07: [startup original do Leonardo com USB desconectado](AVR_USB_STARTUP_R07.md)
+acrescenta registradores de controle USB/PLL, lock nominal de 80.000 ciclos,
+SBIC/SBIS em fases de 1/2/3 ciclos e SBI/CBI restritos a DDR/PORT. O Core
+negocia planejamento v2 e conserva fallback v1, testado com DLL histórica.
+SDK, main/init e objetos USB originais preservados. Passaram 87 testes
+Engine por compilador, 56 circuitos do framework/112 épocas nos seis
+fatores e troca, em duas origens, oito contratos USB, 12 regressões selecionadas,
+quatro negativos de circuito, seis compatibilidades/GPIO e 12 mutantes USB
+com dois positivos. Leonardo: 24 regiões/21 IRQs; Uno: 14/14. Publicadas
+159 entradas textuais; um compilador por vez. Sem host, enumeração,
+endpoints, FIFO ou precisão física do PLL. Não mede throughput nem encerra
+o corpus/boot completo, sete plataformas/fidelidade, IRQ100k/velocidades
+globais/soak, lifecycle, reserva/aceitação de lotes ou distribuição.
+A meta integral permanece ativa.
+
 R10: [preparação limitada a uma unidade](PREPARACAO_LIMITADA_IRQ_R10.md)
 testa uma candidata privada que conserva deadlines, peers/lockstep, relógio
 global e finalização, evitando o orçamento grande antes do limite efetivo.

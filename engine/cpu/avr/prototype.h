@@ -32,6 +32,8 @@ typedef struct LqAvrPrototype {
     const LqAvrPrototypeProfile *profile; /* optional finite CPU experiment */
     LqAvrPrototypeIo io;
     uint64_t io_events;
+    uint16_t skip_pc; /* latched SBIC/SBIS retirement target */
+    uint8_t skip_cycles; /* 1/2 drain cycles; no second IO sample or IRQ entry */
 } LqAvrPrototype;
 const LqAvrPrototypeProfile *lq_avr_prototype_profile(const char*);
 /* Deterministic CPU initialization / new CPU epoch, serialized, RAM preserved.
@@ -43,7 +45,7 @@ const LqAvrPrototypeProfile *lq_avr_prototype_profile(const char*);
 int lq_avr_prototype_init(LqAvrPrototype*,const char*,uint8_t*,size_t,uint16_t);
 int lq_avr_prototype_reset_cpu(LqAvrPrototype*,uint16_t);
 /* NOP/LDI/ADD/ADC/SUB/SUBI/SBC/RJMP/BRBS/BRBC. Borrowed read-only 32-KiB flash.
- * One instruction, no partial mutation: insufficient budget => EAGAIN;
+ * One instruction or explicit SBIC/SBIS phase; insufficient phase budget => EAGAIN;
  * unsupported opcode => ENOTSUP. Failed calls preserve state and used.
  * Also LDS/STS (two-word AVRe) and LPM implied/Rd/Rd,Z+.
  * LD/ST X/Y/Z, post-increment/pre-decrement, LDD/STD Y/Z+q (0..63)
@@ -51,6 +53,12 @@ int lq_avr_prototype_reset_cpu(LqAvrPrototype*,uint16_t);
  * Undefined auto-update operand/pointer overlaps are refused with ENOTSUP.
  * CPSE/SBRC/SBRS skip one/two-word instructions in 1/2/3 total cycles;
  * skipped instructions have no side effects and are not retired.
+ * SBIC/SBIS sample IO once in a one-cycle phase. A taken skip retains PC
+ * and retires after a further 1/2-cycle phase. IRQ entry and irq_delay wait
+ * for retirement. next_cycles is pure and reports the next phase cost.
+ * SBI/CBI are restricted to the selected profile's DDR/PORT latches (2 cycles,
+ * read/write at the completion cycle). PIN toggles and other SFR bit writes
+ * remain ENOTSUP; no generic read/modify/write claim for W1C or consuming IO.
  * IJMP/ICALL use Z as a word address (2/3 cycles). ICALL pushes PC+1,
  * two return bytes. Targets outside the 16-Kword profile are refused;
  * this is the checked-profile policy, not a silicon exception claim.

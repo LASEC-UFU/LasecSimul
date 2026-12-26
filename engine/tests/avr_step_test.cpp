@@ -41,7 +41,8 @@ int main(int argc,char **argv)
             lookup=reinterpret_cast<Lookup>(dlsym(module,"lq_cpu_engine_checked"));steps=reinterpret_cast<Steps>(dlsym(module,"lq_cpu_step_api"));events=reinterpret_cast<Events>(dlsym(module,"lq_cpu_step_events_api"));}
 #endif
         CHECK(lookup && steps);const auto *api=lookup("avr-experimental",2);const auto *phase=steps("avr-experimental",1);
-        CHECK(api && phase && phase->struct_size==sizeof(LqCpuStepApi));CHECK(!steps(nullptr,1) && !steps("tcg-arm",1) && !steps("avr-experimental",2));
+        CHECK(api && phase && phase->struct_size==sizeof(LqCpuStepApi));CHECK(!steps(nullptr,1) && !steps("tcg-arm",1) && !steps("avr-experimental",3));
+        const auto* phased=steps("avr-experimental",2);CHECK(phased && phased->api_version==2 && phased->struct_size==sizeof(LqCpuStepApi));
         CHECK(events);const auto* notify=events("avr-experimental",1);CHECK(notify && notify->struct_size==sizeof(LqCpuStepEventsApi));
         CHECK(!events(nullptr,1) && !events("tcg-arm",1) && !events("avr-experimental",2));
         std::ifstream f(argv[1],std::ios::binary);std::vector<uint8_t> descriptor((std::istreambuf_iterator<char>(f)),{});CHECK(!descriptor.empty());
@@ -99,6 +100,33 @@ int main(int argc,char **argv)
         CHECK(!phase->begin(cpu,&plan) && plan.cycles==1 && !phase->cancel(cpu,plan.token));
         irqLine=0x12345678;CHECK(notify->completed_irq(cpu,plan.token,&irqLine)==-ENOENT && irqLine==0x12345678);
         CHECK(!api->reset(cpu,LQ_RESET_POWER));CHECK(notify->completed_irq(cpu,irqToken,&irqLine)==-ENOENT && irqLine==0x12345678);
+        for(unsigned set=0;set<2;++set)for(unsigned bit=0;bit<8;++bit)for(unsigned taken=0;taken<2;++taken)for(unsigned wide=0;wide<2;++wide){
+            CHECK(!api->reset(cpu,LQ_RESET_POWER));word(0,(set?0x9b00:0x9900)|(3<<3)|bit);word(1,wide?0x9200:0xffff);word(2,0x25);
+            const unsigned reads=bus.reads,writes=bus.writes;bus.input=uint8_t((taken==set?1:0)<<bit);
+            LqCpuStepPlan refused;std::memset(&refused,0xa5,sizeof(refused));const auto preserved=refused;
+            CHECK(phase->begin(cpu,&refused)==-ENOTSUP && !std::memcmp(&refused,&preserved,sizeof(refused)) && bus.reads==reads);
+            CHECK(!phased->begin(cpu,&plan) && plan.cycles==1 && !plan.start_cycles && !plan.pc && bus.reads==reads);
+            CHECK(!phased->finish(cpu,plan.token,&run) && run.result.cycles==1 && run.result.instructions==(taken?0u:1u));
+            CHECK(bus.reads==reads+1 && bus.writes==writes && !bus.cycle && reg(34)==(taken?0u:2u));expectIrq(plan.token,LQ_CPU_STEP_NO_IRQ);
+            if(taken){
+                CHECK(api->set_reg(cpu,34,10)==-EBUSY);uint8_t data=0;CHECK(api->debug_access(cpu,0x800100,&data,1,true)==-EBUSY);
+                bus.input^=0xff;CHECK(!api->set_irq(cpu,3,true));
+                CHECK(!phased->begin(cpu,&plan) && plan.cycles==1+wide && plan.start_cycles==1 && !plan.pc);
+                CHECK(!phased->cancel(cpu,plan.token) && count()==1);
+                CHECK(!phased->begin(cpu,&plan) && api->request_exit(cpu));
+                CHECK(!phased->finish(cpu,plan.token,&run) && !run.result.cycles && run.result.stop==LQ_STOP_EXIT && count()==1);
+                CHECK(!phased->begin(cpu,&plan) && plan.cycles==1+wide);
+                CHECK(!phased->finish(cpu,plan.token,&run) && run.result.cycles==1+wide && run.result.instructions==1 && reg(34)==4+2*wide);
+                CHECK(bus.reads==reads+1 && bus.writes==writes && count()==2+wide);expectIrq(plan.token,LQ_CPU_STEP_NO_IRQ);
+            }
+        }
+        // An enabled IRQ arriving after the sample waits until skip retirement.
+        CHECK(!api->reset(cpu,LQ_RESET_POWER) && !api->set_reg(cpu,32,0x80));word(0,0x9b18);word(1,0x9200);word(2,0x25);bus.input=1;
+        CHECK(!phased->begin(cpu,&plan) && !phased->finish(cpu,plan.token,&run) && !run.result.instructions);
+        CHECK(!api->set_irq(cpu,3,true) && !phased->begin(cpu,&plan) && plan.cycles==2);
+        CHECK(!phased->finish(cpu,plan.token,&run) && run.result.instructions==1 && run.result.pc==6);expectIrq(plan.token,LQ_CPU_STEP_NO_IRQ);
+        CHECK(!phased->begin(cpu,&plan) && plan.cycles==4 && !phased->finish(cpu,plan.token,&run) && !run.result.instructions);expectIrq(plan.token,3);
+        CHECK(!api->reset(cpu,LQ_RESET_POWER));
         CHECK(!api->set_reg(cpu,32,0x80) && !api->set_reg(cpu,33,0x100) && !api->set_irq(cpu,3,true));
         CHECK(!phase->begin(cpu,&plan) && plan.cycles==4 && phase->finish(cpu,plan.token,&run)==LQ_CPU_RUN_SERVICE);
         CHECK(notify->completed_irq(cpu,plan.token,&irqLine)==-ENOENT && irqLine==0x12345678);

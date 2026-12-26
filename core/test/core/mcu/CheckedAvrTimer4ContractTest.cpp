@@ -12,7 +12,7 @@ using namespace lasecsimul;using namespace lasecsimul::mcu;using namespace lasec
 template<class F> static void refused(F action){bool caught=false;try{action();}catch(const std::exception&){caught=true;}CHECK(caught);}
 int main(int argc,char** argv){try{
     CHECK(argc==4);CheckedFirmwareFile file;file.library=argv[1];file.descriptor=argv[2];file.firmware=argv[3];auto image=loadCheckedFirmwareFile(file);CHECK(image.model=="atmega32u4");
-    auto adapter=makeCheckedAvrGpioAdapter(image.descriptor);auto modules=adapter->createModules();CHECK(modules.size()==20 && adapter->memoryRegions().size()==20);
+    auto adapter=makeCheckedAvrGpioAdapter(image.descriptor);auto modules=adapter->createModules();CHECK(modules.size()==24 && adapter->memoryRegions().size()==24);
     auto* epoch=dynamic_cast<CheckedEpochSource*>(adapter.get());auto* irqs=dynamic_cast<CheckedIrqSource*>(adapter.get());auto* ack=dynamic_cast<CheckedIrqAcceptance*>(adapter.get());CHECK(epoch && irqs && ack);
     auto find=[&](unsigned a)->QemuModule*{for(auto& m:modules)if(m->owns(0x800000+a))return m.get();throw std::runtime_error("unmapped register");};
     uint64_t origin=0;auto ns=[&](uint64_t half){return origin+(half*125+3)/4;};

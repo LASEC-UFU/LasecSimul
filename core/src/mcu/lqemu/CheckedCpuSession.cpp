@@ -117,8 +117,10 @@ int CheckedCpuSession::start()
         m_state->checkpointApi=checkpoint;}
     using StepLookup=const LqCpuStepApi*(*)(const char*,uint32_t);
     const auto stepLookup=reinterpret_cast<StepLookup>(GetProcAddress(module,"lq_cpu_step_api"));
-    if(stepLookup){const auto* stepApi=stepLookup(engine,LQ_CPU_STEP_API_VERSION);
-        if(stepApi && (stepApi->api_version!=LQ_CPU_STEP_API_VERSION || stepApi->struct_size<sizeof(LqCpuStepApi) ||
+    if(stepLookup){uint32_t version=LQ_CPU_STEP_PHASE_API_VERSION;
+        const auto* stepApi=stepLookup(engine,version);
+        if(!stepApi){version=LQ_CPU_STEP_API_VERSION;stepApi=stepLookup(engine,version);}
+        if(stepApi && (stepApi->api_version!=version || stepApi->struct_size<sizeof(LqCpuStepApi) ||
            !stepApi->begin || !stepApi->finish || !stepApi->cancel))throw std::runtime_error("checked CPU library has an incompatible instruction planning capability");
         m_state->stepApi=stepApi;}
     if(m_state->unloadOnClose && !m_state->stepApi)throw std::runtime_error("checked AVR host requires instruction planning");

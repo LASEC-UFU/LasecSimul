@@ -46,16 +46,27 @@ static bool data_indirect(unsigned op)
 }
 static bool register_skip(unsigned op)
 {return (op&0xfc00)==0x1000 || (op&0xfe08)==0xfc00 || (op&0xfe08)==0xfe00;}
+static bool io_skip(unsigned op){return (op&0xfd00)==0x9900;}
+static bool io_bit_write(unsigned op){return (op&0xfd00)==0x9800;}
+static bool gpio_latch(const LqAvrPrototype *s,unsigned address)
+{
+    const unsigned ports=s->profile==&profiles[0]?3:s->profile==&profiles[1]?5:0;
+    return address>=0x23 && address<0x23+3*ports && (address-0x23)%3!=0;
+}
+static unsigned following_words(const LqAvrPrototype *s,const uint8_t *flash)
+{
+    const unsigned pc=(s->pc+1)&0x3fff,next=flash[2u*pc]|((unsigned)flash[2u*pc+1]<<8);
+    return ((next&0xfe0e)==0x940c || (next&0xfe0e)==0x940e ||
+        (next&0xfe0f)==0x9000 || (next&0xfe0f)==0x9200)?2:1;
+}
 static unsigned skipped_words(const LqAvrPrototype *s,const uint8_t *flash,unsigned op)
 {
     const unsigned d=(op>>4)&31,r=(op&15)|((op>>5)&16);
     const bool taken=(op&0xfc00)==0x1000?s->r[d]==s->r[r]:
         (((s->r[d]>>(op&7))&1)==((op&0x0200)!=0));
     if(!taken)return 0;
-    const unsigned pc=(s->pc+1)&0x3fff,next=flash[2u*pc]|((unsigned)flash[2u*pc+1]<<8);
     /* Only the first word is inspected; the skipped instruction is not run. */
-    return ((next&0xfe0e)==0x940c || (next&0xfe0e)==0x940e ||
-        (next&0xfe0f)==0x9000 || (next&0xfe0f)==0x9200)?2:1;
+    return following_words(s,flash);
 }
 int lq_avr_prototype_irq(LqAvrPrototype *s,unsigned index,bool pending)
 {
@@ -70,6 +81,7 @@ int lq_avr_prototype_next_cycles(const LqAvrPrototype *s,const uint8_t *flash,si
 {
     if(!s || !flash || !out || size!=32768 || s->pc>=16384)return -EINVAL;
     unsigned cost=1;
+    if(s->skip_cycles){if(s->skip_cycles>2 || s->skip_pc>=16384)return -EINVAL;*out=s->skip_cycles;return 0;}
     if(s->irq_pending && (s->sreg&0x80) && !s->irq_delay){*out=4;return 0;}
     const unsigned op=flash[2u*s->pc]|((unsigned)flash[2u*s->pc+1]<<8),family=op&0xfc00,shape=op&0xfe0f,imm=op&0xf000;
     const bool arithmetic=imm==0x5000 || imm==0x4000 || imm==0x3000 || family==0x1400 || family==0x0400 ||
@@ -80,7 +92,11 @@ int lq_avr_prototype_next_cycles(const LqAvrPrototype *s,const uint8_t *flash,si
     const bool unary_bits=shape==0x9400 || shape==0x9402 || shape==0x9401 || shape==0x9403 || shape==0x940a || shape==0x9405 || shape==0x9406 || shape==0x9407;
     const bool word_math=(op&0xfe00)==0x9600;
     const bool taken=branch && (((s->sreg>>(op&7))&1)==(family==0xf000));
-    if(register_skip(op))cost=1+skipped_words(s,flash,op);
+    if(io_bit_write(op)){
+        if(!gpio_latch(s,0x20+((op>>3)&31)))return -ENOTSUP;
+        cost=2;
+    }else if(io_skip(op))cost=1;
+    else if(register_skip(op))cost=1+skipped_words(s,flash,op);
     else if((op&0xfe0e)==0x940e || op==0x9508 || op==0x9518)cost=4;
     else if((op&0xf000)==0xd000 || (op&0xfe0e)==0x940c || op==0x9509)cost=3;
     else if(op==0x9409)cost=2;
@@ -96,6 +112,15 @@ int lq_avr_prototype_next_cycles(const LqAvrPrototype *s,const uint8_t *flash,si
 int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,unsigned budget,unsigned *used)
 {
     if(!s || !flash || !used || size!=32768 || s->pc>=16384)return -EINVAL;
+    if(s->skip_cycles){
+        const unsigned cost=s->skip_cycles;
+        if(cost>2 || s->skip_pc>=16384)return -EINVAL;
+        if(budget<cost)return -EAGAIN;
+        if(s->cycles>UINT64_MAX-cost || s->instructions==UINT64_MAX)return -ERANGE;
+        s->pc=s->skip_pc;s->skip_pc=0;s->skip_cycles=0;s->cycles+=cost;++s->instructions;
+        if(s->irq_delay)--s->irq_delay;
+        *used=cost;return 0;
+    }
     if(s->irq_pending && (s->sreg&0x80) && !s->irq_delay){
         if(budget<4)return -EAGAIN;
         if(s->cycles>UINT64_MAX-4)return -ERANGE;
@@ -136,6 +161,35 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
     if(decoded)return decoded;
     if(budget<cost)return -EAGAIN;
     if(s->cycles>UINT64_MAX-cost || s->instructions==UINT64_MAX)return -ERANGE;
+    if(io_bit_write(op)){
+        if(!backing_valid(s,flash,size))return -EINVAL;
+        if(s->io_events>UINT64_MAX-2)return -ERANGE;
+        if(!s->io.read || !s->io.write)return -ENOTSUP;
+        const uint16_t address=(uint16_t)(0x20+((op>>3)&31));uint8_t value=0;
+        const uint64_t cycle=s->cycles+1;
+        int status=s->io.read(s->io.opaque,address,cycle,&value);if(status)return status;
+        const unsigned mask=1u<<(op&7);
+        value=(uint8_t)((op&0x0200)?value|mask:value&~mask);
+        status=s->io.write(s->io.opaque,address,value,cycle);if(status)return status;
+        s->cycles+=2;s->io_events+=2;s->pc=(uint16_t)((s->pc+1)&0x3fff);++s->instructions;
+        if(s->irq_delay)--s->irq_delay;
+        *used=2;return 0;
+    }
+    if(io_skip(op)){
+        if(!backing_valid(s,flash,size))return -EINVAL;
+        /* Validate both possible retirement costs before a consuming IO read. */
+        if(s->cycles>UINT64_MAX-3 || s->io_events==UINT64_MAX)return -ERANGE;
+        if(!s->io.read)return -ENOTSUP;
+        const unsigned words=following_words(s,flash);
+        uint8_t value=0;
+        const int status=s->io.read(s->io.opaque,(uint16_t)(0x20+((op>>3)&31)),s->cycles,&value);
+        if(status)return status;
+        const bool skip=((value>>(op&7))&1)==((op&0x0200)!=0);
+        ++s->cycles;++s->io_events;
+        if(skip){s->skip_cycles=(uint8_t)words;s->skip_pc=(uint16_t)((s->pc+1+words)&0x3fff);}
+        else {s->pc=(uint16_t)((s->pc+1)&0x3fff);++s->instructions;if(s->irq_delay)--s->irq_delay;}
+        *used=1;return 0;
+    }
     LqAvrPrototype next=*s;next.pc=(uint16_t)((s->pc+1)&0x3fff);
     if(next.irq_delay)--next.irq_delay;
     unsigned longtarget=0;

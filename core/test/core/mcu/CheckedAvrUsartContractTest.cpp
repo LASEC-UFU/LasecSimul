@@ -15,7 +15,7 @@ template<class F> static void refused(F action){bool caught=false;try{action();}
 int main(int argc,char** argv){try{
     CHECK(argc==4);CheckedFirmwareFile file;file.library=argv[1];file.descriptor=argv[2];file.firmware=argv[3];
     auto image=loadCheckedFirmwareFile(file);CHECK(image.model=="atmega328p" || image.model=="atmega32u4");const bool u4=image.model=="atmega32u4";const unsigned rx=u4?2:0,tx=rx+1,offset=u4?8:0,irqOffset=u4?7:0;auto adapter=makeCheckedAvrGpioAdapter(image.descriptor);auto modules=adapter->createModules();
-    CHECK(modules.size()==(u4?20u:14u) && adapter->memoryRegions().size()==(u4?20u:14u));
+    CHECK(modules.size()==(u4?24u:14u) && adapter->memoryRegions().size()==(u4?24u:14u));
     auto* epoch=dynamic_cast<CheckedEpochSource*>(adapter.get());auto* irqs=dynamic_cast<CheckedIrqSource*>(adapter.get());
     auto* ack=dynamic_cast<CheckedIrqAcceptance*>(adapter.get());auto* inputs=dynamic_cast<CheckedAcceptedInputs*>(adapter.get());CHECK(epoch && irqs && ack && inputs);
     auto find=[&](unsigned a)->QemuModule*{for(auto& m:modules)if(m->owns(0x800000+a))return m.get();throw std::runtime_error("unmapped register");};

@@ -178,7 +178,7 @@ add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp src/mc
     src/mcu/lqemu/SessionChecked.cpp src/mcu/lqemu/CheckedFirmwareLoader.cpp src/app/CheckedMcuGroupIpc.cpp
     src/mcu/lqemu/CheckedMemoryBus.cpp
     src/mcu/lqemu/CheckedEsp32InterruptAdapter.cpp ../engine/ip/src/esp_irq.c ../engine/ip/src/esp_gpio.c
-    src/mcu/lqemu/CheckedAvrGpioAdapter.cpp ../engine/cpu/avr/gpio.c ../engine/cpu/avr/timer0.c ../engine/cpu/avr/timer1.c ../engine/cpu/avr/timer2.c ../engine/cpu/avr/timer4.c ../engine/cpu/avr/adc.c ../engine/cpu/avr/usart.c
+    src/mcu/lqemu/CheckedAvrGpioAdapter.cpp ../engine/cpu/avr/gpio.c ../engine/cpu/avr/timer0.c ../engine/cpu/avr/timer1.c ../engine/cpu/avr/timer2.c ../engine/cpu/avr/timer4.c ../engine/cpu/avr/adc.c ../engine/cpu/avr/usart.c ../engine/cpu/avr/usb.c
     src/mcu/lqemu/CheckedSam3xAdapter.cpp ../engine/ip/src/sam_pio.c ../engine/ip/src/sam_pmc.c ../engine/ip/src/sam_uotghs.c ../engine/ip/src/sam_adc.c ../engine/ip/src/sam_uart.c
     src/mcu/lqemu/CheckedMcuFactory.cpp
     src/mcu/lqemu/CheckedStm32GpioAdapter.cpp ../engine/ip/src/st_gpio.c ../engine/ip/src/st_exti.c ../engine/ip/src/st_rcc.c ../engine/ip/src/st_rcc_clock.c
@@ -524,6 +524,9 @@ if(WIN32)
     target_link_libraries(checked_avr_timer2_contract_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     add_executable(checked_avr_adc_contract_test test/core/mcu/CheckedAvrAdcContractTest.cpp ${TEST_COMMON_SOURCES})
     add_executable(checked_avr_usart_contract_test test/core/mcu/CheckedAvrUsartContractTest.cpp ${TEST_COMMON_SOURCES})
+    add_executable(checked_avr_usb_contract_test test/core/mcu/CheckedAvrUsbContractTest.cpp ${TEST_COMMON_SOURCES})
+    target_include_directories(checked_avr_usb_contract_test PRIVATE include src)
+    target_link_libraries(checked_avr_usb_contract_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     target_include_directories(checked_avr_usart_contract_test PRIVATE include src)
     target_link_libraries(checked_avr_usart_contract_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     add_executable(checked_avr_usart_test test/core/mcu/CheckedAvrUsartTest.cpp ${TEST_COMMON_SOURCES})
