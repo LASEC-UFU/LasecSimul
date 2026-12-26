@@ -1,5 +1,7 @@
 # Perfil de fontes da admissão — preflight R02
 
+Atualização posterior: a [reconstrução completa e o replay funcional](PERFIL_ADMISSAO_REBUILD_R02.md) foram aceitos. O registro abaixo conserva o escopo e os gates pendentes no momento do preflight.
+
 O [perfil anterior de cinco fontes](PACOTE_REPLAY_PROPRIO_R02.md) foi ampliado para incorporar a [capacidade opcional de MMIO por instância](ADMISSAO_MMIO_R10.md). Este documento aceita somente o fechamento do perfil, sua relocação, os controles anteriores à compilação e a varredura de dependências. **O rebuild completo e o replay funcional ainda não estão aceitos.**
 
 ## O que mudou
