@@ -63,6 +63,8 @@ int lq_avr_prototype_reset_cpu(LqAvrPrototype*,uint16_t);
  * two return bytes. Targets outside the 16-Kword profile are refused;
  * this is the checked-profile policy, not a silicon exception claim.
  * MOV/MOVW preserve SREG; ADIW/SBIW are two-cycle 16-bit operations.
+ * MUL/MULS/MULSU/FMUL/FMULS/FMULSU write R1:R0 in two cycles and update
+ * only Z/C; fractional C uses the product before the one-bit left shift.
  * AND/OR/EOR/ANDI/ORI/COM/SWAP are one-cycle byte operations.
  * NEG/INC/DEC/ASR/LSR/ROR cover all byte operands and SREG states, one cycle.
  * PUSH/POP/RCALL/RET and IN/OUT of CPU registers are experimental.

@@ -47,6 +47,7 @@ static bool data_indirect(unsigned op)
 static bool register_skip(unsigned op)
 {return (op&0xfc00)==0x1000 || (op&0xfe08)==0xfc00 || (op&0xfe08)==0xfe00;}
 static bool io_skip(unsigned op){return (op&0xfd00)==0x9900;}
+static bool multiply(unsigned op){return (op&0xfc00)==0x9c00 || (op&0xff00)==0x0200 || (op&0xff00)==0x0300;}
 static bool io_bit_write(unsigned op){return (op&0xfd00)==0x9800;}
 static bool gpio_latch(const LqAvrPrototype *s,unsigned address)
 {
@@ -103,7 +104,7 @@ int lq_avr_prototype_next_cycles(const LqAvrPrototype *s,const uint8_t *flash,si
     else if(shape==0x920f || shape==0x900f || shape==0x9000 || shape==0x9200 || data_indirect(op))cost=2;
     else if((op&0xf800)==0xb000 || (op&0xf800)==0xb800)cost=1;
     else if(op==0x95c8 || shape==0x9004 || shape==0x9005)cost=3;
-    else if(word_math)cost=2;
+    else if(word_math || multiply(op))cost=2;
     else if(branch)cost=taken?2:1;
     else if((op&0xf000)==0xc000)cost=2;
     else if(op!=0 && imm!=0xe000 && !arithmetic && !move && !logical && !unary_bits && (op&0xff0f)!=0x9408)return -ENOTSUP;
@@ -275,6 +276,18 @@ int lq_avr_prototype_step(LqAvrPrototype *s,const uint8_t *flash,size_t size,uns
             if(post){next.r[pointer]=(uint8_t)updated;next.r[pointer+1]=(uint8_t)(updated>>8);}
             if(direct)next.pc=(uint16_t)((s->pc+2)&0x3fff);
         }
+    }else if(multiply(op)){
+        const bool plain=(op&0xfc00)==0x9c00,signed_pair=(op&0xff00)==0x0200;
+        if(!plain){d=16+((op>>4)&(signed_pair?15:7));r=16+(op&(signed_pair?15:7));}
+        const bool signed_d=signed_pair || (!plain && !(op&8)) || (!plain && (op&0x80));
+        const bool signed_r=signed_pair || (!plain && (op&0x88)==0x80);
+        const int a=signed_d && s->r[d]>=128?(int)s->r[d]-256:s->r[d];
+        const int b=signed_r && s->r[r]>=128?(int)s->r[r]-256:s->r[r];
+        const uint16_t raw=(uint16_t)(a*b);
+        const bool fractional=!plain && !signed_pair && (op&0x88)!=0;
+        const uint16_t value=fractional?(uint16_t)((unsigned)raw*2u):raw;
+        next.r[0]=(uint8_t)value;next.r[1]=(uint8_t)(value>>8);
+        next.sreg=(uint8_t)((s->sreg&0xfc)|(value==0?2:0)|((raw>>15)&1));
     }else if(register_skip(op))next.pc=(uint16_t)((s->pc+1+skipped_words(s,flash,op))&0x3fff);
     else if(longjump || indirect_jump)next.pc=(uint16_t)longtarget;
     else if(family==0x2c00)next.r[d]=s->r[r];

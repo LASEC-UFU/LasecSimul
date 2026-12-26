@@ -1,5 +1,17 @@
 # Suporte prioritário e lacunas
 
+Atualização R07/R09: [sketch de tempo no editor AVR](AVR_TEMPO_ARDUINO_EDITOR_R07.md)
+usa main/init originais e digitalWrite/delay/micros/millis, sem injeção de
+RAM, em Uno e Leonardo. Família MUL de seis instruções: 3.538.944 casos
+por compilador, dez mutantes e 88 testes Engine por compilador. Passaram
+32 épocas no main oficial via extensão, com seis bordas por época,
+1.251 linhas por captura digital/analógica nos seis fatores e troca;
+históricos e ACK usam classes de produção. Retenção em 20,46 ms e consumo
+além do ring de 1.024 preservaram o prefixo. Sem benchmark ou bancada.
+Contagens de regiões/IRQs permanecem Uno 14/14 e Leonardo 24/21; corpus,
+ISA/placa completos, bootloader/fuses, USB enumerado e demais gates seguem
+abertos. A moldura VS Code é simulada; Core/IPC e fluxo de dados são reais.
+
 Atualização R07: [startup Arduino original do Leonardo](AVR_USB_STARTUP_R07.md)
 passa no circuito checked com controle USB sem host e PLL nominal de 5 ms.
 SBIC/SBIS usam fases negociadas; SBI/CBI ficam restritos a DDR/PORT.

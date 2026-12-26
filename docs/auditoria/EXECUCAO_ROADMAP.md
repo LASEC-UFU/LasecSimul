@@ -1,5 +1,20 @@
 # Execução da proposta auditada
 
+R07/R09: [tempo Arduino e gráficos no editor](AVR_TEMPO_ARDUINO_EDITOR_R07.md)
+executa sketch Uno/Leonardo com main/init originais, digitalWrite/delay/
+micros/millis e sem injeção de SRAM. Acrescenta a família MUL de seis
+instruções, com 3.538.944 casos por compilador, dez mutantes detectados e
+88 testes Engine por compilador. Main oficial reconstruído, TypeScript
+com noEmitOnError e fluxo de captura/ACK de produção passaram 16 processos
+positivos/32 épocas e dois negativos de firmware. Comparadas 40.032 linhas
+digitais e por canal analógico (quatro canais), prefixo de 25 ms a 20 µs,
+nos seis fatores e troca, com Stop/Start e provedores GCC/MSVC. Retenção
+parou em 20,46 ms; consumo paginado superou o ring de 1.024 sem lacunas.
+Publicadas 78 entradas textuais; máximo de dois compiladores simultâneos.
+Sem benchmark, main GCC ou precisão física. Demais gates de corpus/placas,
+USB, IRQ100k, velocidades globais/misto, lifecycle/soak e distribuição
+continuam abertos. A meta integral permanece ativa.
+
 R07: [startup original do Leonardo com USB desconectado](AVR_USB_STARTUP_R07.md)
 acrescenta registradores de controle USB/PLL, lock nominal de 80.000 ciclos,
 SBIC/SBIS em fases de 1/2/3 ciclos e SBI/CBI restritos a DDR/PORT. O Core

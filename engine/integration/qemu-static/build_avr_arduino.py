@@ -19,9 +19,11 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--sdk',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
     p.add_argument('--sketch',type=Path,default=ROOT/'engine/tests/fixtures/avr_arduino_digital.cpp')
-    p.add_argument('--symbol-prefix',choices=('digital','adc','uart'),default='digital')
+    p.add_argument('--symbol-prefix',choices=('digital','adc','uart','clock'),default='digital')
+    p.add_argument('--define',action='append',default=[],help='Sketch-only macro, NAME or NAME=integer')
     p.add_argument('--library-entry',action='store_true');p.add_argument('--circuit',action='store_true');a=p.parse_args()
     assert not a.circuit or a.library_entry
+    assert all(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*(?:=[0-9]+)?',value) for value in a.define)
     assert subprocess.check_output(['git','-C',str(a.sdk),'rev-parse','HEAD'],text=True).strip()==SDK_COMMIT
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);sdk=out/'sdk';sdk.mkdir()
     raw=subprocess.check_output(['git','-C',str(a.sdk),'archive',SDK_COMMIT,'cores/arduino','variants/standard','variants/leonardo','boards.txt','platform.txt'])
@@ -55,12 +57,12 @@ def main():
             run(model+'-core-'+str(index),[tools['g++' if cpp else 'gcc'],*flags,*language,'-c',source,'-o',obj]);objects.append(obj)
         library=directory/'core.a';run(model+'-archive',[tools['gcc-ar'],'rcs',library,*objects])
         client=directory/'sketch.o'
-        run(model+'-sketch',[tools['g++'],*flags,'-std=gnu++11',*(['-DLQ_AVR_LIBRARY_ENTRY'] if a.library_entry else []),*(['-DLQ_AVR_LIBRARY_LOOP'] if a.circuit else []),'-c',sketch,'-o',client])
+        run(model+'-sketch',[tools['g++'],*flags,'-std=gnu++11',*(['-DLQ_AVR_LIBRARY_ENTRY'] if a.library_entry else []),*(['-DLQ_AVR_LIBRARY_LOOP'] if a.circuit else []),*['-D'+value for value in a.define],'-c',sketch,'-o',client])
         elf=directory/'firmware.elf';binary=directory/'firmware.bin'
         run(model+'-link',[tools['g++'],*flags,'-Wl,--gc-sections','-Wl,-Map,'+str(directory/'firmware.map'),client,library,'-lm','-o',elf])
         symbol_text=run(model+'-symbols',[tools['nm'],'-n',elf]);symbols={}
         for line in symbol_text.splitlines():
-            match=re.fullmatch(r'([0-9a-fA-F]+)\s+\w\s+(avr_digital_\w+|avr_adc_\w+|avr_ctor_\w+|avr_uart_\w+)',line)
+            match=re.fullmatch(r'([0-9a-fA-F]+)\s+\w\s+(avr_digital_\w+|avr_adc_\w+|avr_ctor_\w+|avr_uart_\w+|avr_clock_\w+)',line)
             if match:symbols[match[2]]=int(match[1],16)
         required={'avr_digital_input_pin','avr_digital_output_pin','avr_digital_results'} if a.symbol_prefix=='digital' else {'avr_'+a.symbol_prefix+'_results','avr_'+a.symbol_prefix+'_count'}
         assert required<=set(symbols)
@@ -73,7 +75,7 @@ def main():
         firmwares[model]=dict(elf=str(elf),binary=str(binary),symbols=symbols,coreSources=len(sources),originalSdkMain=not a.library_entry)
     for file,h in {**inputs,**upstream,**artifacts}.items():assert sha(file)==h,file
     save(out/'report.json',dict(compiled=True,sdkCommit=SDK_COMMIT,sdkVersion='1.8.8',sdkPatched=False,
-        libraryEntry=a.library_entry,circuit=a.circuit,symbolPrefix=a.symbol_prefix,frameworkStartupAccepted=False,inputs=inputs,upstream=upstream,artifacts=artifacts,commands=commands,firmwares=firmwares))
+        libraryEntry=a.library_entry,circuit=a.circuit,symbolPrefix=a.symbol_prefix,sketchDefines=a.define,frameworkStartupAccepted=False,inputs=inputs,upstream=upstream,artifacts=artifacts,commands=commands,firmwares=firmwares))
     print('Arduino AVR built: '+str(out))
 
 
