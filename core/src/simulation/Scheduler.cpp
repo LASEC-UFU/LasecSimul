@@ -380,6 +380,53 @@ bool Scheduler::admitSpeculationAccessLocked(std::unique_lock<std::mutex>& lock,
     return true;
 }
 
+bool Scheduler::commitSpeculationAt(uint64_t token,uint64_t acceptedNs,const std::function<bool()>& commit) {
+    std::unique_lock lock(m_mutex);
+    if (!token || token!=m_speculationToken || m_speculationDraining ||
+        m_speculationOwner!=std::this_thread::get_id() || !m_speculationAccessReserved || !commit)
+        throw std::logic_error("accepted commit requires its reserved live owner fence");
+    if (acceptedNs!=m_nowNs)
+        throw std::invalid_argument("private commit cannot change accepted time");
+    const auto ticket=m_speculationPollState.load(std::memory_order_acquire);
+    if (!ticket) throw std::logic_error("accepted commit requires its live poll ticket");
+    auto valid=[&] {
+        refreshSpeculationChangesLocked();
+        return !m_speculationChanges && !ticket->load(std::memory_order_acquire);
+    };
+    if (!valid()) { cancelSpeculationPoll(); return false; }
+    // Never take the borrowed interrupt mutex under m_mutex: an invocation
+    // may still be querying/scheduling through this Scheduler. Access remains
+    // gated while unlocked, and any ingress in this gap is revalidated.
+    const auto interrupt=m_speculationInterrupt;
+    m_speculationInterruptArmed.store(false,std::memory_order_release);
+    m_speculationDraining=true;
+    lock.unlock();
+    if (interrupt) {
+        std::lock_guard borrowed(interrupt->mutex);
+        interrupt->active=false;
+    }
+    lock.lock();
+    m_speculationDraining=false;
+    if (!valid()) { cancelSpeculationPoll(); return false; }
+    bool accepted=false;
+    try { accepted=commit(); }
+    catch (...) { cancelSpeculationPoll(); throw; }
+    if (!accepted) { cancelSpeculationPoll(); return false; }
+    // No fallible participant work follows the commit. Retire the ticket
+    // and fence before waking observers, all under the same accepted lock.
+    cancelSpeculationPoll();
+    m_speculationPollArmed.store(false,std::memory_order_release);
+    m_speculationPollState.store({},std::memory_order_release);
+    m_speculationRollback={};
+    m_speculationInterrupt={};
+    m_speculationToken=0;
+    m_speculationOwner={};
+    m_speculationAccessReserved=false;
+    m_speculationAccessFailed=false;
+    m_speculationAccessWake.notify_all();
+    return true;
+}
+
 void Scheduler::rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock) {
     if (m_speculationDraining)
         throw std::logic_error("recursive speculation rollback");

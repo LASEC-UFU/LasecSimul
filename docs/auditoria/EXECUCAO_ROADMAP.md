@@ -1,5 +1,18 @@
 # Execução da proposta auditada
 
+R01/R04/R10: [commit no instante já aceito](COMMIT_NO_INSTANTE_ACEITO_R10.md)
+acrescenta promoção e retirada do fence sob a mesma reserva de acesso.
+Interrupções emprestadas são drenadas fora do mutex e o ingresso é
+revalidado antes do participante. Recusa/exceção conserva aborto obrigatório;
+o método não avança tempo nem certifica domínio de entradas futuras.
+Passaram 82 processos GCC/MSVC, 280 cenários, 4.000 disputas de ingresso,
+18 composições nativas de promoção/recusa/exceção; três implementações
+deliberadamente incorretas foram rejeitadas.
+Main recomposto, dois testes CTest e 18 processos/32 épocas de gráficos
+preservaram os históricos da referência. Publicadas 162 entradas textuais.
+O driver continua com grants contínuos unitários: reserva de domínio,
+aceitação de tempo futuro, lotes/ganho IRQ100k e demais gates seguem abertos.
+
 R01/R04/R10: [interrupção por acesso ao estado aceito](INTERRUPCAO_ACESSO_ACEITO_R10.md)
 faz o acesso bloqueante solicitar o callback de interrupção fora do mutex,
 antes de aguardar a restauração. A consulta não bloqueante continua apenas

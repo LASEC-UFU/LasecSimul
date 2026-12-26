@@ -229,6 +229,19 @@ public:
      * Borrowed views must not escape the protected callback. This does NOT
      * reserve other board locks/raw buffers or authorize future acceptance. */
     void reserveSpeculationAccess(uint64_t token);
+    /** Retire a private probe at the ALREADY accepted current instant. The
+     * caller must certify its CPU/RAM result belongs to acceptedNs; this API
+     * never advances time or certifies a future-input domain. Requires the
+     * live owner, poll ticket and accepted-state access reservation.
+     * Join/disarm borrowed interrupts, then revalidate ingress under m_mutex.
+     * False leaves the rollback fence/gate live and cancels its ticket; the
+     * owner must roll back, not continue the private run. An exception from
+     * commit also keeps restoration mandatory. commit runs under m_mutex,
+     * must not call Scheduler/observers, and must leave private state abortable
+     * on false/throw. A true result must need no further fallible work.
+     * Validation linearizes before later queued notifications/producers;
+     * observers are admitted only after successful retirement. */
+    bool commitSpeculationAt(uint64_t token,uint64_t acceptedNs,const std::function<bool()>& commit);
     /** Arma no instante `timeNs` (kTimerOff desarma). Quem decide o prazo sob o próprio mutex e só depois chama
      * aqui numera as decisões em `version`: uma mais velha que chegue atrasada não desfaz a mais nova. O callback
      * já retirado da fila por outra thread ainda roda: o dono confere o prazo dele. */

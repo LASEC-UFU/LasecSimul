@@ -1,0 +1,117 @@
+"""Check atomic retirement at accepted time, without admitting future time.
+SPDX-License-Identifier: GPL-3.0-or-later
+"""
+import argparse
+import concurrent.futures
+import json
+from pathlib import Path
+import shutil
+import subprocess
+from native_packet_sdk import environment,sha,save
+from prepare_provider_resources import dependencies
+from test_context_retirement import verify
+from test_service_api import ROOT,vc_environment
+
+
+def main():
+    if not __debug__:raise SystemExit('Run without -O')
+    p=argparse.ArgumentParser(description=__doc__)
+    for name in ('native','descriptor','output'):p.add_argument('--'+name,type=Path,required=True)
+    a=p.parse_args();native=json.loads(a.native.read_text());verify(native)
+    assert native['passed'];provider=Path(native['provider']);descriptor=a.descriptor.resolve()
+    out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
+    base=ROOT/'core/test/core/simulation'
+    sources={
+        'scheduler':ROOT/'core/src/simulation/Scheduler.cpp',
+        'session':ROOT/'core/src/mcu/lqemu/CheckedCpuSession.cpp',
+        'service':ROOT/'core/src/mcu/lqemu/CheckedCpuService.cpp',
+        'accepted':base/'SchedulerAcceptedCommitTest.cpp',
+        'accessinterrupt':base/'SchedulerAccessInterruptTest.cpp',
+        'access':base/'SchedulerSpeculationAccessTest.cpp',
+        'interrupt':base/'SchedulerSpeculationInterruptTest.cpp',
+        'poll':base/'SchedulerSpeculationPollTest.cpp',
+        'frontier':base/'SchedulerSpeculationFrontierTest.cpp',
+        'retention':base/'SchedulerOwnerRetentionTest.cpp',
+        'general':ROOT/'test/core/simulation/SchedulerTest.cpp',
+        'nativeaccess':ROOT/'engine/tests/core_checked_access_reservation.cpp',
+        'nativecommit':ROOT/'engine/tests/core_checked_accepted_commit.cpp'}
+    inputs={str(f.resolve()):sha(f) for f in [a.native,descriptor,provider,Path(__file__),*sources.values()]}
+    # Compiler groups run independently, at most one compiler each. No
+    # throughput timing is collected while either group is active.
+    def compiler_group(label):
+        folder=out/label;folder.mkdir();commands=[];artifacts={};closures={};cases=[];objects={};exes={}
+        env=environment(Path(native['sdkRoot'])) if label=='gcc' else vc_environment()
+        for key in list(env):
+            if key.startswith(('LQEMU_','LASECSIMUL_')):env.pop(key)
+        env.update(LASECSIMUL_LQEMU_CLOCK='rational',VSLANG='1033')
+        compiler=Path(native['sdkRoot'])/'bin/g++.exe' if label=='gcc' else Path(shutil.which('cl.exe',path=env['PATH']))
+        compiler_hash={str(compiler):sha(compiler)}
+        def run(name,cmd,negative=False):
+            cmd=list(map(str,cmd));log=folder/(name+'.log')
+            with log.open('wb') as stream:r=subprocess.run(cmd,cwd=folder,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=180)
+            artifacts[str(log)]=sha(log);commands.append(dict(name=label+'-'+name,command=cmd,cwd=str(folder),returncode=r.returncode,log=str(log)))
+            save(folder/'commands.json',commands)
+            assert r.returncode==(1 if negative else 0),(name,r.returncode,log)
+            return log.read_text(encoding='utf-8',errors='replace')
+        def compile_source(kind,source):
+            obj=folder/(kind+'.obj');dep=folder/(kind+'.deps');includes=[ROOT/'core/src',ROOT/'core/src/simulation',ROOT/'engine/cpu/include']
+            flags=['-std=c++20','-O2','-Wall','-Wextra','-Werror','-Wno-cast-function-type','-Wno-misleading-indentation','-Wno-volatile','-Wno-unused-but-set-variable',*['-I'+str(f) for f in includes],'-MD','-MT','lqemu','-MF',dep,'-c',source,'-o',obj] if label=='gcc' else ['/nologo','/std:c++20','/EHsc','/W4','/WX','/O2','/MD','/D_CRT_SECURE_NO_WARNINGS',*['/I'+str(f) for f in includes],'/sourceDependencies',dep,'/c',source,'/Fo'+str(obj)]
+            if label=='msvc' and kind=='general':flags.insert(1,'/wd4389') # Existing signed/unsigned assertion in the general test.
+            run('compile-'+kind,[compiler,*flags])
+            files=dependencies(dep.read_bytes(),folder) if label=='gcc' else [source,*map(Path,json.loads(dep.read_text(encoding='utf-8-sig'))['Data']['Includes'])]
+            for file in files:closures[str(file.resolve())]=sha(file)
+            for file in (obj,dep):artifacts[str(file)]=sha(file)
+            return obj
+        def link(kind,linked,native_case=False):
+            exe=folder/(kind+'.exe')
+            flags=[*(['-municode'] if native_case else []),'-static-libgcc','-static-libstdc++',*linked,'-o',exe] if label=='gcc' else ['/nologo',*linked,'/Fe'+str(exe)]
+            run('link-'+kind,[compiler,*flags]);artifacts[str(exe)]=sha(exe);return exe
+        for kind,source in sources.items():objects[kind]=compile_source(kind,source)
+        for kind in sources:
+            if kind in ('scheduler','session','service'):continue
+            native_case=kind.startswith('native')
+            linked=[objects['scheduler'],objects[kind]]+([objects['session'],objects['service']] if native_case else [])
+            exes[kind]=link(kind,linked,native_case)
+        for repeat in range(10):
+            body=run('accepted-'+str(repeat),[exes['accepted']]);assert 'scenarios=14 ingressRaces=200 futureTimeAccepted=0' in body
+            cases.append(dict(kind='accepted',repeat=repeat,compiler=label))
+        for kind in ('accessinterrupt','access','interrupt','poll','frontier','retention','general'):
+            run('regression-'+kind,[exes[kind]]);cases.append(dict(kind=kind,compiler=label))
+        for hz in (12000000,16000000,168000000):
+            for kind,modes in (('nativeaccess',('reader','writer','try','failure','interrupt')),('nativecommit',('commit','reject','throw'))):
+                for mode in modes:
+                    body=run(kind+'-'+str(hz)+'-'+mode,[exes[kind],provider,descriptor,hz,mode])
+                    assert 'RAM=128KiB registers=16 exactClock=1' in body
+                    cases.append(dict(kind=kind,compiler=label,hz=hz,mode=mode))
+        mutants=[]
+        if label=='gcc':
+            text=sources['scheduler'].read_text(encoding='utf-8')
+            controls={
+                'omit-validation':('if (!valid()) { cancelSpeculationPoll(); return false; }','if (valid() && false) { cancelSpeculationPoll(); return false; }',2),
+                'omit-participant':('accepted=commit();','accepted=true;',1),
+                'allow-future':('if (acceptedNs!=m_nowNs)','if (false && acceptedNs!=m_nowNs)',1)}
+            for name,(old,new,count) in controls.items():
+                assert text.count(old)==count,(name,text.count(old))
+                file=folder/(name+'.cpp');file.write_bytes(text.replace(old,new).encode());artifacts[str(file)]=sha(file)
+                obj=compile_source(name,file);exe=link(name,[obj,objects['accepted']])
+                body=run('negative-'+name,[exe],negative=True);assert 'accepted commit line' in body
+                mutants.append(name)
+        return dict(inputs=compiler_hash,closures=closures,artifacts=artifacts,commands=commands,cases=cases,mutants=mutants)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:groups=list(pool.map(compiler_group,('gcc','msvc')))
+    result=dict(passed=True,inputs=inputs,closures={},artifacts={},commands=[],cases=[],mutants=[])
+    for group in groups:
+        for field in ('inputs','closures','artifacts'):result[field].update(group[field])
+        for field in ('commands','cases','mutants'):result[field].extend(group[field])
+    assert len(result['cases'])==82 and len(result['mutants'])==3
+    for field in ('inputs','closures','artifacts'):
+        for file,digest in result[field].items():assert sha(file)==digest,file
+    for file in set(result['inputs'])|set(result['closures']):
+        path=Path(file)
+        if path.is_relative_to(ROOT):
+            copy=out/'source'/path.relative_to(ROOT);copy.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,copy)
+    result.update(functionalProcesses=82,negativeControls=3,acceptedScenarios=280,ingressRaces=4000,
+        nativeAccessProcesses=30,nativeCommitProcesses=18,maxConcurrentCompilers=2,
+        futureTimeAccepted=False,continuousBatchReservationImplemented=False,throughputMeasured=False)
+    save(out/'report.json',result);print(json.dumps(dict(passed=True,functionalProcesses=82,negativeControls=3)))
+
+if __name__=='__main__':main()
