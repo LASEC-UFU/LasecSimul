@@ -150,3 +150,13 @@ os produtores reais antes de ligar lotes contínuos no Scheduler. Lifecycle
 terminal, sete plataformas/fidelidade, IRQ100k, soak/RSS, velocidades globais
 e SDK/fontes/notices/CI/distribuição continuam abertos. Não há medição nova
 de throughput, ganho sustentado ou alegação de tempo real nesta etapa.
+
+## Avanço posterior: SysTick ativo
+
+A [janela de SysTick ativo](ACTIVE_SYSTICK_CHECKPOINT_R10.md) amplia a
+composição para terminar no próximo evento nativo, preservando o ptimer
+e sua ordem na fila. Nove processos com referência/aborto/confirmação,
+15 regressões e dois mutantes passaram nas três frequências. O ensaio
+verifica a IRQ somente após confirmar e compara RAM completa/registradores
+com grants de uma unidade. Continua uma DLL privada, sem Core, timers
+arbitrários, coortes ou promoção do caminho contínuo.

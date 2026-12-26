@@ -3,9 +3,13 @@
 #define LQEMU_TCG_ARM_CHECKPOINT_H
 #include "arm_instance.h"
 #include "arm_restore_cpu.h"
+#include "arm_restore.h"
 #include "arm_checkpoint_barrier.h"
 
-/* Owner/BQL, M4F exclusive rational CPU, no active native timers/Core binding.
+/* Owner/BQL, M4F exclusive rational CPU, no Core timer binding. An active
+ * native SysTick bounds the window at its next queued event; ptimer and queue
+ * must remain unchanged. Caller services due timers after commit and before
+ * publishing observations or executing another guest unit.
  * Caller excludes every observer, backing writer, device and lifetime change.
  * Complete mutable mapped backing is copied before reserve; all decoding and
  * allocations finish before execution. Requires native pre-MMIO barriers and
@@ -18,6 +22,10 @@
 int lq_tcg_arm_checkpoint_begin(LqTcgArmInstance *,size_t memory_limit,uint64_t *);
 int lq_tcg_arm_checkpoint_resolve(LqTcgArmInstance *,uint64_t,bool commit);
 bool lq_tcg_arm_checkpoint_active(const LqTcgArmInstance *);
+int lq_tcg_arm_checkpoint_allowance(const LqTcgArmInstance *,uint64_t requested,uint64_t *allowed);
+/* Queue-preserving preflight: ptimer must still equal the owned snapshot.
+ * Timer state/queue are not rewritten by checkpoint abort. */
+int lq_tcg_arm_checkpoint_ptimer_unchanged(ptimer_state *,const LqTcgControllerSnapshot *);
 /* Private additional entry in the composed CPU restorer. Legacy load keeps
  * its original exit-clearing policy; the checkpoint entry never clears it. */
 void lq_tcg_arm_checkpoint_cpu_commit(LqTcgArmRunner *,const LqTcgArmCpuSnapshot *);

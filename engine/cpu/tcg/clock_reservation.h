@@ -5,7 +5,8 @@
 #include <stdbool.h>
 
 /* Experimental, not installed in a provider or exposed through checked v2.
- * Owner/BQL, single rational CPU, completed slices, no virtual timers/work.
+ * Owner/BQL, single rational CPU, completed slices and no queued CPU work.
+ * Basic reserve excludes virtual timers; reserve_window seals the next one.
  * Caller excludes every other clock writer/observer, device callback, debug
  * mutation, CPU creation/retirement and frequency change until resolution.
  * This is NOT a CPU/RAM/device checkpoint and does not authorize Core grants.
@@ -19,6 +20,13 @@
  * resolving; never resume normal execution or close a CPU with a live scope.
  */
 int lq_tcg_clock_reserve(CPUState *,uint64_t *token);
+/* Timer-bounded variant: event_ns must equal the next strictly future native
+ * virtual deadline. Returns the maximum completed instruction units reaching
+ * that edge (ceiling), including the initial fractional phase. The queue must
+ * remain unchanged until resolution. No timer dispatch while reserved.
+ * Abort remains possible after an accidental horizon overrun; publication
+ * and commit refuse it. Outputs change only on successful activation. */
+int lq_tcg_clock_reserve_window(CPUState *,int64_t event_ns,uint64_t *token,uint64_t *maximum_cycles);
 int lq_tcg_clock_resolve(CPUState *,uint64_t token,bool commit);
 /* Integration gate for publish_completed_single, before normal capture.
  * With a valid live reservation, reports deferred=true without publication;

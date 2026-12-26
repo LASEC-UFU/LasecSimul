@@ -1,0 +1,607 @@
+{
+  "passed": true,
+  "archive": "evidencia-texto.zip",
+  "archiveSha256": "f61e788053970d03222b6b854e3f5b53acd8639534c8c2c0fd5fd08a8c034e82",
+  "textEntries": 43,
+  "entrySha256": {
+    "report.json": "1d2a67916bea44169f5f295291f11a453d654e910336be9cfca9a21116af7c2b",
+    "commands.json": "469f42664edd56db78e0692e2218bfd2bc9351c20354ca52ffbbcef67c32fd1a",
+    "logs/timer-12000000-baseline.log": "9f39bbea422086bfb27c1663018f689e313bf7c67a8cd17cb02f5e6e5a8cb5e1",
+    "logs/timer-12000000-abort.log": "bd3e4a7ed83f8b1ae138e9171f857ff9ffe16e8c28d38e34fd7a9e4dcc6929bc",
+    "logs/timer-12000000-commit.log": "bc1d664ae4781a740715a93000218422c5a7870aa8b59b40023519f5aa5d468c",
+    "logs/timer-16000000-baseline.log": "6be26f3f483fd1016e03a5e50780a66a2d90b50dc9fe911278611a11483815a3",
+    "logs/timer-16000000-abort.log": "0282653b4dcca2f256c2b9144d9b0e7ee8883366e5db75a8e8a3c25a2c04b542",
+    "logs/timer-16000000-commit.log": "42c1b65ea812148daddda66bc5565ceae3819c458839bf809f451677a6024817",
+    "logs/timer-168000000-baseline.log": "5714f784843ecf6189add3a8b7180f6383ba4870d5287a15944edd992578d4a5",
+    "logs/timer-168000000-abort.log": "4ebb82230acee5826ec2ec4b694445291b37db743cfe039f371a85f060a93013",
+    "logs/timer-168000000-commit.log": "d33a69189fa455be99b62ee1a4555ee9ac9d7e17b67cda23b82de7b1747ce250",
+    "logs/regression-normal-12000000-replay.log": "f1d80c013b9b1b818c593263d5087f4101b4188021549bc4d4e5c2604bb58074",
+    "logs/regression-normal-12000000-code.log": "a0edd6ea20dd1903fee5e6e51506cd51ead5958c65582aaaec2ed73a78d930d1",
+    "logs/regression-normal-12000000-native-mmio.log": "3ac81427a431c2bb10c3985dbdf3ce360ddac3e729c1c80a2b2f09d2723645bf",
+    "logs/regression-normal-12000000-host-mmio.log": "1086ffc41fc5fae7c7236055c7b1f7413a69d1952168244d44a2bea2d4673fe1",
+    "logs/regression-normal-16000000-replay.log": "bf875243959dd21e83b0c6c7ec2b1dcac6be6186f7b73d949f8cc6b7834db947",
+    "logs/regression-normal-16000000-code.log": "c142044b388d7aa516d2f37eea6cfa961ab52118cb9bd005459ae9ab7a4ad6e0",
+    "logs/regression-normal-16000000-native-mmio.log": "73d0d85bab0ae25ee855fb893071be4117895d2d74c8459230f30b7e7221f2f1",
+    "logs/regression-normal-16000000-host-mmio.log": "384728785dcb86096c17bf78b971c279c8058c602d9fc69b0dc4226e09acbc69",
+    "logs/regression-normal-168000000-replay.log": "94545d0d31e59da9b38fce27468d487a0a10fc98bc34f9036523d64eea28b793",
+    "logs/regression-normal-168000000-code.log": "6d6c6afe15ef248ff81986e99d337a4ef37f198b198f42c6e4449d038f0a1ca1",
+    "logs/regression-normal-168000000-native-mmio.log": "336ba723cfdef4494d5488aaa299f9b2bd2026821a4568fab5a70bcca099b7d8",
+    "logs/regression-normal-168000000-host-mmio.log": "673f1c8ab6732ee0323b80b00f7a652a587c97a87706fdc0d90d66c4c83d7167",
+    "logs/regression-load-regression-12000000.log": "54657cc736390759a557eb6fd41d1b2e6d1721a3fd21fedb25fb4e508c5ab9b4",
+    "logs/regression-load-regression-16000000.log": "193602c672fc49f8aabdde4a8c19305c076f8f13efc2f73ce8d74afabb4c0046",
+    "logs/regression-load-regression-168000000.log": "3fcf47721cfed26f688ea58defa197eb8c310803ee27097b1060bf71133273f3",
+    "logs/negative-requeue.log": "98830b64a64bf51d561a0009c030933b2f403e777f48bd64b1c65fd903024230",
+    "logs/negative-drop-edge-cycle.log": "d5c8b7dc1c7aeb8ba8a897a363deea0fd1b7a0f0529ebd2a7954f8c3263eb311",
+    "closures/normal-arm_instance.c-closure.json": "9cb2ae6825a00ff46eec999f4652fc4f6c263865329c5ff89a22e5f65e05acf7",
+    "closures/normal-clock-composed.c-closure.json": "3d1bc68bbfc8acfb77b95dd7a29020b0401fe70a538b0aa210c534a0835c421a",
+    "closures/normal-ptimer-composed.c-closure.json": "d1175cfacfc0389cea2ecb49084b1bb5a758afa5f596c2ce3c3f48b3a6c6bca7",
+    "closures/requeue-arm_instance.c-closure.json": "6a342ec5dddad631c76bb237bc1c16a6d660339a2ab2b9543fd4c533b503a2cd",
+    "closures/drop-edge-cycle-clock-composed.c-closure.json": "f8b2e6bfe34211e7e878db1d08abb04a9c857d9d982d7242e46bebd495c98f44",
+    "source/test_active_systick_checkpoint.py": "011b8dcf348ac2d1939bc7ae41797bd9d0c7a23bb819a22177e14aa649e5e3df",
+    "source/clock_reservation.h": "83de638bd5856fd4a53c58b24b2737a7dfb82f0eb76a16e8e0ac821daf9b16e5",
+    "source/clock_reservation.inc": "11aa83277645a8e27bdd8a4cbb36b13f5d5161c8f9f59d09e73b33011c0629ed",
+    "source/arm_checkpoint.h": "fd49d3bdc30fbddd8c7a90bb77791acc6faeb16f002b419ec8bd0e7d876b75e5",
+    "source/arm_checkpoint.inc": "74c414c1c3f4b2f63f8905af09791b9c027316fe14225a4b08e6b339e2290bce",
+    "source/arm_checkpoint_ptimer.inc": "d21fbe56981ba9a11666c027aaf8b7f8f3fff0fd9489b1995557b2e3fad85c88",
+    "source/tcg-active-systick-hook.inc": "7a8127e1a6e2af24b7be67cd314d51cd45f0628605d45ae6385438467cf13086",
+    "source/cpu_checked_active_systick_client.c": "69142e4409a7afc869c0ac68f018e976a077afc76a689285cdb2df3b9e7d96c1",
+    "source/cpu_checked_snapshot_time_client.c": "085d2f7d574de3acce10dea0d54b93cf48c9cf14ee09f3026b80f7d5af3bc18e",
+    "source/publish_active_systick_checkpoint.py": "68db373dd411d2d2ee3ecfa1f1ccbbcd102a0024fc0593f33388768b748bef3c"
+  },
+  "observations": [
+    {
+      "hz": 12000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "denominator": 3,
+        "ramFold": "c21f53f043c74d30",
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "rows": [
+        {
+          "operation": "baseline",
+          "cycles": 14,
+          "ownPs": 1166666,
+          "phase": 2,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "finish",
+          "cycles": 714,
+          "ownPs": 59500000,
+          "phase": 0,
+          "witnessCalls": 1,
+          "ordered": 1
+        }
+      ],
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "hz": 12000000,
+      "mode": "abort",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "denominator": 3,
+        "ramFold": "c21f53f043c74d30",
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 14,
+          "ownPs": 1166666,
+          "phase": 2,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "inspect",
+          "cycles": 137,
+          "ownPs": 11416666,
+          "phase": 2,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "abort",
+          "cycles": 14,
+          "ownPs": 1166666,
+          "phase": 2,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "finish",
+          "cycles": 714,
+          "ownPs": 59500000,
+          "phase": 0,
+          "witnessCalls": 1,
+          "ordered": 1
+        }
+      ],
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "hz": 12000000,
+      "mode": "commit",
+      "state": {
+        "cycles": 714,
+        "ownPs": 59500000,
+        "phase": 0,
+        "denominator": 3,
+        "ramFold": "c21f53f043c74d30",
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 14,
+          "ownPs": 1166666,
+          "phase": 2,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "inspect",
+          "cycles": 137,
+          "ownPs": 11416666,
+          "phase": 2,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "commit",
+          "cycles": 137,
+          "ownPs": 11416666,
+          "phase": 2,
+          "witnessCalls": 1,
+          "ordered": 1
+        },
+        {
+          "operation": "finish",
+          "cycles": 714,
+          "ownPs": 59500000,
+          "phase": 0,
+          "witnessCalls": 1,
+          "ordered": 1
+        }
+      ],
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "hz": 16000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "denominator": 1,
+        "ramFold": "c21f53f043c74d30",
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "rows": [
+        {
+          "operation": "baseline",
+          "cycles": 14,
+          "ownPs": 875000,
+          "phase": 0,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "finish",
+          "cycles": 714,
+          "ownPs": 44625000,
+          "phase": 0,
+          "witnessCalls": 1,
+          "ordered": 1
+        }
+      ],
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "hz": 16000000,
+      "mode": "abort",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "denominator": 1,
+        "ramFold": "c21f53f043c74d30",
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 14,
+          "ownPs": 875000,
+          "phase": 0,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "inspect",
+          "cycles": 137,
+          "ownPs": 8562500,
+          "phase": 0,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "abort",
+          "cycles": 14,
+          "ownPs": 875000,
+          "phase": 0,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "finish",
+          "cycles": 714,
+          "ownPs": 44625000,
+          "phase": 0,
+          "witnessCalls": 1,
+          "ordered": 1
+        }
+      ],
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "hz": 16000000,
+      "mode": "commit",
+      "state": {
+        "cycles": 714,
+        "ownPs": 44625000,
+        "phase": 0,
+        "denominator": 1,
+        "ramFold": "c21f53f043c74d30",
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 14,
+          "ownPs": 875000,
+          "phase": 0,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "inspect",
+          "cycles": 137,
+          "ownPs": 8562500,
+          "phase": 0,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "commit",
+          "cycles": 137,
+          "ownPs": 8562500,
+          "phase": 0,
+          "witnessCalls": 1,
+          "ordered": 1
+        },
+        {
+          "operation": "finish",
+          "cycles": 714,
+          "ownPs": 44625000,
+          "phase": 0,
+          "witnessCalls": 1,
+          "ordered": 1
+        }
+      ],
+      "ramSha256": "6e4c8b59e761adeb313e371289e9ee1ea3f1be9524a583eb4662861a37488dbe"
+    },
+    {
+      "hz": 168000000,
+      "mode": "baseline",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "denominator": 21,
+        "ramFold": "a7e3282e39a924ac",
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "rows": [
+        {
+          "operation": "baseline",
+          "cycles": 14,
+          "ownPs": 83333,
+          "phase": 7,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "finish",
+          "cycles": 714,
+          "ownPs": 4250000,
+          "phase": 0,
+          "witnessCalls": 1,
+          "ordered": 1
+        }
+      ],
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "hz": 168000000,
+      "mode": "abort",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "denominator": 21,
+        "ramFold": "a7e3282e39a924ac",
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 14,
+          "ownPs": 83333,
+          "phase": 7,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "inspect",
+          "cycles": 137,
+          "ownPs": 815476,
+          "phase": 4,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "abort",
+          "cycles": 14,
+          "ownPs": 83333,
+          "phase": 7,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "finish",
+          "cycles": 714,
+          "ownPs": 4250000,
+          "phase": 0,
+          "witnessCalls": 1,
+          "ordered": 1
+        }
+      ],
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    },
+    {
+      "hz": 168000000,
+      "mode": "commit",
+      "state": {
+        "cycles": 714,
+        "ownPs": 4250000,
+        "phase": 0,
+        "denominator": 21,
+        "ramFold": "a7e3282e39a924ac",
+        "regs": [
+          231,
+          536870912,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          536997888,
+          4294967295,
+          260
+        ]
+      },
+      "rows": [
+        {
+          "operation": "begin",
+          "cycles": 14,
+          "ownPs": 83333,
+          "phase": 7,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "inspect",
+          "cycles": 137,
+          "ownPs": 815476,
+          "phase": 4,
+          "witnessCalls": 0,
+          "ordered": 0
+        },
+        {
+          "operation": "commit",
+          "cycles": 137,
+          "ownPs": 815476,
+          "phase": 4,
+          "witnessCalls": 1,
+          "ordered": 1
+        },
+        {
+          "operation": "finish",
+          "cycles": 714,
+          "ownPs": 4250000,
+          "phase": 0,
+          "witnessCalls": 1,
+          "ordered": 1
+        }
+      ],
+      "ramSha256": "cdc16600366d8ce3ad549ad3de6c6e83ede1b912f1b1c5c3ae04373f6cdf3842"
+    }
+  ],
+  "negativeControls": [
+    {
+      "variant": "requeue",
+      "returncode": 73,
+      "detected": true
+    },
+    {
+      "variant": "drop-edge-cycle",
+      "returncode": 73,
+      "detected": true
+    }
+  ],
+  "functionalProcesses": 26,
+  "activeTimerProcesses": 9,
+  "regressionProcesses": 15,
+  "negativeProcesses": 2,
+  "fullRamEqual": true,
+  "nativeUnitsRebuiltNormal": 3,
+  "nativeObjectsReused": 719,
+  "compilerJobs": 1,
+  "productionChanged": false,
+  "candidatePromoted": false,
+  "coreReservationImplemented": false,
+  "sdkBodiesPublished": false,
+  "pcTelemetryPublished": false,
+  "fullAuditComplete": false
+}

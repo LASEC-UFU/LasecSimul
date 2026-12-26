@@ -445,3 +445,18 @@ anterior reutilizados por hash, com uma unidade extra por mutante. Publicadas
 42 entradas textuais. Sem promoção, Core/grants, timers ativos, DMA/IRQ tardia,
 coortes ou throughput. Sete plataformas/fidelidade, lifecycle, velocidades/
 soak globais e SDK/fontes/notices/CI/distribuição seguem abertos; meta ativa.
+
+R10: [janela com SysTick ativo](ACTIVE_SYSTICK_CHECKPOINT_R10.md) admite
+somente até o próximo prazo nativo, incluindo fase racional e a unidade
+que alcança a borda; impede executar a seguinte antes da resolução. O aborto
+valida e conserva o ptimer na fila, sem rearme. Nove processos em 12/16/168
+MHz comparam referência de uma unidade, aborto/repetição e confirmação:
+16 registradores e os 128 KiB coincidem por frequência, com cinco handlers
+no final. A IRQ fica pendente somente depois de confirmar/despachar.
+Testemunha em empate verifica ordem; dois mutantes detectam requeue e
+limite uma unidade cedo. Mais 15 regressões: 26 processos. Três unidades
+recompiladas/719 objetos reutilizados por hash e 43 entradas textuais.
+Sem promoção, Core/produtores/observadores, coortes, DMA/entrada tardia,
+WFI reservado ou throughput. Sete plataformas/fidelidade, lifecycle,
+velocidades/soak globais e SDK/fontes/notices/CI/distribuição continuam
+abertos; a meta integral permanece ativa.
