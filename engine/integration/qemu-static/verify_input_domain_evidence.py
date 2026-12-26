@@ -29,11 +29,14 @@ def verify(directory):
     assert all(report['passed'] for report in reports.values())
     campaign, main, editor, ctest = (reports[name] for name in ('campaign', 'main', 'editor', 'ctest'))
     borrowed = campaign.get('borrowedMemoryBarrierImplemented', False)
+    cpu = campaign.get('cpuAccessBarrierImplemented', False)
+    assert not cpu or borrowed
     if borrowed:
         reports.update({name:json.loads(payload['reports/'+name+'.json'])
                         for name in ('dma','dma-client','dma-reference','performance','irq-client','irq-reference')})
         assert all(report['passed'] for report in reports.values())
     functional, negative = (148, 9) if borrowed else (114, 6)
+    if cpu:functional+=18;negative+=2
     assert campaign['functionalProcesses'] == functional and campaign['negativeControls'] == negative
     assert campaign['inputDomainScenarios'] == 66 and campaign['inputSourceRaces'] == 400
     assert campaign['acceptedScenarios'] == 280 and campaign['ingressRaces'] == 4000
@@ -43,6 +46,7 @@ def verify(directory):
                         'missing-input-kind', 'omit-input-cancel', 'accept-stale-input'}
     if borrowed:
         expected_mutants |= {'omit-borrowed-block', 'early-borrowed-open', 'omit-memory-guard'}
+    if cpu:expected_mutants |= {'omit-cpu-barrier','reuse-retired-permit'}
     assert set(campaign['mutants']) == expected_mutants
     commands = {row['name']: row for row in campaign['commands']}
     assert len(commands) == len(campaign['commands'])
@@ -60,7 +64,7 @@ def verify(directory):
         assert case['compiler'] in ('gcc', 'msvc')
         assert case['kind'] in {'accepted', 'inputdomain', 'nativedomain', 'nativeaccess', 'nativecommit',
                                 'accessinterrupt', 'access', 'interrupt', 'poll', 'frontier', 'retention', 'general',
-                                'borrowedview', 'memoryguard', 'nativeborrowed'}
+                                'borrowedview', 'memoryguard', 'nativeborrowed', 'nativecpuaccess'}
         kind = case['kind']
         if kind == 'accepted':
             suffix = 'accepted-' + str(case['repeat'])
@@ -68,8 +72,8 @@ def verify(directory):
             suffix = 'input-domain'
         elif kind in ('borrowedview', 'memoryguard'):
             suffix = kind
-        elif kind in ('nativeaccess', 'nativecommit', 'nativedomain', 'nativeborrowed'):
-            prefix = {'nativedomain':'native-domain', 'nativeborrowed':'native-borrowed'}.get(kind,kind)
+        elif kind in ('nativeaccess', 'nativecommit', 'nativedomain', 'nativeborrowed', 'nativecpuaccess'):
+            prefix = {'nativedomain':'native-domain', 'nativeborrowed':'native-borrowed','nativecpuaccess':'native-cpu-access'}.get(kind,kind)
             suffix = f"{prefix}-{case['hz']}-{case['mode']}"
         else:
             suffix = 'regression-' + kind
@@ -98,7 +102,8 @@ def verify(directory):
         row, body = log('gcc-negative-' + name)
         assert row['returncode'] == 1
         marker = ('input domain line' if name in {'missing-input-kind', 'omit-input-cancel', 'accept-stale-input'}
-                  else 'borrowed access line' if name in {'omit-borrowed-block', 'early-borrowed-open'}
+                  else 'borrowed access line' if name in {'omit-borrowed-block', 'early-borrowed-open','reuse-retired-permit'}
+                  else 'Causal inputs' if name=='omit-cpu-barrier'
                   else 'memory guard line' if name == 'omit-memory-guard' else 'accepted commit line')
         assert marker in body
     if borrowed:
@@ -114,6 +119,32 @@ def verify(directory):
                               f'restoreAttempts={2 if mode=="restore-fail" else 1}')
                     assert row['returncode'] == 0 and marker in body
                     assert 'RCU callbacks drained and thread joined; pending=0' in body
+    if cpu:
+        assert campaign['nativeCpuAccessProcesses']==18
+        bundle=json.loads(payload['reports/bundle.json']);relocated=json.loads(payload['reports/relocated-editor.json'])
+        reports.update(bundle=bundle,**{'relocated-editor':relocated})
+        assert bundle['passed'] and relocated['passed'] and bundle['runtimeFiles']==2
+        assert relocated['epochs']==28 and relocated['baselineHistoriesEqual'] and relocated['sdkPathRemoved']
+        assert relocated['core']==bundle['core'] and relocated['provider']==bundle['provider']
+        assert relocated['histories']==editor['histories']
+        assert hashlib.sha256(payload['reports/main.json']).hexdigest() in bundle['inputs'].values()
+        assert hashlib.sha256(payload['reports/editor.json']).hexdigest() in bundle['inputs'].values()
+        assert hashlib.sha256(payload['reports/bundle.json']).hexdigest() in relocated['inputs'].values()
+        assert relocated['positiveProcesses']==7 and relocated['negativeProcesses']==1 and not relocated['globalSettingsChanged']
+        assert relocated['requestedRates']==['0','1','1.5','2','2.5','3','switch']
+        for compiler in ('gcc','msvc'):
+            for hz in (12000000,16000000,168000000):
+                for mode in ('guard','restore-fail','reentrant'):
+                    row,body=log(f'{compiler}-native-cpu-access-{hz}-{mode}')
+                    marker=(f'hz={hz} RAM=128KiB registers=17 exactClock=1 futureTimeAccepted=0 '
+                            f'denied={64 if mode=="restore-fail" else 32} restoreAttempts={2 if mode=="restore-fail" else 1}')
+                    assert row['returncode']==0 and marker in body
+                    assert 'RCU callbacks drained and thread joined; pending=0' in body
+                    if mode=='reentrant':assert re.search(r'reentrant=[1-9][0-9]*',body)
+        for suffix in ('simulation/AcceptedAccess.hpp','mcu/lqemu/CheckedCpuSession.hpp','mcu/lqemu/CheckedCpuSession.cpp','mcu/lqemu/CheckedCpuScheduler.cpp'):
+            file=next(file for file in main['inputs'] if file.replace('\\','/').endswith('/'+suffix))
+            source=payload['source/core/src/'+suffix]
+            assert hashlib.sha256(source).hexdigest()==main['inputs'][file]
     assert main['productionMain'] and main['compilerJobs'] == 1
     header = next(file for file in main['inputs'] if file.replace('\\', '/').endswith('/simulation/InputDomain.hpp'))
     assert hashlib.sha256(payload['source/core/src/simulation/InputDomain.hpp']).hexdigest() == main['inputs'][header]
@@ -182,8 +213,9 @@ def verify(directory):
     assert not manifest['futureTimeAccepted'] and not manifest['fullAuditComplete']
     return dict(passed=True, functionalProcesses=functional, negativeControls=negative,
                 nativeInputDomainProcesses=30, nativeBorrowedMemoryProcesses=30 if borrowed else 0,
+                nativeCpuAccessProcesses=18 if cpu else 0,
                 dmaProcesses=182 if borrowed else 0, performanceWindows=56 if borrowed else 0,
-                editorEpochs=28, ctestTests=ctest['tests'], futureTimeAccepted=False)
+                editorEpochs=56 if cpu else 28, ctestTests=ctest['tests'], futureTimeAccepted=False)
 
 
 if __name__ == '__main__':

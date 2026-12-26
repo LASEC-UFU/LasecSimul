@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "functionalProcesses": 166,
+  "negativeControls": 11,
+  "nativeInputDomainProcesses": 30,
+  "nativeBorrowedMemoryProcesses": 30,
+  "nativeCpuAccessProcesses": 18,
+  "dmaProcesses": 182,
+  "performanceWindows": 56,
+  "editorEpochs": 56,
+  "ctestTests": 4,
+  "futureTimeAccepted": false
+}

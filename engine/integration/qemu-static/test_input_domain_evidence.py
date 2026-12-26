@@ -26,6 +26,10 @@ def main():
         ('lost-source-race', 'msvc-input-domain', b'sourceRaces=200', b'sourceRaces=199')]
     if json.loads(source['reports/campaign.json']).get('borrowedMemoryBarrierImplemented'):
         controls.append(('exposed-private-ram','gcc-native-borrowed-12000000-read',b'privateReadsExposed=0',b'privateReadsExposed=1'))
+    if json.loads(source['reports/campaign.json']).get('cpuAccessBarrierImplemented'):
+        controls.extend([
+            ('cpu-access-not-refused','gcc-native-cpu-access-12000000-guard',b'denied=32',b'denied=31'),
+            ('cpu-restore-not-retried','msvc-native-cpu-access-16000000-restore-fail',b'restoreAttempts=2',b'restoreAttempts=1')])
     for name, command, before, after in controls:
         payload = dict(source)
         manifest = json.loads(json.dumps(original))

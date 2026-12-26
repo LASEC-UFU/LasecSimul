@@ -19,9 +19,11 @@ def main():
     for name in ('native','descriptor','output'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--input-domain',action='store_true',help='Include declared-input windows, native rollback and altered-ledger controls')
     p.add_argument('--borrowed-access',action='store_true',help='Include real borrowed-memory barriers and failed-restoration controls')
+    p.add_argument('--cpu-access',action='store_true',help='Include token-bound real CPU access, retry and callback reentry')
     p.add_argument('--compiler-jobs',type=int,choices=(1,2),default=2)
     a=p.parse_args();native=json.loads(a.native.read_text());verify(native)
     assert not a.borrowed_access or a.input_domain
+    assert not a.cpu_access or a.borrowed_access
     assert native['passed'];provider=Path(native['provider']);descriptor=a.descriptor.resolve()
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     base=ROOT/'core/test/core/simulation'
@@ -46,6 +48,7 @@ def main():
             memoryguard=ROOT/'core/test/core/mcu/CheckedMemoryGuardTest.cpp',
             nativeborrowed=ROOT/'engine/tests/core_checked_borrowed_memory.cpp',
             memorybus=ROOT/'core/src/mcu/lqemu/CheckedMemoryBus.cpp',memorycore=ROOT/'engine/core/src/memory.c')
+    if a.cpu_access:sources['nativecpuaccess']=ROOT/'engine/tests/core_checked_cpu_access.cpp'
     inputs={str(f.resolve()):sha(f) for f in [a.native,descriptor,provider,Path(__file__),*sources.values()]}
     # Compiler groups run independently, at most one compiler each. No
     # throughput timing is collected while either group is active.
@@ -117,6 +120,13 @@ def main():
                     assert 'RAM=128KiB registers=17 exactClock=1 futureTimeAccepted=0 privateReadsExposed=0 privateWrites=0 acceptedWrites=1' in body
                     assert 'restoreAttempts='+str(2 if mode=='restore-fail' else 1) in body
                     cases.append(dict(kind='nativeborrowed',compiler=label,hz=hz,mode=mode))
+            if a.cpu_access:
+                for mode in ('guard','restore-fail','reentrant'):
+                    body=run('native-cpu-access-'+str(hz)+'-'+mode,[exes['nativecpuaccess'],provider,descriptor,hz,mode])
+                    assert 'RAM=128KiB registers=17 exactClock=1 futureTimeAccepted=0' in body
+                    assert 'denied='+str(64 if mode=='restore-fail' else 32) in body
+                    assert 'restoreAttempts='+str(2 if mode=='restore-fail' else 1) in body
+                    cases.append(dict(kind='nativecpuaccess',compiler=label,hz=hz,mode=mode))
         mutants=[]
         if label=='gcc':
             text=sources['scheduler'].read_text(encoding='utf-8')
@@ -150,8 +160,8 @@ def main():
             if a.borrowed_access:
                 text=sources['scheduler'].read_text(encoding='utf-8')
                 for name,old,new in (
-                    ('omit-borrowed-block','m_borrowedAccessBlocked->store(true,std::memory_order_release);','m_borrowedAccessBlocked->store(false,std::memory_order_release);'),
-                    ('early-borrowed-open','        rollback();','        m_borrowedAccessBlocked->store(false,std::memory_order_release);\n        rollback();')):
+                    ('omit-borrowed-block','m_borrowedAccessBlocked->store(AcceptedAccessView::Reserved,std::memory_order_release);','m_borrowedAccessBlocked->store(AcceptedAccessView::Accepted,std::memory_order_release);'),
+                    ('early-borrowed-open','        rollback();','        m_borrowedAccessBlocked->store(AcceptedAccessView::Accepted,std::memory_order_release);\n        rollback();')):
                     assert text.count(old)==1
                     file=folder/(name+'.cpp');file.write_bytes(text.replace(old,new).encode());artifacts[str(file)]=sha(file)
                     exe=link(name,[compile_source(name,file),objects['borrowedview']])
@@ -161,6 +171,20 @@ def main():
                 file=folder/(name+'.cpp');file.write_bytes(text.replace('    guardAccess(false);','').replace('    guardAccess(true);','').encode());artifacts[str(file)]=sha(file)
                 exe=link(name,[compile_source(name,file),objects['scheduler'],objects['memoryguard'],objects['memorycore']])
                 assert 'memory guard line' in run('negative-'+name,[exe],negative=True);mutants.append(name)
+            if a.cpu_access:
+                name='omit-cpu-barrier';text=sources['session'].read_text(encoding='utf-8')
+                old='if(permit || !view.available())';assert text.count(old)==1
+                file=folder/(name+'.cpp');file.write_bytes(text.replace(old,'if(permit)').encode());artifacts[str(file)]=sha(file)
+                exe=link(name,[compile_source(name,file),objects['scheduler'],objects['service'],objects['nativecpuaccess']],True)
+                assert 'Causal inputs' in run('negative-'+name,[exe,provider,descriptor,12000000,'guard'],negative=True);mutants.append(name)
+                name='reuse-retired-permit';directory=folder/name;private=directory/'simulation';private.mkdir(parents=True)
+                header=ROOT/'core/src/simulation/AcceptedAccess.hpp';text=header.read_text(encoding='utf-8')
+                old='m_active && m_active->load(std::memory_order_acquire)';assert text.count(old)==1
+                for file,body in ((private/'AcceptedAccess.hpp',text.replace(old,'true')),
+                    (private/'Scheduler.hpp',(ROOT/'core/src/simulation/Scheduler.hpp').read_text(encoding='utf-8'))):
+                    file.write_bytes(body.encode());artifacts[str(file)]=sha(file)
+                exe=link(name,[objects['scheduler'],compile_source(name,sources['borrowedview'],directory)])
+                assert 'borrowed access line' in run('negative-'+name,[exe],negative=True);mutants.append(name)
         return dict(inputs=compiler_hash,closures=closures,artifacts=artifacts,commands=commands,cases=cases,mutants=mutants)
     with concurrent.futures.ThreadPoolExecutor(max_workers=a.compiler_jobs) as pool:groups=list(pool.map(compiler_group,('gcc','msvc')))
     result=dict(passed=True,inputs=inputs,closures={},artifacts={},commands=[],cases=[],mutants=[])
@@ -169,6 +193,7 @@ def main():
         for field in ('commands','cases','mutants'):result[field].extend(group[field])
     count=114 if a.input_domain else 82;negative=6 if a.input_domain else 3
     if a.borrowed_access:count+=34;negative+=3
+    if a.cpu_access:count+=18;negative+=2
     assert len(result['cases'])==count and len(result['mutants'])==negative
     for field in ('inputs','closures','artifacts'):
         for file,digest in result[field].items():assert sha(file)==digest,file
@@ -182,6 +207,7 @@ def main():
         nativeInputDomainProcesses=30 if a.input_domain else 0,inputDomainScenarios=66 if a.input_domain else 0,
         inputSourceRaces=400 if a.input_domain else 0,
         borrowedMemoryBarrierImplemented=a.borrowed_access,nativeBorrowedMemoryProcesses=30 if a.borrowed_access else 0,
+        cpuAccessBarrierImplemented=a.cpu_access,nativeCpuAccessProcesses=18 if a.cpu_access else 0,
         futureTimeAccepted=False,continuousBatchReservationImplemented=False,throughputMeasured=False)
     save(out/'report.json',result);print(json.dumps(dict(passed=True,functionalProcesses=count,negativeControls=negative)))
 

@@ -16,8 +16,13 @@ def main():
         parser.add_argument('--' + name, type=Path, required=True)
     for name in ('dma', 'dma-client', 'dma-reference', 'performance', 'irq-client', 'irq-reference'):
         parser.add_argument('--' + name, type=Path)
+    parser.add_argument('--bundle',type=Path)
+    parser.add_argument('--relocated-editor',type=Path)
     args = parser.parse_args()
     paths = {name: getattr(args, name).resolve() for name in ('campaign', 'main', 'editor', 'ctest')}
+    if args.bundle:
+        assert args.relocated_editor
+        paths.update(bundle=args.bundle.resolve(),**{'relocated-editor':args.relocated_editor.resolve()})
     if args.dma:
         assert args.dma_client and args.dma_reference
         paths.update({'dma': args.dma.resolve(), 'dma-client': args.dma_client.resolve(), 'dma-reference': args.dma_reference.resolve()})
@@ -69,6 +74,9 @@ def main():
             own_roots = (ROOT/'core/src', ROOT/'core/test', ROOT/'test/core', ROOT/'engine/core', ROOT/'engine/cpu', ROOT/'engine/tests', Path(__file__).parent.resolve())
             if any(path.is_relative_to(root) for root in own_roots):
                 add('source/' + path.relative_to(ROOT).as_posix(), path, digest)
+    if reports['campaign'].get('cpuAccessBarrierImplemented'):
+        file=ROOT/'core/src/mcu/lqemu/CheckedCpuScheduler.cpp'
+        add('source/core/src/mcu/lqemu/CheckedCpuScheduler.cpp',file,reports['main']['inputs'][str(file)])
     for name in ('build_avr_clock_editor.py', 'test_development_arm_editor.py', 'test_scheduler_commit_main.py',
                  'publish_input_domain.py', 'verify_input_domain_evidence.py', 'test_input_domain_evidence.py',
                  'link_current_core_client.py', 'test_current_dma_memory_guard.py', 'test_io_admission_performance.py'):

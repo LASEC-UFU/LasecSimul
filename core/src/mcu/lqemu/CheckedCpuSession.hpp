@@ -15,6 +15,7 @@
 #include "lqemu/cpu_checkpoint.h"
 #include "lqemu/cpu_step.h"
 #include "lqemu/cpu_step_events.h"
+#include "simulation/AcceptedAccess.hpp"
 
 namespace lasecsimul::mcu::lqemu {
 class CheckedCpuService;
@@ -41,6 +42,10 @@ public:
     ~CheckedCpuSession();
     CheckedCpuSession(const CheckedCpuSession&)=delete;
     CheckedCpuSession& operator=(const CheckedCpuSession&)=delete;
+    /** Install once before start. The invalidator retains metadata only and
+     * revokes the declared CPU input before an external mutation/refusal.
+     * The guard does not publish a future stability interval. */
+    int setAcceptedAccessGuard(simulation::AcceptedAccessView,std::function<bool()> invalidate);
     int start();
     int close();
     bool requestExit();
@@ -53,43 +58,44 @@ public:
     int mapStorage(uint32_t base,uint32_t size,void* host,std::shared_ptr<void> owner,unsigned access);
     int mapMmio(uint32_t base,uint32_t size,unsigned access);
     int reset(LqReset kind);
-    int run(uint64_t budget,LqCpuCheckedRun& result);
-    int idle(uint64_t maximum,LqCpuIdleResult& result);
-    int queryIdle(LqCpuIdleState& result);
+    int run(uint64_t budget,LqCpuCheckedRun& result,const simulation::AcceptedAccessPermit* permit=nullptr);
+    int idle(uint64_t maximum,LqCpuIdleResult& result,const simulation::AcceptedAccessPermit* permit=nullptr);
+    int queryIdle(LqCpuIdleState& result,const simulation::AcceptedAccessPermit* permit=nullptr);
     bool supportsIoAdmission() const;
-    int ioAdmission(LqCpuIoAdmissionState&);
-    int configureIoAdmission(const LqCpuIoAdmissionConfig&,LqCpuIoAdmissionState&);
+    int ioAdmission(LqCpuIoAdmissionState&,const simulation::AcceptedAccessPermit* permit=nullptr);
+    int configureIoAdmission(const LqCpuIoAdmissionConfig&,LqCpuIoAdmissionState&,const simulation::AcceptedAccessPermit* permit=nullptr);
     bool supportsCheckpoint() const;
-    int checkpoint(LqCpuCheckpointState&);
-    int beginCheckpoint(const LqCpuCheckpointConfig&,LqCpuCheckpointState&);
-    int resolveCheckpoint(const LqCpuCheckpointResolution&,LqCpuCheckpointState&);
+    int checkpoint(LqCpuCheckpointState&,const simulation::AcceptedAccessPermit* permit=nullptr);
+    int beginCheckpoint(const LqCpuCheckpointConfig&,LqCpuCheckpointState&,const simulation::AcceptedAccessPermit* permit=nullptr);
+    int resolveCheckpoint(const LqCpuCheckpointResolution&,LqCpuCheckpointState&,const simulation::AcceptedAccessPermit* permit=nullptr);
     bool supportsCheckpointPrefix() const;
-    int beginCheckpointPrefix(const LqCpuCheckpointConfig&,LqCpuCheckpointState&);
-    int commitCheckpointPrefix(const LqCpuCheckpointResolution&,LqCpuCheckpointState&);
-    int clock(LqCpuClockState& result);
+    int beginCheckpointPrefix(const LqCpuCheckpointConfig&,LqCpuCheckpointState&,const simulation::AcceptedAccessPermit* permit=nullptr);
+    int commitCheckpointPrefix(const LqCpuCheckpointResolution&,LqCpuCheckpointState&,const simulation::AcceptedAccessPermit* permit=nullptr);
+    int clock(LqCpuClockState& result,const simulation::AcceptedAccessPermit* permit=nullptr);
     int setFrequency(uint64_t hz,LqCpuClockState& result);
     int setIrq(unsigned line,bool level);
-    int cycles(uint64_t& value);
-    int getReg(unsigned reg,uint64_t& value,unsigned& bits);
+    int cycles(uint64_t& value,const simulation::AcceptedAccessPermit* permit=nullptr);
+    int getReg(unsigned reg,uint64_t& value,unsigned& bits,const simulation::AcceptedAccessPermit* permit=nullptr);
     int setReg(unsigned reg,uint64_t value);
-    int debugAccess(uint32_t address,void* buffer,size_t length,bool write);
+    int debugAccess(uint32_t address,void* buffer,size_t length,bool write,const simulation::AcceptedAccessPermit* permit=nullptr);
     int breakpoint(uint32_t address,bool on);
     int watchpoint(uint32_t address,uint32_t size,unsigned access,bool on);
     int invalidate(uint32_t address,size_t length);
-    int save(void* buffer,size_t length,size_t& needed);
+    int save(void* buffer,size_t length,size_t& needed,const simulation::AcceptedAccessPermit* permit=nullptr);
     int load(const void* buffer,size_t length);
     bool supportsStepPlanning() const;
-    int beginStep(LqCpuStepPlan&);
-    int finishStep(uint64_t token,LqCpuCheckedRun&);
-    int cancelStep(uint64_t token);
+    int beginStep(LqCpuStepPlan&,const simulation::AcceptedAccessPermit* permit=nullptr);
+    int finishStep(uint64_t token,LqCpuCheckedRun&,const simulation::AcceptedAccessPermit* permit=nullptr);
+    int cancelStep(uint64_t token,const simulation::AcceptedAccessPermit* permit=nullptr);
     bool supportsStepEvents() const;
-    int completedStepIrq(uint64_t token,uint32_t& line);
-    std::exception_ptr takeCallbackFailure();
+    int completedStepIrq(uint64_t token,uint32_t& line,const simulation::AcceptedAccessPermit* permit=nullptr);
+    std::exception_ptr takeCallbackFailure(const simulation::AcceptedAccessPermit* permit=nullptr);
     bool closed() const;
 private:
     struct State;
     std::shared_ptr<State> m_state;
     int ownerStatus() const;
+    int accessStatus(bool external=false,const simulation::AcceptedAccessPermit* permit=nullptr) const;
     static bool requestExitState(const std::shared_ptr<State>&);
     static uint32_t readHost(void*,uint32_t,unsigned,uint64_t,LqMmioResult*) noexcept;
     static void writeHost(void*,uint32_t,uint32_t,unsigned,uint64_t,LqMmioResult*) noexcept;

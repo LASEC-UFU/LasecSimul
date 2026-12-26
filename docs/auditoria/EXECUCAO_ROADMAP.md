@@ -1,5 +1,18 @@
 # Execução da proposta auditada
 
+R01/R10: [acesso à CPU durante reserva privada](ACESSO_CPU_RESERVADO_R10.md)
+protege referências já obtidas à sessão, liga os dois construtores reais ao
+produtor NativeCpu e mantém essa declaração desconhecida. A autorização é
+explícita por chamada, vinculada à reserva/thread e revogada ao encerramento;
+cancelamento/falha não impedem a restauração. Passaram 166 processos GCC/MSVC,
+11 controles, Main/quatro CTests, 182 replays DMA/um controle e 56 épocas de
+editor nas duas disposições do pacote local. IRQ100k preservou RAM/MMIO em
+56 janelas: custo mediano observado de 0,63% no exclusivo e 1,16% no serviço,
+com dispersão; segue aproximadamente 0,31x. Não é ganho de throughput nem
+aceitação de tempo futuro. Pacote textual/leitor e controles conservam a
+evidência. Domínio causal completo, lotes, desempenho sustentado, hardware,
+soak, UI real e distribuição continuam abertos. Meta integral ativa.
+
 R02/R03/R10: [decodificação com validação compartilhada](DECODIFICACAO_COMPARTILHADA_R10.md)
 preserva as guardas públicas e todos os leitores de campos/IRQ/tempo,
 reutilizando o envelope validado na composição privada. O experimento de

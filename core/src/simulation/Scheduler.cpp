@@ -405,7 +405,20 @@ void Scheduler::reserveSpeculationAccess(uint64_t token) {
         throw std::logic_error("accepted-state access is already waiting");
     m_speculationAccessFailed=false;
     m_speculationAccessReserved=true;
-    m_borrowedAccessBlocked->store(true,std::memory_order_release);
+    m_borrowedAccessBlocked->store(AcceptedAccessView::Reserved,std::memory_order_release);
+}
+
+AcceptedAccessPermit Scheduler::speculationAccessPermit(uint64_t token) {
+    std::lock_guard lock(m_mutex);
+    if(!token || token!=m_speculationToken || m_speculationDraining || m_speculationAccessFailed ||
+       m_speculationOwner!=std::this_thread::get_id() || !m_speculationAccessReserved)
+        throw std::logic_error("private CPU access requires its reserved live owner fence");
+    const auto ticket=m_speculationPollState.load(std::memory_order_acquire);
+    refreshSpeculationChangesLocked();
+    if(!ticket || ticket->load(std::memory_order_acquire) || m_speculationChanges)
+        throw std::logic_error("private CPU access requires an uncancelled poll ticket");
+    if(!m_speculationAccessPermit)m_speculationAccessPermit=std::make_shared<std::atomic<bool>>(true);
+    return AcceptedAccessPermit(acceptedAccessView(),m_speculationAccessPermit);
 }
 
 bool Scheduler::admitSpeculationAccessLocked(std::unique_lock<std::mutex>& lock,bool blocking) {
@@ -474,7 +487,9 @@ bool Scheduler::commitSpeculationAt(uint64_t token,uint64_t acceptedNs,const std
     m_speculationOwner={};
     m_speculationAccessReserved=false;
     m_speculationAccessFailed=false;
-    m_borrowedAccessBlocked->store(false,std::memory_order_release);
+    if(m_speculationAccessPermit)m_speculationAccessPermit->store(false,std::memory_order_release);
+    m_speculationAccessPermit.reset();
+    m_borrowedAccessBlocked->store(AcceptedAccessView::Accepted,std::memory_order_release);
     m_speculationAccessWake.notify_all();
     return true;
 }
@@ -518,7 +533,9 @@ void Scheduler::rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock) {
     m_speculationOwner = {};
     m_speculationAccessReserved=false;
     m_speculationAccessFailed=false;
-    m_borrowedAccessBlocked->store(false,std::memory_order_release);
+    if(m_speculationAccessPermit)m_speculationAccessPermit->store(false,std::memory_order_release);
+    m_speculationAccessPermit.reset();
+    m_borrowedAccessBlocked->store(AcceptedAccessView::Accepted,std::memory_order_release);
     m_speculationAccessWake.notify_all();
 }
 

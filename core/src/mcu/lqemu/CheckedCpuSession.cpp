@@ -42,6 +42,8 @@ struct CheckedCpuSession::State {
     bool exitRequestsEnabled=true; // protected by requests, revoked at destruction
     std::shared_ptr<CheckedCpuService> service;
     uint32_t core=0;
+    simulation::AcceptedAccessView acceptedAccess;
+    std::function<bool()> invalidateInput;
 };
 CheckedCpuSession::CheckedCpuSession(const std::filesystem::path& library,const std::string& model,
                                    std::span<const uint8_t> descriptor,Callbacks callbacks)
@@ -60,9 +62,16 @@ CheckedCpuSession::CheckedCpuSession(std::shared_ptr<CheckedCpuService> service,
     if(!service || !callbacks.read || !callbacks.write)throw std::invalid_argument("checked service session requires a service and callbacks");
     m_state->service=std::move(service);m_state->core=core;m_state->callbacks=std::move(callbacks);
 }
+int CheckedCpuSession::setAcceptedAccessGuard(simulation::AcceptedAccessView view,std::function<bool()> invalidate)
+{
+    if(m_state->attempted || m_state->invalidateInput)return -EPERM;
+    if(view.retired() || !invalidate)return -EINVAL;
+    m_state->acceptedAccess=std::move(view);m_state->invalidateInput=std::move(invalidate);return 0;
+}
 int CheckedCpuSession::start()
 {
     if(m_state->attempted)return m_state->owner==std::this_thread::get_id()?-EALREADY:-EPERM;
+    if(m_state->invalidateInput && (!m_state->acceptedAccess.available() || !m_state->invalidateInput()))return -EAGAIN;
     m_state->owner=std::this_thread::get_id();m_state->attempted=true;
     if(m_state->service) {
         LqCpuHost host{m_state.get(),readHost,writeHost};LqCpu *created=nullptr;const LqCpuEngineChecked *api=nullptr;
@@ -175,9 +184,28 @@ int CheckedCpuSession::ownerStatus() const
     if(!m_state->api || !m_state->cpu)return -EBUSY;
     return 0;
 }
+int CheckedCpuSession::accessStatus(bool external,const simulation::AcceptedAccessPermit* permit) const
+{
+    if(const int status=ownerStatus())return status;
+    if(!m_state->invalidateInput)return permit?-EAGAIN:0;
+    const auto& view=m_state->acceptedAccess;
+    if(permit && !external && permit->allows(view))return 0;
+    if(permit || !view.available()){
+        (void)m_state->invalidateInput();
+        return view.retired()?-EPIPE:-EAGAIN;
+    }
+    if(external && !m_state->invalidateInput())return -EPIPE;
+    return 0;
+}
 int CheckedCpuSession::close()
 {
     if(m_state->attempted && m_state->owner!=std::this_thread::get_id())return -EPERM;
+    // Retirement still permits cleanup. A live private probe must restore
+    // before close can release native mappings or callback captures.
+    if(m_state->invalidateInput && !m_state->acceptedAccess.retired()){
+        const bool valid=m_state->invalidateInput();
+        if(!valid || !m_state->acceptedAccess.available())return -EAGAIN;
+    }
     std::lock_guard lock(m_state->requests);
     if(m_state->cpu){
         const int status=m_state->api->close(&m_state->cpu);if(status)return status;
@@ -210,7 +238,7 @@ int CheckedCpuSession::map(uint32_t base,std::shared_ptr<std::vector<uint8_t>> s
 }
 int CheckedCpuSession::mapStorage(uint32_t base,uint32_t size,void* host,std::shared_ptr<void> owner,unsigned access)
 {
-    if(const int status=ownerStatus())return status;
+    if(const int status=accessStatus(true))return status;
     if(!host || !owner || !size)return -EINVAL;
     try {m_state->mappings.push_back(std::move(owner));}catch(const std::bad_alloc&){return -ENOMEM;}
     const int status=m_state->api->map(m_state->cpu,base,size,host,access);
@@ -218,102 +246,102 @@ int CheckedCpuSession::mapStorage(uint32_t base,uint32_t size,void* host,std::sh
     return status;
 }
 int CheckedCpuSession::mapMmio(uint32_t base,uint32_t size,unsigned access)
-{if(const int s=ownerStatus())return s;return m_state->api->map(m_state->cpu,base,size,nullptr,access);}
+{if(const int s=accessStatus(true))return s;return m_state->api->map(m_state->cpu,base,size,nullptr,access);}
 int CheckedCpuSession::reset(LqReset kind)
-{if(const int s=ownerStatus())return s;return m_state->api->reset(m_state->cpu,kind);}
-int CheckedCpuSession::run(uint64_t budget,LqCpuCheckedRun& result)
-{if(const int s=ownerStatus())return s;return m_state->api->run(m_state->cpu,budget,&result);}
-int CheckedCpuSession::idle(uint64_t maximum,LqCpuIdleResult& result)
-{if(const int s=ownerStatus())return s;return m_state->api->idle(m_state->cpu,maximum,&result);}
-int CheckedCpuSession::queryIdle(LqCpuIdleState& result)
-{if(const int s=ownerStatus())return s;return m_state->idleApi?m_state->idleApi->query(m_state->cpu,&result):-ENOTSUP;}
-int CheckedCpuSession::clock(LqCpuClockState& result)
-{if(const int s=ownerStatus())return s;return m_state->clockApi?m_state->clockApi->get(m_state->cpu,&result):-ENOTSUP;}
+{if(const int s=accessStatus(true))return s;return m_state->api->reset(m_state->cpu,kind);}
+int CheckedCpuSession::run(uint64_t budget,LqCpuCheckedRun& result,const simulation::AcceptedAccessPermit* permit)
+{if(const int s=accessStatus(false,permit))return s;return m_state->api->run(m_state->cpu,budget,&result);}
+int CheckedCpuSession::idle(uint64_t maximum,LqCpuIdleResult& result,const simulation::AcceptedAccessPermit* permit)
+{if(const int s=accessStatus(false,permit))return s;return m_state->api->idle(m_state->cpu,maximum,&result);}
+int CheckedCpuSession::queryIdle(LqCpuIdleState& result,const simulation::AcceptedAccessPermit* permit)
+{if(const int s=accessStatus(false,permit))return s;return m_state->idleApi?m_state->idleApi->query(m_state->cpu,&result):-ENOTSUP;}
+int CheckedCpuSession::clock(LqCpuClockState& result,const simulation::AcceptedAccessPermit* permit)
+{if(const int s=accessStatus(false,permit))return s;return m_state->clockApi?m_state->clockApi->get(m_state->cpu,&result):-ENOTSUP;}
 int CheckedCpuSession::setFrequency(uint64_t hz,LqCpuClockState& result)
-{if(const int s=ownerStatus())return s;return m_state->clockApi?m_state->clockApi->set_hz(m_state->cpu,hz,&result):-ENOTSUP;}
+{if(const int s=accessStatus(true))return s;return m_state->clockApi?m_state->clockApi->set_hz(m_state->cpu,hz,&result):-ENOTSUP;}
 int CheckedCpuSession::setIrq(unsigned line,bool level)
-{if(const int s=ownerStatus())return s;return m_state->api->set_irq(m_state->cpu,line,level);}
-int CheckedCpuSession::cycles(uint64_t& value)
-{if(const int s=ownerStatus())return s;return m_state->api->cycles(m_state->cpu,&value);}
-int CheckedCpuSession::getReg(unsigned reg,uint64_t& value,unsigned& bits)
-{if(const int s=ownerStatus())return s;return m_state->api->get_reg(m_state->cpu,reg,&value,&bits);}
+{if(const int s=accessStatus(true))return s;return m_state->api->set_irq(m_state->cpu,line,level);}
+int CheckedCpuSession::cycles(uint64_t& value,const simulation::AcceptedAccessPermit* permit)
+{if(const int s=accessStatus(false,permit))return s;return m_state->api->cycles(m_state->cpu,&value);}
+int CheckedCpuSession::getReg(unsigned reg,uint64_t& value,unsigned& bits,const simulation::AcceptedAccessPermit* permit)
+{if(const int s=accessStatus(false,permit))return s;return m_state->api->get_reg(m_state->cpu,reg,&value,&bits);}
 int CheckedCpuSession::setReg(unsigned reg,uint64_t value)
-{if(const int s=ownerStatus())return s;return m_state->api->set_reg(m_state->cpu,reg,value);}
-int CheckedCpuSession::debugAccess(uint32_t address,void* buffer,size_t length,bool write)
-{if(const int s=ownerStatus())return s;return m_state->api->debug_access(m_state->cpu,address,buffer,length,write);}
+{if(const int s=accessStatus(true))return s;return m_state->api->set_reg(m_state->cpu,reg,value);}
+int CheckedCpuSession::debugAccess(uint32_t address,void* buffer,size_t length,bool write,const simulation::AcceptedAccessPermit* permit)
+{if(const int s=accessStatus(write,permit))return s;return m_state->api->debug_access(m_state->cpu,address,buffer,length,write);}
 int CheckedCpuSession::breakpoint(uint32_t address,bool on)
-{if(const int s=ownerStatus())return s;return m_state->api->breakpoint(m_state->cpu,address,on);}
+{if(const int s=accessStatus(true))return s;return m_state->api->breakpoint(m_state->cpu,address,on);}
 int CheckedCpuSession::watchpoint(uint32_t address,uint32_t size,unsigned access,bool on)
-{if(const int s=ownerStatus())return s;return m_state->api->watchpoint(m_state->cpu,address,size,access,on);}
+{if(const int s=accessStatus(true))return s;return m_state->api->watchpoint(m_state->cpu,address,size,access,on);}
 int CheckedCpuSession::invalidate(uint32_t address,size_t length)
-{if(const int s=ownerStatus())return s;return m_state->api->invalidate(m_state->cpu,address,length);}
-int CheckedCpuSession::save(void* buffer,size_t length,size_t& needed)
-{if(const int s=ownerStatus())return s;return m_state->api->save(m_state->cpu,buffer,length,&needed);}
+{if(const int s=accessStatus(true))return s;return m_state->api->invalidate(m_state->cpu,address,length);}
+int CheckedCpuSession::save(void* buffer,size_t length,size_t& needed,const simulation::AcceptedAccessPermit* permit)
+{if(const int s=accessStatus(false,permit))return s;return m_state->api->save(m_state->cpu,buffer,length,&needed);}
 int CheckedCpuSession::load(const void* buffer,size_t length)
-{if(const int s=ownerStatus())return s;return m_state->api->load(m_state->cpu,buffer,length);}
+{if(const int s=accessStatus(true))return s;return m_state->api->load(m_state->cpu,buffer,length);}
 bool CheckedCpuSession::supportsIoAdmission() const
 {return !ownerStatus() && m_state->ioApi;}
-int CheckedCpuSession::ioAdmission(LqCpuIoAdmissionState& out)
-{if(const int status=ownerStatus())return status;return m_state->ioApi?m_state->ioApi->get(m_state->cpu,&out):-ENOTSUP;}
-int CheckedCpuSession::configureIoAdmission(const LqCpuIoAdmissionConfig& config,LqCpuIoAdmissionState& out)
-{if(const int status=ownerStatus())return status;return m_state->ioApi?m_state->ioApi->configure(m_state->cpu,&config,&out):-ENOTSUP;}
+int CheckedCpuSession::ioAdmission(LqCpuIoAdmissionState& out,const simulation::AcceptedAccessPermit* permit)
+{if(const int status=accessStatus(false,permit))return status;return m_state->ioApi?m_state->ioApi->get(m_state->cpu,&out):-ENOTSUP;}
+int CheckedCpuSession::configureIoAdmission(const LqCpuIoAdmissionConfig& config,LqCpuIoAdmissionState& out,const simulation::AcceptedAccessPermit* permit)
+{if(const int status=accessStatus(false,permit))return status;return m_state->ioApi?m_state->ioApi->configure(m_state->cpu,&config,&out):-ENOTSUP;}
 bool CheckedCpuSession::supportsStepPlanning() const
 {return !ownerStatus() && m_state->stepApi;}
 bool CheckedCpuSession::supportsCheckpoint() const
 {return !ownerStatus() && m_state->checkpointApi;}
 bool CheckedCpuSession::supportsCheckpointPrefix() const
 {return !ownerStatus() && m_state->checkpointPrefixApi;}
-int CheckedCpuSession::beginCheckpointPrefix(const LqCpuCheckpointConfig& config,LqCpuCheckpointState& out)
+int CheckedCpuSession::beginCheckpointPrefix(const LqCpuCheckpointConfig& config,LqCpuCheckpointState& out,const simulation::AcceptedAccessPermit* permit)
 {
-    if(const int status=ownerStatus())return status;
+    if(const int status=accessStatus(false,permit))return status;
     if(!m_state->checkpointPrefixApi)return -ENOTSUP;
     LqCpuCheckpointState next;const int status=m_state->checkpointPrefixApi->base.begin(m_state->cpu,&config,&next);
     if(!status)out=next;return status;
 }
-int CheckedCpuSession::commitCheckpointPrefix(const LqCpuCheckpointResolution& resolution,LqCpuCheckpointState& out)
+int CheckedCpuSession::commitCheckpointPrefix(const LqCpuCheckpointResolution& resolution,LqCpuCheckpointState& out,const simulation::AcceptedAccessPermit* permit)
 {
-    if(const int status=ownerStatus())return status;
+    if(const int status=accessStatus(false,permit))return status;
     if(!m_state->checkpointPrefixApi)return -ENOTSUP;
     LqCpuCheckpointState next;const int status=m_state->checkpointPrefixApi->commit_prefix(m_state->cpu,&resolution,&next);
     if(!status)out=next;return status;
 }
-int CheckedCpuSession::checkpoint(LqCpuCheckpointState& out)
+int CheckedCpuSession::checkpoint(LqCpuCheckpointState& out,const simulation::AcceptedAccessPermit* permit)
 {
-    if(const int status=ownerStatus())return status;
+    if(const int status=accessStatus(false,permit))return status;
     if(!m_state->checkpointApi)return -ENOTSUP;
     LqCpuCheckpointState next;const int status=m_state->checkpointApi->query(m_state->cpu,&next);
     if(!status)out=next;
     return status;
 }
-int CheckedCpuSession::beginCheckpoint(const LqCpuCheckpointConfig& config,LqCpuCheckpointState& out)
+int CheckedCpuSession::beginCheckpoint(const LqCpuCheckpointConfig& config,LqCpuCheckpointState& out,const simulation::AcceptedAccessPermit* permit)
 {
-    if(const int status=ownerStatus())return status;
+    if(const int status=accessStatus(false,permit))return status;
     if(!m_state->checkpointApi)return -ENOTSUP;
     LqCpuCheckpointState next;const int status=m_state->checkpointApi->begin(m_state->cpu,&config,&next);
     if(!status)out=next;
     return status;
 }
-int CheckedCpuSession::resolveCheckpoint(const LqCpuCheckpointResolution& resolution,LqCpuCheckpointState& out)
+int CheckedCpuSession::resolveCheckpoint(const LqCpuCheckpointResolution& resolution,LqCpuCheckpointState& out,const simulation::AcceptedAccessPermit* permit)
 {
-    if(const int status=ownerStatus())return status;
+    if(const int status=accessStatus(false,permit))return status;
     if(!m_state->checkpointApi)return -ENOTSUP;
     LqCpuCheckpointState next;const int status=m_state->checkpointApi->resolve(m_state->cpu,&resolution,&next);
     if(!status)out=next;
     return status;
 }
-int CheckedCpuSession::beginStep(LqCpuStepPlan& out)
-{if(const int s=ownerStatus())return s;return m_state->stepApi?m_state->stepApi->begin(m_state->cpu,&out):-ENOTSUP;}
-int CheckedCpuSession::finishStep(uint64_t token,LqCpuCheckedRun& out)
-{if(const int s=ownerStatus())return s;return m_state->stepApi?m_state->stepApi->finish(m_state->cpu,token,&out):-ENOTSUP;}
-int CheckedCpuSession::cancelStep(uint64_t token)
-{if(const int s=ownerStatus())return s;return m_state->stepApi?m_state->stepApi->cancel(m_state->cpu,token):-ENOTSUP;}
+int CheckedCpuSession::beginStep(LqCpuStepPlan& out,const simulation::AcceptedAccessPermit* permit)
+{if(const int s=accessStatus(false,permit))return s;return m_state->stepApi?m_state->stepApi->begin(m_state->cpu,&out):-ENOTSUP;}
+int CheckedCpuSession::finishStep(uint64_t token,LqCpuCheckedRun& out,const simulation::AcceptedAccessPermit* permit)
+{if(const int s=accessStatus(false,permit))return s;return m_state->stepApi?m_state->stepApi->finish(m_state->cpu,token,&out):-ENOTSUP;}
+int CheckedCpuSession::cancelStep(uint64_t token,const simulation::AcceptedAccessPermit* permit)
+{if(const int s=accessStatus(false,permit))return s;return m_state->stepApi?m_state->stepApi->cancel(m_state->cpu,token):-ENOTSUP;}
 bool CheckedCpuSession::supportsStepEvents() const
 {return !ownerStatus() && m_state->stepEvents;}
-int CheckedCpuSession::completedStepIrq(uint64_t token,uint32_t& line)
-{if(const int s=ownerStatus())return s;return m_state->stepEvents?m_state->stepEvents->completed_irq(m_state->cpu,token,&line):-ENOTSUP;}
-std::exception_ptr CheckedCpuSession::takeCallbackFailure()
+int CheckedCpuSession::completedStepIrq(uint64_t token,uint32_t& line,const simulation::AcceptedAccessPermit* permit)
+{if(const int s=accessStatus(false,permit))return s;return m_state->stepEvents?m_state->stepEvents->completed_irq(m_state->cpu,token,&line):-ENOTSUP;}
+std::exception_ptr CheckedCpuSession::takeCallbackFailure(const simulation::AcceptedAccessPermit* permit)
 {
-    if(ownerStatus())throw std::logic_error("checked CPU callback failure must be read on its owner");
+    if(accessStatus(false,permit))throw std::logic_error("checked CPU callback failure must be read on its owner");
     return std::exchange(m_state->callbackFailure,{});
 }
 uint32_t CheckedCpuSession::readHost(void* opaque,uint32_t address,unsigned size,uint64_t cycle,LqMmioResult* result) noexcept

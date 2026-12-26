@@ -81,6 +81,12 @@ CheckedCpuSession::Callbacks CheckedCpuScheduler::callbacks()
 void CheckedCpuScheduler::initializeTimer()
 {
     if(!m_board.read || !m_board.write || !m_stopped || !m_maximum || !m_hz)throw std::invalid_argument("invalid checked board callbacks/quantum");
+    // Initially unknown: this declares the real CPU without promising that
+    // board inputs, debug or IRQ producers are stable in future Core time.
+    auto input=std::make_shared<simulation::InputDomain::Producer>(
+        m_scheduler.registerInputProducer(simulation::InputDomain::Kind::NativeCpu));
+    if(m_cpu.setAcceptedAccessGuard(m_scheduler.acceptedAccessView(),[input]{return input->invalidate();}))
+        throw std::logic_error("checked CPU accepted-state guard installation failed");
     const std::weak_ptr<std::atomic<bool>> live=m_live;
     const auto wake=[this,live]{if(auto state=live.lock();state && state->load(std::memory_order_acquire))pump();};
     m_timer=(m_continuous || m_discreteAdmission)?simulation::Scheduler::makeSettledTimer(wake):simulation::Scheduler::makeTimer(wake);
