@@ -78,6 +78,14 @@ Atualização de execução: a [baseline checked/Core](BASELINE_IRQ_CHECKED_R10.
 
 A [comparação posterior de idle](IDLE_PLANEJADO_R04.md) usa o mesmo binário e alterna somente o controle por ciclo/deadline. A mediana a 100 kHz passou de 0,03610x para 0,25908x; a 10 kHz foi 2,57816x e a 1 kHz 22,57133x. Esse ganho do recorte WFI não encerra a regressão histórica de outro backend, nem entrega tempo real a 100 kHz ou aceite global de 3x.
 
+Atualização R01/R04/R10: a [barreira de acessos sincronizados](ACESSO_ACEITO_SCHEDULER_R10.md)
+impede que os callbacks protegidos consultem ou alterem RAM futura antes
+do rollback de um probe. Passaram 166 processos e a regressão do editor,
+com históricos preservados. É um requisito de isolamento para lotes:
+não houve benchmark, aumento de grant, aceitação atômica ou demonstração
+de correção de IRQ100k. Outros produtores/observadores ainda precisam
+participar da reserva completa antes da integração de desempenho.
+
 ## Medido versus proposto
 
 | Evidência | Resultado | O que não comprova |

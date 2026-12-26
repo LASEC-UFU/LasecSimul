@@ -4,6 +4,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 import argparse
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 from native_packet_sdk import sha, save, environment
@@ -31,6 +32,8 @@ def main():
         frontier=project/'core/test/core/simulation/SchedulerSpeculationFrontierTest.cpp',
         interrupt=project/'core/test/core/simulation/SchedulerSpeculationInterruptTest.cpp',
         poll=project/'core/test/core/simulation/SchedulerSpeculationPollTest.cpp',
+        access=project/'core/test/core/simulation/SchedulerSpeculationAccessTest.cpp',
+        accessnative=project/'engine/tests/core_checked_access_reservation.cpp',
         retention=project/'core/test/core/simulation/SchedulerOwnerRetentionTest.cpp',
         fence=project/'engine/tests/core_checked_scheduler_checkpoint.cpp',causal=project/'engine/tests/core_checked_causal_inputs.cpp')
     dll=a.checkpoint.resolve().parent/'normal/checkpoint-api.dll';assert sha(dll)==checkpoint['artifacts'][str(dll)]
@@ -38,6 +41,8 @@ def main():
     inputs={str(f.resolve()):sha(f) for f in [a.native,a.checkpoint,a.fence,a.causal,Path(__file__),
         project/'engine/integration/qemu-static/test_causal_inputs.py',dll,descriptor,*sources.values()]}
     artifacts,generated,closures,reused,commands={},{},{},{},[]
+    for source in [*sources.values(),project/'core/src/simulation/Scheduler.hpp',Path(__file__).resolve()]:
+        copy=out/'source'/source.relative_to(project);copy.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,copy)
     cache=None
     if a.reuse_objects:
         cache=json.loads(a.reuse_objects.read_text(encoding='utf-8'));assert cache['passed'] and cache['coreObjectsReusedPerCompiler']==0
@@ -93,14 +98,20 @@ def main():
             for f in deps:closures[str(f.resolve())]=sha(f)
             generated[str(dep)]=sha(dep);artifacts[str(obj)]=sha(obj);objects[label][kind]=obj
             if kind in ('scheduler','session','service'):continue
-            exe=folder/(kind+'.exe');linked=[objects[label]['scheduler'],obj]+([objects[label]['session'],objects[label]['service']] if kind in ('fence','causal') else [])
-            flags=[*(['-municode'] if kind in ('fence','causal') else []),'-static-libgcc','-static-libstdc++',*linked,'-o',exe] if label=='gcc' else ['/nologo',*linked,'/Fe'+str(exe)]
+            exe=folder/(kind+'.exe');linked=[objects[label]['scheduler'],obj]+([objects[label]['session'],objects[label]['service']] if kind in ('fence','causal','accessnative') else [])
+            flags=[*(['-municode'] if kind in ('fence','causal','accessnative') else []),'-static-libgcc','-static-libstdc++',*linked,'-o',exe] if label=='gcc' else ['/nologo',*linked,'/Fe'+str(exe)]
             run('link-'+label+'-'+kind,[compiler,*flags],run_env);artifacts[str(exe)]=sha(exe);executables[label,kind]=exe
     for label in ('gcc','msvc'):
         body=run('frontier-'+label,[executables[label,'frontier']]);assert 'Scheduler speculation frontier passed: scenarios=16' in body
         body=run('retention-'+label,[executables[label,'retention']]);assert 'Scheduler resident owner: identity=stable' in body
         body=run('interrupt-'+label,[executables[label,'interrupt']]);assert 'Scheduler speculation interrupt passed:' in body
         body=run('poll-unit-'+label,[executables[label,'poll']]);assert 'Scheduler speculation poll passed: scenarios=11 nativeCalls=0' in body
+        body=run('access-unit-'+label,[executables[label,'access']]);assert 'Scheduler speculation access passed: scenarios=10 speculativeReads=0' in body
+    for hz in (12000000,16000000,168000000):
+        for label in ('gcc','msvc'):
+            for mode in ('reader','writer','try','failure'):
+                body=run('access-native-'+label+'-'+str(hz)+'-'+mode,[executables[label,'accessnative'],dll,descriptor,hz,mode])
+                assert 'Native access reservation passed:' in body and 'RAM=128KiB registers=16 exactClock=1 MMIO=0' in body and 'quarantined' not in body
     observations=[]
     for hz in (12000000,16000000,168000000):
         traces=[];states=[]
@@ -186,6 +197,18 @@ def main():
         artifacts[str(obj)]=sha(obj);artifacts[str(exe)]=sha(exe)
         result=run('mutation-'+name,[exe,scenario],negative=True);assert unit+' line' in result
         mutations.append(dict(name=name,scenario=scenario,detected=True))
+    for name,old,new in (
+        ('omit-blocking-access','if (m_speculationAccessReserved) const_cast<Scheduler*>(this)->admitSpeculationAccessLocked(lock,true);','if (false) const_cast<Scheduler*>(this)->admitSpeculationAccessLocked(lock,true);'),
+        ('omit-try-access','if (m_speculationAccessReserved && !const_cast<Scheduler*>(this)->admitSpeculationAccessLocked(lock,false)) return std::nullopt;','if (false) return std::nullopt;')):
+        folder=out/name;(folder/'simulation').mkdir(parents=True)
+        source=folder/'simulation/Scheduler.cpp';local_header=folder/'simulation/Scheduler.hpp'
+        text=header.read_text(encoding='utf-8');assert text.count(old)==1
+        source.write_text(body,encoding='utf-8',newline='\n');local_header.write_text(text.replace(old,new),encoding='utf-8',newline='\n')
+        for f in (source,local_header):generated[str(f)]=sha(f)
+        exe=folder/'mutant.exe';run('compile-link-'+name,[gcc,'-std=c++20','-O2','-Wno-volatile',*['-I'+str(f) for f in [folder,*includes,header.parent]],
+            source,sources['access'],'-static-libgcc','-static-libstdc++','-o',exe])
+        artifacts[str(exe)]=sha(exe);result=run('mutation-'+name,[exe],negative=True);assert 'access line' in result
+        mutations.append(dict(name=name,scenario='accepted-access',detected=True))
     for group in (inputs,generated,artifacts,closures,reused):
         for f,h in group.items():assert sha(f)==h,f
     for r in (prior,causal,checkpoint):
@@ -196,14 +219,15 @@ def main():
         for group in ('generated','artifacts'):
             for f,h in cache[group].items():assert sha(f)==h,f
     save(out/'report.json',dict(passed=True,inputs=inputs,generated=generated,artifacts=artifacts,closures=closures,reusedObjects=reused,commands=commands,
-        observations=observations,preemptions=preemptions,polling=polling,fenceObservations=fence_observations,mutations=mutations,functionalProcesses=138,
+        observations=observations,preemptions=preemptions,polling=polling,fenceObservations=fence_observations,mutations=mutations,functionalProcesses=166,
         pollUnitProcesses=2,pollProcesses=42,pollScenariosPerCompiler=11,
         interruptProcesses=2,preemptionProcesses=12,
-        frontierProcesses=2,frontierScenariosPerCompiler=16,retentionProcesses=2,causalProcesses=18,fenceProcesses=54,mutationProcesses=4,
+        frontierProcesses=2,frontierScenariosPerCompiler=16,retentionProcesses=2,causalProcesses=18,fenceProcesses=54,mutationProcesses=6,
+        accessUnitProcesses=2,accessNativeProcesses=24,acceptedAccessGateImplemented=True,
         byteExactTraces=True,priorCausalTracesEqual=True,coreObjectsRebuiltPerCompiler=len(sources)-len(reused)//2,coreObjectsReusedPerCompiler=len(reused)//2,
         compilerJobs=1,nativeRebuild=False,providerPromoted=False,atomicAcceptanceImplemented=False,
         continuousBatchReservationImplemented=False,fullAuditComplete=False))
-    print(json.dumps(dict(passed=True,functionalProcesses=138,compilers=['gcc','msvc'])))
+    print(json.dumps(dict(passed=True,functionalProcesses=166,compilers=['gcc','msvc'])))
 
 
 if __name__=='__main__':main()

@@ -1,5 +1,21 @@
 # Execução da proposta auditada
 
+R01/R04/R10: [barreira para acesso aceito durante probes](ACESSO_ACEITO_SCHEDULER_R10.md)
+protege synchronized/trySynchronized por opt-in antes de CPU/RAM privadas.
+Leitor/escritor cancela o ticket, espera restauração ou recebe recusa;
+falha mantém a barreira e permite retry. Renovação não passa à frente de
+acessos pendentes. Passaram 166 processos GCC/MSVC: os 138 anteriores,
+dois de dez cenários de acesso, 24 nativos com RAM/16 registradores/clock
+comparados e dois mutantes novos. Onze unidades por compilador na base;
+refinamento recompila duas e reutiliza nove por closure. Main recompilado,
+32 épocas/18 processos no editor conservaram históricos do aceite anterior.
+Publicadas 221 entradas textuais, máximo de dois compiladores simultâneos,
+sem rebuild nativo/benchmark ou mudança de grants. Não cobre outros mutexes
+ou aliases brutos, nem aceitação atômica/reserva contínua completa. Integração
+de lotes/ganho, IRQ100k, sete plataformas/fidelidade, lifecycle, velocidades
+e soak globais e SDK/fontes/notices/CI/distribuição continuam pendentes.
+A meta integral permanece ativa.
+
 R07/R09: [tempo Arduino e gráficos no editor](AVR_TEMPO_ARDUINO_EDITOR_R07.md)
 executa sketch Uno/Leonardo com main/init originais, digitalWrite/delay/
 micros/millis e sem injeção de SRAM. Acrescenta a família MUL de seis

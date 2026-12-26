@@ -185,6 +185,7 @@ public:
         SpeculationRevisionExhausted = 1u << 8,
         SpeculationInterruptRequested = 1u << 9,
         SpeculationInterruptFailed = 1u << 10,
+        SpeculationAccessRequested = 1u << 11,
     };
     struct SpeculationFrontier {
         uint64_t token = 0;
@@ -217,6 +218,16 @@ public:
      * runners must bound each quantum before polling. Tickets stay cancelled
      * after a rollback attempt, even if restoration must be retried. */
     SpeculationPoll speculationPoll(uint64_t token);
+    /** Opt-in gate for synchronized/trySynchronized access to accepted state.
+     * Arm on the live owner BEFORE mutating private CPU/RAM, with an active
+     * poll ticket. A foreign accessor cancels that ticket; blocking access
+     * waits until owner rollback completes, try access returns no value.
+     * Owner access during the probe refuses (never restore inside native run).
+     * The rollback owner may use these locks while restoring. Failure wakes
+     * readers with an exception and keeps the gate closed until retry succeeds.
+     * Borrowed views must not escape the protected callback. This does NOT
+     * reserve other board locks/raw buffers or authorize future acceptance. */
+    void reserveSpeculationAccess(uint64_t token);
     /** Arma no instante `timeNs` (kTimerOff desarma). Quem decide o prazo sob o próprio mutex e só depois chama
      * aqui numera as decisões em `version`: uma mais velha que chegue atrasada não desfaz a mais nova. O callback
      * já retirado da fila por outra thread ainda roda: o dono confere o prazo dele. */
@@ -401,6 +412,12 @@ public:
         // do próximo ciclo (ver start()).
         m_externalLockWaiters.fetch_add(1, std::memory_order_seq_cst);
         std::unique_lock<std::mutex> lock(m_mutex);
+        try {
+            if (m_speculationAccessReserved) const_cast<Scheduler*>(this)->admitSpeculationAccessLocked(lock,true);
+        } catch (...) {
+            m_externalLockWaiters.fetch_sub(1, std::memory_order_release);
+            throw;
+        }
         m_externalLockWaiters.fetch_sub(1, std::memory_order_release);
         return std::forward<Fn>(fn)();
     }
@@ -408,6 +425,7 @@ public:
     auto trySynchronized(Fn&& fn) const -> std::optional<std::invoke_result_t<Fn>> {
         std::unique_lock<std::mutex> lock(m_mutex, std::try_to_lock);
         if (!lock.owns_lock()) return std::nullopt;
+        if (m_speculationAccessReserved && !const_cast<Scheduler*>(this)->admitSpeculationAccessLocked(lock,false)) return std::nullopt;
         std::optional<std::invoke_result_t<Fn>> result;
         result.emplace(std::invoke(std::forward<Fn>(fn)));
         return result;
@@ -584,6 +602,7 @@ private:
     /** Roda o próximo evento da fila. Devolve false quando ele declarou não ter mudado nada (noteQuietEvent()). */
     bool processNextEventLocked(std::unique_lock<std::mutex>& lock);
     void rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock);
+    bool admitSpeculationAccessLocked(std::unique_lock<std::mutex>& lock,bool blocking);
     void refreshSpeculationChangesLocked();
     void cancelSpeculationPoll() noexcept {
         if (!m_speculationPollArmed.load(std::memory_order_acquire)) return;
@@ -629,6 +648,9 @@ private:
     std::thread::id m_speculationOwner;
     std::thread::id m_settledCallbackOwner;
     bool m_speculationDraining = false;
+    bool m_speculationAccessReserved = false;
+    bool m_speculationAccessFailed = false;
+    std::condition_variable m_speculationAccessWake;
     uint64_t m_nowNs = 0;
     std::atomic<uint64_t> m_nowSnapshotNs{0};
     std::atomic<uint64_t> m_resetGeneration{0};

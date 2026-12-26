@@ -338,6 +338,37 @@ void Scheduler::refreshSpeculationChangesLocked() {
     m_speculationChanges |= changes;
 }
 
+void Scheduler::reserveSpeculationAccess(uint64_t token) {
+    std::lock_guard lock(m_mutex);
+    if (!token || token!=m_speculationToken || m_speculationDraining ||
+        m_speculationOwner!=std::this_thread::get_id() || m_speculationAccessReserved)
+        throw std::logic_error("access reservation requires its live exclusive owner token");
+    const auto ticket=m_speculationPollState.load(std::memory_order_acquire);
+    refreshSpeculationChangesLocked();
+    if (!ticket || ticket->load(std::memory_order_acquire) || m_speculationChanges)
+        throw std::logic_error("access reservation requires an uncancelled poll ticket");
+    // Do not renew a reservation ahead of readers/writers released by the
+    // preceding rollback. Their protected callback must linearize first.
+    if (m_externalLockWaiters.load(std::memory_order_acquire))
+        throw std::logic_error("accepted-state access is already waiting");
+    m_speculationAccessFailed=false;
+    m_speculationAccessReserved=true;
+}
+
+bool Scheduler::admitSpeculationAccessLocked(std::unique_lock<std::mutex>& lock,bool blocking) {
+    if (!m_speculationAccessReserved) return true;
+    if (m_speculationOwner==std::this_thread::get_id() && m_speculationDraining) return true;
+    m_speculationChanges|=SpeculationAccessRequested;
+    cancelSpeculationPoll();
+    if (!blocking) return false;
+    if (m_speculationOwner==std::this_thread::get_id())
+        throw std::logic_error("owner accepted-state access during a private probe");
+    m_speculationAccessWake.wait(lock,[this]{return !m_speculationAccessReserved || m_speculationAccessFailed;});
+    if (m_speculationAccessFailed)
+        throw std::runtime_error("accepted state unavailable after speculation rollback failure");
+    return true;
+}
+
 void Scheduler::rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock) {
     if (m_speculationDraining)
         throw std::logic_error("recursive speculation rollback");
@@ -364,12 +395,19 @@ void Scheduler::rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock) {
         if (interrupt && interrupt->invoked.load(std::memory_order_acquire)) m_speculationChanges |= SpeculationInterruptRequested;
         if (interrupt && interrupt->failed.load(std::memory_order_acquire)) m_speculationChanges |= SpeculationInterruptFailed;
         m_speculationDraining = false;
+        if (m_speculationAccessReserved) {
+            m_speculationAccessFailed=true;
+            m_speculationAccessWake.notify_all();
+        }
         throw;
     }
     lock.lock();
     m_speculationDraining = false;
     m_speculationToken = 0;
     m_speculationOwner = {};
+    m_speculationAccessReserved=false;
+    m_speculationAccessFailed=false;
+    m_speculationAccessWake.notify_all();
 }
 
 void Scheduler::rollbackSpeculation(uint64_t token) {
