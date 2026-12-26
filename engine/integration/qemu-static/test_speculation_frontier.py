@@ -30,6 +30,7 @@ def main():
         session=project/'core/src/mcu/lqemu/CheckedCpuSession.cpp',service=project/'core/src/mcu/lqemu/CheckedCpuService.cpp',
         frontier=project/'core/test/core/simulation/SchedulerSpeculationFrontierTest.cpp',
         interrupt=project/'core/test/core/simulation/SchedulerSpeculationInterruptTest.cpp',
+        poll=project/'core/test/core/simulation/SchedulerSpeculationPollTest.cpp',
         retention=project/'core/test/core/simulation/SchedulerOwnerRetentionTest.cpp',
         fence=project/'engine/tests/core_checked_scheduler_checkpoint.cpp',causal=project/'engine/tests/core_checked_causal_inputs.cpp')
     dll=a.checkpoint.resolve().parent/'normal/checkpoint-api.dll';assert sha(dll)==checkpoint['artifacts'][str(dll)]
@@ -99,6 +100,7 @@ def main():
         body=run('frontier-'+label,[executables[label,'frontier']]);assert 'Scheduler speculation frontier passed: scenarios=16' in body
         body=run('retention-'+label,[executables[label,'retention']]);assert 'Scheduler resident owner: identity=stable' in body
         body=run('interrupt-'+label,[executables[label,'interrupt']]);assert 'Scheduler speculation interrupt passed:' in body
+        body=run('poll-unit-'+label,[executables[label,'poll']]);assert 'Scheduler speculation poll passed: scenarios=11 nativeCalls=0' in body
     observations=[]
     for hz in (12000000,16000000,168000000):
         traces=[];states=[]
@@ -134,6 +136,24 @@ def main():
                     assert evidence['nativeExit'] and evidence['requestInsideCall']
                 preemptions.append(dict(compiler=label,hz=hz,mode=mode,state=state,traceSha256=sha(trace),evidence=evidence))
         assert all(t==traces[0] for t in traces) and all(s==states[0] for s in states)
+    polling=[]
+    for hz in (12000000,16000000,168000000):
+        traces=[];states=[]
+        for label in ('gcc','msvc'):
+            for mode in ('poll-baseline','poll-command','poll-dirty','poll-pause','poll-artifact','poll-limit','poll-unlocked'):
+                trace=out/(label+'-'+str(hz)+'-'+mode+'.trace')
+                body=run('poll-native-'+label+'-'+str(hz)+'-'+mode,[executables[label,'causal'],dll,descriptor,hz,mode,trace])
+                assert 'Causal input replay passed; weak exit requester retired' in body and 'quarantined' not in body and 'pending=0' in body
+                state=json.loads(next(s.split('=',1)[1] for s in body.splitlines() if s.startswith('causalInputs=')))
+                assert state['cycles']==401 and state['irqCount']==2 and not state['systickCount']
+                data=trace.read_bytes();decode_trace(data,hz);traces.append(data);states.append(state);artifacts[str(trace)]=sha(trace)
+                evidence=None
+                if mode!='poll-baseline':
+                    evidence=json.loads(next(s.split('=',1)[1] for s in body.splitlines() if s.startswith('pollEvidence=')))
+                    assert 0<evidence['privateCycles']<evidence['limit']==64000000 and not evidence['nativeInterruptCalls']
+                    assert evidence['cancelledUnderCoreLock'] and 0<=evidence['privateCycles']-evidence['publishedAtCancel']<=evidence['quantum']==1024
+                polling.append(dict(compiler=label,hz=hz,mode=mode,state=state,traceSha256=sha(trace),evidence=evidence))
+        assert all(t==traces[0] for t in traces) and all(s==states[0] for s in states)
     fence_observations=[]
     for hz in (12000000,16000000,168000000):
         states=[];rams=[]
@@ -152,7 +172,8 @@ def main():
     for name,old,new,target,scenario in (
         ('omit-queue-validation','if (m_queueRevision != m_speculationQueueRevision)', 'if (false)','source','unlocked'),
         ('omit-work-generation','if (m_workGeneration.load(std::memory_order_acquire) != m_speculationWorkGeneration)', 'if (false)','source','pause-resume'),
-        ('omit-interrupt-call','try { interrupt->callback(); }','try { (void)interrupt; }','source','interrupt')):
+        ('omit-interrupt-call','try { interrupt->callback(); }','try { (void)interrupt; }','source','interrupt'),
+        ('omit-poll-publication','if (flag) flag->store(true,std::memory_order_release);','(void)flag;','source','poll')):
         folder=out/name;folder.mkdir();source=folder/'Scheduler.cpp';local_header=folder/'Scheduler.hpp'
         text=header.read_text(encoding='utf-8');assert (text if target=='header' else body).count(old)==1
         source.write_text(body.replace(old,new) if target=='source' else body,encoding='utf-8',newline='\n')
@@ -160,7 +181,7 @@ def main():
         for f in (source,local_header):generated[str(f)]=sha(f)
         obj=folder/'Scheduler.obj';exe=folder/'mutant.exe'
         run('compile-'+name,[gcc,'-std=c++20','-O2','-Wno-volatile',*['-I'+str(f) for f in includes+[header.parent]],'-c',source,'-o',obj])
-        unit='interrupt' if scenario=='interrupt' else 'frontier'
+        unit=scenario if scenario in ('interrupt','poll') else 'frontier'
         run('link-'+name,[gcc,'-static-libgcc','-static-libstdc++',obj,objects['gcc'][unit],'-o',exe])
         artifacts[str(obj)]=sha(obj);artifacts[str(exe)]=sha(exe)
         result=run('mutation-'+name,[exe,scenario],negative=True);assert unit+' line' in result
@@ -175,13 +196,14 @@ def main():
         for group in ('generated','artifacts'):
             for f,h in cache[group].items():assert sha(f)==h,f
     save(out/'report.json',dict(passed=True,inputs=inputs,generated=generated,artifacts=artifacts,closures=closures,reusedObjects=reused,commands=commands,
-        observations=observations,preemptions=preemptions,fenceObservations=fence_observations,mutations=mutations,functionalProcesses=93,
+        observations=observations,preemptions=preemptions,polling=polling,fenceObservations=fence_observations,mutations=mutations,functionalProcesses=138,
+        pollUnitProcesses=2,pollProcesses=42,pollScenariosPerCompiler=11,
         interruptProcesses=2,preemptionProcesses=12,
-        frontierProcesses=2,frontierScenariosPerCompiler=16,retentionProcesses=2,causalProcesses=18,fenceProcesses=54,mutationProcesses=3,
-        byteExactTraces=True,priorCausalTracesEqual=True,coreObjectsRebuiltPerCompiler=8-len(reused)//2,coreObjectsReusedPerCompiler=len(reused)//2,
+        frontierProcesses=2,frontierScenariosPerCompiler=16,retentionProcesses=2,causalProcesses=18,fenceProcesses=54,mutationProcesses=4,
+        byteExactTraces=True,priorCausalTracesEqual=True,coreObjectsRebuiltPerCompiler=len(sources)-len(reused)//2,coreObjectsReusedPerCompiler=len(reused)//2,
         compilerJobs=1,nativeRebuild=False,providerPromoted=False,atomicAcceptanceImplemented=False,
         continuousBatchReservationImplemented=False,fullAuditComplete=False))
-    print(json.dumps(dict(passed=True,functionalProcesses=93,compilers=['gcc','msvc'])))
+    print(json.dumps(dict(passed=True,functionalProcesses=138,compilers=['gcc','msvc'])))
 
 
 if __name__=='__main__':main()

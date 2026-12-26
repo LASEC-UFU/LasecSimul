@@ -46,8 +46,11 @@ static void write(CheckedCpuSession& cpu,uint32_t address,uint32_t value) {
 int wmain(int argc,wchar_t** argv) {
     CHECK(argc==6);SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOOPENFILEERRORBOX);
     const uint64_t hz=std::wcstoull(argv[3],nullptr,10);
-    const std::wstring mode=argv[4];const bool preempt=mode==L"preempt",preemptProfile=preempt || mode==L"preempt-baseline";
-    const bool probe=mode==L"probe" || mode==L"cancel" || preempt,cancel=mode==L"cancel";
+    const std::wstring mode=argv[4];const bool preempt=mode==L"preempt";
+    const bool cooperative=mode==L"poll-command" || mode==L"poll-dirty" || mode==L"poll-pause" ||
+        mode==L"poll-artifact" || mode==L"poll-limit" || mode==L"poll-unlocked";
+    const bool preemptProfile=preempt || mode==L"preempt-baseline" || cooperative || mode==L"poll-baseline";
+    const bool probe=mode==L"probe" || mode==L"cancel" || preempt || cooperative,cancel=mode==L"cancel";
     CHECK(mode==L"baseline" || mode==L"probe" || cancel || preemptProfile);
     CHECK(hz==12000000 || hz==16000000 || hz==168000000);
     std::ifstream input(std::filesystem::path(argv[2]),std::ios::binary);
@@ -61,7 +64,7 @@ int wmain(int argc,wchar_t** argv) {
     std::memcpy(flash->data()+0x100,loop,sizeof(loop));put(*flash,0x114,0x20000000);
     std::memcpy(flash->data()+0x200,systick,sizeof(systick));std::memcpy(flash->data()+0x240,irq,sizeof(irq));put(*flash,0x250,0x40000000);
     bool insideProbe=false,clearIrq=false;unsigned mmio=0,producers=0,observers=0,rollbacks=0;uint64_t done=0;
-    Scheduler scheduler(1,[]{return false;});
+    Scheduler* active=nullptr;Scheduler scheduler(1,[&]{active->dirtySet().clear();return false;});active=&scheduler;
     std::ofstream trace(std::filesystem::path(argv[5]),std::ios::binary);CHECK(trace);
     auto record=[&](uint64_t value){trace.write(reinterpret_cast<const char*>(&value),sizeof(value));CHECK(trace);};
     auto owned=std::make_unique<CheckedCpuSession>(argv[1],"cortex-m4f",chip,CheckedCpuSession::Callbacks{
@@ -116,7 +119,8 @@ int wmain(int argc,wchar_t** argv) {
     auto open=Scheduler::makeSettledTimer([&,opened]{
         uint64_t rollbackToken=0;
         constexpr uint64_t limit=64000000;
-        const uint64_t lookahead=preempt?limit:80;
+        const uint64_t lookahead=(preempt || cooperative)?limit:80;
+        Scheduler::SpeculationPoll poll;
         auto interrupts=std::make_shared<std::atomic<unsigned>>(0);
         auto nativeCall=std::make_shared<std::atomic<bool>>(false);
         if(probe) {
@@ -132,9 +136,10 @@ int wmain(int argc,wchar_t** argv) {
             },std::move(interrupt));
             const auto frontier=scheduler.speculationFrontier(rollbackToken,edge(lookahead));
             CHECK(!frontier.invalidated() && frontier.openedNs==0 && frontier.deadlineNs==edge(lookahead));
+            if(cooperative){poll=scheduler.speculationPoll(rollbackToken);CHECK(!poll.cancelled());}
             LqCpuCheckpointConfig c{sizeof(c),LQ_CPU_CHECKPOINT_EXPERIMENTAL,initial.generation,16*1024*1024,0,0};
             CHECK(!cpu.beginCheckpoint(c,*opened) && opened->maximum_cycles>=lookahead);insideProbe=true;
-            if(!preempt)run(cpu,80);
+            if(!preempt && !cooperative)run(cpu,80);
         }
         uint64_t privateCycles=0;
         if(preempt){
@@ -155,11 +160,36 @@ int wmain(int argc,wchar_t** argv) {
             std::printf("preemptionEvidence={\"privateCycles\":%llu,\"limit\":%llu,\"interruptCalls\":1,\"nativeExit\":true,\"requestInsideCall\":true}\n",
                 (unsigned long long)privateCycles,(unsigned long long)limit);
         }
+        if(cooperative){
+            constexpr uint64_t quantum=1024;std::atomic<bool> running{false};
+            std::atomic<uint64_t> completed{0},atCancel{0};
+            std::thread producer([&]{while(!running.load(std::memory_order_acquire))running.wait(false);
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                scheduler.synchronized([&]{
+                    if(mode==L"poll-command")scheduler.notifyCommandPending();
+                    else if(mode==L"poll-dirty")scheduler.markDirty(0);
+                    else if(mode==L"poll-pause"){scheduler.pause();scheduler.resume();}
+                    else if(mode==L"poll-artifact")scheduler.notifyArtifactNews();
+                    else if(mode==L"poll-limit")scheduler.notifyAdvanceLimitChanged();
+                    else scheduler.scheduleEventUnlocked(edge(200),[]{});
+                    CHECK(poll.cancelled());atCancel.store(completed.load());
+                });
+                queueInputs();
+            });
+            running.store(true,std::memory_order_release);running.notify_all();
+            while(!poll.cancelled() && privateCycles<limit){
+                const auto count=std::min(quantum,limit-privateCycles);run(cpu,count);privateCycles+=count;completed.store(privateCycles);
+            }
+            producer.join();CHECK(privateCycles>0 && privateCycles<limit && !interrupts->load());
+            CHECK(privateCycles>=atCancel.load() && privateCycles-atCancel.load()<=quantum);
+            std::printf("pollEvidence={\"privateCycles\":%llu,\"publishedAtCancel\":%llu,\"limit\":%llu,\"quantum\":1024,\"nativeInterruptCalls\":0,\"cancelledUnderCoreLock\":true}\n",
+                (unsigned long long)privateCycles,(unsigned long long)atCancel.load(),(unsigned long long)limit);
+        }
         if(probe){
             CHECK(*ram!=saved && reg(cpu,0)!=savedRegs[0]);
         }
         // The preemption profile queues while native run is still in flight.
-        if(!preempt){std::thread producer([&]{queueInputs();if(cancel)CHECK(requester());});producer.join();}
+        if(!preempt && !cooperative){std::thread producer([&]{queueInputs();if(cancel)CHECK(requester());});producer.join();}
         if(probe){
             const auto frontier=scheduler.speculationFrontier(rollbackToken,edge(lookahead));
             CHECK(frontier.invalidated() && frontier.deadlineNs==edge(41));
@@ -170,6 +200,7 @@ int wmain(int argc,wchar_t** argv) {
         scheduler.setTimer(pump,edge(1),LockstepSync::Soft,1);
         // Resolve after observing invalidation, before accepting any input.
         if(probe)scheduler.rollbackSpeculation(rollbackToken);
+        if(cooperative)CHECK(poll.cancelled());
     });
     scheduler.setTimer(open,0,LockstepSync::Soft,1);
     scheduler.runUntil(edge(384));

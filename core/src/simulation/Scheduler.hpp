@@ -200,6 +200,23 @@ public:
      * acceptance lease or permission to skip solver/producer callbacks.
      * No work or native callback is executed by this query. */
     SpeculationFrontier speculationFrontier(uint64_t token,uint64_t requestedDeadlineNs);
+    class SpeculationPoll {
+    public:
+        SpeculationPoll() = default;
+        /** Atomic read only; does not access Scheduler or native state.
+         * Empty and retired tickets are cancelled. A false result grants
+         * no acceptance and does not replace the full frontier query. */
+        bool cancelled() const { return !m_flag || m_flag->load(std::memory_order_acquire); }
+    private:
+        friend class Scheduler;
+        explicit SpeculationPoll(std::shared_ptr<const std::atomic<bool>> flag):m_flag(std::move(flag)) {}
+        std::shared_ptr<const std::atomic<bool>> m_flag;
+    };
+    /** Create on the live fence's owner, then copy/read on any thread.
+     * Scheduler notifications only set a bit, even under m_mutex. Native
+     * runners must bound each quantum before polling. Tickets stay cancelled
+     * after a rollback attempt, even if restoration must be retried. */
+    SpeculationPoll speculationPoll(uint64_t token);
     /** Arma no instante `timeNs` (kTimerOff desarma). Quem decide o prazo sob o próprio mutex e só depois chama
      * aqui numera as decisões em `version`: uma mais velha que chegue atrasada não desfaz a mais nova. O callback
      * já retirado da fila por outra thread ainda roda: o dono confere o prazo dele. */
@@ -301,6 +318,7 @@ public:
      * timeout de 5ms volta a ser só uma rede de segurança, não o caminho comum. */
     void notifyAdvanceLimitChanged() {
         m_advanceLimitGeneration.fetch_add(1, std::memory_order_release);
+        cancelSpeculationPoll();
         if (isCurrentThreadWorker()) return; // só ela espera, e não está esperando
         // Passar pelo mutex fecha a janela entre o predicado da worker (avaliado com ele travado)
         // e o bloqueio: sem isto o notify podia cair nela e a espera de pacing durava o quantum
@@ -540,6 +558,7 @@ private:
     void pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, LockstepSync sync);
     void publishQueueLocked() {
         if (m_queueRevision != UINT64_MAX) ++m_queueRevision;
+        cancelSpeculationPoll();
         m_pendingEventSnapshot.store(m_events.size(), std::memory_order_relaxed);
         m_nextEventSnapshotNs.store(m_events.nextTimeNs(), std::memory_order_release);
         m_nextHardEventSnapshotNs.store(m_events.nextHardTimeNs(), std::memory_order_release);
@@ -547,6 +566,7 @@ private:
     }
     void signalWorkAvailable() {
         m_workGeneration.fetch_add(1, std::memory_order_seq_cst);
+        cancelSpeculationPoll();
         if (isCurrentThreadWorker()) return; // só ela espera por trabalho, e ela está aqui
         m_workGeneration.notify_all();
         // As esperas temporizadas em m_pacingWake (pacing e teto) também precisam ver trabalho
@@ -564,6 +584,12 @@ private:
     /** Roda o próximo evento da fila. Devolve false quando ele declarou não ter mudado nada (noteQuietEvent()). */
     bool processNextEventLocked(std::unique_lock<std::mutex>& lock);
     void rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock);
+    void refreshSpeculationChangesLocked();
+    void cancelSpeculationPoll() noexcept {
+        if (!m_speculationPollArmed.load(std::memory_order_acquire)) return;
+        cancelPublishedSpeculationPoll();
+    }
+    void cancelPublishedSpeculationPoll() noexcept;
     void interruptSpeculation();
     struct SpeculationInterrupt;
     void setNowLocked(uint64_t timeNs) {
@@ -597,6 +623,9 @@ private:
     uint32_t m_speculationChanges = 0;
     std::shared_ptr<SpeculationInterrupt> m_speculationInterrupt;
     std::atomic<bool> m_speculationInterruptArmed{false};
+    std::atomic<std::shared_ptr<std::atomic<bool>>> m_speculationPollState{};
+    std::atomic<bool> m_speculationPollArmed{false};
+    bool m_speculationPollIssued = false;
     std::thread::id m_speculationOwner;
     std::thread::id m_settledCallbackOwner;
     bool m_speculationDraining = false;

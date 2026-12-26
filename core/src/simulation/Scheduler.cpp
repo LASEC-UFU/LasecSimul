@@ -271,6 +271,7 @@ uint64_t Scheduler::guardSpeculation(std::function<void()> rollback,std::functio
     m_speculationOpenedNs = m_nowNs;
     m_speculationDeadlineNs = UINT64_MAX;
     m_speculationChanges = 0;
+    m_speculationPollIssued = false;
     m_speculationInterrupt = std::move(borrower);
     m_speculationInterruptArmed.store(bool(m_speculationInterrupt),std::memory_order_release);
     return m_speculationToken;
@@ -283,6 +284,36 @@ Scheduler::SpeculationFrontier Scheduler::speculationFrontier(uint64_t token,uin
         throw std::logic_error("speculation frontier requires its live owner token");
     if (requestedDeadlineNs < m_speculationOpenedNs)
         throw std::invalid_argument("speculation deadline precedes its origin");
+    refreshSpeculationChangesLocked();
+    m_speculationDeadlineNs = std::min({m_speculationDeadlineNs,requestedDeadlineNs,m_events.nextTimeNs()});
+    return {m_speculationToken,m_speculationOpenedNs,m_speculationDeadlineNs,m_speculationChanges};
+}
+
+void Scheduler::cancelPublishedSpeculationPoll() noexcept {
+    const auto flag = m_speculationPollState.load(std::memory_order_acquire);
+    if (flag) flag->store(true,std::memory_order_release);
+}
+
+Scheduler::SpeculationPoll Scheduler::speculationPoll(uint64_t token) {
+    std::lock_guard lock(m_mutex);
+    if (!token || token != m_speculationToken || m_speculationDraining ||
+        m_speculationOwner != std::this_thread::get_id())
+        throw std::logic_error("speculation poll requires its live owner token");
+    auto flag = m_speculationPollState.load(std::memory_order_acquire);
+    if (!flag) {
+        if (m_speculationPollIssued) throw std::logic_error("speculation poll was retired by rollback");
+        flag = std::make_shared<std::atomic<bool>>(false);
+        m_speculationPollState.store(flag,std::memory_order_release);
+        m_speculationPollIssued = true;
+        m_speculationPollArmed.store(true,std::memory_order_release);
+    }
+    // Close the race between work arriving and lazy publication of the flag.
+    refreshSpeculationChangesLocked();
+    if (m_speculationChanges) flag->store(true,std::memory_order_release);
+    return SpeculationPoll(std::move(flag));
+}
+
+void Scheduler::refreshSpeculationChangesLocked() {
     uint32_t changes = 0;
     if (m_queueRevision != m_speculationQueueRevision) changes |= SpeculationQueueChanged;
     if (m_workGeneration.load(std::memory_order_acquire) != m_speculationWorkGeneration)
@@ -305,8 +336,6 @@ Scheduler::SpeculationFrontier Scheduler::speculationFrontier(uint64_t token,uin
     if (m_resetGeneration.load(std::memory_order_acquire) != m_speculationResetGeneration)
         changes |= SpeculationResetChanged;
     m_speculationChanges |= changes;
-    m_speculationDeadlineNs = std::min({m_speculationDeadlineNs,requestedDeadlineNs,m_events.nextTimeNs()});
-    return {m_speculationToken,m_speculationOpenedNs,m_speculationDeadlineNs,m_speculationChanges};
 }
 
 void Scheduler::rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock) {
@@ -318,6 +347,9 @@ void Scheduler::rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock) {
     auto rollback = std::move(m_speculationRollback);
     auto interrupt = std::move(m_speculationInterrupt);
     m_speculationInterruptArmed.store(false,std::memory_order_release);
+    cancelSpeculationPoll();
+    m_speculationPollArmed.store(false,std::memory_order_release);
+    m_speculationPollState.store({},std::memory_order_release);
     m_speculationDraining = true;
     lock.unlock();
     try {

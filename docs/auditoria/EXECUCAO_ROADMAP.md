@@ -546,3 +546,21 @@ produtores exigem polling/cancelamento anterior; reserva integral,
 aceitação atômica, lotes maiores, IRQ100k/velocidades/soak globais, sete
 plataformas/fidelidade, lifecycle e SDK/fontes/notices/CI/distribuição
 continuam abertos. A meta segue ativa.
+
+R01/R10: [ticket cooperativo de cancelamento](CANCELAMENTO_COOPERATIVO_PROBE_R10.md)
+permite aos produtores marcar parada sem callback nativo nem novo acesso
+ao mutex do Core. Ticket publicado sob demanda, leitura atômica independente
+do Scheduler, cancelamento persistente em rollback/erro/destruição e emissão
+nova recusada depois de tentativa de restauração. Passaram 138 processos:
+93 anteriores, dois de ticket com 11 cenários por compilador, 42 nativos
+cooperativos e um novo mutante detectado. Nos 36 probes com notificações
+sob o mutex, não houve chamada nativa pelo produtor; o progresso observado
+após a medição do cancelamento foi de até 1.024 instruções. Replay e traces
+ficaram iguais às referências. A v1 parou no código de saída anormal do
+controle negativo; a v2 capturou/repassou a exceção da thread e passou.
+Nove unidades por compilador recompiladas, um compilador por vez, sem
+rebuild nativo; publicadas 160 entradas textuais. Não é reserva integral,
+aceitação atômica, grant ampliado ou benchmark de velocidade. Escritores e
+observadores reais, lotes maiores/ganho, IRQ100k/velocidades/soak globais,
+sete plataformas/fidelidade, lifecycle e SDK/fontes/notices/CI/distribuição
+continuam abertos. A meta permanece ativa.
