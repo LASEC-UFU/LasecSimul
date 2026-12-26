@@ -1,5 +1,17 @@
 # Execução da proposta auditada
 
+R10: [custo dos checkpoints](CUSTO_CHECKPOINT_R10.md) concluiu 560 janelas
+pareadas, 66 processos funcionais GCC/MSVC e oito controles do comparador,
+com RAM completa antes/depois, 17 registradores e cinco campos de relógio
+iguais. No laço sintético, prefixo + Scheduler com lote de 16 teve razão
+mediana 0,05723 contra chamadas unitárias: seria uma regressão severa.
+Doze perfis públicos e 12 processos/204 amostras nativas isolaram abertura
+de aproximadamente 245 µs, incluindo duas serializações de aproximadamente
+112 µs cada; captura de RAM ficou perto de 4 µs. Prioridade passa a retirar
+esse custo da captura frequente preservando o formato/validações/oráculo.
+Publicadas 1.372 entradas textuais; grants e provedor de produção intactos.
+Não há nova medição de IRQ100k nem aceite de lotes reais ou demais gates.
+
 R01/R04/R10: [commit no instante já aceito](COMMIT_NO_INSTANTE_ACEITO_R10.md)
 acrescenta promoção e retirada do fence sob a mesma reserva de acesso.
 Interrupções emprestadas são drenadas fora do mutex e o ingresso é
