@@ -6,6 +6,11 @@ As mudanças de compartilhamento gerenciado ainda não commitadas ficam
 preservadas enquanto o experimento decide o caminho. A auditoria integral
 permanece ativa; 3x ainda é objetivo, não resultado.
 
+Atualização experimental: [previsão sem efeitos + recibo agregado](FRONTEIRA_IRQ_RECIBO_R10.md)
+alcançou 0,357394x, cerca de +21,5% em pares contra a referência, com RAM e
+MMIO equivalentes no fixture fechado. Continua abaixo do gate de 1x. Não
+promover o planejador parcial; aproveitar o recibo no próximo executor.
+
 ## Meta verificável
 
 Contrato confirmado pelo usuário: um segundo real representa três segundos
@@ -99,6 +104,31 @@ mostrou ganho suficiente. Processos adicionais aumentam a fronteira de
 comunicação; GPU é uma aposta fraca para interrupções e controle irregular.
 Uma especialização ARM pode ser reconsiderada se o executor por eventos,
 já medido, mostrar que a tradução efetiva passou a dominar o custo.
+
+### Próxima mudança estrutural após o protótipo de previsão
+
+O recibo agregado evita parte das consultas separadas, mas o caminho ainda
+depende de stepping e de repetidas entradas no Core. Não expandir o decoder
+parcial como se isso substituísse o coordenador nativo. A alternativa a
+ensaiar é um run até MMIO/prazo real, com prefixo privado e resolução quando
+o Core alcança a fronteira, ou antes dela se surgir uma entrada/observação.
+
+Antes de integrar lookahead de produção, medir a restauração barata: captura
+numérica direta do estado reversível, sem serializar/decodificar snapshot
+público a cada lote, e journal ou páginas sujas de RAM em vez de cópia
+integral por grant. Preservar o formato público de save/load e o fallback
+conservador. Instrumentar a restauração em unidades nativas donas; não
+duplicar layouts QEMU no Core. O checkpoint atual, com dezenas de µs, não
+cabe no orçamento de 3,33 µs por IRQ.
+
+O coordenador deve impedir observação do prefixo privado e resolver CPU/RAM
+antes de aplicar IRQ, DMA, debug ou observador no instante correspondente.
+Não basta adiantar tempo do Core: callbacks do solver e periféricos não podem
+consumir estado futuro. Uma chegada antecipada exige abortar/truncar e
+reexecutar o prefixo necessário antes de admitir a entrada, sem repetir
+efeitos MMIO. A recusa ocorre antes do acesso; instruções com efeitos parciais
+exigem rollback ou fallback comprovado. Reserva/aceitação temporal e custos
+de restauração fazem parte do protótipo, não gates a omitir para mostrar 3x.
 
 Pacing, áudio e gráficos continuam usando timestamps virtuais. Lotes podem
 transportar amostras em bloco, preservando cada amostra exigida; o fator de

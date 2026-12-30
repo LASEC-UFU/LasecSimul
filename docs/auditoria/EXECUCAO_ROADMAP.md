@@ -1,5 +1,13 @@
 # Execução da proposta auditada
 
+IRQ100k: [previsão sem efeitos e recibo nativo agregado](FRONTEIRA_IRQ_RECIBO_R10.md)
+atingiram 0,357394x no protótipo exclusivo, razão pareada 1,214867 sobre a
+referência. Passaram equivalência RAM/MMIO, conferência do recibo contra GDB/
+clock/contador e recusa de R7 amostrado corrompido. 112 janelas medidas,
+205 exports/ordinais preservados e um export privado adicional. Não houve
+promoção; o gate de 1x e a meta 3x seguem abertos. A decisão é aproveitar o
+recibo no executor nativo por fronteiras, sem ampliar o decodificador parcial.
+
 Prioridade IRQ100k: o [plano de arquitetura para 3x](PLANO_IRQ_3X.md)
 registra o contrato global confirmado pelo usuário, os modos de 1,00x a
 3,00x e livre, e a decisão de priorizar o executor por fronteiras. Nas 28
