@@ -1,5 +1,12 @@
 # Execução da proposta auditada
 
+R01/R06/R10: [memória gerenciada LX6/LX7](MEMORIA_XTENSA_R10.md) passou
+24 circuitos independentes no grafo do Main atual. Seis fatores e duas
+origens preservam tempos, I/O, despertar e retirada dos leases. O provedor
+e os firmwares históricos permanecem vinculados por hash. Compartilhamento
+gerenciado entre núcleos e regressão SAM3X continuam abertos; não houve
+medição de throughput, aceitação futura ou encerramento da meta integral.
+
 R01/R10: [memória encapsulada](MEMORIA_ENCAPSULADA_R10.md) migra as rotas de
 arquivo da Session para armazenamento sem vistas cruas públicas. A autoridade
 é publicada só para imagens inteiramente gerenciadas; legadas/mistas seguem
