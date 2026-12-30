@@ -1,5 +1,13 @@
 # Execução da proposta auditada
 
+R01/R08/R10: [memória gerenciada SAM3X PMC/PIO](MEMORIA_SAM3X_R10.md)
+passou 48 processos/96 épocas no grafo atual do Main. Seis fatores, duas
+origens, exclusivo/serviço e idle desligado/ligado preservam todos os traces
+de PIO/IRQ/clock e a retirada dos leases. O provedor histórico permanece
+vinculado por hash; não é rebuild ou aceite automático do ARM v9. Este
+recorte fecha sua regressão gerenciada, sem benchmark, tempo futuro ou
+certificação da Due completa. Os demais gates da auditoria continuam ativos.
+
 R01/R06/R10: [memória gerenciada LX6/LX7](MEMORIA_XTENSA_R10.md) passou
 24 circuitos independentes no grafo do Main atual. Seis fatores e duas
 origens preservam tempos, I/O, despertar e retirada dos leases. O provedor
