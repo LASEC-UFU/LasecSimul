@@ -1,0 +1,176 @@
+# Prioridade: IRQ100k de aproximadamente 0,3x para 3,0x
+
+Esta decisão prioriza desempenho por solicitação do usuário. Suspender a
+expansão funcional que não ajude a escolher ou validar a arquitetura rápida.
+As mudanças de compartilhamento gerenciado ainda não commitadas ficam
+preservadas enquanto o experimento decide o caminho. A auditoria integral
+permanece ativa; 3x ainda é objetivo, não resultado.
+
+## Meta verificável
+
+Contrato confirmado pelo usuário: um segundo real representa três segundos
+virtuais, preservando as frequências configuradas. O fator não modifica
+osciladores, PLLs ou taxas internas dos periféricos no tempo virtual.
+
+O requisito é global para LasecSimul: LQEMU/ESP32, FPGA, CLP e demais
+componentes usam a mesma escala temporal. A seleção deve oferecer 1,00x,
+1,50x, 2,00x, 2,50x e 3,00x, além do modo livre, limitado pela capacidade
+do computador. Nenhuma opção garante desempenho acima do que o host suporta.
+O fator solicitado e o fator efetivamente atingido devem ser distinguíveis.
+Cinco minutos virtuais levam 1 minuto e 40 segundos reais a 3x, ou 1 minuto
+real a 5x, se esse fator for alcançado em modo livre. IRQ100k conserva
+100.000 eventos por segundo virtual, exigindo 300.000 por segundo real a 3x.
+
+100 ms virtuais, 10.000 IRQs de 100 kHz: 3x exige no máximo 33,33 ms reais.
+0,3x representa aproximadamente 333,33 ms. Precisamos eliminar cerca de 90%
+do tempo atual, preservando trabalho e resultados. O orçamento é de cerca
+de 3,33 microsegundos reais por IRQ, incluindo CPU, periféricos e Core.
+Não alterar a frequência física nominal para produzir esse fator.
+
+## Evidência que orienta a mudança
+
+O perfil histórico registrou 240.008 run e 480.017 pump na vida do owner,
+incluindo aquecimento/inicialização/parada. Isso mostra repetição excessiva,
+mas as contagens precisam ser atualizadas dentro da janela medida.
+Run/pump foi aproximadamente 64% em escopos inclusivos; isso não é uma
+decomposição aditiva que permita prever ganho removendo uma função.
+
+No microbenchmark, grant 1 custou aproximadamente 600–788 ns/instrução e
+grant 16, 40–50 ns/instrução com cliente MSVC. Esse estímulo não contém o
+circuito IRQ100k: demonstra amortização, não promete ganho de 10x no produto.
+O registro histórico 1,714x usava cerca de 6,706 instruções/slice, mas não
+explica seu próprio outlier nem pode ser comparado diretamente à carga atual.
+
+## Arquitetura principal candidata
+
+Trocar a coordenação por instrução por um executor até a próxima fronteira
+observável. Um coordenador temporal reúne o menor prazo entre CPU/NVIC,
+timers, periféricos, entradas, comandos, solver e observadores, inclusive
+quiet. A CPU roda blocos internos entre essas fronteiras.
+
+O backend deve parar antes de um MMIO não admitido, devolvendo ciclo, PC,
+direção, largura e endereço. O Core avança o circuito até esse instante,
+aplica a operação uma única vez e retoma. A resposta agregada também contém
+clock/counters necessários, evitando chamadas redundantes por instrução.
+O protótipo nativo de rendezvous já demonstra parte dessa capacidade.
+
+RAM e registradores adiantados não podem ficar visíveis. Usar reserva privada
+e checkpoint/prefixo para o caminho contínuo; medir journal/páginas sujas em
+vez de presumir que copiar toda a RAM por lote será barato. Eventos novos
+revogam a previsão. O circuito não pode avançar história irreversível antes
+de a transação ser confirmável. Circuitos com certificado de estabilidade
+podem ter um caminho direto; circuitos dinâmicos preservam integração e
+observações nas bordas corretas. Não mascarar circuitos contínuos como discretos.
+
+## Experimentos e critérios de decisão
+
+1. Comparar teto 16 com orçamento temporal ainda conservador. Se os lotes
+   reais continuarem unitários, abandonar a ideia de apenas aumentar o teto.
+2. Testar quantum temporal 16 em executável privado. Qualquer recusa de
+   MMIO/instante ou divergência elimina essa implementação, mesmo se rápida.
+3. Prototipar o coordenador + rendezvous em uma fatia F411 IRQ100k. Medir
+   chamadas por IRQ, instruções por run, retornos de orçamento zero, custo de
+   checkpoints e fila. Grades iniciais: 8/16/32/64/128 instruções, sempre
+   limitadas por eventos, nunca quantums cegos.
+4. Se o lote ainda for caro, testar execução nativa na mesma thread dona,
+   reduzindo rendezvous entre threads. Isso exige validar TLS, RCU, BQL,
+   fechamento e reentrância; não remover proteções por suposição.
+5. Comparar um calendário único de eventos com a coordenação atual para
+   retirar o segundo pump e contabilizações repetidas. Preservar a ordem
+   FIFO e a ordem dos núcleos em eventos simultâneos.
+
+O primeiro protótipo deve superar 1x no fixture com estado equivalente antes
+de ampliar periféricos. A meta final é 3x sustentado. Se não houver potencial
+nas contagens/custos medidos, rever a arquitetura nesse ponto, antes de
+expandir infraestrutura. Não declarar sucesso pelo microbenchmark.
+
+## Validação e alternativas
+
+Comparar RAM completa, registradores/flags/clock e todos os MMIOs, incluindo
+leituras com efeitos, IRQs pendentes, eventos quiet, DMA, clocks fracionários,
+Stop e entradas concorrentes. Depois medir sem instrumentação/compilação
+concorrente, em pares alternados, com afinidade restaurada. Fazer janelas
+curtas primeiro e ampliar duração somente após equivalência e estabilidade.
+O coletor do PC permanece ligado. Preservar os candidatos recusados.
+
+Reescrever TCG ou trocar o compilador não é a primeira aposta: a execução
+amortizada já é muito mais barata no ensaio isolado, e trocar GCC/MSVC não
+mostrou ganho suficiente. Processos adicionais aumentam a fronteira de
+comunicação; GPU é uma aposta fraca para interrupções e controle irregular.
+Uma especialização ARM pode ser reconsiderada se o executor por eventos,
+já medido, mostrar que a tradução efetiva passou a dominar o custo.
+
+Pacing, áudio e gráficos continuam usando timestamps virtuais. Lotes podem
+transportar amostras em bloco, preservando cada amostra exigida; o fator de
+velocidade não autoriza deslocar ou descartar dados. O avanço inicial é
+delimitado ao fixture e não certifica automaticamente todos os sistemas.
+
+## Resultado dos primeiros experimentos
+
+Na comparação pareada de sete rodadas por backend (28 janelas medidas),
+o teto 16 conservador atingiu mediana de 0,298919x em exclusivo e 0,302803x
+em serviço. A mediana da razão candidato/referência foi 1,012443 em exclusivo
+e 0,991514 em serviço: aproximadamente +1,24% e -0,85%. O teto isolado não
+entregou o ganho necessário; essas variações não demonstram ganho estável.
+Cada janela medida contém 100 ms virtuais e 10.000 interrupções, após
+100 ms de aquecimento, sem profiling ou compilação concorrente.
+
+Em execuções funcionais separadas, a RAM completa nos pontos de aquecimento
+e encerramento e todas as linhas de MMIO do teto 16 foram iguais às da
+referência, em ambos os backends. Esse oráculo não inclui snapshot de todos
+os registradores e flags; a exigência completa permanece para o novo executor.
+Os fatores das execuções com trace não servem como evidência de throughput.
+
+Avançar também o quantum temporal para 16 falhou em ambos os backends antes
+da janela medida. O diagnóstico encontrou CPU parada com status -105 após
+quatro ciclos e a mensagem `checked MCU requires settled 32-bit module writes`.
+Essa mensagem cobre validação de instante/largura; não identificar o endereço
+ou um atraso exato só a partir dela. O marcador de inicialização permaneceu
+zero. A variante foi rejeitada, sem remover as verificações para fazê-la passar.
+
+Uma tentativa diagnóstica anterior foi recusada no startup por clock sem a
+configuração racional correta (-129). Não é a mesma falha do quantum e não
+entra na comparação. A execução diagnóstica válida usou explicitamente
+`LASECSIMUL_LQEMU_CLOCK=rational`, horizonte idle e skip-empty-pump ligados.
+As falhas de preparação e os candidatos continuam preservados no workspace.
+
+Decisão: não promover nenhum dos dois ajustes à produção. O próximo passo
+é o coordenador por fronteiras com recusa de MMIO antes do efeito e estado
+privado, usando a infraestrutura já existente; não continuar procurando um
+quantum fixo que apenas faça este teste passar. Ainda não há resultado 3x.
+
+## Evidência e reprodução
+
+[Manifesto](execucao/r10-irq-quantum-v2/manifesto.json) e
+[pacote textual](execucao/r10-irq-quantum-v2/evidencias.zip): 72 entradas,
+ZIP SHA-256 `d1e035b08ae7fb445d47c36409a6a483cfa2a4ab10d2bf4bc1dd69a6c8a15e3c`.
+Incluem logs das 28 janelas, snapshots de RAM, traces, diagnósticos,
+receitas/comandos e fontes próprios efetivamente gerados. O publicador
+recalcula as medianas, confere hashes dos logs/artefatos gerados, equivalência
+da RAM/MMIO e o fonte modificado de cada candidato. Não publica binários,
+corpos de SDK ou telemetria do computador.
+
+Todos os candidatos usam o mesmo grafo do Main, que inclui as mudanças
+pendentes de compartilhamento de memória gerenciada; seus dois headers
+foram arquivados por isso. Esta é comparação entre variantes desse grafo,
+não medição direta do HEAD publicado. O novo builder acrescentou diagnóstico
+depois das medições; os hashes originais de seus inputs permanecem nos
+recibos. A verificação usa os artefatos gerados e os fontes exatos arquivados,
+sem alegar que aquele script original ainda é idêntico ao arquivo atual.
+
+Construção privada, sem alterar `core/src`:
+
+```powershell
+python -B engine/integration/qemu-static/build_current_irq_benchmark.py --core <main-report.json> --output <baseline-novo>
+python -B engine/integration/qemu-static/build_irq_quantum_experiment.py --core <main-report.json> --output <cap16-novo>
+python -B engine/integration/qemu-static/build_irq_quantum_experiment.py --coarse --diagnose --core <main-report.json> --output <coarse-novo>
+python -B engine/integration/qemu-static/publish_irq_quantum_experiment.py --experiment <campanha-original> --output <publicacao-nova>
+```
+
+O publicador verifica a disposição da campanha original (`pilot-v2`,
+`baseline`, `cap16-v2`, `coarse16`, `coarse16-diagnostic-v2`), não executa
+novas medições. Os comandos das builds e diagnósticos estão nos recibos.
+A comparação medida usou sete pares alternados por backend, afinidade CPU4,
+clock racional, idle-horizon=1 e skip-empty-pump=1, fator solicitado livre
+(zero no cliente), sem profiling ou compilações concorrentes. Não houve
+rebuild nativo nesta etapa. O coletor do PC permaneceu ativo.

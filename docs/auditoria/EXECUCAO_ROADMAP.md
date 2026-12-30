@@ -1,5 +1,13 @@
 # Execução da proposta auditada
 
+Prioridade IRQ100k: o [plano de arquitetura para 3x](PLANO_IRQ_3X.md)
+registra o contrato global confirmado pelo usuário, os modos de 1,00x a
+3,00x e livre, e a decisão de priorizar o executor por fronteiras. Nas 28
+janelas pareadas, teto 16 manteve cerca de 0,30x; quantum temporal maior
+foi rejeitado na inicialização por escrita não aceita. Nenhum ajuste foi
+promovido à produção. [Evidência textual verificada](execucao/r10-irq-quantum-v2/manifesto.json).
+3x, a integração do novo executor e os demais gates continuam abertos.
+
 R01/R08/R10: [memória gerenciada SAM3X PMC/PIO](MEMORIA_SAM3X_R10.md)
 passou 48 processos/96 épocas no grafo atual do Main. Seis fatores, duas
 origens, exclusivo/serviço e idle desligado/ligado preservam todos os traces
