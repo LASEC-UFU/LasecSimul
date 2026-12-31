@@ -1055,3 +1055,21 @@ existentes sem repetir medi??es. Sem promo??o ou rebuild completo. Pr?ximo:
 reserva espec?fica, handoff causal e prefixo retido. IRQ100k 3x, velocidades
 globais, FPGA/CLP/?udio/gr?ficos, sete plataformas/fidelidade, lifecycle/
 soak/RSS e SDK/fontes/notices/CI/distribui??o continuam abertos. Meta ativa.
+
+
+R01/R10: [contabiliza??o m?nima IRQ](IRQ_CONTABILIZACAO_MINIMA_R10.md) retirou
+a consulta duplicada de contador no exclusivo com um recibo em uma passagem
+nativa, sem previsor/sondagem ou coleta de idle/registradores por instru??o.
+Em 28 janelas, candidato exclusivo 0,295923x, raz?o 1,004672; servi?o controle
+0,303683x, raz?o 0,993616. Ganho n?o material: candidato isolado n?o promovido.
+Oito janelas funcionais tiveram RAM completa, 17 registradores, contador/clock
+warm/end e MMIO iguais; diagn?stico conferiu cada contador separado, mutante
+foi detectado. Uma unidade nativa por variante, 721 objetos reutilizados;
+205 ordinais/imports/recursos preservados e uma entrada privada nova. Main
+no mesmo grafo pendente de mem?ria; um compilador por vez, nenhum nas janelas;
+coletor preservado. Publicadas 102 entradas textuais. Autoriza??o expl?cita
+para remover excesso e aceitar retrabalho registrada; prioridade passa ?
+redu??o das passagens completas por instru??o e ao prefixo retido causal.
+IRQ100k 3x, velocidades globais, FPGA/CLP/?udio/gr?ficos, sete plataformas/
+fidelidade, lifecycle/soak/RSS e SDK/fontes/notices/CI/distribui??o seguem
+abertos. Meta integral ativa.

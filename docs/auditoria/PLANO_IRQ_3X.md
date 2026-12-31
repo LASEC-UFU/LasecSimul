@@ -285,3 +285,16 @@ chamadas separadas com o mesmo recibo foi 1,486 em commit, 1,520 em prefixo
 e 1,215 em abort. N?o ? medi??o IRQ nem de integra??o Scheduler. Preservados
 205 exports/ordinais e uma entrada privada nova; sem promo??o ou rebuild
 completo. Pr?ximo: handoff causal e reten??o de uma ?nica execu??o.
+
+
+## Prioridade autorizada: remover passagens por instru??o
+
+O usu?rio autorizou remo??o de excesso e retrabalho arquitetural, com
+velocidade priorit?ria. A [contabiliza??o m?nima medida](IRQ_CONTABILIZACAO_MINIMA_R10.md)
+eliminou uma consulta nativa por run e dispensou coleta de idle/registradores
+no recibo usado pelo contador. Em 28 janelas IRQ100k, o exclusivo ficou em
+0,295923x, raz?o pareada 1,004672; n?o h? ganho material demonstrado. Estado
+RAM/registradores/clock/MMIO coincidiu em oito janelas funcionais e contador
+corrompido foi detectado. N?o promover isoladamente nem continuar a sequ?ncia
+de microajustes de consultas: concentrar a implementa??o na redu??o das
+passagens completas de agendamento e na execu??o retida causal.

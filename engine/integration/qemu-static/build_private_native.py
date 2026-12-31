@@ -30,7 +30,17 @@ def main():
         artifacts[str(log)]=sha(log);commands.append(dict(name=name,command=command,cwd=str(cwd),returncode=result.returncode,log=str(log)))
         save(out/'commands.json',commands);assert not result.returncode,log
         return log.read_text(encoding='utf-8',errors='replace')
-    base_link=list(native['linkCommand']);response_index=next(i for i,value in enumerate(base_link) if value.startswith('@'))
+    base_link=list(native['linkCommand'])
+    extra=plan.get('privateExtraExports',[])
+    if extra:
+        definition=Path(plan['linkDefinition']).resolve();assert str(definition) in generated
+        original=next(Path(file).resolve() for file in native['linkInputHashes'] if file.endswith('.def'))
+        index=next(i for i,file in enumerate(base_link) if Path(file).resolve()==original);base_link[index]=str(definition)
+        expected=original.read_text()+''.join(' '+row['name']+' @'+str(row['ordinal'])+'\n' for row in extra)
+        assert definition.read_text()==expected
+        assert len({row['name'] for row in extra})==len(extra) and all(re.fullmatch('lq_test_[a-z_]+',row['name']) for row in extra)
+        assert [row['ordinal'] for row in extra]==list(range(max(map(int,re.findall(r'@(\d+)',original.read_text())))+1,max(map(int,re.findall(r'@(\d+)',original.read_text())))+1+len(extra)))
+    response_index=next(i for i,value in enumerate(base_link) if value.startswith('@'))
     original_objects=shlex.split(Path(base_link[response_index][1:]).read_text())
     for variant,substitutions in plan['variants'].items():
         assert re.fullmatch('[a-z][a-z0-9-]*',variant) and substitutions
@@ -59,6 +69,7 @@ def main():
         run(variant+'-link',command,native['commands'][0]['cwd']);artifacts[str(dll)]=sha(dll);providers[variant]=str(dll);counts[variant]=len(changed)
         derived={group:dict(native[group]) for group in ('dependencyHashes','externalHashes','objectHashes','linkInputHashes')}
         derived['dependencyHashes'].update(closure_hashes);derived['linkInputHashes'][str(response)]=sha(response)
+        if extra:derived['linkInputHashes'][str(definition)]=sha(definition)
         for old,new in changed.items():derived['objectHashes'].pop(old);derived['objectHashes'][new]=sha(new)
         receipt=dict(passed=True,sourceHashes=source_hashes,**derived,provider=str(dll),providerSha256=sha(dll),sdkRoot=native['sdkRoot'],
             nativeReport=str(args.native.resolve()),parentNativeReportSha256=sha(args.native),sourceUnits=native['sourceUnits'],nativeObjectReuse=True,
@@ -70,7 +81,10 @@ def main():
         text=run(name+'-metadata',[tool,'-p',dll],out);section=text.split('[Ordinal/Name Pointer] Table',1)[1].split('The Function Table',1)[0]
         metadata[name]=dict(exports=re.findall(r'^\s*\[\s*(\d+)\]\s+\+base\[\s*(\d+)\]\s+[0-9a-fA-F]+\s+(\S+)\s*$',section,re.M),
             imports=sorted(set(re.findall(r'DLL Name:\s*(\S+)',text))),resource={key:value for key,value in inspect(dll).items() if key!='path'})
-    assert metadata['reference']['exports'] and all(value==metadata['reference'] for value in metadata.values())
+    assert metadata['reference']['exports']
+    for name,value in metadata.items():
+        expected=metadata['reference']['exports']+([(str(row['ordinal']-1),str(row['ordinal']),row['name']) for row in extra] if name!='reference' else [])
+        assert sorted(value['exports'])==sorted(expected) and value['imports']==metadata['reference']['imports'] and value['resource']==metadata['reference']['resource']
     if plan.get('diagnosticMarker'):assert plan['diagnosticMarker'].encode() not in Path(providers['fast']).read_bytes()
     for group in (inputs,generated,artifacts):
         for file,digest in group.items():assert sha(file)==digest,file
