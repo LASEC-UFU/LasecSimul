@@ -17,6 +17,7 @@ def main():
     for name in ('compact','output'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--persistent-tracking',action='store_true')
     p.add_argument('--diagnostic-prefix',action='store_true')
+    p.add_argument('--ingress',action='store_true')
     a=p.parse_args();compact=json.loads(a.compact.read_text());assert compact['passed']
     base=json.loads(Path(compact['nativeReport']).read_text());verify(base)
     native=copy.deepcopy(json.loads((a.compact.parent/'fast/report.json').read_text()));verify(native)
@@ -29,6 +30,7 @@ def main():
     native['linkCommand']=next(r['command'] for r in compact['commands'] if r['name']=='fast-link');verify(native)
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);save(out/'parent-native.json',native);folder=out/'source';folder.mkdir();own=Path(__file__).parent
     files={};helpers=('live_block.h','live_memory.h','live_memory.inc','live_instance.inc','live_engine.inc','live_prefix.inc')
+    if a.ingress:helpers+=('live_ingress.h','live_ingress_memory.inc','live_ingress_instance.inc','live_ingress_engine.inc')
     for name in helpers:(folder/name).write_bytes((own/name).read_bytes())
     instance=next(compiled_source(r) for r in native['commands'] if '-c' in r['command'] and compiled_source(r).name=='arm_instance.c')
     for file in instance.parent.iterdir():
@@ -73,7 +75,9 @@ def main():
     body=replace(body,'int lq_tcg_arm_checkpoint_memory_capture(','static int live_journal_capture_new(')
     memory.write_bytes(body.encode())
     definition=next(Path(file) for file in native['linkInputHashes'] if file.endswith('.def'));ordinal=max(map(int,re.findall(r'@(\d+)',definition.read_text())))+1
-    file=out/'checked-arm.def';file.write_bytes((definition.read_text()+' lq_test_live_block_api @'+str(ordinal)+'\n').encode());files[str(file)]=sha(file)
+    extras=[dict(name='lq_test_live_block_api',ordinal=ordinal)]
+    if a.ingress:extras.append(dict(name='lq_test_live_ingress_api',ordinal=ordinal+1))
+    file=out/'checked-arm.def';file.write_bytes((definition.read_text()+''.join(' '+row['name']+' @'+str(row['ordinal'])+'\n' for row in extras)).encode());files[str(file)]=sha(file)
     substitutions=[]
     for name in ('arm_instance.c','arm_engine.c','arm_map.c',*(['cputlb.c'] if a.persistent_tracking else [])):
         original=next(compiled_source(r) for r in native['commands'] if '-c' in r['command'] and compiled_source(r).name==name);body=original.read_text()
@@ -95,17 +99,24 @@ def main():
             body=replace(body,'    case RELEASE:return lq_tcg_arm_instance_native_hold(in,false);',
                 '    case RELEASE:lq_test_live_release(in);return lq_tcg_arm_instance_native_hold(in,false);')
             body+='\n#include "live_engine.inc"\n'
+        if a.ingress and name in ('arm_instance.c','arm_map.c','arm_engine.c'):
+            helper={'arm_instance.c':'live_ingress_instance.inc','arm_map.c':'live_ingress_memory.inc','arm_engine.c':'live_ingress_engine.inc'}[name]
+            body+='\n#include "'+helper+'"\n'
         file=folder/name;file.write_bytes(body.encode());substitutions.append(dict(original=str(original),source=str(file)))
     for file in folder.iterdir():files[str(file)]=sha(file)
     variants=dict(fast=substitutions)
-    for name,helper,old,new in [
+    controls=[
         ('skip-publish','live_memory.inc','#define LQ_LIVE_SKIP_PUBLISH 0','#define LQ_LIVE_SKIP_PUBLISH 1'),
         ('skip-prefix','live_prefix.inc','#define LQ_LIVE_SKIP_PREFIX_NVIC 0','#define LQ_LIVE_SKIP_PREFIX_NVIC 1'),
-        ('skip-guard','arm_engine.c','if(lq_test_live_pending(in))return -EBUSY;','if(false && lq_test_live_pending(in))return -EBUSY;')]:
+        ('skip-guard','arm_engine.c','if(lq_test_live_pending(in))return -EBUSY;','if(false && lq_test_live_pending(in))return -EBUSY;')]
+    if a.ingress:controls=[
+        ('skip-replay','live_ingress_engine.inc','#include "live_ingress.h"','#include "live_ingress.h"\n#define LQ_LIVE_INGRESS_SKIP_REPLAY 1'),
+        ('skip-sync','live_ingress_memory.inc','int lq_live_ingress_revision(CPUState *,uint64_t,uint64_t *);','#define LQ_LIVE_INGRESS_SKIP_SYNC 1\nint lq_live_ingress_revision(CPUState *,uint64_t,uint64_t *);')]
+    for name,helper,old,new in controls:
         clone=out/name;shutil.copytree(folder,clone);file=clone/helper;file.write_bytes(replace(file.read_text(),old,new).encode())
         for file in clone.iterdir():files[str(file)]=sha(file)
         variants[name]=[dict(original=row['original'],source=str(clone/Path(row['source']).name)) for row in substitutions]
-    save(out/'plan.json',dict(files=files,variants=variants,linkDefinition=str(out/'checked-arm.def'),privateExtraExports=[dict(name='lq_test_live_block_api',ordinal=ordinal)]))
+    save(out/'plan.json',dict(files=files,variants=variants,linkDefinition=str(out/'checked-arm.def'),privateExtraExports=extras))
     save(out/'report.json',dict(passed=True,inputs={str(file.resolve()):sha(file) for file in (a.compact,Path(__file__),*[own/name for name in helpers])},files=files,productionPromotion=False,fullAuditComplete=False))
     print(json.dumps(dict(passed=True,parent=str(out/'parent-native.json'),plan=str(out/'plan.json'))))
 

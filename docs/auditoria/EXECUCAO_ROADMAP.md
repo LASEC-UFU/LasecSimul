@@ -1137,3 +1137,26 @@ DMA/observação antecipados, recuperação antes da mutação e combinação co
 dos periféricos. Circuito estático não certifica produtores desconhecidos.
 1x/3x, fatores globais, sete plataformas/fidelidade, lifecycle/soak/RSS e
 SDK/fontes/notices/CI/distribuição continuam abertos. Meta integral ativa.
+
+
+## Recuperação anterior ao ingresso validada no Scheduler
+
+A [recuperação de prefixo](RECUPERACAO_INGRESSO_R10.md) materializa o trabalho
+anterior antes de admitir IRQ, escrita por alias estilo DMA ou observação.
+A entrada é inserida depois da execução privada; o limite exclui todo o ns
+empatado do Core. Write sincroniza os dois backings/aliases e invalida código;
+mutações avançam revisão uma vez. API viva v1 preservada; export privado 207 novo.
+
+Passaram 72 processos diferenciais no Scheduler real (3 frequências, 3 entradas,
+4 posições, baseline/candidato), dois controles negativos e 48 processos de
+regressão v1, com RAM/17 registradores/clock/snapshot inteiro em quatro fronteiras.
+Foram preservadas e corrigidas duas tentativas: consulta de tamanho do snapshot
+e entrada de instância IRQ sob BQL já adquirido. Quatro unidades nativas por
+variante, 718 reutilizadas; um cliente novo e cinco reutilizados. Pacote de 473
+entradas textuais. Sem benchmark ou promoção; 0,333x anterior não é nova medição.
+
+Próximo: vincular reserva/versões ao runtime e memória gerenciada reais, ingressos
+DMA/comandos/debug/observadores e recuperação automática antes da mutação.
+O fixture fechado não certifica lease assíncrona ou controlador DMA completo.
+IRQ100k 3x, velocidades globais, sete plataformas/fidelidade, lifecycle/soak/RSS
+e fontes/SDK/notices/CI/distribuição permanecem abertos. Meta integral ativa.
