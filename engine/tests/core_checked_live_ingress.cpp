@@ -81,6 +81,19 @@ int wmain(int argc,wchar_t** argv)
         }
         if(done<96)arm();
     });
+    if(candidate)scheduler.setBeforeEventCallback([&](uint64_t now,const Scheduler::Timer *timer){
+        if(!future.token || timer==pump.get())return;
+        CHECK(now==scheduler.nowNs());const int64_t cutoff=now?int64_t((now-1)*1000):-1;
+        const uint64_t expected=lq_clock_budget(&initial,cutoff);
+        LqLiveReceipt out,prior;std::memset(&out,0xa5,sizeof(out));prior=out;uint32_t value=31;
+        CHECK(ingress->write(cpu,0x21000040,&value,4,now*1000,revision,sizeof(out),&out)==-EBUSY && !std::memcmp(&out,&prior,sizeof(out)));
+        CHECK(ingress->recover(cpu,future.token,cutoff,now*1000,revision+1,sizeof(out),&out)==-EXDEV && !std::memcmp(&out,&prior,sizeof(out)));
+        CHECK(ingress->recover(cpu,future.token,int64_t(now*1000),now*1000,revision,sizeof(out),&out)==-EINVAL && !std::memcmp(&out,&prior,sizeof(out)));
+        CHECK(!ingress->recover(cpu,future.token,cutoff,now*1000,revision,sizeof(out),&out) && !out.token && !out.prepare_status);
+        CHECK(out.end_cycles==startCycles+expected && out.raw_work>=future.raw_work);
+        if(expected)CHECK(out.raw_work>future.raw_work);
+        done=expected;future={};CHECK(accepted==privateRam);arm();
+    });
     const uint64_t at=timing==L"origin"?edge(0)+1:timing==L"tie"?edge(64):edge(13)-(timing==L"between");
     auto open=Scheduler::makeSettledTimer([&]{
         if(candidate){const auto origin=accepted;CHECK(!live->execute(cpu,1,64,scheduler.nowNs()*1000,revision,sizeof(future),&future) && future.token && !future.prepare_status && future.end_cycles==startCycles+64);CHECK(accepted==origin);
@@ -91,14 +104,7 @@ int wmain(int argc,wchar_t** argv)
         scheduler.scheduleAt(at,[&]{
             ++inputs;const int64_t cutoff=scheduler.nowNs()?int64_t((scheduler.nowNs()-1)*1000):-1;
             const uint64_t expected=lq_clock_budget(&initial,cutoff);
-            if(candidate){
-                LqLiveReceipt out,prior;std::memset(&out,0xa5,sizeof(out));prior=out;uint32_t value=31;
-                CHECK(ingress->write(cpu,0x21000040,&value,4,scheduler.nowNs()*1000,revision,sizeof(out),&out)==-EBUSY && !std::memcmp(&out,&prior,sizeof(out)));
-                CHECK(ingress->recover(cpu,future.token,cutoff,scheduler.nowNs()*1000,revision+1,sizeof(out),&out)==-EXDEV && !std::memcmp(&out,&prior,sizeof(out)));
-                CHECK(ingress->recover(cpu,future.token,int64_t(scheduler.nowNs()*1000),scheduler.nowNs()*1000,revision,sizeof(out),&out)==-EINVAL && !std::memcmp(&out,&prior,sizeof(out)));
-                CHECK(!ingress->recover(cpu,future.token,cutoff,scheduler.nowNs()*1000,revision,sizeof(out),&out) && !out.token && !out.prepare_status);
-                CHECK(out.end_cycles==startCycles+expected);done=expected;future={};CHECK(accepted==privateRam);
-            }else CHECK(done==expected);
+            CHECK(!future.token && done==expected); // producer knows no recovery API
             snapshot(0x4245464f5245);
             if(kind==L"dma"){
                 uint32_t value=31;
@@ -113,7 +119,7 @@ int wmain(int argc,wchar_t** argv)
                 if(candidate){LqLiveReceipt out{};CHECK(!ingress->irq(cpu,5,1,scheduler.nowNs()*1000,revision,sizeof(out),&out) && out.revision==revision+1);revision=out.revision;}
                 else CHECK(!api->set_irq(cpu,5,true));
             }
-            snapshot(0x4146544552);if(candidate)arm();
+            snapshot(0x4146544552);
         },LockstepSync::Hard);
         scheduler.scheduleAt(at,[&]{++observers;CHECK(inputs==1 && !future.token);snapshot(0x4f425345525645);},LockstepSync::Quiet);
     });

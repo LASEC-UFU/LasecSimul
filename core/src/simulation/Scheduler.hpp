@@ -150,6 +150,20 @@ public:
      * da simulação. Criar não toca o Scheduler; ele pode ser armado até depois de o dono o soltar (o callback
      * precisa se proteger disso, como o de qualquer evento). */
     using Timer = EventQueue::Timer;
+    using BeforeEventFn = std::function<void(uint64_t,const Timer*)>;
+    /** Install before execution, like the other owner hooks. Runs outside
+     * m_mutex at the event's current monotonic Core instant, BEFORE its callback
+     * or component-only dirty work can touch accepted models. Timer identity
+     * lets a participant recognize its own settled completion. No callbacks
+     * are skipped, including quiet observers. A throw prevents the event's
+     * action and propagates as an execution failure; it does not retry the
+     * popped event. The participant retains cleanup of any live native token.
+     * This is NOT a lease on producers, permission for future-time acceptance,
+     * or a barrier for solver hooks/raw access outside the event queue. */
+    void setBeforeEventCallback(BeforeEventFn callback) {
+        m_inputDomain.invalidateKind(InputDomain::Kind::OtherInput);
+        m_beforeEvent=std::move(callback);
+    }
     static constexpr uint64_t kTimerOff = std::numeric_limits<uint64_t>::max();
     static std::shared_ptr<Timer> makeTimer(EventCallback callback) { return std::make_shared<Timer>(std::move(callback)); }
     /** Kept in the normal FIFO queue until the current transient step is
@@ -741,6 +755,7 @@ private:
     uint32_t m_spinSkipped = 0;
     static constexpr int kSpinTrust = 16;
     BeforeExecutionFn m_beforeExecution;
+    BeforeEventFn m_beforeEvent;
 
     std::thread m_thread;
     std::atomic<std::thread::id> m_workerThreadId{};

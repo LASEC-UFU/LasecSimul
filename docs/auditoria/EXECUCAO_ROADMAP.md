@@ -1160,3 +1160,26 @@ DMA/comandos/debug/observadores e recuperação automática antes da mutação.
 O fixture fechado não certifica lease assíncrona ou controlador DMA completo.
 IRQ100k 3x, velocidades globais, sete plataformas/fidelidade, lifecycle/soak/RSS
 e fontes/SDK/notices/CI/distribuição permanecem abertos. Meta integral ativa.
+
+
+## Handoff pré-evento no Scheduler do produto
+
+O [hook pré-evento](HANDOFF_PRE_EVENTO_R10.md) executa recuperação fora do mutex
+do Core antes da ação, incluindo quiet e evento de componente sem callback.
+A identidade do Timer preserva a própria conclusão settled. Hook instalado exige
+cobertura OtherInput e revoga a declaração antiga; não concede lease ao solver.
+
+Main reconstruído; passaram quatro cenários GCC com controle negativo, sete
+CTests MSVC e 72 processos diferenciais TCG com recuperação automática. Os
+produtores não chamam recover. Controle nativo com apenas a chamada Scheduler
+omitida recusa o input antes de agir; continuam os dois controles de replay/sync.
+Recuperação conserva trabalho bruto. Clientes cost/ingress recompilados, quatro
+reutilizados; provedor anterior íntegro, sem recompilação. Pacote com 289 entradas.
+Sem benchmark: 0,333x anterior não foi medido novamente.
+
+Registro/composição no runtime, backings gerenciados e produtores/observadores
+reais continuam pendentes. Exceção impede a ação, mas não repete o evento retirado
+nem limpa token nativo automaticamente. Solver, comandos fora da fila, debug,
+reset/coortes e lease assíncrona exigem integração própria. IRQ100k 3x, fatores
+globais, sete plataformas/fidelidade, lifecycle/soak/RSS e distribuição permanecem
+abertos. Meta integral ativa.

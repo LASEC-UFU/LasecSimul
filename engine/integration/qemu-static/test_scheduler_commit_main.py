@@ -16,6 +16,7 @@ def main():
     parser.add_argument('--borrowed-access', action='store_true')
     parser.add_argument('--command-input', action='store_true')
     parser.add_argument('--peripheral-input',action='store_true')
+    parser.add_argument('--before-event',action='store_true')
     args = parser.parse_args()
     assert not args.command_input or args.borrowed_access
     assert not args.peripheral_input or args.command_input
@@ -58,6 +59,11 @@ def main():
         targets += ['scheduler_prepared_inputs_test']
         pattern = '^((scheduler_(access_interrupt|accepted_commit|input_domain|borrowed_access|prepared_inputs))|command_queue_input)$'
         tests = 6
+    if args.before_event:
+        assert args.peripheral_input
+        targets+=['scheduler_before_event_test']
+        pattern='^((scheduler_(access_interrupt|accepted_commit|input_domain|borrowed_access|prepared_inputs|before_event))|command_queue_input)$'
+        tests=7
     for name, command in (
         ('configure', configure),
         ('build', ['cmake', '--build', str(build), '--target', *targets, '--parallel', '1']),

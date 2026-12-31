@@ -362,6 +362,7 @@ uint32_t Scheduler::speculationInputKindsLocked() const {
     if(m_commandDrain || m_commandPending)kinds|=InputDomain::bit(K::Commands);
     if(m_advanceLimit || m_exactAdvanceLimit || m_consumerAdvanceLimit)kinds|=InputDomain::bit(K::AdvanceLimits);
     if(m_beforeExecution)kinds|=InputDomain::bit(K::BeforeExecution);
+    if(m_beforeEvent)kinds|=InputDomain::bit(K::OtherInput);
     if(m_timeSettled)kinds|=InputDomain::bit(K::TimeSettled);
     if(m_rest)kinds|=InputDomain::bit(K::Rest);
     if(m_artifact.service || m_artifact.news || m_artifact.watch || m_artifact.urgent || m_artifact.drive)
@@ -558,7 +559,7 @@ bool Scheduler::processNextEventLocked(std::unique_lock<std::mutex>& lock) {
 
     if (event.componentIndex != kNoComponent) m_dirty.insert(event.componentIndex);
     const EventCallback& callback = event.timer ? event.timer->m_callback : event.callback;
-    if (!callback) return true;
+    if(!callback && !m_beforeEvent)return true;
     m_quietEvent = false;
     const size_t dirtyBefore = m_dirty.size();
     const auto previousOwner = m_settledCallbackOwner;
@@ -566,7 +567,8 @@ bool Scheduler::processNextEventLocked(std::unique_lock<std::mutex>& lock) {
         ? std::this_thread::get_id() : std::thread::id{};
     lock.unlock();
     try {
-        callback();
+        if(m_beforeEvent)m_beforeEvent(m_nowNs,event.timer.get());
+        if(callback)callback();
     } catch (...) {
         lock.lock();
         m_settledCallbackOwner = previousOwner;
