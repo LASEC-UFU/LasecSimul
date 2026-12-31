@@ -1,0 +1,534 @@
+{
+  "passed": true,
+  "diagnosticOnly": true,
+  "throughputEvidence": false,
+  "productionPromotion": false,
+  "fullAuditComplete": false,
+  "processes": 6,
+  "fullStateComparisonProcesses": 2,
+  "untracedDiagnosticProcesses": 4,
+  "phases": 54,
+  "strides": [
+    67,
+    61
+  ],
+  "nativeUnitsRebuiltPerVariant": 5,
+  "nativeUnitsReusedPerVariant": 717,
+  "originalExportsPreserved": true,
+  "inclusiveNestedPhases": true,
+  "classificationInheritsTcgSampling": true,
+  "counterReconciliationRequired": true,
+  "rejectedClassifierPreserved": true,
+  "summaryNs": {
+    "futureRoundtrip": 6443.322221709237,
+    "normalRoundtrip": 2514.440276084831,
+    "resolveRoundtrip": 1281.4111467840619,
+    "liveBegin": 764.5213777895331,
+    "checkpointBegin": 1585.8799434822758,
+    "capture": 469.9331705512291,
+    "frameCheck": 36.06789465335048,
+    "context": 257.41446383341963,
+    "memoryCapture": 129.70749222132486,
+    "memoryCheck": 86.35660351754473,
+    "receipt": 151.5184051382074,
+    "sample": 200.43112486337142,
+    "resolve": 1190.1347543513327,
+    "publish": 81.78636994763173,
+    "dispatchAll": 662.0785562662959,
+    "nativeSync": 111.13651527397096,
+    "instanceRun": 1954.4769874476988,
+    "slice": 1877.991631799163,
+    "tcgExecute": 1341.1771247932647,
+    "emptyPair": 0.0,
+    "checkpointState": 79.63368856322535,
+    "operationBegin": 14.688396944709016,
+    "memoryReady": 98.7119865474716,
+    "prefixSafe": null,
+    "futureMmioTcg": null,
+    "futureOtherTcg": 2259.372694857626,
+    "normalMmioTcg": 1168.034315239673,
+    "normalOtherTcg": 977.0337579745919,
+    "opHold": null,
+    "opRelease": null,
+    "opReset": null,
+    "opMap": null,
+    "opRun": 2270.5020920502093,
+    "opIrq": null,
+    "opCycles": 8.027661935987219,
+    "opGet": 301.67364016736406,
+    "opSet": null,
+    "opDebug": null,
+    "opBreak": null,
+    "opWatch": null,
+    "opInvalidate": null,
+    "opSave": null,
+    "opLoad": null,
+    "opIdle": 368.2651551702651,
+    "opClockGet": null,
+    "opClockSet": null,
+    "opIdleQuery": 187.08212871582066,
+    "opAdmissionGet": null,
+    "opAdmissionConfig": null,
+    "opCheckpointQuery": null,
+    "opCheckpointBegin": null,
+    "opCheckpointResolve": null,
+    "opCheckpointBeginPrefix": null,
+    "opCheckpointCommitPrefix": null
+  },
+  "archive": "evidencias.zip",
+  "archiveSha256": "2f430a0463d4477a74a935a3f4f358a974c15dabc094fd609020e8eebd00f43b",
+  "entries": {
+    "source/report.json": {
+      "bytes": 11688,
+      "sha256": "d5fd41f73197a3437990983cce6f18436be0487c505c8b810f6112a77e0e1920"
+    },
+    "native/report.json": {
+      "bytes": 215723,
+      "sha256": "4966038c4e7de566b73371567ace4770cd3e0ee0a4aed2f02e5c954830bd6102"
+    },
+    "native/logs/fast-0-dependencies.log": {
+      "bytes": 69555,
+      "sha256": "da3d7b4d648c18632bd21c56c44f1a0e88274775849440d5bf3c84bc5eb88ba5"
+    },
+    "native/logs/fast-0-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native/logs/fast-1-dependencies.log": {
+      "bytes": 87767,
+      "sha256": "eef6d480f20b85cf1817e7379901520502c88321796cfde2acd458bf13370101"
+    },
+    "native/logs/fast-1-compile.log": {
+      "bytes": 849,
+      "sha256": "4b7870a8fc75a64b4a3766353b997066185d2f06fc0577ee2b1a2b18921c9f7d"
+    },
+    "native/logs/fast-2-dependencies.log": {
+      "bytes": 70655,
+      "sha256": "d58b54b051a19894cdf070ecf0829b2db9ad38c9e4fd29c05371425fa3ac3560"
+    },
+    "native/logs/fast-2-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native/logs/fast-3-dependencies.log": {
+      "bytes": 72622,
+      "sha256": "386b7c49a3b749387686b85b6cfedf079436bfea5966f536ae9c5b1eb7302ad9"
+    },
+    "native/logs/fast-3-compile.log": {
+      "bytes": 4750,
+      "sha256": "27c39addc383b8ff03095f32b1975561b281025c17d1dc6b09f445f861323633"
+    },
+    "native/logs/fast-4-dependencies.log": {
+      "bytes": 80007,
+      "sha256": "75e110ac77f5500961e07eb98919e7d41032f8ae5a1d77084bd4ee04331e36b7"
+    },
+    "native/logs/fast-4-compile.log": {
+      "bytes": 2690,
+      "sha256": "c9e0d3fe2a2232d7d09ce62ba7acf747f98205106a138c18743f94172e81aa2a"
+    },
+    "native/logs/fast-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native/logs/stride-sixty-one-0-dependencies.log": {
+      "bytes": 69579,
+      "sha256": "04de6b54e19ada58107b4e19aa33138baf5eb8b6aa8b3ba06e0e19589ce635b0"
+    },
+    "native/logs/stride-sixty-one-0-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native/logs/stride-sixty-one-1-dependencies.log": {
+      "bytes": 87935,
+      "sha256": "2617261d16d9304de15a40776367de6afec8e5658380d85d0b9e0adc1bee78c5"
+    },
+    "native/logs/stride-sixty-one-1-compile.log": {
+      "bytes": 885,
+      "sha256": "b2a308af979b460d6301c7ca1ac7ffac5db10b377400247c4efd11abf49b7922"
+    },
+    "native/logs/stride-sixty-one-2-dependencies.log": {
+      "bytes": 70679,
+      "sha256": "e29e11c4e5807c8ae12c7958f623baefa45e9ba1634edee8cad73d049f9fc312"
+    },
+    "native/logs/stride-sixty-one-2-compile.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native/logs/stride-sixty-one-3-dependencies.log": {
+      "bytes": 72694,
+      "sha256": "c5cbc1b8c3449780c49447a8be414f0b3d35e4016854200fcf2093da99795857"
+    },
+    "native/logs/stride-sixty-one-3-compile.log": {
+      "bytes": 4846,
+      "sha256": "38dac750f6be941a33c37c7aea09ab9dacfa4282a0479d466109f9cc3212976e"
+    },
+    "native/logs/stride-sixty-one-4-dependencies.log": {
+      "bytes": 80115,
+      "sha256": "177086a64c8a080844bc1d7b371a282119363dc167b095fd8eb9754d6523d0cb"
+    },
+    "native/logs/stride-sixty-one-4-compile.log": {
+      "bytes": 2798,
+      "sha256": "69935939c1eef53ff50012eb045594e2e59fad88d02eded2b2e4f9390d7d2206"
+    },
+    "native/logs/stride-sixty-one-link.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native/logs/reference-metadata.log": {
+      "bytes": 3670672,
+      "sha256": "cda146af496f9a7baa81244776f59597c0c08062aee89a41899493b4492453bf"
+    },
+    "native/logs/fast-metadata.log": {
+      "bytes": 3673916,
+      "sha256": "4edc11b1d9b37e8236591dc90f372e2a92505f48a36c434c40fa01a2cc629d11"
+    },
+    "native/logs/stride-sixty-one-metadata.log": {
+      "bytes": 3674255,
+      "sha256": "0022c057f80ee4fdfbb5a64083987417fb1fee9affb8ac26313c8fbb695eee96"
+    },
+    "campaign/report.json": {
+      "bytes": 488343,
+      "sha256": "66c8180132bbde5ddac47c9ea81ff30ffde3e56be183c756698b8d3333cd3ece"
+    },
+    "campaign/logs/fast-0.log": {
+      "bytes": 713480,
+      "sha256": "efa7939b4dd8d833d2daefdcd18a9f42e3edc7871a185ccb62bdaa96bf457fed"
+    },
+    "campaign/logs/fast-1.log": {
+      "bytes": 4405,
+      "sha256": "3c9d7c0d4534b9ded2219b99d5ca79ff0fb10af50581bbcc1a0f59f03dba9869"
+    },
+    "campaign/logs/fast-2.log": {
+      "bytes": 4407,
+      "sha256": "863c46a08084924d0a55fbf81ccc07d0f21abdc749389d3968d4e0e8440f0e19"
+    },
+    "campaign/logs/stride-sixty-one-0.log": {
+      "bytes": 713482,
+      "sha256": "cc957545649f53826764dd5674ae36c63b6eecedf4aef4881194dec1fb227d9d"
+    },
+    "campaign/logs/stride-sixty-one-1.log": {
+      "bytes": 4407,
+      "sha256": "7fd0bcba03c0dbb647db94f69217e4f9f023ef4a956b4409d17ae00e53a1dabc"
+    },
+    "campaign/logs/stride-sixty-one-2.log": {
+      "bytes": 4407,
+      "sha256": "10ba69aabd0a4c789399d49362fd18b4aba771b5bdcb351df65724ea7ec83ede"
+    },
+    "native/fast/report.json": {
+      "bytes": 1594046,
+      "sha256": "1586a0944780776d5e069f45f653155898641e00b9bd000416e10f30a8579084"
+    },
+    "source/fast/arm_checkpoint.inc": {
+      "bytes": 10613,
+      "sha256": "41c14ea2a2abc598214b16ea71d885c54692536588cb3ad2870b67a5c136a0c2"
+    },
+    "source/fast/arm_checkpoint_api.inc": {
+      "bytes": 3655,
+      "sha256": "7ec91e6f4e36b5cb6fd5e6722306b323c8609850609cf3fba868301e485f67c8"
+    },
+    "source/fast/arm_checkpoint_memory.inc": {
+      "bytes": 10845,
+      "sha256": "a0d35038e74131512bc5d05def66ef3b1e38e6d0a87e8c0825e9c2a8af742060"
+    },
+    "source/fast/arm_engine.c": {
+      "bytes": 12932,
+      "sha256": "d4ef185772ea2f383b377833f3dfebb1e0406c6f9cd94513bebb5ca3cd20dcfb"
+    },
+    "source/fast/arm_instance.c": {
+      "bytes": 31493,
+      "sha256": "26215faaab40ce2a1a18ea74cc037bacc676db0e36a14593cc39277c6aca3065"
+    },
+    "source/fast/arm_map.c": {
+      "bytes": 8062,
+      "sha256": "1f68afc5704ce76861f26d6609aaf47f818062efaca9301a23ac5d7b25f500bc"
+    },
+    "source/fast/arm_run.c": {
+      "bytes": 5813,
+      "sha256": "4fe5d474fa9efe9116e12b3d90b31da7c333e029a8cb11921a5f60c71b030e1e"
+    },
+    "source/fast/arm_slice.c": {
+      "bytes": 2830,
+      "sha256": "38d67f1e305611dcc61ded14f04705c4108909288a790f9aa0c65ac6264ad2ba"
+    },
+    "source/fast/compact_frame.h": {
+      "bytes": 1116,
+      "sha256": "039d6a92bdfb595dae032032cf841172d996df0480197f859491946add8902e3"
+    },
+    "source/fast/compact_frame_capture.inc": {
+      "bytes": 7896,
+      "sha256": "a43ed6c18b5bd95832227fc376f88c3eb2bf4f23d37d8db8a9ca4f3a58c5a86a"
+    },
+    "source/fast/irq_boundary.h": {
+      "bytes": 464,
+      "sha256": "1d948942d07e6468982fa7d8ac4412840466d663319065c36e5414b185f3c000"
+    },
+    "source/fast/irq_boundary.inc": {
+      "bytes": 2853,
+      "sha256": "c4e6f7fa460ef85dd510eabe2b2979b336f0c0514e04f4430fbb38ba75d571e4"
+    },
+    "source/fast/irq_boundary_memory.inc": {
+      "bytes": 1181,
+      "sha256": "2328bf226f09459951233f79576a405e89bb085284f1a5d68a1814550a7afd79"
+    },
+    "source/fast/live_block.h": {
+      "bytes": 1865,
+      "sha256": "4b8bd115f25157760966ca0bc48dd69a77e89d31136e36bbe460222f9feddd08"
+    },
+    "source/fast/live_engine.inc": {
+      "bytes": 4125,
+      "sha256": "e249a3f5e5f14aeda76cc41492f60d0319521374c04e170a7c9ee438a73d8f1c"
+    },
+    "source/fast/live_ingress.h": {
+      "bytes": 1497,
+      "sha256": "e14f3f50458a5e831f2ab50cad5178e83a2cc9da92d9692a8cdd02f1c38dda00"
+    },
+    "source/fast/live_ingress_engine.inc": {
+      "bytes": 3466,
+      "sha256": "61f42f362db706f02231491eb288049e2fe60dc82858a4a24758c2c2a3bba038"
+    },
+    "source/fast/live_ingress_instance.inc": {
+      "bytes": 2187,
+      "sha256": "b9fa05dbc6c1d2120b4a250a11c8a89eccf5b6f30636708b5f3a4e6180f458cf"
+    },
+    "source/fast/live_ingress_memory.inc": {
+      "bytes": 2397,
+      "sha256": "62c11cc48f8d320940d9ee814b44e0dbcc6df40d9249a0af75e4115549878bc6"
+    },
+    "source/fast/live_instance.inc": {
+      "bytes": 5125,
+      "sha256": "073f02a59d6bdd04886c6c2333b23d0f45874569b8e0e85c55ee2689c8fa8d8e"
+    },
+    "source/fast/live_memory.h": {
+      "bytes": 681,
+      "sha256": "4d2fbf631ed054c6d752e89652c7df57897b96f92b21d6589efc8295bd5ab0ce"
+    },
+    "source/fast/live_memory.inc": {
+      "bytes": 6999,
+      "sha256": "a04e9e385fc499b25fc9f26d26714ec7dcd669ca83dba69a0c22a0c959070e18"
+    },
+    "source/fast/live_native_profile.h": {
+      "bytes": 3693,
+      "sha256": "cd489be5ad0a77803eedf6321b46f0b5592696f55730190064741722320e33f8"
+    },
+    "source/fast/live_prefix.inc": {
+      "bytes": 1591,
+      "sha256": "3f530ec7b355298dfe621e3fd11c0e6ea473ad9e054e94b52aff3ceada89d081"
+    },
+    "native/stride-sixty-one/report.json": {
+      "bytes": 1594490,
+      "sha256": "125eeef7d78389f63446b8bf75727fc73b3f71ff094c679b252dd90790499723"
+    },
+    "source/stride-sixty-one/arm_checkpoint.inc": {
+      "bytes": 10613,
+      "sha256": "41c14ea2a2abc598214b16ea71d885c54692536588cb3ad2870b67a5c136a0c2"
+    },
+    "source/stride-sixty-one/arm_checkpoint_api.inc": {
+      "bytes": 3655,
+      "sha256": "7ec91e6f4e36b5cb6fd5e6722306b323c8609850609cf3fba868301e485f67c8"
+    },
+    "source/stride-sixty-one/arm_checkpoint_memory.inc": {
+      "bytes": 10845,
+      "sha256": "a0d35038e74131512bc5d05def66ef3b1e38e6d0a87e8c0825e9c2a8af742060"
+    },
+    "source/stride-sixty-one/arm_engine.c": {
+      "bytes": 12932,
+      "sha256": "d4ef185772ea2f383b377833f3dfebb1e0406c6f9cd94513bebb5ca3cd20dcfb"
+    },
+    "source/stride-sixty-one/arm_instance.c": {
+      "bytes": 31493,
+      "sha256": "26215faaab40ce2a1a18ea74cc037bacc676db0e36a14593cc39277c6aca3065"
+    },
+    "source/stride-sixty-one/arm_map.c": {
+      "bytes": 8062,
+      "sha256": "1f68afc5704ce76861f26d6609aaf47f818062efaca9301a23ac5d7b25f500bc"
+    },
+    "source/stride-sixty-one/arm_run.c": {
+      "bytes": 5813,
+      "sha256": "4fe5d474fa9efe9116e12b3d90b31da7c333e029a8cb11921a5f60c71b030e1e"
+    },
+    "source/stride-sixty-one/arm_slice.c": {
+      "bytes": 2830,
+      "sha256": "38d67f1e305611dcc61ded14f04705c4108909288a790f9aa0c65ac6264ad2ba"
+    },
+    "source/stride-sixty-one/compact_frame.h": {
+      "bytes": 1116,
+      "sha256": "039d6a92bdfb595dae032032cf841172d996df0480197f859491946add8902e3"
+    },
+    "source/stride-sixty-one/compact_frame_capture.inc": {
+      "bytes": 7896,
+      "sha256": "a43ed6c18b5bd95832227fc376f88c3eb2bf4f23d37d8db8a9ca4f3a58c5a86a"
+    },
+    "source/stride-sixty-one/irq_boundary.h": {
+      "bytes": 464,
+      "sha256": "1d948942d07e6468982fa7d8ac4412840466d663319065c36e5414b185f3c000"
+    },
+    "source/stride-sixty-one/irq_boundary.inc": {
+      "bytes": 2853,
+      "sha256": "c4e6f7fa460ef85dd510eabe2b2979b336f0c0514e04f4430fbb38ba75d571e4"
+    },
+    "source/stride-sixty-one/irq_boundary_memory.inc": {
+      "bytes": 1181,
+      "sha256": "2328bf226f09459951233f79576a405e89bb085284f1a5d68a1814550a7afd79"
+    },
+    "source/stride-sixty-one/live_block.h": {
+      "bytes": 1865,
+      "sha256": "4b8bd115f25157760966ca0bc48dd69a77e89d31136e36bbe460222f9feddd08"
+    },
+    "source/stride-sixty-one/live_engine.inc": {
+      "bytes": 4125,
+      "sha256": "e249a3f5e5f14aeda76cc41492f60d0319521374c04e170a7c9ee438a73d8f1c"
+    },
+    "source/stride-sixty-one/live_ingress.h": {
+      "bytes": 1497,
+      "sha256": "e14f3f50458a5e831f2ab50cad5178e83a2cc9da92d9692a8cdd02f1c38dda00"
+    },
+    "source/stride-sixty-one/live_ingress_engine.inc": {
+      "bytes": 3466,
+      "sha256": "61f42f362db706f02231491eb288049e2fe60dc82858a4a24758c2c2a3bba038"
+    },
+    "source/stride-sixty-one/live_ingress_instance.inc": {
+      "bytes": 2187,
+      "sha256": "b9fa05dbc6c1d2120b4a250a11c8a89eccf5b6f30636708b5f3a4e6180f458cf"
+    },
+    "source/stride-sixty-one/live_ingress_memory.inc": {
+      "bytes": 2397,
+      "sha256": "62c11cc48f8d320940d9ee814b44e0dbcc6df40d9249a0af75e4115549878bc6"
+    },
+    "source/stride-sixty-one/live_instance.inc": {
+      "bytes": 5125,
+      "sha256": "073f02a59d6bdd04886c6c2333b23d0f45874569b8e0e85c55ee2689c8fa8d8e"
+    },
+    "source/stride-sixty-one/live_memory.h": {
+      "bytes": 681,
+      "sha256": "4d2fbf631ed054c6d752e89652c7df57897b96f92b21d6589efc8295bd5ab0ce"
+    },
+    "source/stride-sixty-one/live_memory.inc": {
+      "bytes": 6999,
+      "sha256": "a04e9e385fc499b25fc9f26d26714ec7dcd669ca83dba69a0c22a0c959070e18"
+    },
+    "source/stride-sixty-one/live_native_profile.h": {
+      "bytes": 3693,
+      "sha256": "8d8875136d3718b91e4f47183e3f7c5f69007419adad2fabe118ba01d13d305c"
+    },
+    "source/stride-sixty-one/live_prefix.inc": {
+      "bytes": 1591,
+      "sha256": "3f530ec7b355298dfe621e3fd11c0e6ea473ad9e054e94b52aff3ceada89d081"
+    },
+    "source/parent-native.json": {
+      "bytes": 7140500,
+      "sha256": "1b9a25e08916046a704033c565deb8575fa774fb2b3753fa2c20a57cd65a67da"
+    },
+    "source/plan.json": {
+      "bytes": 14451,
+      "sha256": "a0f1f57e57b37baeb081abda8316f2dc4330f056a15a1971ccd7d2c08968df8e"
+    },
+    "campaign/states/fast-0-state.json": {
+      "bytes": 545716,
+      "sha256": "01bbda099f450467ee21d74c42323d9d8895d1830997f0aa7deb1c882c3e5ff1"
+    },
+    "campaign/states/stride-sixty-one-0-state.json": {
+      "bytes": 545716,
+      "sha256": "01bbda099f450467ee21d74c42323d9d8895d1830997f0aa7deb1c882c3e5ff1"
+    },
+    "tools-current/live_native_profile.h": {
+      "bytes": 3659,
+      "sha256": "78e5061282a38678513523693de826f89ed0fbfe0430275bdbb19a6dfbaffb0d"
+    },
+    "tools-current/prepare_live_native_profile.py": {
+      "bytes": 7282,
+      "sha256": "951ae1eb87d3f0ac845d442048ccf6a54120dc125a5b5d5ad61e8f53064c3df6"
+    },
+    "tools-current/test_live_native_profile.py": {
+      "bytes": 5019,
+      "sha256": "720c1648189d33a08c816f38d191e6e9135299039aa63df26a102e4f4f34e26a"
+    },
+    "tools-current/publish_live_native_profile.py": {
+      "bytes": 5462,
+      "sha256": "eaea610eb3e9278321200cd1be283c60ea8002ebc36df9444d33ea4f8110ccac"
+    },
+    "earlier/campaign-v1/commands.json": {
+      "bytes": 6091,
+      "sha256": "bb2372166b93efd9de11ffc5a6837231862ecc3edc5475f3cc351df2605c221b"
+    },
+    "earlier/campaign-v1/fast-0-state.json": {
+      "bytes": 545716,
+      "sha256": "01bbda099f450467ee21d74c42323d9d8895d1830997f0aa7deb1c882c3e5ff1"
+    },
+    "earlier/campaign-v1/fast-0.log": {
+      "bytes": 711958,
+      "sha256": "a674a2850243b54468c7dfb2a9e9ef29fc6e3d3da4ff96b7b89bed87c6887fc9"
+    },
+    "earlier/campaign-v1/fast-1.log": {
+      "bytes": 2886,
+      "sha256": "e60ea1cfc7af5f750cd3764b17157cd796e621b7e1e49ac0c8c2a807022a3836"
+    },
+    "earlier/campaign-v1/fast-2.log": {
+      "bytes": 2887,
+      "sha256": "395f69b8430cdeb54c02a3642d70044dfb6b7d1adc4b9ab9360e516589886893"
+    },
+    "earlier/campaign-v1/report.json": {
+      "bytes": 452472,
+      "sha256": "6b067c99541d8c159689f01d1817cff41cc4d18ab834e18bfa1c865c16ad72e7"
+    },
+    "earlier/campaign-v1/stride-sixty-one-0-state.json": {
+      "bytes": 545716,
+      "sha256": "01bbda099f450467ee21d74c42323d9d8895d1830997f0aa7deb1c882c3e5ff1"
+    },
+    "earlier/campaign-v1/stride-sixty-one-0.log": {
+      "bytes": 711960,
+      "sha256": "e0778d7d9c6fc1c763e92ef25c19d28676a5e60ace989c8b713c1f6100c725aa"
+    },
+    "earlier/campaign-v1/stride-sixty-one-1.log": {
+      "bytes": 2887,
+      "sha256": "0dfa212136de9a26bc4163db3de0ce445a581887810b646b5d4286831bd73a3a"
+    },
+    "earlier/campaign-v1/stride-sixty-one-2.log": {
+      "bytes": 2889,
+      "sha256": "5bc32022e69c3e4cfe7cb51853a8fea63fa69fce3ddf661fd7228af727153b0e"
+    },
+    "earlier/campaign-v2/commands.json": {
+      "bytes": 1091,
+      "sha256": "bd67581baa74f2236241f375a85dfc3562571f2ada44d238e22948e9348491b3"
+    },
+    "earlier/campaign-v2/fast-0-state.json": {
+      "bytes": 545716,
+      "sha256": "01bbda099f450467ee21d74c42323d9d8895d1830997f0aa7deb1c882c3e5ff1"
+    },
+    "earlier/campaign-v2/fast-0.log": {
+      "bytes": 713467,
+      "sha256": "d8dded1b0b8e91b292bdab9fbbd253cc8892b0a49224f7e8563424c81740374f"
+    },
+    "earlier/source-v3/report.json": {
+      "bytes": 11688,
+      "sha256": "cc2f8b7a778b6da6d7c99d95b53036511b51680876e153c1675f23a0a7867f06"
+    },
+    "earlier/source-v3/plan.json": {
+      "bytes": 14451,
+      "sha256": "6253eba5f285f3eafaad540a4a400d8cd5e19de04567161a7bbdf40c7561ac14"
+    },
+    "earlier/source-v3/fast/live_native_profile.h": {
+      "bytes": 2227,
+      "sha256": "529acb214c31419a1a0c69f9a919d325490c390bbb86e8ea04cbdf91317217d8"
+    },
+    "earlier/source-v3/fast/arm_run.c": {
+      "bytes": 5700,
+      "sha256": "0c10fa9a04db7b7a3820edd8cfaef86e6d67c9b506e1dbfd43c688b5b48992c5"
+    },
+    "earlier/source-v4/report.json": {
+      "bytes": 11688,
+      "sha256": "c93b5aef7c59605da8f6658bd6462d4b39f41174d8156eab6e1b260c3e15c838"
+    },
+    "earlier/source-v4/plan.json": {
+      "bytes": 14451,
+      "sha256": "e794791c3d600269f2d308884fb2c3e1b574684bfcef7ba2800d400baedbdeec"
+    },
+    "earlier/source-v4/fast/live_native_profile.h": {
+      "bytes": 3305,
+      "sha256": "e484e18eb2ac34e84afbfb0a78aa8dd85fe38167435d2e5dca31f338b2930678"
+    },
+    "earlier/source-v4/fast/arm_run.c": {
+      "bytes": 5813,
+      "sha256": "4fe5d474fa9efe9116e12b3d90b31da7c333e029a8cb11921a5f60c71b030e1e"
+    }
+  }
+}

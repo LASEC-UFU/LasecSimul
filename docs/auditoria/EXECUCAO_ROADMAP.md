@@ -1,5 +1,15 @@
 # Execução da proposta auditada
 
+R10: [perfil nativo da composição amortizada](PERFIL_NATIVO_IRQ_R10.md), seis
+processos diagnósticos com duas cadências de amostragem; snapshots integrais,
+RAM, clock e MMIO equivalentes. Consultas somam 220.033 de 340.091 despachos
+(64,7%) em 200 ms virtuais; permanecem 80.038 entradas TCG. A próxima composição
+deve reunir recibo de estado aceito versionado e redução das passagens unitárias,
+com validade/invalidação e reserva causal explícitas. Falha da primeira
+classificação TLS detectada pelos totais e corrigida na ferramenta. Pacote com
+113 entradas textuais. Sem nova medição de throughput ou promoção; 3x e a
+auditoria integral continuam abertos.
+
 R10: [blocos de IRQ com custo amortizado](BLOCOS_AMORTIZADOS_IRQ_R10.md) reduziram
 40.000 para **19.999 blocos aceitos**, com checkpoints abertos de 40.015 para
 20.021. Comparação direta: **16,17% de ganho**, mediana **0,342118x**; 96 janelas

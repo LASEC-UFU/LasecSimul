@@ -1,5 +1,13 @@
 # Prioridade: IRQ100k de aproximadamente 0,3x para 3,0x
 
+[Perfil nativo da composição amortizada](PERFIL_NATIVO_IRQ_R10.md): seis
+processos diagnósticos passaram; 220.033 de 340.091 despachos em 200 ms virtuais
+são consultas de registrador/espera/contador (64,7%). Restam 80.038 entradas TCG.
+Próximo experimento: recibo de estado aceito com validade explícita, combinado
+com redução das passagens unitárias e reserva dos produtores. Não houve novo
+benchmark: o diagnóstico não altera o resultado 0,342118x da etapa anterior.
+3x e a auditoria integral seguem abertos.
+
 [Redução dos blocos curtos](BLOCOS_AMORTIZADOS_IRQ_R10.md): exigir ao menos quatro
 unidades conservadas reduziu os blocos de 40.000 para **19.999** e as aberturas
 de checkpoint de 40.015 para 20.021. Comparação direta: **1,161691** pareado,
