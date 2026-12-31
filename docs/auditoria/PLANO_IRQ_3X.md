@@ -233,3 +233,25 @@ ficou em cerca de 10,49 µs/bloco, ganho pareado mediano de 8,6% no quantum
 16, ainda insuficiente para 3x. Preservar o journal para o coordenador por
 fronteiras; não criar atualização de distribuição ou habilitar lotes globais
 com base apenas nesse ganho local. Não houve nova medição IRQ100k.
+
+
+## Sondagem TCG medida na carga IRQ e rejeitada
+
+A [sondagem com restaura??o e replay](SONDAGEM_TCG_IRQ_R10.md) substituiu o
+previsor Thumb por execu??o real privada no TCG. Em 56 janelas medidas,
+o exclusivo caiu para 0,153840x com v10 e 0,165637x com journal, contra
+refer?ncias pr?ximas de 0,297x; raz?es pareadas 0,515 e 0,559. Os dois
+controles de previs?o que cruzava I/O foram detectados. RAM/MMIO e os
+snapshots de 17 registradores/contador/clock coincidiram com stepping;
+as tentativas diagn?sticas tamb?m restauraram o estado ap?s cada probe.
+Nenhum candidato foi promovido e o servi?o manteve o caminho sem sondagem.
+
+N?o continuar com execu??o duplicada como caminho normal. A pr?xima
+implementa??o deve reter e resolver uma ?nica execu??o: reserva espec?fica
+de CPU/RAM, janela que inclua observadores, handoff expl?cito do fence,
+aceite no rendezvous settled e recupera??o antes de entradas antecipadas.
+Um frame nativo compacto, pool reutiliz?vel e receipt agregado precisam
+caber no or?amento; o checkpoint atual de cerca de 10 ?s n?o basta.
+O contrato e os gates est?o detalhados no documento da sondagem. N?o
+habilitar isso com produtores desconhecidos, n?o expor RAM futura e n?o
+omitir hooks/amostras. O objetivo de IRQ100k a 3x permanece aberto.

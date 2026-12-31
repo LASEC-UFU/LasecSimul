@@ -993,3 +993,24 @@ Pr?ximo: coordenador nativo por fronteiras, reserva/aceite causal e redu??o
 das travessias por instru??o. IRQ100k/velocidades globais, FPGA/CLP/?udio/
 gr?ficos, sete plataformas/fidelidade, lifecycle/soak/RSS e SDK/fontes/
 notices/CI/distribui??o permanecem abertos. Meta ativa.
+
+
+R01/R10: [sondagem TCG na carga IRQ](SONDAGEM_TCG_IRQ_R10.md) implementou
+previs?o por execu??o nativa com fence/permit e restaura??o antes do retorno,
+sem ampliar o decoder Thumb. A estrat?gia foi rejeitada por desempenho:
+56 janelas pareadas deram 0,153840x em exclusivo/v10 e 0,165637x com journal,
+raz?es 0,515/0,559 contra refer?ncias pr?ximas de 0,297x. Servi?o sem
+sondagem permaneceu controle. Passaram 16 janelas funcionais com RAM,
+17 registradores, contador/clock nos pontos warm/end e MMIO completo;
+cada provedor teve 20.018 tentativas diagn?sticas conferidas, com 20.017
+checkpoints abertos/restaurados e uma recusa inicial. Dois controles que
+previam al?m do primeiro I/O falharam na sincroniza??o esperada. Fontes
+privados e receipts publicados em 152 entradas textuais; sem rebuild nativo,
+sem promo??o e sem certifica??o ass?ncrona. Compila??o C++ /O2, um compilador
+por vez; sem compila??o/profiling/diagn?stico nas janelas medidas; coletor
+preservado. Pr?ximo: prefixo retido de uma ?nica execu??o, reserva espec?fica
+de participante, handoff causal do Scheduler e frame nativo compacto,
+com os gates de observa??o/cancelamento/clock descritos no plano. IRQ100k
+3x, velocidades globais, FPGA/CLP/?udio/gr?ficos, sete plataformas/fidelidade,
+lifecycle/soak/RSS e SDK/fontes/notices/CI/distribui??o continuam abertos.
+Meta integral ativa.
