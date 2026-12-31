@@ -255,3 +255,20 @@ caber no or?amento; o checkpoint atual de cerca de 10 ?s n?o basta.
 O contrato e os gates est?o detalhados no documento da sondagem. N?o
 habilitar isso com produtores desconhecidos, n?o expor RAM futura e n?o
 omitir hooks/amostras. O objetivo de IRQ100k a 3x permanece aberto.
+
+
+## Frame nativo compacto validado privadamente
+
+O [frame nativo compacto](FRAME_NATIVO_COMPACTO_R10.md) substituiu o plano
+port?til no checkpoint privado por uma imagem do mesmo dono, c?pia pr?pria
+das tabelas MPU e pool TLS de 13.376 bytes. A imagem tamb?m ? reutilizada
+na certifica??o de prefixo. Passaram 384 processos funcionais, incluindo
+FPU/FPSCR, m?scaras/PSP, HardFault e lockup, e sete controles negativos.
+As se??es p?blicas e o produtor num?rico anterior serviram de or?culos;
+32 estados CPU/MPU em c?pias privadas verificaram dados apontados/can?rios.
+Em 168 janelas, begin/run/commit de 16 unidades ficou em 5,03 ?s/bloco,
+raz?o pareada 2,132; a transa??o no Core j? aceito ficou em 7,35 ?s,
+raz?o 1,964. N?o ? resultado IRQ100k; ainda excede o or?amento de 3,33 ?s.
+Duas unidades recompiladas sobre o journal; 205 exports/imports/recursos
+preservados, sem promo??o ou rebuild completo. Pr?ximo: entrada agregada
+e resolu??o de uma ?nica execu??o retida com reserva/observa??o causal.

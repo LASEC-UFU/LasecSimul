@@ -1014,3 +1014,25 @@ com os gates de observa??o/cancelamento/clock descritos no plano. IRQ100k
 3x, velocidades globais, FPGA/CLP/?udio/gr?ficos, sete plataformas/fidelidade,
 lifecycle/soak/RSS e SDK/fontes/notices/CI/distribui??o continuam abertos.
 Meta integral ativa.
+
+
+R01/R10: [frame nativo compacto](FRAME_NATIVO_COMPACTO_R10.md) implementou
+imagem opaca no dono, c?pia pr?pria MPU, restaura??o seletiva de campos NVIC
+e pool TLS de 13.376 bytes, reutilizado pela certifica??o de prefixo. API
+save/load p?blico preservada. Passaram 384 processos funcionais, sete
+controles negativos e 168 janelas pareadas; FPU/FPSCR, m?scaras/PSP,
+HardFault/lockup e cinco se??es p?blicas adicionais foram exercitados.
+Diagn?stico conferiu o produtor num?rico ap?s abort; 32 estados opacos
+CPU/MPU em c?pias privadas mantiveram o vivo intacto. Omiss?es de FPU/MPU
+e corrup??o R7 foram detectadas. Custos isolados, quantum 16: begin/run/
+commit 5,03 ?s, raz?o 2,132; Core no instante j? aceito 7,35 ?s, raz?o
+1,964. N?o ? IRQ100k 3x. Cinco variantes recompilaram duas unidades sobre
+o journal (720 objetos do pai reutilizados), quatro unidades distintas
+alteradas contra v10; 205 exports/imports/recursos preservados. Novo cliente
+compilado, cinco reutilizados; no m?ximo dois compiladores na prepara??o,
+nenhum nas janelas medidas. Publicadas 1.375 entradas textuais sem bin?rios/
+SDK/telemetria; sem promo??o, rebuild completo ou aceite de lifecycle.
+Pr?ximo: receipt agregado e prefixo retido com ingresso/observa??o causal,
+sem sondagem/replay normal. IRQ100k 3x, velocidades globais, FPGA/CLP/?udio/
+gr?ficos, sete plataformas/fidelidade, lifecycle/soak/RSS e SDK/fontes/
+notices/CI/distribui??o permanecem abertos. Meta integral ativa.
