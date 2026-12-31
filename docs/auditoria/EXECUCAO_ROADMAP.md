@@ -1036,3 +1036,22 @@ Pr?ximo: receipt agregado e prefixo retido com ingresso/observa??o causal,
 sem sondagem/replay normal. IRQ100k 3x, velocidades globais, FPGA/CLP/?udio/
 gr?ficos, sete plataformas/fidelidade, lifecycle/soak/RSS e SDK/fontes/
 notices/CI/distribui??o permanecem abertos. Meta integral ativa.
+
+
+R01/R10: [opera??o agregada de checkpoint](RECIBO_CHECKPOINT_AGREGADO_R10.md)
+reduziu begin/run/amostragem a uma passagem no runtime. Falhas p?s-begin
+ret?m token/status no recibo e exigem resolu??o expl?cita. Passaram 30
+processos funcionais em tr?s frequ?ncias; duas falhas injetadas recuperadas
+por abort e um recibo R7 corrompido detectado. Em 42 janelas pareadas contra
+chamadas separadas com o mesmo recibo, raz?es 1,486 em commit, 1,520 em
+prefixo e 1,215 em abort; tempos agregados 5,32/6,57/16,75 ?s por bloco.
+S?o custos locais, n?o IRQ ou integra??o Scheduler. Quatro DLLs privados
+recompilaram instance/engine, 720 objetos do pai compacto reutilizados;
+205 exports/ordinais/imports/recursos preservados e uma entrada privada
+ordinal 206. Cliente novo compilado, quatro reutilizados; um compilador
+por vez, nenhum nas janelas; coletor preservado. Publicadas 275 entradas
+textuais. Corre??o da ordem de inspe??o de exports verificou outputs
+existentes sem repetir medi??es. Sem promo??o ou rebuild completo. Pr?ximo:
+reserva espec?fica, handoff causal e prefixo retido. IRQ100k 3x, velocidades
+globais, FPGA/CLP/?udio/gr?ficos, sete plataformas/fidelidade, lifecycle/
+soak/RSS e SDK/fontes/notices/CI/distribui??o continuam abertos. Meta ativa.

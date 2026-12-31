@@ -272,3 +272,16 @@ raz?o 1,964. N?o ? resultado IRQ100k; ainda excede o or?amento de 3,33 ?s.
 Duas unidades recompiladas sobre o journal; 205 exports/imports/recursos
 preservados, sem promo??o ou rebuild completo. Pr?ximo: entrada agregada
 e resolu??o de uma ?nica execu??o retida com reserva/observa??o causal.
+
+
+## Opera??o agregada pronta para o coordenador
+
+O [recibo de checkpoint agregado](RECIBO_CHECKPOINT_AGREGADO_R10.md) re?ne
+begin/run/amostragem em uma chamada ao runtime. Depois de begin, falhas
+retornam recibo com token vivo e status expl?cito, permitindo abort. Passaram
+30 processos funcionais em tr?s frequ?ncias, recupera??o de duas falhas
+injetadas e corrup??o de R7 detectada. Em 42 janelas, a raz?o pareada sobre
+chamadas separadas com o mesmo recibo foi 1,486 em commit, 1,520 em prefixo
+e 1,215 em abort. N?o ? medi??o IRQ nem de integra??o Scheduler. Preservados
+205 exports/ordinais e uma entrada privada nova; sem promo??o ou rebuild
+completo. Pr?ximo: handoff causal e reten??o de uma ?nica execu??o.
