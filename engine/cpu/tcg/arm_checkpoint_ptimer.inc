@@ -11,3 +11,5 @@ int lq_tcg_arm_checkpoint_ptimer_unchanged(ptimer_state *s,const LqTcgController
        timer_expire_time_ns(s->timer)!=p->timer_expiry)return -EXDEV;
     return 0;
 }
+
+#include "direct_checkpoint_ptimer.inc"

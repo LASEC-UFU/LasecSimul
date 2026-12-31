@@ -54,6 +54,9 @@ def updated(raw,name):
 
 def load(root,recipe,manifest):
     root=root.resolve();manifest=manifest.resolve();data=json.loads(manifest.read_text(encoding='utf-8'))
+    if data.get('kind')=='arm-public-checkpoint-direct-plan-v10':
+        from native_direct_checkpoint_update import load as direct_load
+        return direct_load(root,recipe,manifest)
     if data.get('kind')=='arm-public-checkpoint-shared-view-v9':
         from native_snapshot_view_update import load as view_load
         return view_load(root,recipe,manifest)

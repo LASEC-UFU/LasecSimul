@@ -951,3 +951,23 @@ aceitação atômica, grant ampliado ou benchmark de velocidade. Escritores e
 observadores reais, lotes maiores/ganho, IRQ100k/velocidades/soak globais,
 sete plataformas/fidelidade, lifecycle e SDK/fontes/notices/CI/distribuição
 continuam abertos. A meta permanece ativa.
+
+
+R01/R10: [captura direta e restaura??o seletiva](CAPTURA_DIRETA_CHECKPOINT_R10.md)
+preenche o plano no dono nativo e preserva tradu??es de firmware imut?vel
+no rollback, com invalida??o por backing/alias e bitmap de c?digo do TCG.
+Passaram 285 processos funcionais e 168 janelas pareadas; o provedor v10
+completo recompilou 722 unidades sem reutiliza??o de objetos e passou
+outros 285 processos. Preservados 205 exports, imports e recursos PE;
+12 payloads coincidem com os fontes do produto. Cinco controles de perfil
+e dois controles de execu??o detectados. Replay isolado de 16 unidades:
+24,94 ?s/bloco, raz?o pareada mediana 4,965; API do Core: 11,54 ?s/bloco,
+raz?o 1,730. N?o ? fator IRQ100k nem prova de 3x. O Main foi reconstru?do;
+quatro clientes reutilizados por closure/flags e ligados novamente ao
+grafo atual. Perfil fechado v10 com 47 payloads, 1.844 entradas textuais
+publicadas, no m?ximo dois compiladores; coletor do PC preservado. RAM
+ainda copiada integralmente, nenhum grant ampliado habilitado. Pr?ximo:
+journal de escrita antes do efeito e coordenador nativo por fronteiras.
+IRQ100k/velocidades globais, FPGA/CLP/?udio/gr?ficos, sete plataformas e
+fidelidade, lifecycle/soak/RSS e SDK/fontes/notices/CI/distribui??o seguem
+abertos. A auditoria e a meta permanecem ativas.

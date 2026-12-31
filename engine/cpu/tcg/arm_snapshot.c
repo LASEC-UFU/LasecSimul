@@ -231,3 +231,5 @@ int lq_tcg_arm_save(LqTcgArmRunner *runner, void *buf, size_t size, size_t *need
     g_free(data);
     return status;
 }
+
+#include "direct_checkpoint_capture.inc"

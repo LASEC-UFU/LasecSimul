@@ -204,3 +204,21 @@ A comparação medida usou sete pares alternados por backend, afinidade CPU4,
 clock racional, idle-horizon=1 e skip-empty-pump=1, fator solicitado livre
 (zero no cliente), sem profiling ou compilações concorrentes. Não houve
 rebuild nativo nesta etapa. O coletor do PC permaneceu ativo.
+
+## Checkpoint nativo: remover custos antes de ampliar grants
+
+A [captura direta e restauração seletiva](CAPTURA_DIRETA_CHECKPOINT_R10.md)
+elimina a serialização intermediária do checkpoint e preserva traduções de
+firmware imutável no rollback. Em 168 janelas pareadas de loop isolado, o
+replay de 16 unidades caiu para 24,94 µs por bloco, razão mediana 4,965;
+pela API do Core, o bloco ficou em 11,54 µs, razão 1,730. Esses números são
+custos locais, não fatores de velocidade IRQ100k. A RAM ainda é copiada
+integralmente e o orçamento de 3,33 µs por IRQ a 3x continua excedido.
+
+Fontes integrados no produto, Main reconstruído e perfil fechado v10 com
+47 payloads. A reconstrução nativa completa compilou 722 unidades, sem
+reutilização de objetos, e passou 285 processos funcionais adicionais.
+O próximo experimento é journal de escrita por backing/página, com captura
+anterior ao efeito, aliases/helpers cobertos e rearme correto do TCG.
+Depois, coordenador nativo até fronteira real de I/O e medição causal da
+carga IRQ100k. Nenhum grant ampliado foi habilitado.

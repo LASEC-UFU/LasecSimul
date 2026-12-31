@@ -60,3 +60,5 @@ int lq_tcg_arm_snapshot_irq(LqTcgArmRunner *runner,
     *out = result;
     return 0;
 }
+
+#include "direct_checkpoint_irq.inc"

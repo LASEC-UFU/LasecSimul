@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "qemu/osdep.h"
 #include "arm_restore_cpu.h"
+#include "arm_checkpoint.h"
 #include "arm_snapshot_internal.h"
 #include "target/arm/cpu.h"
 #include "target/arm/internals.h"
@@ -38,7 +39,7 @@ int lq_tcg_arm_restore_cpu_plan_check(LqTcgArmRunner *runner, const LqTcgArmCpuS
         return -EBADMSG;
     return 0;
 }
-void lq_tcg_arm_restore_cpu_plan_commit(LqTcgArmRunner *runner, const LqTcgArmCpuSnapshot *s)
+static void checkpoint_cpu_apply(LqTcgArmRunner *runner,const LqTcgArmCpuSnapshot *s,bool keep_exit)
 {
     CPUState *cpu = runner->io->cpu;
     ARMCPU *arm = ARM_CPU(cpu);
@@ -102,11 +103,16 @@ void lq_tcg_arm_restore_cpu_plan_commit(LqTcgArmRunner *runner, const LqTcgArmCp
     cpu->watchpoint_hit = NULL;
     CPUWatchpoint *wp;
     QTAILQ_FOREACH(wp, &cpu->watchpoints, entry) wp->flags &= ~BP_WATCHPOINT_HIT;
-    qatomic_xchg(&runner->exit_requested, 0);
+    if(!keep_exit)qatomic_xchg(&runner->exit_requested, 0);
     runner->io->cycles = s->cycles;
     runner->io->granted = runner->io->retracted = 0;
     runner->io->mmio_exit = false;
     cpu->neg.icount_decr.u16.low = 0;cpu->icount_extra = cpu->icount_budget = 0;
     arm_rebuild_hflags(env);
-    tlb_flush(cpu);tb_flush(cpu);
+    tlb_flush(cpu);if(!keep_exit)tb_flush(cpu);
 }
+
+void lq_tcg_arm_restore_cpu_plan_commit(LqTcgArmRunner *runner,const LqTcgArmCpuSnapshot *s)
+{checkpoint_cpu_apply(runner,s,false);}
+void lq_tcg_arm_checkpoint_cpu_commit(LqTcgArmRunner *runner,const LqTcgArmCpuSnapshot *s)
+{checkpoint_cpu_apply(runner,s,true);}

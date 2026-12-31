@@ -1,3 +1,4 @@
+#include "exec/ram_addr.h"
 /* Appended to arm_map.c; private mapping metadata remains in its owner unit.
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "arm_checkpoint.h"
@@ -68,8 +69,34 @@ void lq_tcg_arm_checkpoint_memory_commit(const LqTcgArmCheckpointMemory *s)
         const CheckpointMemoryRegion *v=&s->regions[i];
         if(v->copy)memcpy(v->host,v->copy,v->size);
     }
-    /* The following CPU commit flushes TB and TLB, including speculative
-     * translations of restored executable SRAM and its mapped aliases. */
+    /* Restore every translated backing alias that overlaps copied bytes.
+     * Guest physical addresses are NOT TCG's RAMBlock addresses. Read-only
+     * executable aliases have no copy of their own and must be included. */
+    for(size_t i=0;i<s->count;++i){
+        const CheckpointMemoryRegion *view=&s->regions[i];if(!view->host)continue;
+        bool restored=false;const uintptr_t a=(uintptr_t)view->host;
+        for(size_t j=0;j<s->count && !restored;++j){
+            const CheckpointMemoryRegion *copy=&s->regions[j];if(!copy->copy)continue;
+            const uintptr_t b=(uintptr_t)copy->host;
+            restored=a>=b?a-b<copy->size:b-a<view->size;
+        }
+        if(restored){
+            const ram_addr_t backing=memory_region_get_ram_addr(&view->region->mr);
+            /* The TCG's existing code-dirty bit is clear for pages with
+             * protected translated code. The ordinary not-dirty store path
+             * uses this same predicate before invalidating a code page.
+             * Keep every host alias; do not infer code identity from guest VA. */
+            if(!cpu_physical_memory_all_dirty(backing,view->size,DIRTY_MEMORY_CODE)){
+                const ram_addr_t end=backing+view->size;
+                for(ram_addr_t page=backing;page<end;page+=TARGET_PAGE_SIZE)
+                    if(!cpu_physical_memory_get_dirty_flag(page,DIRTY_MEMORY_CODE))
+                        tb_invalidate_phys_range(page,MIN(page+TARGET_PAGE_SIZE,end)-1);
+            }
+        }
+    }
+    /* CPU restore still flushes the TLB and rebuilds architectural flags.
+     * Public load retains its global TB flush; checkpoint rollback uses the
+     * prevalidated selective invalidations above. */
 }
 int lq_tcg_arm_checkpoint_code16(const LqTcgArmCheckpointMemory *s,uint32_t pc,uint16_t *out)
 {

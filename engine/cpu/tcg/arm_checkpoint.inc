@@ -1,3 +1,4 @@
+#include "direct_checkpoint_capture.h"
 /* Appended to arm_instance.c. No native layout duplicated outside its unit.
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "arm_checkpoint.h"
@@ -47,10 +48,7 @@ static int checkpoint_begin_common(LqTcgArmInstance *in,size_t limit,uint64_t *o
     ARMv7MState *system;int status=checkpoint_context(in,&system);if(status)return status;
     if(arm_checkpoint)return -EBUSY;
     ArmCheckpoint *s=g_try_new0(ArmCheckpoint,1);if(!s)return -ENOMEM;
-    size_t size=0;uint8_t *blob=NULL;
-    status=lq_tcg_arm_snapshot_capture(&in->runner,&blob,&size);
-    if(!status)status=lq_tcg_arm_snapshot_state(&in->runner,blob,size,&s->plan);
-    g_free(blob);
+    status=lq_direct_checkpoint_capture(&in->runner,&s->plan);
     if(!status && (s->plan.controllers.core_timer ||
        (s->plan.controllers.dwt_control&1) || s->plan.control_requests ||
        (s->plan.pending_service!=LQ_TCG_SERVICE_NONE && s->plan.pending_service!=LQ_TCG_SERVICE_ASYNC)))status=-ENOTSUP;
