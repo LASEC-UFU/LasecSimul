@@ -1073,3 +1073,19 @@ redu??o das passagens completas por instru??o e ao prefixo retido causal.
 IRQ100k 3x, velocidades globais, FPGA/CLP/?udio/gr?ficos, sete plataformas/
 fidelidade, lifecycle/soak/RSS e SDK/fontes/notices/CI/distribui??o seguem
 abertos. Meta integral ativa.
+
+
+## Resultado futuro retido sem replay
+
+O [resultado nativo retido](RESULTADO_NATIVO_RETIDO_R10.md) passou 45 processos
+funcionais e dois controles negativos em três frequências. SEAL devolve a origem
+aceita; APPLY instala CPU/RAM/clock guardados sem novo trabalho de instruções.
+RAM e snapshot público inteiro coincidem, incluindo FPU e pré-MMIO; alterações
+de RAM/código/IRQ/reset/clock recusam a aplicação. O snapshot completo encontrou
+e permitiu corrigir o syndrome temporário de MMIO ainda não retirado, somente
+no prefixo certificado. A publicação verifica bytes binários sem conversão Windows.
+Três unidades nativas por variante, 719 reutilizadas, 205 exports preservados e
+uma entrada privada nova; um cliente compilado e quatro reutilizados.
+Ainda há cópia integral dos backings, alocações e flush global; sem medição IRQ,
+integração Scheduler ou promoção. Próximo: handoff causal no Core, recuperação
+antes de entradas antecipadas e deltas/pool. Meta integral e IRQ100k 3x abertos.
