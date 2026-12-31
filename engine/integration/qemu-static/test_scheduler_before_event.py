@@ -28,7 +28,7 @@ def main():
         for file in dependencies(text.encode(),ROOT):inputs[str(file)]=sha(file)
         obj=out/(name+'.obj');run('compile-'+name,[compiler,*flags,'-c',source,'-o',obj]);artifacts[str(obj)]=sha(obj);files[name]=obj
     exe=out/'before-event.exe';run('link',[compiler,'-pthread',files['test'],files['scheduler'],'-o',exe]);artifacts[str(exe)]=sha(exe)
-    positive=run('positive',[exe]);assert 'Before-event passed: scenarios=4 unlocked=1 fifo=1 componentOnly=1 failedRecoveryBlocksAction=1 hookDomainUnknown=1' in positive
+    positive=run('positive',[exe]);assert 'Before-event passed: scenarios=6 unlocked=1 fifo=1 componentOnly=1 failedRecoveryBlocksAction=1 hookDomainUnknown=1 handledPause=1 workerCleanup=1' in positive
     old='if(m_beforeEvent)m_beforeEvent(m_nowNs,event.timer.get());';body=owner.read_text(encoding='utf-8');assert body.count(old)==1
     source=out/'scheduler-without-hook.cpp';source.write_bytes(body.replace(old,'/* negative control: omit before-event recovery */').encode());artifacts[str(source)]=sha(source)
     obj=out/'negative.obj';run('compile-negative',[compiler,*flags,'-c',source,'-o',obj]);artifacts[str(obj)]=sha(obj)
@@ -36,8 +36,8 @@ def main():
     negative=run('negative',[exe],1);assert 'before-event (order==' in negative
     for group in (inputs,artifacts):
         for file,digest in group.items():assert sha(file)==digest,file
-    save(out/'report.json',dict(passed=True,inputs=inputs,artifacts=artifacts,commands=commands,scenarios=4,negativeControls=1,compilerJobs=1,throughputEvidence=False,fullAuditComplete=False))
-    print(json.dumps(dict(passed=True,scenarios=4,negativeControls=1)))
+    save(out/'report.json',dict(passed=True,inputs=inputs,artifacts=artifacts,commands=commands,scenarios=6,negativeControls=1,compilerJobs=1,throughputEvidence=False,fullAuditComplete=False))
+    print(json.dumps(dict(passed=True,scenarios=6,negativeControls=1)))
 
 
 if __name__=='__main__':main()

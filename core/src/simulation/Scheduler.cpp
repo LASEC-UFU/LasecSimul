@@ -567,8 +567,16 @@ bool Scheduler::processNextEventLocked(std::unique_lock<std::mutex>& lock) {
         ? std::this_thread::get_id() : std::thread::id{};
     lock.unlock();
     try {
-        if(m_beforeEvent)m_beforeEvent(m_nowNs,event.timer.get());
-        if(callback)callback();
+        bool prepared=true;
+        try {
+            if(m_beforeEvent)m_beforeEvent(m_nowNs,event.timer.get());
+        } catch (...) {
+            if(!m_beforeEventFailure)throw;
+            pause();
+            m_beforeEventFailure(std::current_exception());
+            prepared=false;
+        }
+        if(prepared && callback)callback();
     } catch (...) {
         lock.lock();
         m_settledCallbackOwner = previousOwner;

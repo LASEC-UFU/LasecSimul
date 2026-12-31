@@ -1,5 +1,9 @@
 # Executor vivo no runtime gerenciado — R10
 
+Atualização posterior: o [tratamento opcional de falha](FALHA_PRE_EVENTO_R10.md)
+eliminou o término abrupto do controle sem replay no piloto, com liberação nativa
+confirmada. Os números abaixo preservam a campanha histórica desta composição.
+
 ## Resultado
 
 A composição privada passa pelo CheckedRuntime real e pelo grafo atual do Main:

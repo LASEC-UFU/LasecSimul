@@ -151,18 +151,22 @@ public:
      * precisa se proteger disso, como o de qualquer evento). */
     using Timer = EventQueue::Timer;
     using BeforeEventFn = std::function<void(uint64_t,const Timer*)>;
+    using BeforeEventFailureFn = std::function<void(std::exception_ptr)>;
     /** Install before execution, like the other owner hooks. Runs outside
      * m_mutex at the event's current monotonic Core instant, BEFORE its callback
      * or component-only dirty work can touch accepted models. Timer identity
      * lets a participant recognize its own settled completion. No callbacks
      * are skipped, including quiet observers. A throw prevents the event's
-     * action and propagates as an execution failure; it does not retry the
-     * popped event. The participant retains cleanup of any live native token.
+     * action and propagates unless an optional failure handler is installed.
+     * With a handler, pause first, deliver the original exception outside
+     * m_mutex and skip the action. The handler must not throw or resume; it
+     * owns cleanup of live native tokens. The popped event is never retried.
      * This is NOT a lease on producers, permission for future-time acceptance,
      * or a barrier for solver hooks/raw access outside the event queue. */
-    void setBeforeEventCallback(BeforeEventFn callback) {
+    void setBeforeEventCallback(BeforeEventFn callback,BeforeEventFailureFn failure={}) {
         m_inputDomain.invalidateKind(InputDomain::Kind::OtherInput);
         m_beforeEvent=std::move(callback);
+        m_beforeEventFailure=std::move(failure);
     }
     static constexpr uint64_t kTimerOff = std::numeric_limits<uint64_t>::max();
     static std::shared_ptr<Timer> makeTimer(EventCallback callback) { return std::make_shared<Timer>(std::move(callback)); }
@@ -756,6 +760,7 @@ private:
     static constexpr int kSpinTrust = 16;
     BeforeExecutionFn m_beforeExecution;
     BeforeEventFn m_beforeEvent;
+    BeforeEventFailureFn m_beforeEventFailure;
 
     std::thread m_thread;
     std::atomic<std::thread::id> m_workerThreadId{};

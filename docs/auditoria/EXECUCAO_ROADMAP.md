@@ -1,5 +1,13 @@
 # Execução da proposta auditada
 
+R10: [falha pré-evento tratada no dono](FALHA_PRE_EVENTO_R10.md) substitui o término
+abrupto do controle sem replay por pausa, entrada impedida, erro entregue ao
+runtime e liberação nativa confirmada. Tratador opcional; propagação padrão
+preservada. Main reconstruído, seis cenários GCC/controle e sete CTests MSVC.
+IRQ100k atual: **0,328767x**, razão pareada **1,114212**, 28 janelas; equivalência
+funcional e entrada tardia preservadas. Não é ganho atribuído à correção de erro,
+nem promoção geral. 3x e os demais gates da auditoria permanecem abertos.
+
 R10: [executor vivo no runtime gerenciado](RUNTIME_GERENCIADO_VIVO_R10.md)
 compõe backings aceito/privado, publicação esparsa, contador agregado, IRQ/escrita
 versionadas e recuperação pré-evento no CheckedRuntime real, em piloto fechado.

@@ -1,5 +1,11 @@
 # Prioridade: IRQ100k de aproximadamente 0,3x para 3,0x
 
+Última validação: [falha pré-evento tratada](FALHA_PRE_EVENTO_R10.md), Main atual,
+sete CTests e controle nativo com saída limpa. IRQ100k **0,328767x**, razão pareada
+**1,114212**, 28 janelas; serviço de controle 0,302313x / 0,992931. Não se atribui
+ganho de throughput ao tratamento de erro. Meta 3x continua aberta; investigar
+execuções unitárias/consultas/agendamentos em conjunto é o próximo trabalho.
+
 Composição mais recente: [runtime gerenciado vivo](RUNTIME_GERENCIADO_VIVO_R10.md).
 Backings aceito/privado, publicação esparsa, contador agregado, ingresso
 versionado e recuperação automática foram ligados no runtime real privado.

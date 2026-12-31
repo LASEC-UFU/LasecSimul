@@ -5,6 +5,7 @@ import argparse
 import json
 import shutil
 import subprocess
+import uuid
 from pathlib import Path
 from test_service_api import ROOT, sha, save, vc_environment
 
@@ -17,6 +18,7 @@ def main():
     parser.add_argument('--command-input', action='store_true')
     parser.add_argument('--peripheral-input',action='store_true')
     parser.add_argument('--before-event',action='store_true')
+    parser.add_argument('--cache-root',type=Path,help='Reuse an immutable prior test build after reconfiguration')
     args = parser.parse_args()
     assert not args.command_input or args.borrowed_access
     assert not args.peripheral_input or args.command_input
@@ -34,9 +36,11 @@ def main():
     # Main receipts inventory every cached object, including old test objects.
     # Rebuild tests in a copy so the already validated Main graph is immutable.
     build = out / 'core'
-    shutil.copytree(Path(report['core']).parent, build)
+    cache=args.cache_root.resolve() if args.cache_root else Path(report['core']).parent
+    cacheHashes={str(file.resolve()):sha(file) for file in cache.rglob('*') if file.is_file()}
+    shutil.copytree(cache, build)
     cache = build / 'CMakeCache.txt'
-    cache.rename(build / 'CMakeCache.reference.txt')
+    cache.rename(build / ('CMakeCache.reference-'+uuid.uuid4().hex+'.txt'))
     cache.write_bytes(b'')
     configure = next(row['command'].copy() for row in report['commands'] if row['name'] == 'configure')
     configure[configure.index('-B') + 1] = str(build)
@@ -80,8 +84,10 @@ def main():
     for file in (*(build / (target + '.exe') for target in targets), build / 'CTestTestfile.cmake'):
         artifacts[str(file)] = sha(file)
     verify()
+    for file,digest in cacheHashes.items():assert sha(file)==digest,file
     save(out / 'report.json', dict(passed=True,
         inputs={str(file.resolve()): sha(file) for file in (args.core, Path(__file__))},
+        protected=cacheHashes,testCacheReused=args.cache_root is not None,
         artifacts=artifacts, commands=commands, tests=tests, productionConfiguration=True, mainArtifactsUnchanged=True))
     print(json.dumps(dict(passed=True, tests=tests)))
 

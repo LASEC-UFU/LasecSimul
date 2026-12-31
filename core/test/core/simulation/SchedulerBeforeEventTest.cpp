@@ -4,6 +4,8 @@
 #include <cstdio>
 #include <stdexcept>
 #include <vector>
+#include <chrono>
+#include <thread>
 using namespace lasecsimul::simulation;
 #define CHECK(c) do{if(!(c))throw std::runtime_error("before-event " #c);}while(0)
 int main(){try{
@@ -43,5 +45,33 @@ int main(){try{
             CHECK(window.inputs.requiredKinds&InputDomain::bit(K::OtherInput));++tested;s.rollbackSpeculation(token);
         });s.setTimer(timer,0,LockstepSync::Quiet,1);s.runUntil(0);CHECK(tested==1);++scenarios;
     }
-    std::printf("Before-event passed: scenarios=%u unlocked=1 fifo=1 componentOnly=1 failedRecoveryBlocksAction=1 hookDomainUnknown=1\n",scenarios);return 0;
+    {
+        Scheduler s(1,[]{return false;});unsigned actions=0,failures=0;
+        auto original=std::make_exception_ptr(std::runtime_error("owned recovery failure"));
+        s.setBeforeEventCallback([&](uint64_t,const Scheduler::Timer*){std::rethrow_exception(original);},
+            [&](std::exception_ptr error){
+                CHECK(s.isPaused());bool exact=false;
+                try{std::rethrow_exception(error);}catch(const std::runtime_error& e){exact=std::string(e.what())=="owned recovery failure";}
+                CHECK(exact);s.synchronized([&]{++failures;});
+            });
+        s.scheduleAt(9,[&]{++actions;});s.scheduleAt(10,[&]{++actions;});
+        s.runUntil(20);CHECK(failures==1 && !actions && s.nowNs()==9 && s.pendingEventCount()==1);++scenarios;
+    }
+    {
+        Scheduler s(1,[]{return false;});unsigned actions=0,failures=0;
+        std::exception_ptr delivered;
+        s.setRealTimeRate(0);s.pause();
+        s.setBeforeEventCallback([](uint64_t,const Scheduler::Timer*){throw std::runtime_error("worker recovery failure");},
+            [&](std::exception_ptr error){CHECK(s.isCurrentThreadWorker() && s.isPaused());delivered=error;++failures;});
+        s.scheduleAt(9,[&]{++actions;});s.scheduleAt(10,[&]{++actions;});s.start();s.resume();
+        const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+        while(!s.isPaused()){CHECK(std::chrono::steady_clock::now()<deadline);std::this_thread::yield();}
+        s.submitOwnerTask([&]{
+            CHECK(failures==1 && !actions && s.nowNs()==9 && s.pendingEventCount()==1);
+            bool exact=false;try{std::rethrow_exception(delivered);}catch(const std::runtime_error& e){exact=std::string(e.what())=="worker recovery failure";}CHECK(exact);
+            s.setBeforeEventCallback({});s.parkOwnerAndReset();
+        }).get();
+        s.stop();CHECK(!s.hasOwnerWorker());++scenarios;
+    }
+    std::printf("Before-event passed: scenarios=%u unlocked=1 fifo=1 componentOnly=1 failedRecoveryBlocksAction=1 hookDomainUnknown=1 handledPause=1 workerCleanup=1\n",scenarios);return 0;
 }catch(const std::exception& e){std::fprintf(stderr,"%s\n",e.what());return 1;}}
