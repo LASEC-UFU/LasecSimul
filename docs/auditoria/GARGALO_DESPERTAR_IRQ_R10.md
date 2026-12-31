@@ -1,5 +1,11 @@
 # Gargalo do despertar e do prefixo IRQ — R10
 
+Continuidade: a [fronteira nativa e o limiar de custo](BLOCOS_AMORTIZADOS_IRQ_R10.md)
+permitiram atravessar a entrada no piloto e medir a combinação. Conservar blocos
+de duas instruções foi caro; o mínimo 4 reduziu 40.000 para 19.999 blocos e trouxe
+ganho pareado de 16,17% sobre a versão curta. Os dados abaixo são o diagnóstico
+histórico anterior, não o estado final dessa combinação.
+
 ## O que foi medido
 
 Instrumentação privada do CheckedRuntime gerenciado atual, ligado ao Main da

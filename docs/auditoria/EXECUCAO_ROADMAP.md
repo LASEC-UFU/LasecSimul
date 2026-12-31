@@ -1,5 +1,15 @@
 # Execução da proposta auditada
 
+R10: [blocos de IRQ com custo amortizado](BLOCOS_AMORTIZADOS_IRQ_R10.md) reduziram
+40.000 para **19.999 blocos aceitos**, com checkpoints abertos de 40.015 para
+20.021. Comparação direta: **16,17% de ganho**, mediana **0,342118x**; 96 janelas
+entre seleção/ablação, snapshot público completo no exclusivo e RAM/clock/MMIO
+equivalentes. Recuperação dentro da nova entrada IRQ e controle de origem
+corrompida passaram; regressão v1 com 48 processos no Main atual também passou.
+O limiar 4 evita o checkpoint curto caro, preservando o gerador de fronteira
+para composições futuras. Provedor privado, sem promoção; 3x e auditoria integral
+continuam abertos.
+
 R10: [diagnóstico do despertar IRQ](GARGALO_DESPERTAR_IRQ_R10.md) localizou as
 60.011 execuções unitárias e testou o planejamento já no despertar. O nativo
 executou duas unidades antes do MMIO, mas recusou esse prefixo; a restauração

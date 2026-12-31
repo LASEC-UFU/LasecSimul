@@ -1,5 +1,14 @@
 # Prioridade: IRQ100k de aproximadamente 0,3x para 3,0x
 
+[Redução dos blocos curtos](BLOCOS_AMORTIZADOS_IRQ_R10.md): exigir ao menos quatro
+unidades conservadas reduziu os blocos de 40.000 para **19.999** e as aberturas
+de checkpoint de 40.015 para 20.021. Comparação direta: **1,161691** pareado,
+**0,342118x**; sem perdas de estado/MMIO. Certificação nativa de STR16 separada
+da origem, contexto reutilizado e preservação da síndrome de I/O compõem o
+piloto; 48 regressões v1 e recuperação dentro da IRQ verificadas. Não promover
+o limiar como regra universal ou declarar 3x: reserva geral, outras plataformas
+e os demais gates permanecem pendentes.
+
 [Despertar IRQ e prefixo nativo](GARGALO_DESPERTAR_IRQ_R10.md): os três passos
 recorrentes são entrada da IRQ, MOVS antes do acesso e STR/MMIO. Abrir o bloco
 já no despertar alcançou duas unidades, mas a validação nativa recusou o prefixo.
