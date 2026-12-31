@@ -1,5 +1,13 @@
 # Execução da proposta auditada
 
+R10: [diagnóstico do despertar IRQ](GARGALO_DESPERTAR_IRQ_R10.md) localizou as
+60.011 execuções unitárias e testou o planejamento já no despertar. O nativo
+executou duas unidades antes do MMIO, mas recusou esse prefixo; a restauração
+preservou RAM/registradores/clock/MMIO. Seis processos diagnósticos, sem novo
+throughput ou promoção. Alterar apenas o Core não reduziu as chamadas; próxima
+composição exige rever a certificação nativa da instrução/fronteira e medir
+captura/validação/TCG. Os componentes anteriores ficam preservados. Meta ativa.
+
 R10: [falha pré-evento tratada no dono](FALHA_PRE_EVENTO_R10.md) substitui o término
 abrupto do controle sem replay por pausa, entrada impedida, erro entregue ao
 runtime e liberação nativa confirmada. Tratador opcional; propagação padrão

@@ -1,5 +1,13 @@
 # Prioridade: IRQ100k de aproximadamente 0,3x para 3,0x
 
+[Despertar IRQ e prefixo nativo](GARGALO_DESPERTAR_IRQ_R10.md): os três passos
+recorrentes são entrada da IRQ, MOVS antes do acesso e STR/MMIO. Abrir o bloco
+já no despertar alcançou duas unidades, mas a validação nativa recusou o prefixo.
+As execuções unitárias não caíram. Não promover a alteração isolada nem remover
+proteções para obter um número: combinar certificação nativa da fronteira,
+reserva causal e redução das passagens, com oráculos e controles. Sem benchmark
+nesta etapa; 0,328767x continua resultado da campanha anterior, não do diagnóstico.
+
 Última validação: [falha pré-evento tratada](FALHA_PRE_EVENTO_R10.md), Main atual,
 sete CTests e controle nativo com saída limpa. IRQ100k **0,328767x**, razão pareada
 **1,114212**, 28 janelas; serviço de controle 0,302313x / 0,992931. Não se atribui

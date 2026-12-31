@@ -1,0 +1,304 @@
+{
+  "passed": true,
+  "diagnosticProcesses": 6,
+  "fullRamRegistersClockAndMmioEqual": true,
+  "unitPcs": [
+    134218028,
+    134218034,
+    134218036
+  ],
+  "unitCallsPerProcess": 60011,
+  "baselinePumpCalls": 120022,
+  "baselineExecuteCalls": 80028,
+  "baselineResolveCalls": 20017,
+  "wakeAttemptRunsTwoUnits": true,
+  "wakeAttemptPrefixRefused": true,
+  "unitCallsNotReduced": true,
+  "nestedTimingsNotAdditive": true,
+  "extraPcQueryForDiagnostics": true,
+  "throughputMeasured": false,
+  "nativeChanged": false,
+  "productionPromotion": false,
+  "target3xAchieved": false,
+  "fullAuditComplete": false,
+  "archive": "evidencias.zip",
+  "archiveSha256": "78cb2289d48bcec656cf3f67578bf52e11e4e85b59d59dcd0e963368026c315a",
+  "entries": {
+    "native/report.json": {
+      "bytes": 1582905,
+      "sha256": "de4995e7a06830e838291177bbd70c1cee1c985104b4170f2d625b9f6af3fa29"
+    },
+    "profile/report.json": {
+      "bytes": 467127,
+      "sha256": "674f3a5cf1fe14b12c46368be85f687d88911be65f2e7eef43f8edcfb80f90ef"
+    },
+    "profile/logs/compile-benchmark.log": {
+      "bytes": 94338,
+      "sha256": "2c44465db4446beb589e754374a2622d36091a197bf5a19db2bfc1c416f0b72a"
+    },
+    "profile/logs/compile-mmio-trace.log": {
+      "bytes": 30026,
+      "sha256": "45b8298aad32639f9f325c9dae14e20a2de636e199bfbb9fb9924a68ae442bbe"
+    },
+    "profile/logs/compile-planned-component.log": {
+      "bytes": 30062,
+      "sha256": "e2d151531328594a042d74a8d037a0ce94630784285e4767bb03de66859a6d87"
+    },
+    "profile/logs/compile-planned-driver.log": {
+      "bytes": 25982,
+      "sha256": "60986553a20840901912ad6b181f0538491ae622643bd80c279291c1e594d319"
+    },
+    "profile/logs/link-template.log": {
+      "bytes": 121808,
+      "sha256": "13a8a9a53e4d26a2fb20069c4704c6c1dc5894aa0d77bb93fae29ae8ec8f5cac"
+    },
+    "profile/logs/compile-live-session.log": {
+      "bytes": 35270,
+      "sha256": "a02c7ce5b13d1c2a338e0ec0ea8c91034c4d76296684bf1233b9528b78017530"
+    },
+    "profile/logs/link-benchmark.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "profile/logs/link-traced.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "profile/artifacts/native_frontier_probe.hpp": {
+      "bytes": 6148,
+      "sha256": "fbe5816079e65c782f17933694b577e86b3ea5aafe46116763b902b048a47f8c"
+    },
+    "profile/artifacts/CheckedCpuScheduler.hpp": {
+      "bytes": 9242,
+      "sha256": "898337bd70b1c32874f9f8443be5b8e19ca1b0fda86ce5cc36b4d7c2a8492811"
+    },
+    "profile/artifacts/live_block.h": {
+      "bytes": 1865,
+      "sha256": "4b8bd115f25157760966ca0bc48dd69a77e89d31136e36bbe460222f9feddd08"
+    },
+    "profile/artifacts/live_frontier.hpp": {
+      "bytes": 8721,
+      "sha256": "27897843b63a6e0c474e31fe17802cc9604e3e8d0ab272240c914322fcdff15d"
+    },
+    "profile/artifacts/CheckedCpuSession.hpp": {
+      "bytes": 6725,
+      "sha256": "6385a8e760c22da1704927b76dc0126e5363094dac1f10531092d27af6c6074d"
+    },
+    "profile/artifacts/live_ingress.h": {
+      "bytes": 1497,
+      "sha256": "e14f3f50458a5e831f2ab50cad5178e83a2cc9da92d9692a8cdd02f1c38dda00"
+    },
+    "profile/artifacts/managed_live_frontier.hpp": {
+      "bytes": 3848,
+      "sha256": "12bfca352014dc3a0eb684fec3e52f6efff49be1d0eb5180435a7da7db95831b"
+    },
+    "profile/artifacts/managed_hot_profile.hpp": {
+      "bytes": 2378,
+      "sha256": "a47b60ee34dcaf039b94511b835fd34c720f7ba813c76c8be54f4fc1776c436d"
+    },
+    "profile/artifacts/irq_native_probe_state.inc": {
+      "bytes": 947,
+      "sha256": "3ec86554564ba5a4c0e1356d2cacb1b0283c4bb7df4a870ad0c5f65fadf3100b"
+    },
+    "profile/artifacts/benchmark.cpp": {
+      "bytes": 6566,
+      "sha256": "843b0f1115878ccb363c70ca43bc64c61be0a986982542b0143b62c30b2c8a20"
+    },
+    "profile/artifacts/mmio-trace.cpp": {
+      "bytes": 32219,
+      "sha256": "fdcce899fd4dcae80909326ef80fef9a8153a811ac071586d1deb8d6791713a6"
+    },
+    "profile/artifacts/planned-component.cpp": {
+      "bytes": 31955,
+      "sha256": "b31aa659f26c66f9fd202cce3b6a4abccf095595c02aba0ebeb9272fb0986e96"
+    },
+    "profile/artifacts/planned-driver.cpp": {
+      "bytes": 44320,
+      "sha256": "d182b04a1fdef18af6b454c95e8bd28b2ad6f2f68e27bb92619dbf86f42cf987"
+    },
+    "profile/artifacts/live-session.cpp": {
+      "bytes": 27755,
+      "sha256": "dd3f8b1b2949e67b0cd4cb8ecdb9695218f360499f317d868a3e0c6ff4befa1f"
+    },
+    "wake/report.json": {
+      "bytes": 467684,
+      "sha256": "a393054cbe345adb31f3e1936f736b56b9a0f4bd0851316b26b27e209a22f91e"
+    },
+    "wake/logs/compile-benchmark.log": {
+      "bytes": 94358,
+      "sha256": "d4e1cb902fcd7614cdd77fc2f7e82f6864d9368922fe116f11380db5fb5e7753"
+    },
+    "wake/logs/compile-mmio-trace.log": {
+      "bytes": 30066,
+      "sha256": "8c34de7212ea1dfffdb42435b61db550742906b23b05afb3ebe911653df1d9d2"
+    },
+    "wake/logs/compile-planned-component.log": {
+      "bytes": 30102,
+      "sha256": "5ba12191baf187ad7faea3504c8ba164c60c34e15b3857f8346f089083137333"
+    },
+    "wake/logs/compile-planned-driver.log": {
+      "bytes": 26002,
+      "sha256": "19d9b4c3e0f3f8e6ade39efdf8b0dd0985f738d9856fc3d3d2c05b72594da581"
+    },
+    "wake/logs/link-template.log": {
+      "bytes": 121808,
+      "sha256": "13a8a9a53e4d26a2fb20069c4704c6c1dc5894aa0d77bb93fae29ae8ec8f5cac"
+    },
+    "wake/logs/compile-live-session.log": {
+      "bytes": 35290,
+      "sha256": "3f947e7c9e982daa4c60a1af63c6af9e4d84dce56181146c091e4e64b7d3a46a"
+    },
+    "wake/logs/link-benchmark.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "wake/logs/link-traced.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "wake/artifacts/native_frontier_probe.hpp": {
+      "bytes": 6148,
+      "sha256": "fbe5816079e65c782f17933694b577e86b3ea5aafe46116763b902b048a47f8c"
+    },
+    "wake/artifacts/CheckedCpuScheduler.hpp": {
+      "bytes": 9242,
+      "sha256": "898337bd70b1c32874f9f8443be5b8e19ca1b0fda86ce5cc36b4d7c2a8492811"
+    },
+    "wake/artifacts/live_block.h": {
+      "bytes": 1865,
+      "sha256": "4b8bd115f25157760966ca0bc48dd69a77e89d31136e36bbe460222f9feddd08"
+    },
+    "wake/artifacts/live_frontier.hpp": {
+      "bytes": 8721,
+      "sha256": "27897843b63a6e0c474e31fe17802cc9604e3e8d0ab272240c914322fcdff15d"
+    },
+    "wake/artifacts/CheckedCpuSession.hpp": {
+      "bytes": 6725,
+      "sha256": "6385a8e760c22da1704927b76dc0126e5363094dac1f10531092d27af6c6074d"
+    },
+    "wake/artifacts/live_ingress.h": {
+      "bytes": 1497,
+      "sha256": "e14f3f50458a5e831f2ab50cad5178e83a2cc9da92d9692a8cdd02f1c38dda00"
+    },
+    "wake/artifacts/managed_live_frontier.hpp": {
+      "bytes": 3848,
+      "sha256": "12bfca352014dc3a0eb684fec3e52f6efff49be1d0eb5180435a7da7db95831b"
+    },
+    "wake/artifacts/managed_hot_profile.hpp": {
+      "bytes": 2378,
+      "sha256": "a47b60ee34dcaf039b94511b835fd34c720f7ba813c76c8be54f4fc1776c436d"
+    },
+    "wake/artifacts/irq_native_probe_state.inc": {
+      "bytes": 947,
+      "sha256": "3ec86554564ba5a4c0e1356d2cacb1b0283c4bb7df4a870ad0c5f65fadf3100b"
+    },
+    "wake/artifacts/benchmark.cpp": {
+      "bytes": 6566,
+      "sha256": "843b0f1115878ccb363c70ca43bc64c61be0a986982542b0143b62c30b2c8a20"
+    },
+    "wake/artifacts/mmio-trace.cpp": {
+      "bytes": 32219,
+      "sha256": "fdcce899fd4dcae80909326ef80fef9a8153a811ac071586d1deb8d6791713a6"
+    },
+    "wake/artifacts/planned-component.cpp": {
+      "bytes": 31955,
+      "sha256": "b31aa659f26c66f9fd202cce3b6a4abccf095595c02aba0ebeb9272fb0986e96"
+    },
+    "wake/artifacts/planned-driver.cpp": {
+      "bytes": 44409,
+      "sha256": "d5dcca2599d7e29681cd103a4f0e78071681dae3546b7a2b1b72cf5f1d4f4e1b"
+    },
+    "wake/artifacts/live-session.cpp": {
+      "bytes": 27755,
+      "sha256": "dd3f8b1b2949e67b0cd4cb8ecdb9695218f360499f317d868a3e0c6ff4befa1f"
+    },
+    "profile-runs/report.json": {
+      "bytes": 441528,
+      "sha256": "64952ff24c2f614c25b2fe6da62ec41810247a5d630369d1c6440a960d2895ed"
+    },
+    "profile-runs/logs/0.log": {
+      "bytes": 715745,
+      "sha256": "302403b06ecf2632edb1c88ed19a88b7ac08edeb11e6b310d4eea505c2407fe0"
+    },
+    "profile-runs/logs/1.log": {
+      "bytes": 6673,
+      "sha256": "49ae2ad4a904bb6aaaf112a3f0954ef525344255fac770def9770d7b74c9f1a3"
+    },
+    "profile-runs/logs/2.log": {
+      "bytes": 6675,
+      "sha256": "3ef72f474331db845d3f2ea46f512ecef2991c410323dcd0601de8de52242a09"
+    },
+    "wake-runs/report.json": {
+      "bytes": 442428,
+      "sha256": "546e0cc9cd9caa96a30d2869faeb9000daa578337cb9937956a68b575a1933bf"
+    },
+    "wake-runs/logs/0.log": {
+      "bytes": 715833,
+      "sha256": "8f93f887f227648d5d7dbfa40962e95a9f0817ab3b67e76f414c2b6e9cf4a02f"
+    },
+    "wake-runs/logs/1.log": {
+      "bytes": 6761,
+      "sha256": "0326d57bb6bd4186b46fe24ac7dc55b369ae1d25c8dea6a184553f4f36c6883d"
+    },
+    "wake-runs/logs/2.log": {
+      "bytes": 6760,
+      "sha256": "eb19652377a346047827b3b675564d5b9430fda65fcd7e7785d29d72c5867284"
+    },
+    "profile-campaign-v2/state.json": {
+      "bytes": 524884,
+      "sha256": "7955563fad7b414af9bb8d956846d9ddae84a5aeaa4d56cf6967c7691e273f8c"
+    },
+    "wake-campaign-v1/state.json": {
+      "bytes": 524884,
+      "sha256": "7955563fad7b414af9bb8d956846d9ddae84a5aeaa4d56cf6967c7691e273f8c"
+    },
+    "tools-current/build_managed_hot_profile.py": {
+      "bytes": 3062,
+      "sha256": "8f0c5710ff42c5f58073b86cad22b7212c18ecd48a923ae376922c1f6f1e18ec"
+    },
+    "tools-current/build_managed_wake_probe.py": {
+      "bytes": 1379,
+      "sha256": "5bc444345bf7887d8544876dd7e5539d45fdb27398ef6011e179516c7630e060"
+    },
+    "tools-current/test_managed_hot_profile.py": {
+      "bytes": 3585,
+      "sha256": "0350a2d637a15d61c62e8749f3f4335a52d58c71b4fda7d9d2a0949aef0f7dc8"
+    },
+    "tools-current/managed_hot_profile.hpp": {
+      "bytes": 2378,
+      "sha256": "a47b60ee34dcaf039b94511b835fd34c720f7ba813c76c8be54f4fc1776c436d"
+    },
+    "tools-current/publish_managed_hot.py": {
+      "bytes": 4602,
+      "sha256": "1519497c1a5ac9a10e00c832c7c492c667a4f86d737543c016725ff6774c1601"
+    },
+    "firmware/checked_irq.S": {
+      "bytes": 979,
+      "sha256": "bfffa966fad07fb822a41c202937721b720ab54b012dfa935545389280211d6d"
+    },
+    "pending-core-inputs/mcu/CheckedMemoryStorage.hpp": {
+      "bytes": 5923,
+      "sha256": "4a68e86ce91d8edf30e9822037fe71fd7cda7934c8bcf4e83825b70f9e3e5811"
+    },
+    "pending-core-inputs/simulation/AcceptedAccess.hpp": {
+      "bytes": 2090,
+      "sha256": "3134c2fab2941a6d6554079642922cf7f5cd25f54d4977a872720783b40ecb89"
+    },
+    "earlier/profile-v1/compile-benchmark.log": {
+      "bytes": 94338,
+      "sha256": "7a67e12bc4e65c410e6f0674b6d1df062e0809d560f91dd1b0f4b52f47fdb5eb"
+    },
+    "earlier/profile-v1/commands.json": {
+      "bytes": 1667,
+      "sha256": "bdbffc5be3a9819de8d2f511f67bc1b50b483fd978c5ddb982996420841d08f6"
+    },
+    "earlier/profile-campaign-v1/0.log": {
+      "bytes": 715746,
+      "sha256": "a74e2e8bd462300eb29b183ad3844e21326e6611910ea56497ee71d4cbca3d37"
+    },
+    "earlier/profile-campaign-v1/commands.json": {
+      "bytes": 1064,
+      "sha256": "f33a6e94a660722b7962bf5d7f121450552c13ffc158e71bc97649916f490dde"
+    }
+  }
+}
