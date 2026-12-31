@@ -39,8 +39,10 @@ def main():
         for index,item in enumerate(substitutions):
             original=Path(item['original']).resolve();source=Path(item['source']).resolve()
             assert original in trusted and str(source) in generated
-            row=next(row for row in native['commands'] if '-c' in row['command'] and
-                     Path(row['command'][row['command'].index('-c')+1]).resolve()==original)
+            def compiled_source(row):
+                source=Path(row['command'][row['command'].index('-c')+1])
+                return source.resolve() if source.is_absolute() else (Path(row['cwd'])/source).resolve()
+            row=next(row for row in native['commands'] if '-c' in row['command'] and compiled_source(row)==original)
             assert objects.count(row['output'])==1
             scan=list(row['dependencies']);operand=next(i for i,value in enumerate(scan) if value.endswith(original.name));scan[operand]=str(source)
             scan[1:1]=['-I'+str(original.parent)]

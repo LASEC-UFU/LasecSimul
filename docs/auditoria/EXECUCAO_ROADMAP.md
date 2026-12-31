@@ -971,3 +971,25 @@ journal de escrita antes do efeito e coordenador nativo por fronteiras.
 IRQ100k/velocidades globais, FPGA/CLP/?udio/gr?ficos, sete plataformas e
 fidelidade, lifecycle/soak/RSS e SDK/fontes/notices/CI/distribui??o seguem
 abertos. A auditoria e a meta permanecem ativas.
+
+
+R01/R10: [journal de primeira escrita](JOURNAL_PRIMEIRA_ESCRITA_R10.md)
+reserva o backup m?ximo antes da execu??o e copia somente os trechos
+atingidos; TCG, helpers, aliases, TLB aquecido/vazio/v?timas e cauda parcial
+foram exercitados com or?culo de RAM completa. A primeira vers?o regrediu
+pelo rearme de todos os modos de MMU; o rearme no dono nativo percorre
+somente modos com tradu??es e eliminou essa regress?o. Campanhas com 330
+e 348 processos funcionais, quatro controles negativos cada e 336 janelas
+pareadas. Vers?o final: cerca de 10,49 ?s por bloco no Core, raz?o pareada
+mediana 1,086 no quantum 16; replay 26,06 ?s, raz?o 1,171. Ganhos isolados,
+sem novo resultado IRQ100k ou prova de 3x. Seis variantes recompilaram tr?s
+unidades cada, reutilizando 719 por closure/hashes; 205 exports/imports/
+recursos preservados. Novo cliente compilado, quatro anteriores reutilizados;
+um compilador por vez, sem rebuild completo nem promo??o do provedor.
+Publicadas 2.556 entradas textuais em fluxo, sem bin?rios/SDK/telemetria.
+A primeira publica??o custosa foi interrompida e preservada; a vers?o final
+usa deltas por linhas com reconstru??o exata, sem repetir medi??es.
+Pr?ximo: coordenador nativo por fronteiras, reserva/aceite causal e redu??o
+das travessias por instru??o. IRQ100k/velocidades globais, FPGA/CLP/?udio/
+gr?ficos, sete plataformas/fidelidade, lifecycle/soak/RSS e SDK/fontes/
+notices/CI/distribui??o permanecem abertos. Meta ativa.

@@ -51,6 +51,8 @@ def reuse_client(name,command,source,inputs,protected,reference=None,reference_p
 
 
 if __name__=='__main__':
+    journal='--journal' in sys.argv
+    if journal:sys.argv.remove('--journal')
     if '--reuse' in sys.argv:
         index=sys.argv.index('--reuse');REUSE_PATH=Path(sys.argv[index+1]).resolve();del sys.argv[index:index+2]
         REUSE=json.loads(REUSE_PATH.read_text());assert REUSE['passed'] and REUSE['checkpointClients']
@@ -61,6 +63,8 @@ if __name__=='__main__':
     for name,filename in (('cost','core_checked_checkpoint_cost.cpp'),('prefix','core_checked_checkpoint_prefix.cpp'),('api','core_checked_checkpoint_api.cpp'),('code','core_checked_checkpoint_code.cpp')):
         clients[name]=compile(name,ROOT/'engine/tests'/filename)
 '''+code[end:]
+    if journal:
+        code=code.replace("('code','core_checked_checkpoint_code.cpp')):","('code','core_checked_checkpoint_code.cpp'),('journal','core_checked_checkpoint_journal.cpp')):")
     old="['/showIncludes','/I'+str(ROOT/'core/src/mcu/lqemu')]";assert code.count(old)==1
     code=code.replace(old,"['/showIncludes','/I'+str(ROOT/'core/src/mcu/lqemu'),'/I'+str(ROOT/'engine/tests')]")
     old="variants=[('benchmark',[]),('traced',[trace])]";assert code.count(old)==1
@@ -70,7 +74,7 @@ if __name__=='__main__':
     old='privateTraceUnits=1,privateProfileUnits=len(profiled)';assert code.count(old)==1
     code=code.replace(old,'checkpointClients=True,privateTraceUnits=0,privateProfileUnits=len(profiled)')
     old='benchmarkUnits=1';assert code.count(old)==1
-    code=code.replace(old,'benchmarkUnits=4')
+    code=code.replace(old,'benchmarkUnits='+str(5 if journal else 4))
     old='env=vc_environment();commands=[];artifacts={}';assert code.count(old)==1
     code=code.replace(old,'inputs[str(BASE.resolve())]=sha(BASE);env=vc_environment();commands=[];artifacts={}')
     old="        text=run('compile-'+name,cmd)";assert code.count(old)==1

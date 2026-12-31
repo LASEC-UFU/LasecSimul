@@ -222,3 +222,14 @@ O próximo experimento é journal de escrita por backing/página, com captura
 anterior ao efeito, aliases/helpers cobertos e rearme correto do TCG.
 Depois, coordenador nativo até fronteira real de I/O e medição causal da
 carga IRQ100k. Nenhum grant ampliado foi habilitado.
+
+O [journal de primeira escrita](JOURNAL_PRIMEIRA_ESCRITA_R10.md) já foi
+testado privadamente: copia 1–3 KiB no fixture de 128 KiB e restaura aliases
+e helpers, incluindo um trecho final parcial. O rearme inicial de todo o TLB
+regrediu; percorrer somente modos com traduções corrigiu essa regressão.
+Passaram 330 e 348 processos funcionais, quatro controles negativos em
+cada campanha e 336 janelas pareadas. Na versão final, o custo pelo Core
+ficou em cerca de 10,49 µs/bloco, ganho pareado mediano de 8,6% no quantum
+16, ainda insuficiente para 3x. Preservar o journal para o coordenador por
+fronteiras; não criar atualização de distribuição ou habilitar lotes globais
+com base apenas nesse ganho local. Não houve nova medição IRQ100k.
