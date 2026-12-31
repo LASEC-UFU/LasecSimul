@@ -1,5 +1,13 @@
 # Execução da proposta auditada
 
+R10: [executor vivo no runtime gerenciado](RUNTIME_GERENCIADO_VIVO_R10.md)
+compõe backings aceito/privado, publicação esparsa, contador agregado, IRQ/escrita
+versionadas e recuperação pré-evento no CheckedRuntime real, em piloto fechado.
+IRQ100k final: **0,326980x**, razão pareada **1,102541** sobre referência gerenciada
+no mesmo provedor, 28 janelas. RAM/17 registradores/clock/MMIO equivalentes;
+entrada tardia zero/positiva e controle sem replay validados separadamente.
+Sem promoção geral; 3x, leases, coortes e demais gates continuam abertos. Meta ativa.
+
 IRQ100k: [previsão sem efeitos e recibo nativo agregado](FRONTEIRA_IRQ_RECIBO_R10.md)
 atingiram 0,357394x no protótipo exclusivo, razão pareada 1,214867 sobre a
 referência. Passaram equivalência RAM/MMIO, conferência do recibo contra GDB/

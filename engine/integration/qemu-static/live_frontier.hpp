@@ -22,6 +22,30 @@ class State {
     static uintptr_t host(const Mapping& map){return reinterpret_cast<uintptr_t>(map.bytes?map.bytes->data():map.host);}
     static size_t size(const Mapping& map){return map.bytes?map.bytes->size():map.size;}
 public:
+    bool pending() const {return m_future.token!=0;}
+    void revision(uint64_t value){m_revision=value;}
+    uint64_t originPs() const {return m_originPs;}
+    template<class Cpu> bool recover(Cpu& cpu,int64_t cutoff,uint64_t accepted,LqLiveReceipt& out){
+        if(!m_future.token)return false;
+        m_revision=cpu.liveRevision();const auto raw=m_future.raw_work;
+        const int rc=cpu.liveRecover(m_future.token,cutoff,accepted,m_revision,out);
+        if(rc)throw std::runtime_error("live runtime recovery refused: "+std::to_string(rc));
+        m_future=out; // retain any replacement token on a post-rollback failure
+        if(out.prepare_status || out.run_status<0 || out.token || out.raw_work<raw)
+            throw std::runtime_error("live runtime recovery incomplete");
+        m_future={};++m_aborted;return true;
+    }
+    template<class Cpu> void syncAccepted(Cpu& cpu,uint32_t address,size_t length,uint64_t accepted){
+        if(m_future.token)throw std::logic_error("accepted write before private recovery");
+        for(const auto& map:m_maps){const auto first=host(map),bytes=size(map);
+            if(!(map.access&2) || address<map.base || length>bytes || address-map.base>bytes-length)continue;
+            for(size_t offset=0;offset<length;){const auto count=uint32_t(std::min<size_t>(65536,length-offset));LqLiveReceipt out{};
+                m_revision=cpu.liveRevision();int rc=cpu.liveWrite(address+uint32_t(offset),reinterpret_cast<const void*>(first+address-map.base+offset),count,accepted,m_revision,out);
+                if(rc)throw std::runtime_error("accepted DMA synchronization refused: "+std::to_string(rc));
+                m_revision=out.revision;offset+=count;
+            }return;
+        }throw std::runtime_error("accepted DMA synchronization has no writable mapping");
+    }
     explicit State(const std::vector<Mapping>& maps):m_maps(maps){
         for(const auto& map:maps){
             const auto length=size(map);const auto start=host(map);

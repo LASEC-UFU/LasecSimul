@@ -1,5 +1,14 @@
 # Prioridade: IRQ100k de aproximadamente 0,3x para 3,0x
 
+Composição mais recente: [runtime gerenciado vivo](RUNTIME_GERENCIADO_VIVO_R10.md).
+Backings aceito/privado, publicação esparsa, contador agregado, ingresso
+versionado e recuperação automática foram ligados no runtime real privado.
+Resultado: **0,326980x**, ganho pareado de **10,25%**, 28 janelas; equivalência
+RAM/registradores/clock/MMIO, entrada tardia zero/positiva e controle sem replay.
+Sem promoção. Restam cerca de 9,17 vezes de throughput até 3x nessa carga.
+Investigar em conjunto as execuções unitárias, consultas e agendamentos restantes;
+não atribuir o ganho de uma composição a cada peça isoladamente. Meta ativa.
+
 Esta decisão prioriza desempenho por solicitação do usuário. Suspender a
 expansão funcional que não ajude a escolher ou validar a arquitetura rápida.
 As mudanças de compartilhamento gerenciado ainda não commitadas ficam
