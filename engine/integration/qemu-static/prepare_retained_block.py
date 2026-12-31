@@ -48,13 +48,13 @@ def main():
         elif name=='arm_map.c':body+='\n#include "retained_memory.inc"\n'
         else:
             body=replace(body,'static int dispatch(LqTcgArmInstance *in,void *opaque)',
-                'bool lq_test_retained_pending(LqTcgArmInstance *);\nstatic int dispatch(LqTcgArmInstance *in,void *opaque)')
+                'bool lq_test_retained_pending(LqTcgArmInstance *);\nvoid lq_test_retained_release(LqTcgArmInstance *);\nstatic int dispatch(LqTcgArmInstance *in,void *opaque)')
             body=replace(body,'    case RELEASE:return lq_tcg_arm_instance_native_hold(in,false);',
-                '    case RELEASE:if(lq_test_retained_pending(in))return -EBUSY;return lq_tcg_arm_instance_native_hold(in,false);')
+                '    case RELEASE:if(lq_test_retained_pending(in))return -EBUSY;lq_test_retained_release(in);return lq_tcg_arm_instance_native_hold(in,false);')
             body+='\n#include "retained_block_engine.inc"\n'
         file=folder/name;file.write_bytes(body.encode());files[str(file)]=sha(file);variants.append(dict(original=str(original),source=str(file)))
     all_variants=dict(fast=variants)
-    for name,helper,macro in [('skip-time','retained_block_instance.inc','LQ_RETAIN_SKIP_TIME'),('skip-bytes','retained_memory.inc','LQ_RETAIN_SKIP_BYTES')]:
+    for name,helper,macro in [('skip-time','retained_block_instance.inc','LQ_RETAIN_SKIP_TIME'),('skip-bytes','retained_memory.inc','LQ_RETAIN_SKIP_BYTES'),('skip-invalidate','retained_memory.inc','LQ_RETAIN_SKIP_INVALIDATE')]:
         clone=out/name;shutil.copytree(folder,clone);file=clone/helper;file.write_bytes(('#define '+macro+' 1\n').encode()+file.read_bytes())
         for file in clone.iterdir():files[str(file)]=sha(file)
         all_variants[name]=[dict(original=row['original'],source=str(clone/Path(row['source']).name)) for row in variants]

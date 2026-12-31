@@ -314,3 +314,24 @@ uma entrada privada nova; um cliente compilado e quatro reutilizados.
 Ainda há cópia integral dos backings, alocações e flush global; sem medição IRQ,
 integração Scheduler ou promoção. Próximo: handoff causal no Core, recuperação
 antes de entradas antecipadas e deltas/pool. Meta integral e IRQ100k 3x abertos.
+
+
+## Retenção combinada: resultado integrado e mudança de direção
+
+A [retenção combinada na IRQ](IRQ_RETENCAO_COMBINADA_R10.md) foi medida no Core:
+84 janelas pareadas somadas entre três candidatos, com RAM/17 registradores/
+clock/MMIO iguais. Flush global: 0,008603x; invalidação seletiva: 0,009767x;
+mais pool: 0,050450x, razão pareada 0,171524 contra stepping no mesmo grafo/
+provedor. Serviço controle permaneceu aproximadamente 0,30x. Nenhum candidato
+promovido; o caminho de produção continua preservado e 3x não foi atingido.
+Duas campanhas nativas passaram 51 processos funcionais e três controles
+negativos cada; SMC por alias detecta omissão da invalidação. Pool libera em
+RELEASE. Perfil separado, sem uso como throughput, mostrou 88,5% das fases
+instrumentadas em captura/cópia/conferência integral; abort médio 15,14 µs.
+A próxima arquitetura deve combinar CPU/RAM privadas vivas, publicação de deltas,
+reserva causal por participante e operação agregada. Rollback fica para
+cancelamentos, não para cada bloco normal. A hipótese de flush global dominante
+foi enfraquecida pelo A/B; não seguir atribuindo a ele toda a regressão.
+Recuperação antecipada, DMA/observadores dinâmicos, velocidades globais, sete
+plataformas/fidelidade, lifecycle/soak/RSS e distribuição permanecem abertos.
+Meta integral ativa.

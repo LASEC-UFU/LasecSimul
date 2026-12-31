@@ -7,6 +7,7 @@
 #define LQ_RETAIN_SKIP_TIME 0
 #endif
 bool lq_test_retained_pending(LqTcgArmInstance *);
+void lq_test_retained_release(LqTcgArmInstance *);
 int lq_test_retained_instance(LqTcgArmInstance *,uint32_t,uint64_t,uint64_t,LqRetainedReceipt *);
 typedef struct RetainedBlock {
     LqTcgArmInstance *instance;
@@ -16,9 +17,15 @@ typedef struct RetainedBlock {
     bool blocked;
 } RetainedBlock;
 static __thread RetainedBlock *retained_block;
+static __thread RetainedBlock retained_storage;
 static __thread uint64_t retained_serial;
 bool lq_test_retained_pending(LqTcgArmInstance *in)
 {return retained_block && retained_block->instance==in;}
+void lq_test_retained_release(LqTcgArmInstance *in)
+{
+    g_assert(!lq_test_retained_pending(in));
+    if(retained_storage.instance==in){lq_retained_memory_free(&retained_storage.memory);memset(&retained_storage,0,sizeof(retained_storage));}
+}
 static bool retained_clock_equal(const LqTcgClockSample *a,const LqTcgClockSample *b)
 {
     return a->mode==b->mode && a->bias_ns==b->bias_ns && a->reported_global_ns==b->reported_global_ns &&
@@ -53,7 +60,7 @@ int lq_test_retained_instance(LqTcgArmInstance *in,uint32_t operation,uint64_t t
         status=checkpoint_context(in,&system);
         if(!status && checkpoint->deferred && (!checkpoint->prefix || !checkpoint_prefix_safe(checkpoint,system)))status=-ENOTSUP;
         RetainedBlock *s=NULL;
-        if(!status){s=g_try_new0(RetainedBlock,1);if(!s)status=-ENOMEM;}
+        if(!status){s=&retained_storage;s->instance=in;memset(&s->future,0,sizeof(s->future));}
         LqTcgClockSample clock;
         if(!status)status=lq_tcg_clock_reservation_sample(in->cpu,token,&clock);
         if(!status){retained_capture_clock=&clock;status=compact_frame_capture(in,system,&s->future);retained_capture_clock=NULL;}
@@ -65,7 +72,7 @@ int lq_test_retained_instance(LqTcgArmInstance *in,uint32_t operation,uint64_t t
         if(!status)status=lq_retained_memory_capture(checkpoint->memory,&s->memory);
         if(!status){s->origin=checkpoint->plan;s->instance=in;s->generation=in->admission.generation;s->blocked=checkpoint->deferred;
             status=lq_tcg_arm_checkpoint_resolve(in,token,false);}
-        if(status){if(s){lq_retained_memory_free(&s->memory);g_free(s);}bql_unlock();return status;}
+        if(status){bql_unlock();return status;}
         /* Abort succeeded: only infallible copies/publication remain. */
         lq_retained_memory_origin(s->memory);s->token=++retained_serial;retained_block=s;*out=retained_receipt(s,true);
         bql_unlock();return 0;
@@ -93,5 +100,5 @@ int lq_test_retained_instance(LqTcgArmInstance *in,uint32_t operation,uint64_t t
         int published=lq_tcg_clock_publish_completed_single(in->cpu);g_assert(!published);qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL);
         g_assert(icount_get_raw()==raw_before);
     }else if(operation!=LQ_RETAIN_DISCARD){bql_unlock();return -EINVAL;}
-    *out=retained_receipt(s,false);retained_block=NULL;lq_retained_memory_free(&s->memory);g_free(s);bql_unlock();return 0;
+    *out=retained_receipt(s,false);retained_block=NULL;bql_unlock();return 0;
 }

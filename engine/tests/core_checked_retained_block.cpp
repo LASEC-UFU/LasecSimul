@@ -22,7 +22,7 @@ int wmain(int argc,wchar_t** argv)
 {
     CHECK(argc==8);SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOOPENFILEERRORBOX);
     const uint64_t hz=std::wcstoull(argv[3],nullptr,10);const std::wstring mode=argv[4];const bool candidate=!std::wcscmp(argv[5],L"candidate");
-    CHECK(mode==L"alu" || mode==L"fpu" || mode==L"mmio" || mode==L"ram" || mode==L"code" || mode==L"irq" || mode==L"reset" || mode==L"clock" || mode==L"discard" || mode==L"exit");
+    CHECK(mode==L"alu" || mode==L"fpu" || mode==L"smc" || mode==L"mmio" || mode==L"ram" || mode==L"code" || mode==L"irq" || mode==L"reset" || mode==L"clock" || mode==L"discard" || mode==L"exit");
     std::ifstream input(std::filesystem::path(argv[2]),std::ios::binary);std::vector<uint8_t> descriptor((std::istreambuf_iterator<char>(input)),{});CHECK(!descriptor.empty());
     auto module=LoadLibraryExW(argv[1],nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);CHECK(module);
     using Lookup=const LqCpuEngineChecked*(*)(const char*,uint32_t);using CpLookup=const LqCpuCheckpointApi*(*)(const char*,uint32_t);using ClockLookup=const LqCpuClockApi*(*)(const char*,uint32_t);
@@ -39,7 +39,8 @@ int wmain(int argc,wchar_t** argv)
     const uint8_t loop[]={0,0x20,4,0x49,1,0x30,8,0x60,0xfc,0xe7};std::memcpy(flash.data()+0x100,loop,sizeof(loop));put(flash,0x114,0x20000000);
     if(mode==L"fpu")std::memcpy(flash.data()+0x100,compactFramePayload,sizeof(compactFramePayload));
     if(mode==L"mmio"){put(flash,0x100,0x4902202a);put(flash,0x104,0xe7fe6008);put(flash,0x10c,0x40000000);}
-    CHECK(!api->map(cpu,0,flash.size(),flash.data(),5) && !api->map(cpu,0x20000000,ram.size(),ram.data(),7) && !api->map(cpu,0x21000000,ram.size(),ram.data(),3));
+    if(mode==L"smc"){put(flash,0x100,0x49024801);put(flash,0x104,0xe7fe6001);put(flash,0x108,0x20000100);put(flash,0x10c,0x4770272a);put(ram,0x100,0x47702701);}
+    CHECK(!api->map(cpu,0,flash.size(),flash.data(),5) && !api->map(cpu,0x20000000,ram.size(),ram.data(),7) && !api->map(cpu,0x21000000,ram.size(),ram.data(),mode==L"smc"?5:3));
     CHECK(!api->map(cpu,0x40000000,4,nullptr,3) && !api->reset(cpu,LQ_RESET_POWER));LqCpuClockState clock{};CHECK(!clocks->set_hz(cpu,hz,&clock));
     LqCpuCheckedRun ready{};CHECK(!api->run(cpu,0,&ready));
     auto regs=[&]{std::array<uint64_t,17> r{};for(unsigned i=0;i<17;++i){unsigned bits=0;CHECK(!api->get_reg(cpu,i==16?25:i,&r[i],&bits) && bits==32);}return r;};
@@ -51,6 +52,7 @@ int wmain(int argc,wchar_t** argv)
         CHECK(!api->debug_access(cpu,0x600,enable,sizeof(enable),true) && !api->debug_access(cpu,0x608,literals,sizeof(literals),true) && !api->set_reg(cpu,15,0x601));
         run(3,false);CHECK(!api->set_reg(cpu,15,0x101));
     }
+    if(mode==L"smc")CHECK(!api->set_reg(cpu,15,0x21000101) && !api->set_reg(cpu,14,0x101));
     auto snapshot=[&]{size_t needed=0;int rc=api->save(cpu,nullptr,0,&needed);CHECK((!rc || rc==-ENOSPC) && needed>288);
         std::vector<uint8_t> data(needed);CHECK(!api->save(cpu,data.data(),data.size(),&needed) && needed==data.size());return data;};
     const auto originalRam=ram;const auto originalRegs=regs();CHECK(!clocks->get(cpu,&clock));const auto originalClock=clock;
@@ -75,6 +77,16 @@ int wmain(int argc,wchar_t** argv)
         if(mode==L"reset")CHECK(!api->reset(cpu,LQ_RESET_POWER));
         if(mode==L"clock")CHECK(!clocks->set_hz(cpu,hz==16000000?12000000:16000000,&clock));
         if(mode==L"exit")CHECK(api->request_exit(cpu));
+        if(mode==L"smc"){
+            // Prime a TB for OLD bytes through the read-only executable alias
+            // after SEAL. A second read-only checkpoint restores the complete
+            // origin without invalidating this newly translated code page.
+            LqCpuCheckpointState idle2{},open2{},closed2{};CHECK(!cp->query(cpu,&idle2));
+            LqCpuCheckpointConfig c2{sizeof(c2),LQ_CPU_CHECKPOINT_EXPERIMENTAL,idle2.generation,1024*1024,0,0};
+            CHECK(!cp->begin(cpu,&c2,&open2));run(1,false);
+            LqCpuCheckpointResolution abort2{sizeof(abort2),0,open2.generation,open2.token,0};
+            CHECK(!cp->resolve(cpu,&abort2,&closed2) && snapshot()==originalSnapshot && ram==originalRam);
+        }
         const uint64_t edge=uint64_t(capsule.own.now_ps)+(capsule.own.phase!=0);
         if(changed){
             const auto beforeRam=ram;const auto beforeRegs=regs();CHECK(retained(cpu,LQ_RETAIN_APPLY,capsule.token,edge,sizeof(out),&out)==-EXDEV);
@@ -82,12 +94,13 @@ int wmain(int argc,wchar_t** argv)
         }
         if(changed || mode==L"discard")CHECK(!retained(cpu,LQ_RETAIN_DISCARD,capsule.token,0,sizeof(out),&out));
         else{
-            CHECK(!retained(cpu,LQ_RETAIN_APPLY,capsule.token,edge,sizeof(out),&out));CHECK(ram==futureRam && regs()==futureRegs && !mmio && out.raw_work==capsule.raw_work);
+            CHECK(!retained(cpu,LQ_RETAIN_APPLY,capsule.token,edge,sizeof(out),&out));CHECK(ram==futureRam && regs()==futureRegs && !mmio && (mode==L"smc" || out.raw_work==capsule.raw_work));
             CHECK(!clocks->get(cpu,&clock) && !std::memcmp(&clock,&capsule.own,sizeof(clock)));
             if(mode==L"exit"){LqCpuCheckedRun r{};CHECK(!api->run(cpu,0,&r) && r.result.stop==LQ_STOP_EXIT && !r.result.instructions);}
         }
         CHECK(!out.token);CHECK(retained(cpu,LQ_RETAIN_APPLY,capsule.token,edge,sizeof(out),&out)==-EINVAL);
     }else if(!changed && mode!=L"discard")run(mode==L"mmio"?2:32,false);
+    if(mode==L"smc"){CHECK(!api->set_reg(cpu,15,0x21000101));run(1,false);CHECK(regs()[7]==42);}
     if(mode==L"mmio")for(unsigned retry=0;!mmio;++retry){CHECK(retry<16);LqCpuCheckedRun r{};CHECK(!api->run(cpu,1,&r));}
     CHECK(mode!=L"mmio" || mmio==1);
     uint64_t cycles=0;CHECK(!api->cycles(cpu,&cycles) && !clocks->get(cpu,&clock));auto final=regs();

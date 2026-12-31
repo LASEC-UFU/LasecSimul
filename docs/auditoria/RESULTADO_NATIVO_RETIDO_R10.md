@@ -96,3 +96,5 @@ python -B engine/integration/qemu-static/publish_retained_block.py --experiment 
 Usar diretórios novos e Python sem -O. O runner/publicador esperam os nomes de
 subdiretório acima. As tentativas anteriores continuam no workspace; somente
 native-v3/clients-v4/campaign-v4 sustentam este aceite funcional.
+
+A etapa acima corresponde ao commit 00c23e975. A integração posterior e as combinações medidas estão em [IRQ_RETENCAO_COMBINADA_R10.md](IRQ_RETENCAO_COMBINADA_R10.md); os fontes do ZIP preservam a reprodução desta primeira versão.
