@@ -55,6 +55,8 @@ if __name__=='__main__':
     if aggregate:sys.argv.remove('--aggregate')
     retained='--retained' in sys.argv
     if retained:sys.argv.remove('--retained')
+    live='--live' in sys.argv
+    if live:sys.argv.remove('--live')
     frame='--frame' in sys.argv
     if frame:sys.argv.remove('--frame')
     journal='--journal' in sys.argv or frame
@@ -79,6 +81,9 @@ if __name__=='__main__':
     if retained:
         old="('code','core_checked_checkpoint_code.cpp')):";assert code.count(old)==1
         code=code.replace(old,"('code','core_checked_checkpoint_code.cpp'),('retained','core_checked_retained_block.cpp')):")
+    if live:
+        old="('code','core_checked_checkpoint_code.cpp')):";assert code.count(old)==1
+        code=code.replace(old,"('code','core_checked_checkpoint_code.cpp'),('live','core_checked_live_block.cpp')):")
     old="['/showIncludes','/I'+str(ROOT/'core/src/mcu/lqemu')]";assert code.count(old)==1
     code=code.replace(old,"['/showIncludes','/I'+str(ROOT/'core/src/mcu/lqemu'),'/I'+str(ROOT/'engine/tests')]")
     old="variants=[('benchmark',[]),('traced',[trace])]";assert code.count(old)==1
@@ -88,7 +93,7 @@ if __name__=='__main__':
     old='privateTraceUnits=1,privateProfileUnits=len(profiled)';assert code.count(old)==1
     code=code.replace(old,'checkpointClients=True,privateTraceUnits=0,privateProfileUnits=len(profiled)')
     old='benchmarkUnits=1';assert code.count(old)==1
-    code=code.replace(old,'benchmarkUnits='+str(6 if frame else 5 if journal or aggregate or retained else 4))
+    code=code.replace(old,'benchmarkUnits='+str(6 if frame else 5 if journal or aggregate or retained or live else 4))
     old='env=vc_environment();commands=[];artifacts={}';assert code.count(old)==1
     code=code.replace(old,'inputs[str(BASE.resolve())]=sha(BASE);env=vc_environment();commands=[];artifacts={}')
     old="        text=run('compile-'+name,cmd)";assert code.count(old)==1

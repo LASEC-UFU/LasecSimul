@@ -1110,3 +1110,30 @@ foi enfraquecida pelo A/B; não seguir atribuindo a ele toda a regressão.
 Recuperação antecipada, DMA/observadores dinâmicos, velocidades globais, sete
 plataformas/fidelidade, lifecycle/soak/RSS e distribuição permanecem abertos.
 Meta integral ativa.
+
+
+## Executor vivo: composição medida com duas áreas de memória
+
+O [executor privado vivo](EXECUTOR_PRIVADO_VIVO_R10.md) combina frame compacto,
+journal, backings privados, publicação esparsa, chamada agregada, fronteiras e
+rastreamento persistente. CPU/RAM futuras permanecem vivas; commit não aborta,
+restaura CPU ou repete instruções. IRQ100k final: 0,332550x, razão pareada 1,142436
+contra stepping; serviço controle 0,299647x, razão 0,980256. Mais 28 janelas
+diretas com/sem contador agregado não provaram vantagem adicional dessa peça.
+getenv por contabilização causou perda numa combinação intermediária; foi
+substituído por opção armazenada na vinculação. Variantes foram preservadas.
+
+Passaram 48 processos funcionais com snapshots públicos inteiros, três controles
+nativos, 100 inicializações finais, quatro processos IRQ diagnósticos e controle
+de contador corrompido no Core. A recusa intermitente pré-MMIO foi localizada em
+Object.ref do NVIC; só esses quatro bytes são normalizados numa cópia. Autoteste
+altera todos os 4.864 bytes e exige recusa para todo o restante. Duas campanhas
+finais somam 56 janelas medidas. Quatro unidades nativas por variante, 718 objetos
+reutilizados, 205 exports preservados e uma entrada privada. 604 entradas textuais
+arquivadas; sem promoção, telemetria ou cópia integral do corpo externo cputlb.c.
+
+Próximo: reserva causal por participante e versões dos backings reais, ingresso/
+DMA/observação antecipados, recuperação antes da mutação e combinação com o dono
+dos periféricos. Circuito estático não certifica produtores desconhecidos.
+1x/3x, fatores globais, sete plataformas/fidelidade, lifecycle/soak/RSS e
+SDK/fontes/notices/CI/distribuição continuam abertos. Meta integral ativa.
