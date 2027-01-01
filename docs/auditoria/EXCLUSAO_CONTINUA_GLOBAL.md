@@ -33,6 +33,12 @@ owner-only run state, and checkpoint entry points use the same owner-then-active
 gate. This avoids an unsynchronized read of the non-atomic run flag and gives
 callback exclusion one ordering rule across APIs.
 
+The Core scheduler fixture now checks the foreign-close case from a live MMIO
+callback. It verifies same-thread re-entry returns `-EBUSY`, foreign-thread
+close returns `-EPERM`, and the accepted write/read/IRQ timestamps remain
+unchanged. This exercises the shared wrapper against one ARM provider; it is
+not yet a matrix for every provider or a thread-sanitizer proof.
+
 Normal checked execution does not create or resolve a checkpoint. Checkpoint
 capabilities remain optional experimental APIs for explicit experiments; they
 are not part of the production continuous run path. Removing those capabilities

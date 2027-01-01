@@ -25,7 +25,7 @@ int wmain(int argc,wchar_t** argv)
         std::ifstream file(std::filesystem::path(argv[2]),std::ios::binary);
         CHECK(file.good());std::vector<uint8_t> descriptor{std::istreambuf_iterator<char>(file),{}};
         std::promise<void> done;auto future=done.get_future();bool finished=false;
-        std::exception_ptr failure;uint64_t instructions=0;bool checkpointReentryBlocked=false,apiReentryBlocked=false;
+        std::exception_ptr failure;uint64_t instructions=0;bool checkpointReentryBlocked=false,apiReentryBlocked=false,foreignCloseBlocked=false;
         unsigned input=0,output=0,readReceipt=0;std::string trace;
         CheckedCpuSession* cpuOwner=nullptr;
         Scheduler* self=nullptr;
@@ -39,6 +39,11 @@ int wmain(int argc,wchar_t** argv)
                 LqCpuCheckpointState checkpointState{};CHECK(cpuOwner && cpuOwner->beginCheckpoint(checkpointConfig,checkpointState)==-EBUSY);
                 CHECK(cpuOwner->setIrq(0,true)==-EBUSY);
                 CHECK(cpuOwner->close()==-EBUSY);checkpointReentryBlocked=true;apiReentryBlocked=true;
+                // The owner-only active flag is non-atomic. A foreign caller
+                // must be refused by ownership before the callback exclusion
+                // gate reads that flag.
+                int foreignClose=0;std::thread other([&]{foreignClose=cpuOwner->close();});other.join();
+                CHECK(foreignClose==-EPERM);foreignCloseBlocked=true;
                 result.exit=true;
                 scheduler.scheduleAt(500,[&]{CHECK(input==99);readReceipt=99;trace+="read@500;";});
                 return input;
@@ -99,7 +104,7 @@ int wmain(int argc,wchar_t** argv)
                 while(!stop.stop_requested()){cpu.requestExit();std::this_thread::yield();}
             });
             requested.wait();const int started=cpu.start();stopper.request_stop();stopper.join();
-            CHECK(started==0);
+            if(started)throw std::runtime_error("checked CPU start failed: "+std::to_string(started));
             CHECK(cpu.map(0,flash,5)==0 && cpu.map(0x20000000,ram,7)==0 && cpu.mapMmio(0x40000000,4,3)==0);
             flash.reset();ram.reset();CHECK(!flashLease.expired() && !ramLease.expired());
             CHECK(cpu.reset(LQ_RESET_POWER)==0);
@@ -139,7 +144,7 @@ int wmain(int argc,wchar_t** argv)
             std::cerr<<"Core worker timeout\n";std::_Exit(2);
         }
         scheduler.stop();if(failure)std::rethrow_exception(failure);
-        std::cout<<"Core checked CPU: worker=1 closed=1 leases=retired foreign=checked checkpointReentryBlocked="<<checkpointReentryBlocked<<" apiReentryBlocked="<<apiReentryBlocked<<" instructions="<<instructions
+        std::cout<<"Core checked CPU: worker=1 closed=1 leases=retired foreign=checked checkpointReentryBlocked="<<checkpointReentryBlocked<<" apiReentryBlocked="<<apiReentryBlocked<<" foreignCloseBlocked="<<foreignCloseBlocked<<" instructions="<<instructions
                  <<" callbackFailure="<<throws<<" trace="<<trace<<'\n';
         return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
