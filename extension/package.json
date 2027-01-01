@@ -378,7 +378,7 @@
           "type": "number",
           "default": 1,
           "minimum": 0,
-          "markdownDescription": "Velocidade solicitada para o sistema simulado em relação ao tempo real. O comando **LasecSimul: Selecionar velocidade da simulação** oferece 1,00×, 1,50×, 2,00×, 2,50×, 3,00× e **Livre**, o máximo que o computador sustentar. Os dados e eventos preservam seus tempos virtuais. A barra de status mostra a solicitação e as taxas medidas do circuito e do MCU separadamente. `0` = Livre; valores personalizados continuam disponíveis aqui."
+          "markdownDescription": "Velocidade solicitada para o relógio virtual global do circuito em relação ao tempo real. Aplica o mesmo avanço a solver, MCU/ESP32, FPGA, CLP, timers, DMA, áudio, gráficos e eventos, preservando as frequências e os tempos virtuais configurados. O comando **LasecSimul: Selecionar velocidade da simulação** oferece 1,00×, 1,50×, 2,00×, 2,50×, 3,00× e **Livre** (sem espera pelo relógio de parede). O fator solicitado é uma meta: o fator efetivo pode ser menor quando o computador não acompanha a carga. A barra de status informa a solicitação e mede separadamente o avanço observado do circuito e do MCU. `0` = Livre; valores personalizados continuam disponíveis aqui."
         },
         "lasecsimul.simulation.maxNonLinearIterations": {
           "type": "integer",
