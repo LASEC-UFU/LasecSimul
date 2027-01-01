@@ -616,6 +616,12 @@ aceito, ou usar um staging privado de entradas com revogacao e replay. A
 primitiva limita-se ao `runUntil` que a iniciou e faz rollback se esse alvo nao
 for alcancado; ela ainda nao resolve essa fronteira de propriedade.
 
+Revalidacao do checkout em 01/01/2027: o build MSVC Release de
+`scheduler_accepted_commit_test` recompilou o Scheduler atual e suas
+dependencias. O CTest `scheduler_accepted_commit` passou (1/1). Isso atualiza a
+evidencia da primitiva, sem alterar o limite acima: ainda nao ha consumidor de
+producao nem throughput IRQ medido.
+
 ## Regra de generalizacao para toda a simulacao
 
 O fator de velocidade e global e pertence ao Scheduler. A taxa virtual pedida
