@@ -34,8 +34,11 @@ elétrica. STM32 agora deriva a promessa do mesmo horizonte limitado dos
 periféricos cuja guarda revoga a declaração antes de mutações de GPIO ou estado
 interno, e o fixture correspondente foi adicionado ao CMake. Os demais
 produtores continuam desconhecidos até implementarem uma revogação equivalente.
-A execução futura, o estágio/commit de efeitos e o teste do fixture com a
-composição nativa atual seguem pendentes; esta mudança não habilita lote
+A execução raw passou 30 casos, cobrindo `AcceptedInputs` até 10.000 ns apenas
+quando limpo e revogando a promessa nos casos sujos; os limites e comando estão
+em [aceite estrito STM32 R11](ACEITE_ENTRADA_ESTAVEL_STM32_R11.md). O modo com
+CPU nativa ainda não iniciou com o DLL disponível. Execução futura e
+estágio/commit de efeitos seguem pendentes; esta mudança não habilita lote
 contínuo nem comprova ganho de velocidade.
 
 A promoção deve ocorrer na fronteira compartilhada do Core e depois ser

@@ -51,7 +51,9 @@ struct Fixture {
         sync(0);CHECK(access->checkedPeripheralDeadline(0)==10000);
         scheduler.setAcceptedInputsCallback([](uint64_t){});
         scheduler.setSpeculationInputsCallback([this](uint64_t at){
-            CHECK(input.invalidate());const auto due=access->checkedPeripheralDeadline(at);if(due)CHECK(input.publish(at,*due));
+            CHECK(input.invalidate());const auto peripheralDue=access->checkedPeripheralDeadline(at);
+            const auto inputDue=accepted->acceptedInputsStableUntil(at);
+            if(peripheralDue && inputDue)CHECK(input.publish(at,std::min(*peripheralDue,*inputDue)));
         });
     }
     ~Fixture(){try{access->releaseCheckedPeripheralAccess();}catch(...) {}}
@@ -110,6 +112,7 @@ static void raw(const std::vector<uint8_t>& chip){
             auto token=f.scheduler.guardSpeculation([&]{++restored;});auto poll=f.scheduler.speculationPoll(token);f.scheduler.reserveSpeculationAccess(token);
             const auto window=f.scheduler.speculationInputWindow(token,1000000);
             CHECK(window.inputs.closed==!action.dirty);if(!action.dirty)CHECK(window.inputs.deadlineNs==10000);
+            CHECK(((window.inputs.coveredKinds&InputDomain::bit(InputDomain::Kind::AcceptedInputs))!=0)==!action.dirty);
             // GPIO observations and a same-level input are pure accepted
             // observations. They must not acquire future CPU state or revoke.
             if(!action.dirty){auto& gpio=f.find(ModuleKind::Gpio,0);(void)gpio.isOutputEnabled(0);(void)gpio.outputLevel(0);(void)gpio.pullState(0);gpio.setInputLevel(0,false);CHECK(!poll.cancelled());}

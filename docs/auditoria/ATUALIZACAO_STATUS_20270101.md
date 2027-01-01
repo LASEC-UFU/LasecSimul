@@ -154,8 +154,11 @@ uma promocao unica:
   gerenciada quando as condicoes locais permitem. A interface compartilhada
   agora exige prazo estrito para `AcceptedInputs`; o STM32 encaminha o prazo
   limitado dos perifericos sob a guarda que revoga antes de mutacao. O alvo
-  `checked_peripheral_inputs_test` foi registrado no CMake e compilou em MSVC;
-  sua execucao nativa ainda requer reproduzir o descritor da campanha.
+  `checked_peripheral_inputs_test` foi registrado no CMake, compilou em MSVC e
+  passou 30 casos raw com a janela `AcceptedInputs` coberta quando limpa e
+  revogada antes de mutacao. O modo runtime nativo recusou inicializar com o
+  DLL disponivel. Evidencia e comando em
+  [aceite estrito STM32 R11](ACEITE_ENTRADA_ESTAVEL_STM32_R11.md).
 - `Scheduler::guardSpeculation` chama a publicacao e permite consultar o
   `InputDomain`, mas os call sites de `guardSpeculation`/`speculationPoll` no
   produto ainda nao compoem uma execucao futura de MCU. Os usos encontrados
