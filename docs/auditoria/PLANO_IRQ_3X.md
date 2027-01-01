@@ -626,6 +626,29 @@ dependencias. O CTest `scheduler_accepted_commit` passou (1/1). Isso atualiza a
 evidencia da primitiva, sem alterar o limite acima: ainda nao ha consumidor de
 producao nem throughput IRQ medido.
 
+## Ordem real dos callbacks no limite adiado (revalidada no checkout atual)
+
+`Scheduler::runUntil()` confirma a convergencia/aceitacao do passo e executa,
+nesta ordem, `reconcileAcceptedInputsLocked()`, `m_stableStep` e somente depois
+o commit adiado quando `m_nowNs` chega ao limite. `reconcileAcceptedInputsLocked()`
+pode chamar `SimulationSession` e `McuComponent::acceptInputs()`, que exige
+`AcceptedAccessView::available()`. Durante a reserva esse acesso esta fechado;
+por isso o callback normal falha antes do commit privado. `m_stableStep` tambem
+e um observador de estado aceito, nao um hook que o executor possa ignorar sem
+provar que nao publica amostras/series.
+
+O proximo contrato nao pode apenas inverter duas chamadas: publicar CPU/MMIO
+antes do solver no limite pode exigir novo settle, enquanto aceitar entradas
+antes da CPU pode fazer o firmware ler o estado anterior. E preciso dividir os
+consumidores em fases explicitas: preparar entradas sem efeitos, manter valores
+em staging enquanto o lease vale, publicar o resultado CPU/periferico no limite,
+resolver o settle de feedback causado por essas saidas e entao liberar
+observadores em ordem. Qualquer revogacao cancela o prefixo privado e reaplica
+a entrada no timestamp aceito. Esse protocolo deve ser propriedade do Core e
+oferecer adaptadores para MCU, FPGA, CLP e consumidores de audio/graficos; a
+implementacao atual nao oferece essas fases e continua sem consumidor de
+producao para `deferSpeculationCommitAt()`.
+
 ## Regra de generalizacao para toda a simulacao
 
 O fator de velocidade e global e pertence ao Scheduler. A taxa virtual pedida
