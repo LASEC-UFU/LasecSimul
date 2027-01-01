@@ -37,6 +37,7 @@ struct CheckedCpuSession::State {
     std::vector<std::shared_ptr<void>> mappings;
     std::thread::id owner;
     bool attempted=false;
+    bool nativeRunActive=false;
     bool unloadOnClose=false;
     mutable std::mutex requests;
     bool exitRequestsEnabled=true; // protected by requests, revoked at destruction
@@ -44,6 +45,11 @@ struct CheckedCpuSession::State {
     uint32_t core=0;
     simulation::AcceptedAccessView acceptedAccess;
     std::function<bool()> invalidateInput;
+};
+struct NativeRunScope {
+    bool& active;
+    explicit NativeRunScope(bool& value):active(value){active=true;}
+    ~NativeRunScope(){active=false;}
 };
 CheckedCpuSession::CheckedCpuSession(const std::filesystem::path& library,const std::string& model,
                                    std::span<const uint8_t> descriptor,Callbacks callbacks)
@@ -187,6 +193,10 @@ int CheckedCpuSession::ownerStatus() const
 int CheckedCpuSession::accessStatus(bool external,const simulation::AcceptedAccessPermit* permit) const
 {
     if(const int status=ownerStatus())return status;
+    // A native run owns the complete CPU state until its callback/exit path
+    // returns. This common gate covers every checked API operation (including
+    // future backends) and keeps MMIO callbacks from re-entering the provider.
+    if(m_state->nativeRunActive)return -EBUSY;
     if(!m_state->invalidateInput)return permit?-EAGAIN:0;
     const auto& view=m_state->acceptedAccess;
     if(permit && !external && permit->allows(view))return 0;
@@ -199,6 +209,7 @@ int CheckedCpuSession::accessStatus(bool external,const simulation::AcceptedAcce
 }
 int CheckedCpuSession::close()
 {
+    if(m_state->nativeRunActive)return -EBUSY;
     if(m_state->attempted && m_state->owner!=std::this_thread::get_id())return -EPERM;
     // Retirement still permits cleanup. A live private probe must restore
     // before close can release native mappings or callback captures.
@@ -250,9 +261,11 @@ int CheckedCpuSession::mapMmio(uint32_t base,uint32_t size,unsigned access)
 int CheckedCpuSession::reset(LqReset kind)
 {if(const int s=accessStatus(true))return s;return m_state->api->reset(m_state->cpu,kind);}
 int CheckedCpuSession::run(uint64_t budget,LqCpuCheckedRun& result,const simulation::AcceptedAccessPermit* permit)
-{if(const int s=accessStatus(false,permit))return s;return m_state->api->run(m_state->cpu,budget,&result);}
+{if(const int s=accessStatus(false,permit))return s;if(m_state->nativeRunActive)return -EBUSY;
+    NativeRunScope scope(m_state->nativeRunActive);return m_state->api->run(m_state->cpu,budget,&result);}
 int CheckedCpuSession::idle(uint64_t maximum,LqCpuIdleResult& result,const simulation::AcceptedAccessPermit* permit)
-{if(const int s=accessStatus(false,permit))return s;return m_state->api->idle(m_state->cpu,maximum,&result);}
+{if(const int s=accessStatus(false,permit))return s;if(m_state->nativeRunActive)return -EBUSY;
+    NativeRunScope scope(m_state->nativeRunActive);return m_state->api->idle(m_state->cpu,maximum,&result);}
 int CheckedCpuSession::queryIdle(LqCpuIdleState& result,const simulation::AcceptedAccessPermit* permit)
 {if(const int s=accessStatus(false,permit))return s;return m_state->idleApi?m_state->idleApi->query(m_state->cpu,&result):-ENOTSUP;}
 int CheckedCpuSession::clock(LqCpuClockState& result,const simulation::AcceptedAccessPermit* permit)
@@ -293,6 +306,7 @@ bool CheckedCpuSession::supportsCheckpointPrefix() const
 {return !ownerStatus() && m_state->checkpointPrefixApi;}
 int CheckedCpuSession::beginCheckpointPrefix(const LqCpuCheckpointConfig& config,LqCpuCheckpointState& out,const simulation::AcceptedAccessPermit* permit)
 {
+    if(m_state->nativeRunActive)return -EBUSY;
     if(const int status=accessStatus(false,permit))return status;
     if(!m_state->checkpointPrefixApi)return -ENOTSUP;
     LqCpuCheckpointState next;const int status=m_state->checkpointPrefixApi->base.begin(m_state->cpu,&config,&next);
@@ -300,6 +314,7 @@ int CheckedCpuSession::beginCheckpointPrefix(const LqCpuCheckpointConfig& config
 }
 int CheckedCpuSession::commitCheckpointPrefix(const LqCpuCheckpointResolution& resolution,LqCpuCheckpointState& out,const simulation::AcceptedAccessPermit* permit)
 {
+    if(m_state->nativeRunActive)return -EBUSY;
     if(const int status=accessStatus(false,permit))return status;
     if(!m_state->checkpointPrefixApi)return -ENOTSUP;
     LqCpuCheckpointState next;const int status=m_state->checkpointPrefixApi->commit_prefix(m_state->cpu,&resolution,&next);
@@ -307,6 +322,7 @@ int CheckedCpuSession::commitCheckpointPrefix(const LqCpuCheckpointResolution& r
 }
 int CheckedCpuSession::checkpoint(LqCpuCheckpointState& out,const simulation::AcceptedAccessPermit* permit)
 {
+    if(m_state->nativeRunActive)return -EBUSY;
     if(const int status=accessStatus(false,permit))return status;
     if(!m_state->checkpointApi)return -ENOTSUP;
     LqCpuCheckpointState next;const int status=m_state->checkpointApi->query(m_state->cpu,&next);
@@ -315,6 +331,7 @@ int CheckedCpuSession::checkpoint(LqCpuCheckpointState& out,const simulation::Ac
 }
 int CheckedCpuSession::beginCheckpoint(const LqCpuCheckpointConfig& config,LqCpuCheckpointState& out,const simulation::AcceptedAccessPermit* permit)
 {
+    if(m_state->nativeRunActive)return -EBUSY;
     if(const int status=accessStatus(false,permit))return status;
     if(!m_state->checkpointApi)return -ENOTSUP;
     LqCpuCheckpointState next;const int status=m_state->checkpointApi->begin(m_state->cpu,&config,&next);
@@ -323,6 +340,7 @@ int CheckedCpuSession::beginCheckpoint(const LqCpuCheckpointConfig& config,LqCpu
 }
 int CheckedCpuSession::resolveCheckpoint(const LqCpuCheckpointResolution& resolution,LqCpuCheckpointState& out,const simulation::AcceptedAccessPermit* permit)
 {
+    if(m_state->nativeRunActive)return -EBUSY;
     if(const int status=accessStatus(false,permit))return status;
     if(!m_state->checkpointApi)return -ENOTSUP;
     LqCpuCheckpointState next;const int status=m_state->checkpointApi->resolve(m_state->cpu,&resolution,&next);

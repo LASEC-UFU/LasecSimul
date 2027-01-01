@@ -4,6 +4,7 @@
 #include <memory>
 #include <thread>
 
+namespace lasecsimul::mcu { struct CheckedMemoryStorageTestAccess; }
 namespace lasecsimul::simulation {
 class Scheduler;
 class AcceptedAccessPermit;
@@ -14,9 +15,11 @@ public:
     AcceptedAccessView()=default;
     bool available() const noexcept {return m_state && m_state->load(std::memory_order_acquire)==Accepted;}
     bool retired() const noexcept {return !m_state || m_state->load(std::memory_order_acquire)==Retired;}
+    bool sameDomain(const AcceptedAccessView& other) const noexcept {return m_state && m_state==other.m_state;}
 private:
     friend class Scheduler;
     friend class AcceptedAccessPermit;
+    friend struct lasecsimul::mcu::CheckedMemoryStorageTestAccess;
     enum State : unsigned char {Accepted, Reserved, Retired};
     explicit AcceptedAccessView(std::shared_ptr<const std::atomic<State>> state):m_state(std::move(state)) {}
     std::shared_ptr<const std::atomic<State>> m_state;

@@ -25,8 +25,9 @@ int wmain(int argc,wchar_t** argv)
         std::ifstream file(std::filesystem::path(argv[2]),std::ios::binary);
         CHECK(file.good());std::vector<uint8_t> descriptor{std::istreambuf_iterator<char>(file),{}};
         std::promise<void> done;auto future=done.get_future();bool finished=false;
-        std::exception_ptr failure;uint64_t instructions=0;
+        std::exception_ptr failure;uint64_t instructions=0;bool checkpointReentryBlocked=false,apiReentryBlocked=false;
         unsigned input=0,output=0,readReceipt=0;std::string trace;
+        CheckedCpuSession* cpuOwner=nullptr;
         Scheduler* self=nullptr;
         Scheduler scheduler(8,[&]{self->dirtySet().clear();return false;});self=&scheduler;
         scheduler.setRealTimeRate(std::stod(argv[3]));
@@ -34,6 +35,10 @@ int wmain(int argc,wchar_t** argv)
             [&](uint32_t address,unsigned size,uint64_t cycle,LqMmioResult& result){
                 CHECK(scheduler.isCurrentThreadWorker() && scheduler.nowNs()==450);
                 CHECK(address==0x40000000 && size==4 && cycle==7 && input==99);
+                LqCpuCheckpointConfig checkpointConfig{sizeof(LqCpuCheckpointConfig),LQ_CPU_CHECKPOINT_EXPERIMENTAL,1,4096,0,0};
+                LqCpuCheckpointState checkpointState{};CHECK(cpuOwner && cpuOwner->beginCheckpoint(checkpointConfig,checkpointState)==-EBUSY);
+                CHECK(cpuOwner->setIrq(0,true)==-EBUSY);
+                CHECK(cpuOwner->close()==-EBUSY);checkpointReentryBlocked=true;apiReentryBlocked=true;
                 result.exit=true;
                 scheduler.scheduleAt(500,[&]{CHECK(input==99);readReceipt=99;trace+="read@500;";});
                 return input;
@@ -45,6 +50,7 @@ int wmain(int argc,wchar_t** argv)
                 result.exit=true;
                 scheduler.scheduleAt(438,[&,value]{output=value;trace+="write@438;";});
             }});
+        cpuOwner=&cpu;
         // Construction may happen on the UI thread; it must not initialize
         // native globals there, and it owns copies of caller metadata.
         std::fill(descriptor.begin(),descriptor.end(),0);
@@ -133,7 +139,7 @@ int wmain(int argc,wchar_t** argv)
             std::cerr<<"Core worker timeout\n";std::_Exit(2);
         }
         scheduler.stop();if(failure)std::rethrow_exception(failure);
-        std::cout<<"Core checked CPU: worker=1 closed=1 leases=retired foreign=checked instructions="<<instructions
+        std::cout<<"Core checked CPU: worker=1 closed=1 leases=retired foreign=checked checkpointReentryBlocked="<<checkpointReentryBlocked<<" apiReentryBlocked="<<apiReentryBlocked<<" instructions="<<instructions
                  <<" callbackFailure="<<throws<<" trace="<<trace<<'\n';
         return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

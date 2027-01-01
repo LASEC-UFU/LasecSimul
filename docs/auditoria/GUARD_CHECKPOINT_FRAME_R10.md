@@ -26,9 +26,7 @@ usar checkpoints, e esse caminho não deve omitir as guardas. A API privada só
 permite configurar o modo quando está no dono exclusivo, antes da execução,
 fora de checkpoint e sem memória gerenciada. O runtime serializa o callback,
 as operações públicas recusam entrada e o modo não pode ser alterado durante a
-sequência. A implantação no produto exigiria integrar essas condições com a
-reserva causal/lease real e garantir que nenhuma operação interna inicie
-checkpoint no meio. Este experimento fechado não prova essa integração geral.
+sequência. O Core agora impõe um portão comum em `CheckedCpuSession` para recusar operações síncronas reentrantes durante `run/idle`, incluindo checkpoint, IRQ e fechamento. Isso valida a exclusão na fronteira gerenciada, mas não prova que código interno de qualquer provider não inicie checkpoint. A evidência e o alcance por plataforma estão em [exclusão contínua global R10](EXCLUSAO_CONTINUA_GLOBAL_R10.md).
 
 Faltam ainda os negativos de MPU ativa e pilha sobre código executando, além de
 fault no meio do frame, retirement, estado FPU/lazy e variantes seguras. Por

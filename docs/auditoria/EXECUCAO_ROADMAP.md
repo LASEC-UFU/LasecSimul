@@ -1,5 +1,13 @@
 # Execução da proposta auditada
 
+R10: [exclusão contínua comum de CPU e checkpoint](EXCLUSAO_CONTINUA_GLOBAL_R10.md) aplica um portão em `CheckedCpuSession` durante `run/idle`: APIs síncronas reentrantes retornam `-EBUSY`, enquanto `requestExit` continua permitido. Teste MMIO validou checkpoint, IRQ e fechamento reentrantes; Core comum alcança todos os backends que passam por essa sessão. Memória compartilhada aceita runtimes do mesmo owner/domínio. FPGA/CLP precisam de leases equivalentes em seus drivers, e o fast path ARM ainda é experimental.
+
+R10: [memória gerenciada compartilhada em LX6/LX7](MEMORIA_COMPARTILHADA_XTENSA_R10.md)
+validou 48 processos Core-equivalentes. Dois runtimes compartilham RAM no mesmo
+Scheduler/owner; o primeiro pode fechar enquanto o peer continua. Não é benchmark.
+Segundo Scheduler/thread, rollback global, lifecycle nativo e cobertura de todos
+os produtores permanecem abertos.
+
 R10: [guardas repetidas no frame](GUARD_CHECKPOINT_FRAME_R10.md) reduz de oito
 para zero as consultas de checkpoint no callback exclusivo: **1,973748x**,
 +1,5003% pareado sobre invalidação agrupada (seis pares positivos, um negativo).

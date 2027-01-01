@@ -1,0 +1,300 @@
+{
+  "passed": true,
+  "productionPromotion": false,
+  "fullAuditComplete": false,
+  "functionalProcesses": 48,
+  "models": [
+    "esp32-lx6",
+    "esp32-s3-lx7"
+  ],
+  "sharedManagedMemory": true,
+  "ownerDomain": "one Scheduler, same owner thread",
+  "tracesEqualToBaseline": true,
+  "firstRuntimeCanRetireWhilePeerContinues": true,
+  "futureTimeAccepted": false,
+  "throughputMeasured": false,
+  "sourceFiles": [
+    "core/src/mcu/CheckedMemoryStorage.hpp",
+    "core/src/simulation/AcceptedAccess.hpp",
+    "core/src/mcu/lqemu/McuComponentChecked.cpp",
+    "core/test/core/mcu/CheckedXtensaGpioTest.cpp",
+    "core/test/core/mcu/CheckedMcuTestBoard.hpp",
+    "core/test/core/mcu/CheckedMemoryStorageTest.cpp",
+    "engine/integration/qemu-static/build_avr_clock_editor.py",
+    "engine/integration/qemu-static/link_current_core_client.py",
+    "engine/integration/qemu-static/test_current_shared_owned_xtensa.py",
+    "engine/integration/qemu-static/publish_shared_owned_xtensa.py"
+  ],
+  "evidenceArchive": "evidencias.zip",
+  "evidenceArchiveSha256": "e22c53fb344f0c83055bb7eafb289345d479e17a8f596bd66fad1a1abd0d0633",
+  "entries": {
+    "reports/core.json": {
+      "bytes": 279673,
+      "sha256": "4e3b3472d4af5939bd8444de767913a5b53bcf3c1dd8d57ce8d0d004d8a0df59"
+    },
+    "reports/reference.json": {
+      "bytes": 1378133,
+      "sha256": "4476d8cdffd7a1b795c98755bc02c30ac29babcce9da4ae96f56d0276ff40db6"
+    },
+    "reports/campaign.json": {
+      "bytes": 69485,
+      "sha256": "2c899b982824371230fa9cd66ee71ea1faaf28a2a4607916dad3a3ca6cc447ee"
+    },
+    "reports/client.json": {
+      "bytes": 418485,
+      "sha256": "99f5fec8643206042f78002df358de128a7007e18c781970d3bcfb09a9200720"
+    },
+    "sources/CheckedMemoryStorage.hpp": {
+      "bytes": 5973,
+      "sha256": "0af908b63613fb1e9c5fe81c466539c8fb3caf0d00c37697923158e838c97502"
+    },
+    "sources/AcceptedAccess.hpp": {
+      "bytes": 2226,
+      "sha256": "6f90708b5a14b53e2ee965181721551434cfb5e544ba41f85460df97134b5158"
+    },
+    "sources/McuComponentChecked.cpp": {
+      "bytes": 29337,
+      "sha256": "41c7b489c4555d0fcdf6c1038f81b2511c8607f17ebc96495cb999cf435b436b"
+    },
+    "sources/CheckedXtensaGpioTest.cpp": {
+      "bytes": 7751,
+      "sha256": "ebb7df7c3ae9ba81b58f1ba51eda57c0a3f08c6b1f12288a48d3259871af7145"
+    },
+    "sources/CheckedMcuTestBoard.hpp": {
+      "bytes": 2693,
+      "sha256": "8762374583450f4da5c1b42bd37def4841ef9c0c05da15c123d82c726fa0f1dc"
+    },
+    "sources/CheckedMemoryStorageTest.cpp": {
+      "bytes": 4584,
+      "sha256": "95822bc0803e75e583c04d6cb4f5bef2b0ac8b1e78e349e32df3ae40bb32978d"
+    },
+    "sources/build_avr_clock_editor.py": {
+      "bytes": 3040,
+      "sha256": "63fba7379cfcf1b97c39b34f832ecd3bb3288985a8cfeb43bb8cac8719833af2"
+    },
+    "sources/link_current_core_client.py": {
+      "bytes": 10217,
+      "sha256": "e0f72590cbab86356e41f7f048220f115d0e94f10450144f9d9e43fcb83091f5"
+    },
+    "sources/test_current_shared_owned_xtensa.py": {
+      "bytes": 4874,
+      "sha256": "b672ef33e084262b25ee4153ff393688ce6d9b6b0bc348cbb104c4db6c39354a"
+    },
+    "sources/publish_shared_owned_xtensa.py": {
+      "bytes": 3952,
+      "sha256": "b652da3a04fc341825395d06122cb0c0d32d27e553ed5395d5e7ece549523b8c"
+    },
+    "logs/build.log": {
+      "bytes": 158,
+      "sha256": "37d9aaf34c7edf45f214d3c3f06809c3de9c0326a25fa7a55d2778b07b2db072"
+    },
+    "logs/checked-memory-storage-test.log": {
+      "bytes": 157,
+      "sha256": "ded88ceeae0560de98f3e9fbd5e60b6357edeb2a2fb020f041f6ff5664d6e2b8"
+    },
+    "logs/gpio-esp32-0-0-idle0.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-0-0-idle1.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-0-123456789-idle0.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-0-123456789-idle1.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-1-0-idle0.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-1-0-idle1.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-1-123456789-idle0.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-1-123456789-idle1.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-1.5-0-idle0.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-1.5-0-idle1.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-1.5-123456789-idle0.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-1.5-123456789-idle1.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-2-0-idle0.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-2-0-idle1.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-2-123456789-idle0.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-2-123456789-idle1.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-2.5-0-idle0.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-2.5-0-idle1.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-2.5-123456789-idle0.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-2.5-123456789-idle1.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-3-0-idle0.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-3-0-idle1.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-3-123456789-idle0.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32-3-123456789-idle1.log": {
+      "bytes": 12949,
+      "sha256": "6318c3f4e0b775392e65590bd057c9d9a7bb6b39efbf8a156f13f1742daefd6c"
+    },
+    "logs/gpio-esp32s3-0-0-idle0.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-0-0-idle1.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-0-123456789-idle0.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-0-123456789-idle1.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-1-0-idle0.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-1-0-idle1.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-1-123456789-idle0.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-1-123456789-idle1.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-1.5-0-idle0.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-1.5-0-idle1.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-1.5-123456789-idle0.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-1.5-123456789-idle1.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-2-0-idle0.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-2-0-idle1.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-2-123456789-idle0.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-2-123456789-idle1.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-2.5-0-idle0.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-2.5-0-idle1.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-2.5-123456789-idle0.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-2.5-123456789-idle1.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-3-0-idle0.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-3-0-idle1.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-3-123456789-idle0.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "logs/gpio-esp32s3-3-123456789-idle1.log": {
+      "bytes": 17859,
+      "sha256": "390f81df8ddb58a95c2aa4fad8072a70c54386dd2033b46d17acc5b899a0a7eb"
+    },
+    "client-logs/compile-client.log": {
+      "bytes": 12,
+      "sha256": "e3267165d91b61258f658fa5c510aaa6e807f993dfed9302661019bc78adcd9f"
+    },
+    "client-logs/link-normal.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "client-logs/link-template.log": {
+      "bytes": 121786,
+      "sha256": "a6b007845c69e55a804ec7a26ea3f3921bc49aec86c551b675bc051adf452e29"
+    }
+  }
+}
