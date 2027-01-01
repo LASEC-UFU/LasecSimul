@@ -32,9 +32,9 @@ std::shared_ptr<const CheckedCpuScheduler::ServiceEpoch> CheckedCpuScheduler::se
 }
 CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,
     const std::filesystem::path& library,const std::string& model,std::span<const uint8_t> descriptor,
-    Board board,Stopped stopped,uint64_t maximumCycles,Inputs inputs,std::function<void(uint64_t)> progress,bool idlePlanning)
+    Board board,Stopped stopped,uint64_t maximumCycles,Inputs inputs,bool idlePlanning)
     :m_scheduler(scheduler),m_board(std::move(board)),m_stopped(std::move(stopped)),
-     m_cpu(library,model,descriptor,callbacks()),m_maximum(maximumCycles),m_continuous(inputs==Inputs::Continuous),m_progress(std::move(progress))
+     m_cpu(library,model,descriptor,callbacks()),m_maximum(maximumCycles),m_continuous(inputs==Inputs::Continuous)
 {
     LqChipCpuConfig config{};
     if(!lq_chip_cpu_config(descriptor.data(),descriptor.size(),&config) || model!=config.model || !config.reset_hz)
@@ -46,9 +46,9 @@ CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,
     m_hz=config.reset_hz;initializeTimer();
 }
 CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,std::shared_ptr<const ServiceEpoch> epoch,uint32_t core,
-    Board board,Stopped stopped,std::function<void(uint64_t)> progress,bool idlePlanning)
+    Board board,Stopped stopped,bool idlePlanning)
     :m_scheduler(scheduler),m_board(std::move(board)),m_stopped(std::move(stopped)),m_epoch(std::move(epoch)),m_core(core),
-     m_cpu(m_epoch?m_epoch->service:nullptr,core,callbacks()),m_maximum(1),m_continuous(true),m_progress(std::move(progress))
+     m_cpu(m_epoch?m_epoch->service:nullptr,core,callbacks()),m_maximum(1),m_continuous(true)
 {
     if(!m_epoch || m_epoch->scheduler!=&scheduler || core>=m_epoch->initial.size())throw std::invalid_argument("invalid checked service epoch/core");
     const char* retained=std::getenv("LASECSIMUL_LQEMU_IDLE_HORIZON");
@@ -121,7 +121,7 @@ void CheckedCpuScheduler::joinServiceWake()
     if(!lq_clock_edge(&target,0,&acceptedEdge) || acceptedEdge<0 ||
        static_cast<uint64_t>(acceptedEdge)/1000+(acceptedEdge%1000!=0)>m_scheduler.nowNs())
         throw std::runtime_error("checked service wake exceeded accepted Core time");
-    if(lq_clock_compare(&target,&m_clock)>0){m_clock=target;++m_result.rejoins;m_position.store(edgeNs(0),std::memory_order_release);if(m_progress)m_progress(edgeNs(0));}
+    if(lq_clock_compare(&target,&m_clock)>0){m_clock=target;++m_result.rejoins;m_position->store(edgeNs(0),std::memory_order_release);}
 }
 int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& prepare)
 {
@@ -153,7 +153,7 @@ int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& pre
         auto own=serviceClock(sample.own),global=serviceClock(sample.global);m_clock=lq_clock_compare(&own,&global)<0?global:own;
         m_generation=sample.generation;
     }
-    m_position.store(now,std::memory_order_release);m_active=true;arm(now);return 0;
+    m_position->store(now,std::memory_order_release);m_active=true;arm(now);return 0;
 }
 bool CheckedCpuScheduler::requestStop()
 {m_cancel.store(true,std::memory_order_release);const bool requested=m_cpu.requestExit();if(requested)try{wakeForInput();}catch(...){}return requested;}
@@ -298,7 +298,7 @@ int CheckedCpuScheduler::setFrequency(uint64_t hz)
     if(!valid){fail(-EPROTO);return -EPROTO;}
     if(m_epoch)changed=serviceClock(after);else changed.now_ps+=m_originPs;
     m_clock=changed;m_hz=hz;
-    m_position.store(edgeNs(0),std::memory_order_release);if(m_progress)m_progress(edgeNs(0));
+    m_position->store(edgeNs(0),std::memory_order_release);
     arm(edgeNs(0));return 0;
 }
 uint64_t CheckedCpuScheduler::edgeNs(uint64_t cycles) const
@@ -329,8 +329,7 @@ void CheckedCpuScheduler::account(uint64_t elapsed,uint64_t instructions,uint64_
     LqClock next=m_clock;
     if(!lq_clock_advance(&next,elapsed))throw std::overflow_error("checked CPU clock advance overflow");
     m_clock=next;m_result.cycles+=elapsed;m_result.instructions+=instructions;
-    m_position.store(edgeNs(0),std::memory_order_release);
-    if(m_progress)m_progress(edgeNs(0));
+    m_position->store(edgeNs(0),std::memory_order_release);
     if(!m_epoch) {
         uint64_t native=0;
         if(m_cpu.cycles(native) || native!=m_result.cycles)throw std::runtime_error("checked CPU counter diverged");
@@ -349,7 +348,7 @@ void CheckedCpuScheduler::account(uint64_t elapsed,uint64_t instructions,uint64_
             if(lq_clock_compare(&own,&global)>0)throw std::runtime_error("checked service idle wake exceeded global time");
             m_clock=own;++m_result.rejoins;
             if(edgeNs(0)>m_scheduler.nowNs())throw std::runtime_error("checked service idle wake exceeded accepted Core time");
-            m_position.store(edgeNs(0),std::memory_order_release);if(m_progress)m_progress(edgeNs(0));
+            m_position->store(edgeNs(0),std::memory_order_release);
         }
         if(lq_clock_compare(&own,&m_clock))throw std::runtime_error("checked service clock diverged: own="+std::to_string(own.now_ps)+" tracked="+std::to_string(m_clock.now_ps));
     }

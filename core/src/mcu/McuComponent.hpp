@@ -374,7 +374,13 @@ public:
     uint64_t latestVirtualTimeNs() const {
         const uint64_t legacyNs = m_latestVirtualTimePs.load(std::memory_order_relaxed) / 1000u;
         const uint64_t vnextBNs = m_latestVnextBVirtualTimeNs.load(std::memory_order_relaxed);
-        return std::max({legacyNs,vnextBNs,m_checkedVirtualTimeNs.load(std::memory_order_acquire)});
+        uint64_t checkedNs=m_checkedVirtualTimeNs.load(std::memory_order_acquire);
+        if(const auto position=m_checkedPosition.load(std::memory_order_acquire)){
+            const uint64_t absolute=position->load(std::memory_order_acquire);
+            const uint64_t origin=m_checkedPositionOriginNs.load(std::memory_order_relaxed);
+            checkedNs=std::max(checkedNs,absolute-std::min(absolute,origin));
+        }
+        return std::max({legacyNs,vnextBNs,checkedNs});
     }
     /** Relógio do MCU, para o indicador da tela: `latestVirtualTimeNs()` só anda quando o firmware mexe em
      * um periférico, e um firmware quieto (`delay()`, esperando um botão) aparecia como "MCU 0%". */
@@ -413,6 +419,8 @@ private:
     std::unique_ptr<CheckedMcuRuntime> m_checkedRuntime;
     std::atomic<bool> m_hasAcceptedCheckedInputs{false};
     std::atomic<uint64_t> m_checkedVirtualTimeNs{0};
+    std::atomic<std::shared_ptr<const std::atomic<uint64_t>>> m_checkedPosition;
+    std::atomic<uint64_t> m_checkedPositionOriginNs{0};
     class CheckedRuntime;
     /** PERF-12 (docs/33-plano-revisao-arquitetural-core.md, alternativa C): sobrevive à destruição
      * do McuComponent -- mantida viva pela `shared_ptr` que a própria thread de poll dedicada

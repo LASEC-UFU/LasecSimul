@@ -52,13 +52,12 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
     mutable std::mutex m_logMutex;std::string m_log;
     std::unique_ptr<lqemu::CheckedCpuScheduler> m_driver;
     std::unique_ptr<lqemu::CheckedCpuScheduler> makeDriver(lqemu::CheckedCpuScheduler::Board board,lqemu::CheckedCpuScheduler::Stopped stopped) {
-        auto progress=[this](uint64_t at){publishPosition(at);};
         if(m_image.serviceBinding){
             const auto& binding=*m_image.serviceBinding;
             if(!binding.accepts(m_image.library,m_image.model,m_image.descriptor))throw std::invalid_argument("checked service profile does not match firmware");
-            return std::make_unique<lqemu::CheckedCpuScheduler>(m_owner.m_scheduler,binding.epoch,binding.core,std::move(board),std::move(stopped),std::move(progress),true);
+            return std::make_unique<lqemu::CheckedCpuScheduler>(m_owner.m_scheduler,binding.epoch,binding.core,std::move(board),std::move(stopped),true);
         }
-        return std::make_unique<lqemu::CheckedCpuScheduler>(m_owner.m_scheduler,m_image.library,m_image.model,m_image.descriptor,std::move(board),std::move(stopped),4096,lqemu::CheckedCpuScheduler::Inputs::Continuous,std::move(progress),true);
+        return std::make_unique<lqemu::CheckedCpuScheduler>(m_owner.m_scheduler,m_image.library,m_image.model,m_image.descriptor,std::move(board),std::move(stopped),4096,lqemu::CheckedCpuScheduler::Inputs::Continuous,true);
     }
     void append(std::string message) {std::lock_guard lock(m_logMutex);m_log+=std::move(message)+"\n";}
     void publishPosition(uint64_t position) {
@@ -244,6 +243,8 @@ public:
         });}catch(...){m_failed.store(true,std::memory_order_release);stop();throw;}
         m_image.memory.clear();
         if(status){m_failed.store(true,std::memory_order_release);stop();return status;}
+        m_owner.m_checkedPositionOriginNs.store(m_owner.m_qemuTimeOriginNs.load(std::memory_order_relaxed),std::memory_order_relaxed);
+        m_owner.m_checkedPosition.store(m_driver->positionSource(),std::memory_order_release);
         m_running.store(true,std::memory_order_release);append("checked CPU started on Scheduler worker");return 0;
     }
     bool running() const override {return m_running.load(std::memory_order_acquire);}
@@ -335,7 +336,9 @@ public:
                 for(auto& wakeup:m_owner.m_moduleHardWakeups)wakeup.forget();
                 m_owner.m_wakeupsEpoch.reset();
             }
-            m_image.memory.clear();publishPosition(m_driver->positionNs());m_running.store(false,std::memory_order_release);return 0;}
+            m_image.memory.clear();publishPosition(m_driver->positionNs());
+            m_owner.m_checkedPosition.store({},std::memory_order_release);
+            m_running.store(false,std::memory_order_release);return 0;}
             if(status!=-EAGAIN && status!=-EBUSY)return status;
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }while(std::chrono::steady_clock::now()<deadline);return status;
@@ -392,6 +395,7 @@ void McuComponent::loadCheckedFirmware(CheckedFirmware image) {
         if(m_checkedRuntime){const int status=m_checkedRuntime->stop();if(status)throw std::runtime_error("checked service binding retirement failed: "+std::to_string(status));m_checkedRuntime.reset();}
         stopPolling();for(const auto& module:m_modules)module->reset();
         m_feedAllPins=true;m_pinStatesEpoch.reset();m_wakeupsEpoch.reset();
+        m_checkedPosition.store({},std::memory_order_release);
         m_checkedVirtualTimeNs.store(0,std::memory_order_release);
         m_latestVirtualTimePs.store(0,std::memory_order_relaxed);m_latestVnextBVirtualTimeNs.store(0,std::memory_order_relaxed);
         m_qemuTimeOriginNs.store(m_scheduler.nowNs(),std::memory_order_relaxed);

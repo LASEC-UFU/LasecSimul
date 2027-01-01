@@ -69,12 +69,12 @@ public:
     CheckedCpuScheduler(simulation::Scheduler&,const std::filesystem::path& library,
                         const std::string& model,std::span<const uint8_t> descriptor,
                         Board,Stopped,uint64_t maximumCycles=4096,Inputs inputs=Inputs::Discrete,
-                        std::function<void(uint64_t)> progress={},bool idlePlanning=false);
+                        bool idlePlanning=false);
     // Settled one-instruction grants: other MCU outputs can become inputs at
     // every completion edge. Native idle/clock capabilities are still needed
     // for WFI/clock changes; absence fails explicitly, never invents time.
     CheckedCpuScheduler(simulation::Scheduler&,std::shared_ptr<const ServiceEpoch>,uint32_t core,
-                        Board,Stopped,std::function<void(uint64_t)> progress={},bool idlePlanning=false);
+                        Board,Stopped,bool idlePlanning=false);
     ~CheckedCpuScheduler();
     CheckedCpuScheduler(const CheckedCpuScheduler&)=delete;
     CheckedCpuScheduler& operator=(const CheckedCpuScheduler&)=delete;
@@ -84,7 +84,8 @@ public:
     bool defersIdleIrq() const { return m_idlePlanning && m_sleeping; } // owner-only; planned idle is active
     bool defersInputIrq() const { return m_sleeping && (m_idlePlanning || m_epoch); } // owner-only; native call must wait for admission
     void wakeForInput(); // queues an owner boundary; safe while Core/component locks are held
-    uint64_t positionNs() const { return m_position.load(std::memory_order_acquire); }
+    uint64_t positionNs() const { return m_position->load(std::memory_order_acquire); }
+    std::shared_ptr<const std::atomic<uint64_t>> positionSource() const { return m_position; }
     int close(); // only once stopped, on the worker; retryable
     // Owner-thread teardown, including while paused/holding the Core command
     // lock. Cancels queued commits; does not execute Scheduler callbacks.
@@ -123,14 +124,13 @@ private:
     std::atomic<bool> m_wakeTaskPending{false};
     std::atomic<bool> m_inputWakePending{false};
     const bool m_continuous;
-    std::function<void(uint64_t)> m_progress;
     unsigned m_stalls=0;
     bool planIdle(uint64_t now,uint64_t horizon);
     void sleeping(bool value);
     void wakePeers();
     bool cohortCanSkip() const;
     std::atomic<bool> m_cancel{false};
-    std::atomic<uint64_t> m_position{0};
+    std::shared_ptr<std::atomic<uint64_t>> m_position=std::make_shared<std::atomic<uint64_t>>(0);
     Result m_result;
     uint64_t edgeNs(uint64_t cycles) const;
     void arm(uint64_t ns);
