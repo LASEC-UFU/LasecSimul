@@ -1,5 +1,9 @@
 # Perfil do domínio com MMIO — R10
 
+Continuação: o [perfil interno de exceções](PERFIL_EXCECOES_DOMINIO_R10.md)
+separa execução, contador, IRQ/NVIC e pilha em 29 fases. Seis novos processos
+passaram; diagnóstico sem nova alegação de velocidade.
+
 O piloto sem instrumentação permanece em **1,692973x** / razão 5,102399 sobre
 o Core do fixture, conforme [MMIO_DOMINIO_R10.md](MMIO_DOMINIO_R10.md).
 Esta etapa identifica o custo restante; não mede novo ganho de velocidade.

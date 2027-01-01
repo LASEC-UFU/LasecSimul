@@ -33,6 +33,12 @@ para outro subsistema ou para o produto completo.
 
 ## Como aplicar em outra funcionalidade
 
+Estudo adicional: [perfil de exceções do domínio](../auditoria/PERFIL_EXCECOES_DOMINIO_R10.md),
+29 fases, seis processos equivalentes ao Core. Evidência e plano de combinar
+entrada persistente no dono com redução do custo do frame estão registrados.
+A primeira técnica pode atender outros backends; o frame depende da ISA e de
+provas de permissões/efeitos/falhas. Ambas ainda são hipóteses, sem ganho medido.
+
 1. Identificar o trabalho repetido e o consumidor que realmente exige a
    observação. Conferir a implementação atual antes de assumir custo de lock,
    fila, cópia ou consulta.

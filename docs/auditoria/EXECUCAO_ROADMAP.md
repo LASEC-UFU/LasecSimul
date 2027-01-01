@@ -1,5 +1,13 @@
 # Execução da proposta auditada
 
+R10: o [perfil interno de exceções](PERFIL_EXCECOES_DOMINIO_R10.md) passou em
+seis processos, duas cadências, com estado completo e MMIO iguais ao Core.
+Sete unidades recompiladas por variante, 715 reutilizadas. Empilhamento e
+tratamento de exceções são alvos relevantes junto das passagens run/idle/sync;
+o scan do NVIC sozinho não explica todo o custo. Plano das próximas mudanças
+e tentativas preservado. Diagnóstico apenas; o resultado confirmado continua
+1,692973x no domínio fechado. Sem promoção, 3x e auditoria integral abertos.
+
 Orientação transversal: aplicar ganhos também às outras funcionalidades com
 condições válidas e evidência. O [registro reutilizável](../desempenho/REGISTRO_GANHOS_REUTILIZAVEIS.md)
 fica vinculado ao README/visão geral para estudos futuros. O
