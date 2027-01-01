@@ -380,19 +380,6 @@
           "minimum": 0,
           "markdownDescription": "Velocidade solicitada para o sistema simulado em relação ao tempo real. O comando **LasecSimul: Selecionar velocidade da simulação** oferece 1,00×, 1,50×, 2,00×, 2,50×, 3,00× e **Livre**, o máximo que o computador sustentar. Os dados e eventos preservam seus tempos virtuais. A barra de status mostra a solicitação e as taxas medidas do circuito e do MCU separadamente. `0` = Livre; valores personalizados continuam disponíveis aqui."
         },
-        "lasecsimul.mcu.esp32Timing": {
-          "type": "string",
-          "enum": [
-            "realtime",
-            "exact"
-          ],
-          "enumDescriptions": [
-            "Legado com dilatação: permite esticar o tempo das instruções sob carga para tentar manter o ritmo do host. Isso altera a relação entre execução da CPU e tempo virtual; não atende ao requisito de velocidade sem relaxar a temporização.",
-            "Padrão sem dilatação: mantém a contagem de um ciclo por instrução, sincronizada com o circuito. Se faltar desempenho, o sistema inteiro roda abaixo da velocidade solicitada. Ainda não modela o custo físico de cada instrução."
-          ],
-          "default": "exact",
-          "markdownDescription": "Temporização dos MCUs com relógio contado por instrução, incluindo ESP32 e STM32. O padrão evita dilatação de instruções; a velocidade solicitada é configurada separadamente. Vale a partir da próxima vez que o Core iniciar (recarregue a janela)."
-        },
         "lasecsimul.simulation.maxNonLinearIterations": {
           "type": "integer",
           "default": 0,

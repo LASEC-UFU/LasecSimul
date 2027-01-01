@@ -503,10 +503,9 @@ function attachCoreClientNotifications(client: CoreClient): void {
   });
 }
 
-/** O valor "mttcg" de `lasecsimul.mcu.esp32Timing` foi retirado em 2026-10-30: com o relógio do ESP32
- * preso ao do PC, o SPI de hardware, a UART no pino e a duração de um fade saíam errados. Quem o tinha
- * salvo passa ao padrão ("exact"), e o valor some do settings.json. */
-function retireEsp32MttcgTiming(): void {
+/** A dilatação de ciclos do ESP32 não preserva o relógio virtual global. Retire qualquer valor
+ * salvo na configuração antiga e mantenha todos os dispositivos no mesmo domínio de tempo exato. */
+function retireEsp32TimingOverride(): void {
   const configuration = vscode.workspace.getConfiguration("lasecsimul.mcu");
   const inspected = configuration.inspect<string>("esp32Timing");
   const targets: Array<[string | undefined, vscode.ConfigurationTarget]> = [
@@ -515,13 +514,13 @@ function retireEsp32MttcgTiming(): void {
   ];
   let retired = false;
   for (const [value, target] of targets) {
-    if (value !== "mttcg") continue;
+    if (value === undefined) continue;
     retired = true;
     Promise.resolve(configuration.update("esp32Timing", undefined, target)).catch(() => undefined);
   }
   if (retired) {
     void vscode.window.showInformationMessage(
-      "LasecSimul: a temporização \"mttcg\" do ESP32 foi retirada. O ESP32 passa a rodar em \"exact\", em sincronia com o circuito, sem dilatação de instruções.");
+      "LasecSimul: a configuração de temporização local do ESP32 foi retirada. O MCU passa a usar o relógio virtual global, em sincronia com circuito, FPGA e CLP.");
   }
 }
 
@@ -534,17 +533,12 @@ function launchCoreProcess(extensionPath: string, pipeName = CoreProcess.default
   // todos os usuários; sem a rede instalada, ou com o gateway parado, o Core usa a rede interna do QEMU (SLIRP), com
   // internet e sem acesso deste computador ao ESP32.
   const networkInstalled = (process.platform === "win32" || process.platform === "linux") && machineNetworkInstalled();
-  // "realtime" e "exact": QEMU com relógio contado por instrução (-icount) em lockstep com o Core -- o
-  // guest nunca passa do instante do circuito nem o circuito do instante do guest. "realtime" ainda
-  // estica o tempo de cada instrução quando o PC não executa o guest rápido o bastante para o ritmo
-  // real.
-  const esp32Timing = vscode.workspace.getConfiguration("lasecsimul.mcu").get<string>("esp32Timing", "exact");
   const coreEnv: NodeJS.ProcessEnv = {
     // Prevent shared-memory arena collisions between thin-client instances.
     LASECSIMUL_HOST_INSTANCE_ID: String(process.pid),
     // VNEXT-B is the certified event-driven transport for the ESP32 runtime.
     LASECSIMUL_MCU_TRANSPORT: "VNEXT_B",
-    LASECSIMUL_ESP32_TIMING: esp32Timing === "realtime" ? "realtime" : "exact",
+    LASECSIMUL_ESP32_TIMING: "exact",
     LASECSIMUL_NETWORK_MODE: "enabled",
     LASECSIMUL_GATEWAY_PORT: String(installedGatewayPort()),
     // A lista do WiFi.scanNetworks() (hw/misc/esp32_wifi_transparent.c no QEMU, que herda o ambiente do Core).
@@ -3205,7 +3199,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
   };
   deferSchematicState(loadStartupCatalog);
 
-  retireEsp32MttcgTiming();
+  retireEsp32TimingOverride();
   const pipeName = CoreProcess.defaultPipeName();
   state.coreClient = new CoreClient(pipeName, { connectTimeoutMs: CORE_CONNECT_TIMEOUT_MS });
   attachCoreClientNotifications(state.coreClient);

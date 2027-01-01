@@ -53,3 +53,11 @@ de quatro arquivos. O pacote v8 anterior permanece intacto. Este avanço
 de R02 não encerra os gates restantes de produto e distribuição.
 
 A [entrega parcial R01](SERVICO_PUBLICO_CORE_R01.md) implementou a capacidade de serviço opcional, o bootstrap próprio e o host de baixo nível no Core. Reconstrução nativa completa, 390 sessões lógicas GCC/MSVC, ABI para um e dois cores e regressões do caminho legado passaram. R01 continua aberto para Scheduler/tempo, falhas parciais, corpus e lifecycle; R03–R10 mantêm seus gates. Este marco não encerra a auditoria, não aprova novos chips e não mede a vazão de IRQ 100 kHz ou fatores/Livre.
+
+## Atualização global de tempo virtual (R09)
+
+A preferência global da extensão oferece `1,00x`, `1,50x`, `2,00x`, `2,50x`, `3,00x` e `Livre` (`realTimeRate=0`). O valor limita a velocidade do relógio virtual comum no Scheduler; não reconfigura clocks de MCU, FPGA ou periféricos. Em `Livre`, o Scheduler não espera pelo relógio de parede. Em qualquer fator solicitado, um host que não consiga acompanhar avança mais devagar; a interface informa as taxas observadas do circuito e do MCU separadamente.
+
+Para manter o ESP32 no mesmo domínio temporal, a extensão agora sempre inicia o caminho de produto com `LASECSIMUL_ESP32_TIMING=exact`. A configuração antiga `lasecsimul.mcu.esp32Timing` foi removida e valores salvos `realtime`/`mttcg` são apagados na ativação. A dilatação de instruções alterava a relação entre o MCU e o restante da simulação sob carga, portanto não pode coexistir com a promessa de escala global. Experimentos diretos de backend ainda podem configurar o ambiente fora da extensão.
+
+Verificação desta atualização: `npm run test:simulation-speed` compilou a extensão e passou nos cinco fatores, Livre, atualização de `targetStepUs`, medição, troca/cancelamento e reset. O CTest `fpga_component_real_ghdl` foi encontrado, mas pulado porque GHDL não está no PATH; portanto não conta como prova de FPGA/CLP. Ainda faltam execuções integradas de gráficos, FPGA/CLP e áudio sob todas as taxas, backpressure, timestamps/ordem sem perdas, e taxa efetiva por componente. R09 continua aberto até esses gates passarem com GHDL e o corpus de produto disponível.

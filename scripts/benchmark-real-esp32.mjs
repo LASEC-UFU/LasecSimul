@@ -150,7 +150,7 @@ const pipeName = `lasecsimul-real-esp32-${process.pid}-${Date.now()}`;
 // effective environment is never ambiguous from its own output.
 const networkMode = process.env.LASECSIMUL_NETWORK_MODE ?? "isolated";
 const effectiveTransport = process.env.LASECSIMUL_MCU_TRANSPORT ?? "(unset -> LEGACY)";
-const effectiveTiming = process.env.LASECSIMUL_ESP32_TIMING ?? "(unset -> realtime)";
+const effectiveTiming = process.env.LASECSIMUL_ESP32_TIMING ?? "(unset -> exact)";
 console.error(`[benchmark-real-esp32] LASECSIMUL_NETWORK_MODE=${networkMode} ` +
   `LASECSIMUL_MCU_TRANSPORT=${effectiveTransport} LASECSIMUL_ESP32_TIMING=${effectiveTiming} ` +
   `core=${corePath} qemu=${qemuPath} subcircuit=${subcircuitPath}`);
