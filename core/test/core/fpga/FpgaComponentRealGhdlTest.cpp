@@ -562,7 +562,9 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                 if (mixedPlc) {
                     TEST_CHECK(samples[i].plcScanTimestamp == static_cast<int64_t>((i + 1) * 100'000'000ULL));
                     TEST_CHECK(samples[i].plcOutput == (i >= 5));
-                    TEST_CHECK(samples[i].plcAcknowledged == samples[i].plcOutput);
+                    const bool acknowledged = peerPtr ? samples[i].peerOutput
+                        : mixedMcu ? samples[i].mcuOutput : samples[i].plcOutput;
+                    TEST_CHECK(samples[i].plcAcknowledged == acknowledged);
                     if (mixedMcu) TEST_CHECK(samples[i].mcuOutput == samples[i].plcOutput);
                     if(peerPtr)TEST_CHECK(samples[i].peerOutput == samples[i].plcOutput);
                 }

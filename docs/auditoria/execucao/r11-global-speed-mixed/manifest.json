@@ -38,7 +38,7 @@
     },
     "fpgaTestSource": {
       "path": "C:\\SourceCode\\LasecSimul\\core\\test\\core\\fpga\\FpgaComponentRealGhdlTest.cpp",
-      "sha256": "83ad58d54dce89ce6961a54204f77e2ea20c7079c66f9be9fbe5bb26b533e3e4"
+      "sha256": "acd658685f1f18a94bb6655ec7472cbc4d57c65987bbd7a5d9ade4ee4043a38d"
     },
     "plcTestSource": {
       "path": "C:\\SourceCode\\LasecSimul\\core\\test\\core\\plc\\PlcSessionIntegrationTest.cpp",
@@ -46,8 +46,8 @@
     }
   },
   "log": {
-    "path": "global-plc-fpga-ctest.log",
-    "sha256": "f0b4452c1e9f7d9e2421fba49f29ab1a0558293e945945923e7c4d56efa15dd6"
+    "path": "global-plc-fpga-ctest-corrected-ack.log",
+    "sha256": "cb558a19b9d14c85c9281d6a665820bd483ca1eb25cd258fa89cb0e18ed2f78e"
   },
   "rejectedTrials": [
     {
@@ -60,6 +60,13 @@
     {
       "name": "fpga-plc-mcu-dynamic-legacy",
       "result": "failed MCU echo assertion; not accepted"
+    },
+    {
+      "name": "fpga-plc-mcu-static-rational-corrected-ack",
+      "qemuSha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+      "result": "PLC↔FPGA ACK oracle corrected; current Core reaches and fails MCU echo at sample 6 (605000001 ns); diagnostic log retained",
+      "log": "current-core-fixed-ack-static-1x.log",
+      "logSha256": "ed704a2d639ef39ded2101b2e26cad948ef9b146c4ef6bf854c4a34e5f7f058a"
     }
   ]
 }
