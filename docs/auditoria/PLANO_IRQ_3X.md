@@ -6,10 +6,7 @@ MSVC recompilou o host e passaram as sessões ARM a 16 MHz, 12 MHz fracionário
 com origem não nula e o controle negativo de largura. A descrição e os logs
 estão em [recibo de ciclos](CACHE_CICLOS_SESSAO_R10.md). Ainda não há medição
 pareada IRQ100k deste candidato; a meta não muda. O serviço multicore fica sem
-cache e seu teste local de falha parcial caiu em `lease.expired`, então esse
-gate permanece aberto. Próximo: esclarecer/repetir o controle de serviço e
-medir o candidato exclusivo com o grafo de referência exato, trace completo e
-pares alternados antes de acumular o ganho em qualquer taxa.
+cache. No fixture de dois cores, a barreira de owner-task confirmou a liberacao dos leases; a nova tentativa apos falha parcial ainda e recusada porque o servico termina apos o shutdown de execucao. O caminho multicore nao usa o cache e permanece um gate de lifecycle aberto. Proximo: esclarecer o contrato sem reinicializar estado global sem prova e medir o candidato exclusivo com o grafo de referencia exato, trace completo e pares alternados.
 
 [MMIO concluído no domínio](MMIO_DOMINIO_R10.md): **1,692973x** e **5,102399**
 pareado sobre o Core, no fixture fechado. Ganho direto de 19,06% ao retirar a
@@ -481,3 +478,8 @@ nem limpa token nativo automaticamente. Solver, comandos fora da fila, debug,
 reset/coortes e lease assíncrona exigem integração própria. IRQ100k 3x, fatores
 globais, sete plataformas/fidelidade, lifecycle/soak/RSS e distribuição permanecem
 abertos. Meta integral ativa.
+
+
+### Escala temporal global
+
+A escala deve pertencer ao relogio virtual e ao coordenador temporal comuns do LasecSimul, nao a uma opcao exclusiva do LQEMU. FPGA, CLP, ESP32 e futuros alvos consomem o mesmo contrato: 1,00x, 1,50x, 2,00x, 2,50x, 3,00x e Livre. Frequencias configuradas e ordem/instantes virtuais de IRQ, DMA, audio, graficos e outros eventos permanecem iguais; Livre representa o maior throughput sustentavel medido no host e precisa mostrar o fator efetivamente atingido.

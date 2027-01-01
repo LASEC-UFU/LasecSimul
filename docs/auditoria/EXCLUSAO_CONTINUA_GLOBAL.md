@@ -46,10 +46,13 @@ The MSVC host target rebuilt and the full checked session fixture passed at
 control. The test checks exact MMIO timestamps and lifecycle while Scheduler
 accounting reads the cycle counter after each completion. These results verify
 the common exclusive-session contract; they do not measure IRQ100k throughput.
-The current two-core service fixture failed at its lease-retirement assertion
-after an intentionally refused partial open. Since service sessions bypass
-this receipt, that case remains open and is not counted as a pass. Evidence and
-logs are in [`execucao/r10-cycle-receipt-cache/`](execucao/r10-cycle-receipt-cache/).
+The current two-core service fixture now drains the owner-task closure before
+checking leases. That lease assertion passes, but the next launch after the
+intentionally refused partial open is refused because the service is terminal.
+The same result occurs with the current ARM DLL. Service sessions bypass this
+receipt, so this is an open service lifecycle gate, not a cycle-cache pass or
+regression. Evidence and logs are in
+[`execucao/r10-cycle-receipt-cache/`](execucao/r10-cycle-receipt-cache/).
 
 Evidence from 2027-01-01 is in
 [`execucao/r07-avr-step-reentry-20270101/manifesto.json`](execucao/r07-avr-step-reentry-20270101/manifesto.json)

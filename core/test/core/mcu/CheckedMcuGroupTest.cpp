@@ -88,6 +88,10 @@ int wmain(int argc,wchar_t** argv){
             // occupies its board's MMIO range. Neither guest may execute.
             reject([&]{auto group=launches();group[1].image.memory.push_back({0x40000000,std::make_shared<std::vector<uint8_t>>(4096),3});session.loadCheckedMcuFirmwareGroup(std::move(group));});
             for(unsigned i=0;i<2;++i){CHECK(!session.mcuComponentForTesting(chips[i])->firmwareRunning());CHECK(states[i]->reads==0 && states[i]->writes==0);}
+            // The future can become ready before its owner-task closure is
+            // destroyed. Drain a later owner task before checking its image
+            // leases, matching the cleanup assertion below.
+            session.scheduler().submitOwnerTask([]{}).get();
             for(const auto& lease:leases)CHECK(lease.expired());
             uint64_t generation=0,previousExecution=0,warmPrivate=0,lastPrivate=0;
             for(unsigned round=0;round<rounds;++round){

@@ -25,9 +25,9 @@ do serviço. Assim, a otimização é comum ao caminho exclusivo das ISAs que us
 - A sessão ARM passou com 16 MHz, origem zero e timestamps de escrita/leitura/eco iguais ao fixture.
 - A sessão ARM passou com clock racional de 12 MHz e origem não nula (`123456789 ns`), preservando os timestamps calculados.
 - O controle de escrita MMIO de largura inválida continuou recusado e encerrou a sessão sem retenção de leases.
-- O teste atual de dois cores do serviço falhou na asserção de liberação de lease após uma abertura parcial recusada (`CheckedMcuGroupTest.cpp:91`). Esse caminho não usa o cache. A causa ainda não foi atribuída e o gate de serviço não é declarado verde nesta execução.
+- O fixture de dois cores primeiro expôs uma verificação assíncrona prematura: o future pode terminar antes que a captura da tarefa libere os leases. O teste agora drena uma owner-task antes da verificação. A liberação passa, mas um novo grupo depois da falha parcial é recusado com `checked service is terminal after execution shutdown`, tanto com a DLL temporária quanto com a DLL ARM atual do workspace. Esse caminho não usa o cache; o gate de lifecycle do serviço continua aberto.
 
-Logs reproduzíveis do build e dos três casos exclusivos estão junto deste documento. A fonte do fixture e o provedor DLL são artefatos temporários anteriores, identificados nos registros de campanha do serviço; por isso, esta prova valida a alteração do host Core, mas não substitui um rebuild limpo da DLL.
+Logs reproduzíveis do build, dos três casos exclusivos e das falhas do serviço estão junto deste documento. A primeira execução do serviço usou entradas temporárias anteriores; a segunda usou a DLL ARM atual do workspace. A prova exclusiva valida a alteração do host Core, mas não substitui um rebuild limpo do runtime nativo.
 
 ## Desempenho e alcance
 
@@ -37,4 +37,4 @@ Próximo gate: reconstruir a composição ARM atual, verificar contagem de consu
 
 ## Evidência
 
-[`execucao/r10-cycle-receipt-cache/`](execucao/r10-cycle-receipt-cache/) contém `build.log` e os três logs de execução. A campanha não modifica frequência, timestamps nem o pacing global; ela remove trabalho redundante na fronteira da sessão.
+[`execucao/r10-cycle-receipt-cache/`](execucao/r10-cycle-receipt-cache/) contém o build, os três logs de execução exclusiva e os dois logs de lifecycle do serviço. A mudança não altera frequências, timestamps nem o pacing global; ela remove trabalho redundante na fronteira da sessão.
