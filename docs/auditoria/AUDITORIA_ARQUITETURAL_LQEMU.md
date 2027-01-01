@@ -76,7 +76,7 @@ Foram inventariados mecanicamente 879 arquivos textuais selecionados, 638 aresta
 
 | ID | Gravidade | Evidência e consequência |
 |---|---|---|
-| A01 | bloqueia distribuição no ambiente ensaiado | Build limpo GCC/MinGW falha no cliente Windows: `wmain` em `engine/tests/cpu_checked_dll_client.c:76`, link sem configuração de entrada Unicode termina em referência a `WinMain`. Não foi corrigido. |
+| A01 | corrigido no código; verificação MinGW pendente | `engine/CMakeLists.txt` configura `-municode` para os clientes com `wmain` sob MinGW desde `98facc9f7`. O alvo `cpu_checked_dll_client` foi reconfigurado e compilado em MSVC Release no checkout atual. Não foi feita uma nova configuração/build MinGW limpo nesta atualização. |
 | A02 | bloqueia alegação de backend reutilizável | `arm_runtime.c` usa `runtime_claimed`, `current_machine` e estado terminal global; `CheckedCpuSession.cpp` mantém módulo carregado deliberadamente. Finalizar objetos não prova nova sessão nem unload. |
 | A03 | bloqueia aceite F411 | Descritores e campanhas atuais exercitam F405/F401. Estudo F411 local é análise de viabilidade, não implementação. |
 | A04 | risco arquitetural alto | Core Scheduler, `LqEvents` e timers nativos coexistem. O contrato de ordem/fase está sendo ligado experimentalmente; apagar uma fila sem mapear produtores pode perder eventos. |
