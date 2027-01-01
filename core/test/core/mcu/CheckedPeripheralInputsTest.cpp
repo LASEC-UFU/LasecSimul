@@ -162,6 +162,7 @@ public:
     std::vector<std::unique_ptr<QemuModule>> createModules()const override{auto values=inner->createModules();modules.clear();for(auto& p:values)modules.push_back(p.get());return values;}
     bool usesAcceptedInputs()const override{return dynamic_cast<CheckedAcceptedInputs&>(*inner).usesAcceptedInputs();}
     bool acceptInputs(uint64_t at)override{return dynamic_cast<CheckedAcceptedInputs&>(*inner).acceptInputs(at);}
+    std::optional<uint64_t> acceptedInputsStableUntil(uint64_t at)const override{return dynamic_cast<const CheckedAcceptedInputs&>(*inner).acceptedInputsStableUntil(at);}
     bool bindCheckedPeripheralAccess(AcceptedAccessView view,Invalidate f)override{return dynamic_cast<CheckedPeripheralAccess&>(*inner).bindCheckedPeripheralAccess(std::move(view),std::move(f));}
     void releaseCheckedPeripheralAccess()override{dynamic_cast<CheckedPeripheralAccess&>(*inner).releaseCheckedPeripheralAccess();}
     std::optional<uint64_t> checkedPeripheralDeadline(uint64_t at)const override{return dynamic_cast<const CheckedPeripheralAccess&>(*inner).checkedPeripheralDeadline(at);}
@@ -204,11 +205,11 @@ static void runtime(const std::vector<uint8_t>& chip,const wchar_t* library,bool
             if(dirty)for(auto* module:adapter->modules)if(module->kind()==ModuleKind::Gpio && module->index()==0){module->setInputLevel(0,true);break;}
             auto token=session.scheduler().guardSpeculation([&]{++restored;});auto poll=session.scheduler().speculationPoll(token);session.scheduler().reserveSpeculationAccess(token);
             const auto window=session.scheduler().speculationInputWindow(token,at+1000000);
-            CHECK(!window.inputs.closed && !(window.inputs.coveredKinds&InputDomain::bit(InputDomain::Kind::AcceptedInputs)));
+            CHECK(!window.inputs.closed && ((window.inputs.coveredKinds&InputDomain::bit(InputDomain::Kind::AcceptedInputs))!=0)==!dirty);
             CHECK(((window.inputs.coveredKinds&InputDomain::bit(InputDomain::Kind::BorrowedMemory))!=0)==(!dirty || complete));
-            if(complete)CHECK(window.inputs.unknown==2+dirty);
-            else CHECK(window.inputs.unknown==3+dirty);
-            if(!memoryMode)std::cout<<"memoryControllerCovered="<<!dirty<<",acceptedAnalogInputsUnknown=1,otherOwnersUnknown=1,globalWindowClosed=0\n";
+            if(complete)CHECK(window.inputs.unknown==1+2*dirty);
+            else CHECK(window.inputs.unknown==2+2*dirty);
+            if(!memoryMode)std::cout<<"memoryControllerCovered="<<!dirty<<",acceptedInputsCovered="<<!dirty<<",otherOwnersUnknown=1,globalWindowClosed=0\n";
             else std::cout<<"ownedMemoryMode="<<memoryMode<<",dirty="<<dirty<<",unknown="<<window.inputs.unknown<<",ownershipCovered="<<complete<<"\n";
             if(ownedFlash){unsigned privateDenied=0;try{(void)ownedFlash->read(0,0,4);}catch(const std::logic_error&){++privateDenied;}
                 CHECK(privateDenied==1 && poll.cancelled());}

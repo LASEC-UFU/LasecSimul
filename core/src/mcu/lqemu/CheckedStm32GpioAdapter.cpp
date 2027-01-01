@@ -706,6 +706,13 @@ public:
         else throw std::logic_error("checked DMA memory guard has no models");
     }
     bool usesAcceptedInputs() const override {return m_withCapture;}
+    std::optional<uint64_t> acceptedInputsStableUntil(uint64_t at) const override {
+        // The peripheral guard revokes the AcceptedInputs producer before a
+        // GPIO or peripheral mutation. Reuse the same bounded horizon that
+        // certifies those models; no solver-input promise survives a mutation.
+        if(!m_withCapture)return {};
+        return checkedPeripheralDeadline(at);
+    }
     bool bindCheckedPeripheralAccess(simulation::AcceptedAccessView view,Invalidate invalidate) override {
         auto s=m_signals.lock();return s && s->access.bind(std::move(view),std::move(invalidate));
     }

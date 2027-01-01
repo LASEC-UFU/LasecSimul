@@ -151,7 +151,11 @@ uma promocao unica:
 
 - `SimulationSession` instala o callback de publicacao de janelas, e
   `McuComponentChecked` publica readiness para entradas, perifericos e memoria
-  gerenciada quando as condicoes locais permitem.
+  gerenciada quando as condicoes locais permitem. A interface compartilhada
+  agora exige prazo estrito para `AcceptedInputs`; o STM32 encaminha o prazo
+  limitado dos perifericos sob a guarda que revoga antes de mutacao. O alvo
+  `checked_peripheral_inputs_test` foi registrado no CMake e compilou em MSVC;
+  sua execucao nativa ainda requer reproduzir o descritor da campanha.
 - `Scheduler::guardSpeculation` chama a publicacao e permite consultar o
   `InputDomain`, mas os call sites de `guardSpeculation`/`speculationPoll` no
   produto ainda nao compoem uma execucao futura de MCU. Os usos encontrados
@@ -169,8 +173,8 @@ unidade quando algum produtor/observador nao concede uma janela. A regra vale
 para a Engine comum e cada backend que se ligue ao Core; FPGA/CLP e o solver
 continuam com contratos proprios, embora compartilhem o relogio Core.
 
-Nao houve mudanca funcional nesta anotacao. As campanhas de callback guard
-F411/SAM3X/Xtensa e a campanha AVR provam exclusao na fronteira checked; nao
+Houve uma mudanca funcional localizada no contrato de estabilidade. As campanhas
+de callback guard F411/SAM3X/Xtensa e a campanha AVR provam exclusao na fronteira checked; nao
 provam execucao futura, promocao sem checkpoint, cobertura integral de
 perifericos ou velocidade de 3x. Evidencia de codigo: [SimulationSession](../../core/src/session/SimulationSession.cpp),
 [McuComponentChecked](../../core/src/mcu/lqemu/McuComponentChecked.cpp),

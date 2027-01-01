@@ -27,15 +27,16 @@ CPU que avance em lote pode observar sinais antigos ou publicar escrita/IRQ
 fora de ordem. Por isso, ganhos locais de ARM, uma coorte ou um fixture não são
 generalizados por inferência.
 
-A fronteira compartilhada agora exige que um produtor de `AcceptedInputs`
-declare explicitamente `acceptedInputsStableUntil(atNs)` para conceder cobertura
-de estabilidade. O padrão é desconhecido: o prazo de um periférico, sozinho, não
-prova que as entradas elétricas do solver ficarão iguais. Com isso, a mesma
-regra conservadora alcança os adaptadores que usam essa capacidade, em vez de
-presumir estabilidade por plataforma. Ainda falta implementar e revogar essa
-promessa nos produtores concretos e conectar o estágio/commit dos efeitos; a
-mudança fecha uma declaração otimista, não habilita lote contínuo nem comprova
-ganho de velocidade.
+A fronteira compartilhada exige que um produtor de `AcceptedInputs` declare
+explicitamente `acceptedInputsStableUntil(atNs)` para conceder cobertura. O
+padrão é desconhecido; o prazo de periférico sozinho não prova estabilidade
+elétrica. STM32 agora deriva a promessa do mesmo horizonte limitado dos
+periféricos cuja guarda revoga a declaração antes de mutações de GPIO ou estado
+interno, e o fixture correspondente foi adicionado ao CMake. Os demais
+produtores continuam desconhecidos até implementarem uma revogação equivalente.
+A execução futura, o estágio/commit de efeitos e o teste do fixture com a
+composição nativa atual seguem pendentes; esta mudança não habilita lote
+contínuo nem comprova ganho de velocidade.
 
 A promoção deve ocorrer na fronteira compartilhada do Core e depois ser
 habilitada por adaptadores: ARM/F411, Xtensa/ESP32, AVR, SAM3X/Due, FPGA e
