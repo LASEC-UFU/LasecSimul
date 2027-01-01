@@ -11,6 +11,7 @@ origem zero e `123456789 ns`, mantendo os timestamps de escrita/leitura/eco e
 checked comum; FPGA, PLC, audio e graficos nao usam essa fonte. Nao foi feita
 campanha A/B de IRQ100k para esta alteracao, portanto nenhum ganho numerico e
 atribuido a ela ainda.
+Comandos, saidas e hashes estao em [R12 - posicao compartilhada do MCU](execucao/r12-mcu-position-source/README.md).
 
 Atualização IRQ100k: a [preparação limitada a uma unidade](PREPARACAO_LIMITADA_IRQ_R10.md)
 preservou RAM e contador no fixture, mas não mostrou ganho consistente.
