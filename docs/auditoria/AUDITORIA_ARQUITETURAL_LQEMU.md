@@ -73,6 +73,32 @@ abertos, não aceite global concluído.
 
 Referência: branch `lqemu`, commit `65b04f42df89b7951be18130343d487ce2004690`. Auditoria em 22/12/2026. Implementação anterior permanece pausada. Este pacote propõe decisões; não autoriza nem executa simplificações. A solicitação atual prevalece sobre a ordem antiga do documento 85.
 
+### ImplementaÃ§Ã£o global incremental: fan-out de avanÃ§os FPGA
+
+O commit do Scheduler agora separa a submissÃ£o do avanÃ§o FPGA da coleta de
+sua resposta. O Core primeiro envia o mesmo instante virtual aceito a todas as
+instÃ¢ncias GHDL ativas e depois recolhe/aplica as respostas. Isso permite que
+processos GHDL independentes calculem em paralelo; as saÃ­das ainda sÃ£o
+publicadas antes da continuaÃ§Ã£o do commit e nenhuma instÃ¢ncia recebe um
+timestamp diferente. O caminho serial continua disponÃ­vel como
+`advanceLockstep()` para compatibilidade.
+
+O perfil do Scheduler em [R11](execucao/r11-global-speed-mixed/scheduler-phase-profile-rational1x.txt)
+mostrou aproximadamente 1,94 ms de parede por iteraÃ§Ã£o e 28,8 us de CPU da
+thread Scheduler; isso indicou espera externa como alvo de investigaÃ§Ã£o, sem
+provar sozinho que todo o tempo estava no GHDL. A mediÃ§Ã£o-base de duas
+instÃ¢ncias foi 0,02955x no processo serial. O cÃ³digo com fan-out compila em
+MSVC Release, mas a verificaÃ§Ã£o de throughput e igualdade de sinais ainda
+aguarda GHDL no `PATH`: o teste real foi pulado neste ambiente. Portanto nÃ£o
+hÃ¡ ganho confirmado ainda.
+
+Este padrÃ£o Ã© um caso de aplicaÃ§Ã£o do requisito global: cada adaptador pode
+preparar trabalho para o mesmo horizonte virtual, o Scheduler aguarda a
+barreira comum e sÃ³ entÃ£o publica efeitos. A generalizaÃ§Ã£o para MCU/CPU,
+PLC/CLP, Ã¡udio, grÃ¡ficos e perifÃ©ricos requer APIs de preparaÃ§Ã£o/commit
+prÃ³prias a cada backend e mediÃ§Ã£o de equivalÃªncia; o paralelismo FPGA nÃ£o
+cumpre esse gate por inferÃªncia.
+
 ## Resultado executivo
 
 O projeto possui infraestrutura própria aproveitável, um backend ARM experimental e integrações reais com o Core. Ainda não possui um produto Light QEMU validado nas sete plataformas prioritárias. A maior divergência estratégica é que a sequência anterior privilegia F405/F401 e o encerramento do framework QEMU; o novo objetivo privilegia F411, Xtensa e AVR. Completar a sequência antiga integralmente antes de reavaliá-la pode consumir esforço sem entregar os alvos pedidos.

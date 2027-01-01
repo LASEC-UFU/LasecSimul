@@ -721,6 +721,19 @@ void testMultipleFpgaInstancesOfSameCompilation(const std::string& vpiModulePath
         const double yB = session.nodeVoltageOfPin(fpgaB, "y");
         TEST_CHECK(yA > 1.65); // a=1 -> y=1
         TEST_CHECK(yB < 1.65); // a=0 -> y=0
+        const auto batchStart=std::chrono::steady_clock::now();
+        constexpr uint64_t batchSteps=20, batchStepNs=1'000'000;
+        for(uint64_t i=2;i<=batchSteps+1;++i){
+            session.scheduler().runUntil(i*batchStepNs);
+            TEST_CHECK(session.nodeVoltageOfPin(fpgaA,"y")>1.65);
+            TEST_CHECK(session.nodeVoltageOfPin(fpgaB,"y")<1.65);
+        }
+        const auto batchWallNs=std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now()-batchStart).count();
+        TEST_CHECK(batchWallNs>0);
+        std::printf("FPGA_MULTI_THROUGHPUT instances=2 virtualNs=%llu activeWallNs=%lld achievedFactor=%.9f\n",
+            static_cast<unsigned long long>(batchSteps*batchStepNs),static_cast<long long>(batchWallNs),
+            static_cast<double>(batchSteps*batchStepNs)/static_cast<double>(batchWallNs));
         std::printf("OK: duas instancias FPGA da MESMA compilacao (cache vNext) rodam de forma independente\n");
     } catch (const std::exception& e) {
         const std::string logsA = instances[0]->controller().logs();
@@ -745,6 +758,11 @@ void testMultipleFpgaInstancesOfSameCompilation(const std::string& vpiModulePath
 } // namespace
 
 int main() {
+    const auto dumpConsumerTrace = [] {
+        const char* enabled = std::getenv("LASECSIMUL_MCU_CONSUMER_TRACE");
+        if (enabled && *enabled && *enabled != '0')
+            mcu::McuComponent::dumpConsumerTraceToFileForTesting();
+    };
     if (const char* admission = std::getenv("LASECSIMUL_TEST_CAPTURE_ADMISSION");
         admission && std::string(admission) == "1") {
         try {
@@ -779,12 +797,14 @@ int main() {
             const char* change = std::getenv("LASECSIMUL_TEST_MIXED_MCU_DYNAMIC");
             testCombinationalAndSequentialAgainstRealScheduler(vpiModule.string(), rate,
                                                               change && std::string(change) == "1", true, true);
+            dumpConsumerTrace();
             std::puts("MCU_MIXED_DONE");
             return 0;
         }
         testCombinationalAndSequentialAgainstRealScheduler(vpiModule.string());
         testMultipleFpgaInstancesOfSameCompilation(vpiModule.string());
         requestedSpeedsPreserveFpgaSamples(vpiModule.string());
+        dumpConsumerTrace();
     } catch (const std::exception& e) {
         std::fprintf(stderr, "FALHOU: %s\n", e.what());
         return 1;

@@ -796,6 +796,8 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
         if (openedNs > stepStartNs && nextTime == openedNs) eventBoundary = true;
 
         mcu::diag::SchedulerIterEntry iterTrace{};
+        const auto iterationStart = tracing ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+        const uint64_t iterationCpuStart = tracing ? mcu::diag::currentThreadCpuTimeNs() : 0;
         uint64_t settleDurationAccumNs = 0, settleIterationsBefore = 0;
         if (tracing) {
             iterTrace.nowNsBefore = stepStartNs;
@@ -820,6 +822,9 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
             iterTrace.nowNsAfter = m_nowNs;
             iterTrace.settleDurationNs = settleDurationAccumNs;
             iterTrace.settleIterationsDelta = m_settleIterations.load(std::memory_order_relaxed) - settleIterationsBefore;
+            iterTrace.iterationWallNs = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - iterationStart).count());
+            iterTrace.iterationCpuNs = mcu::diag::currentThreadCpuTimeNs() - iterationCpuStart;
             iterTrace.settleConverged = m_lastSettleConverged ? 1 : 0;
             mcu::diag::traceSchedulerIter(iterTrace);
         };

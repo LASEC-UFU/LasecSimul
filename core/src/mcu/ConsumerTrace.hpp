@@ -489,6 +489,8 @@ struct SchedulerIterEntry {
     uint64_t nextTime = 0;            // this iteration's chosen nextTime (event/step/target, whichever nearest)
     uint64_t settleDurationNs = 0;    // wall time spent in settleUntilStableLocked() calls this iteration (summed)
     uint64_t settleIterationsDelta = 0; // m_settleIterations delta this iteration (proxy for per-call iter count)
+    uint64_t iterationWallNs = 0;     // wall time spent in the accepted scheduler step
+    uint64_t iterationCpuNs = 0;      // Scheduler worker CPU time spent in the accepted step
     double errorRatio = 0.0;          // TimeStepDecision::errorRatio, if a commit callback exists
     uint8_t settleConverged = 0;      // m_lastSettleConverged after this iteration's settle(s)
     uint8_t commitAccepted = 1;       // TimeStepDecision::accept; 1 (unchanged) if no commit callback registered
@@ -524,12 +526,13 @@ inline void dumpSchedulerIterations(std::FILE* out, size_t maxEntries) {
         const SchedulerIterEntry& e = schedulerIterRing()[ord % kSchedulerIterCapacity];
         std::fprintf(out,
             "  [si %llu] ts=%llu nowNs=%llu->%llu step=%llu maxStep=%llu target=%llu next=%llu"
-            " settleNs=%llu settleIters=%llu conv=%u accept=%u hasCommit=%u errRatio=%.6f evtBoundary=%u\n",
+            " settleNs=%llu settleIters=%llu workWallNs=%llu workCpuNs=%llu conv=%u accept=%u hasCommit=%u errRatio=%.6f evtBoundary=%u\n",
             static_cast<unsigned long long>(ord), static_cast<unsigned long long>(e.hostTsNs),
             static_cast<unsigned long long>(e.nowNsBefore), static_cast<unsigned long long>(e.nowNsAfter),
             static_cast<unsigned long long>(e.currentTimeStepNs), static_cast<unsigned long long>(e.maximumTimeStepNs),
             static_cast<unsigned long long>(e.targetTimeNs), static_cast<unsigned long long>(e.nextTime),
             static_cast<unsigned long long>(e.settleDurationNs), static_cast<unsigned long long>(e.settleIterationsDelta),
+            static_cast<unsigned long long>(e.iterationWallNs), static_cast<unsigned long long>(e.iterationCpuNs),
             e.settleConverged, e.commitAccepted, e.hasCommitCallback, e.errorRatio, e.eventBoundary);
     }
     std::fflush(out);

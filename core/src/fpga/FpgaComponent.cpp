@@ -60,6 +60,7 @@ void FpgaComponent::stamp(MnaMatrixView& matrix) {
 }
 
 void FpgaComponent::start() {
+    m_advancePending = false;
     const RtlCompileResult compileResult = m_controller.compile(m_compileRequest);
     if (!compileResult.ok) {
         m_health = PluginHealthStatus::Faulted;
@@ -71,7 +72,7 @@ void FpgaComponent::start() {
     if (m_componentIndex != kNoIndex) m_scheduler.markDirty(m_componentIndex); // garante stamp() fresco antes do 1o advance
 }
 
-void FpgaComponent::stop() { m_controller.stop(); }
+void FpgaComponent::stop() { m_advancePending = false; m_controller.stop(); }
 
 void FpgaComponent::restart() {
     stop();
@@ -98,6 +99,7 @@ bool FpgaComponent::applyOutputChanges(std::span<const GhdlChangeEntry> changes)
 }
 
 void FpgaComponent::transitionToFaulted() {
+    m_advancePending = false;
     m_health = PluginHealthStatus::Faulted;
     try {
         m_controller.stop();
@@ -106,10 +108,11 @@ void FpgaComponent::transitionToFaulted() {
     }
 }
 
-void FpgaComponent::advanceLockstep(uint64_t /*previousNs*/, uint64_t nextNs) {
+void FpgaComponent::requestLockstepAdvance(uint64_t /*previousNs*/, uint64_t nextNs) {
     if (m_health == PluginHealthStatus::Faulted) return;
     if (!m_controller.isRunning()) return; // nunca iniciado, ou já parado deliberadamente -- não é falha
 
+    if (m_advancePending) { transitionToFaulted(); return; }
     m_inputChangesScratch.clear();
     for (size_t i = 0; i < m_pins.size(); ++i) {
         if (!m_pinBits[i].isInput) continue;
@@ -126,10 +129,15 @@ void FpgaComponent::advanceLockstep(uint64_t /*previousNs*/, uint64_t nextNs) {
         return;
     }
 
+    m_advanceDeadline = std::chrono::steady_clock::now() + m_advanceTimeout;
+    m_advancePending = true;
+}
+
+void FpgaComponent::finishLockstepAdvance() {
+    if (!m_advancePending || m_health == PluginHealthStatus::Faulted) return;
     // Bloqueia a thread worker do Scheduler de propósito -- é o design lockstep (plano: "GHDL é
     // comandado, o Core continua sendo a autoridade do tempo"). Nunca sem limite: um GHDL
     // travado/morto (Caso E) não pode travar o Core inteiro pra sempre.
-    const auto deadline = std::chrono::steady_clock::now() + m_advanceTimeout;
     GhdlAdvanceReply reply;
     for (;;) {
         reply = m_controller.pollReply();
@@ -138,13 +146,15 @@ void FpgaComponent::advanceLockstep(uint64_t /*previousNs*/, uint64_t nextNs) {
             transitionToFaulted();
             return;
         }
-        if (std::chrono::steady_clock::now() > deadline) {
+        if (std::chrono::steady_clock::now() > m_advanceDeadline) {
             transitionToFaulted();
+            m_advancePending = false;
             return;
         }
         m_controller.waitForReply();
     }
 
+    m_advancePending = false;
     if (reply.overflow) {
         transitionToFaulted();
         return;
@@ -160,6 +170,11 @@ void FpgaComponent::advanceLockstep(uint64_t /*previousNs*/, uint64_t nextNs) {
     // situação, mesmo padrão que `TimeStepBeginFn` já usa (`m_scheduler.dirtySet().insert(i)`)
     // pra componentes reativos.
     if (outputsChanged && m_componentIndex != kNoIndex) m_scheduler.dirtySet().insert(m_componentIndex);
+}
+
+void FpgaComponent::advanceLockstep(uint64_t previousNs, uint64_t nextNs) {
+    requestLockstepAdvance(previousNs, nextNs);
+    finishLockstepAdvance();
 }
 
 } // namespace lasecsimul::fpga

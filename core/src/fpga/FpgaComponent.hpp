@@ -99,6 +99,11 @@ public:
      * docstring da classe. No-op silencioso se o backend não estiver rodando (componente ainda não
      * iniciado, ou já `Faulted`). */
     void advanceLockstep(uint64_t previousNs, uint64_t nextNs);
+    /** Enfileira o avanço sem esperar pela resposta. SimulationSession usa esta fase para
+     * disparar todos os processos FPGA antes de coletar qualquer resposta. */
+    void requestLockstepAdvance(uint64_t previousNs, uint64_t nextNs);
+    /** Aguarda e aplica a resposta previamente enfileirada. */
+    void finishLockstepAdvance();
 
     FpgaController& controller() { return m_controller; }
     /** Log combinado do processo GHDL atual/último -- só leitura, exposto separado de `controller()`
@@ -130,6 +135,8 @@ private:
     std::chrono::milliseconds m_advanceTimeout;
     uint32_t m_componentIndex = kNoIndex;
     bool m_forceFullInputResend = true;
+    bool m_advancePending = false;
+    std::chrono::steady_clock::time_point m_advanceDeadline{};
     PluginHealthStatus m_health = PluginHealthStatus::Ok;
 };
 

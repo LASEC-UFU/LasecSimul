@@ -320,7 +320,11 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
                         ->advanceWires(current, mcu::WireMoment::AcceptedStep);
                 for (const uint32_t index : m_fpgaComponentIndices) {
                     auto* fpgaComponent = static_cast<fpga::FpgaComponent*>(m_componentInstances[index].get());
-                    fpgaComponent->advanceLockstep(previous, current);
+                    fpgaComponent->requestLockstepAdvance(previous, current);
+                }
+                for (const uint32_t index : m_fpgaComponentIndices) {
+                    auto* fpgaComponent = static_cast<fpga::FpgaComponent*>(m_componentInstances[index].get());
+                    fpgaComponent->finishLockstepAdvance();
                 }
             }
             if (accept) advanceDynamicComponentsUnlocked(current - previous);
