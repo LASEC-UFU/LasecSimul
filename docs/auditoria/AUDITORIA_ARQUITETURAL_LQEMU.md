@@ -18,6 +18,26 @@ que o executor contínuo sem checkpoint está pronto para todos os consumidores.
 O gargalo de IRQ100k continua abaixo de tempo real, e não há resultado que
 autorize declarar 3,00x para a carga geral.
 
+**Escopo obrigatório para implementação:** esta diretriz vale para toda a
+simulação LasecSimul, não apenas para o LQEMU ou para um teste misto. A
+exclusão contínua e a execução sem checkpoint devem ser promovidas como
+capacidade do Core compartilhado e adotadas por cada integração de MCU/CPU,
+FPGA, PLC/CLP, áudio, gráficos e periféricos agendados. Uma plataforma só pode
+usar o caminho contínuo quando declarar e revogar corretamente a estabilidade
+das entradas e respeitar a fronteira comum de efeitos. Adaptadores ainda não
+migrados devem continuar explicitamente fora do aceite global; não podem
+simular sucesso herdando o resultado de outra plataforma.
+
+O aceite global exige a mesma trilha de tempo virtual para todas as plataformas
+participantes em 1,00x, 1,50x, 2,00x, 2,50x, 3,00x e Livre, incluindo mudança
+de fator durante a execução, pausa/retomada, reset, IRQ, DMA, MMIO, cancelamento
+e falha. Deve comparar timestamps, ordem e valores observáveis entre fatores;
+também deve medir fator solicitado e fator atingido separadamente. Trabalho
+pendente de uma plataforma não pode atrasar ou adiantar as demais em relação à
+linha do tempo compartilhada. A matriz R11 atual é evidência funcional de
+algumas composições, não aceite de velocidade nem cobertura global; o throughput
+medido de 0,257x–0,274x deixa o gate de desempenho aberto.
+
 Para promover execução contínua sem checkpoint, cada produtor de entradas
 precisa participar de uma reserva comum que declare até quando CPU, periféricos,
 solver e comandos permanecem estáveis. O executor deve parar na menor fronteira

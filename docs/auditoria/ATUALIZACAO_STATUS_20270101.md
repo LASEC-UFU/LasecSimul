@@ -63,17 +63,15 @@ usa GHDL/VPI reais e compara FPGA isolado e circuito FPGA↔PLC sob um Scheduler
 Log e hashes reproduziveis estao em
 [evidencia R11 FPGA/PLC](execucao/r11-global-speed-mixed/README.md).
 
-O teste composto de tres familias (FPGA+PLC+MCU) ainda nao foi aceito. A
-asserção de ACK foi corrigida para acompanhar a ligação real (no cenário MCU,
-o ACK ecoa o MCU, não o PLC). A matriz FPGA/PLC passou novamente. Com os
-binários históricos exatos de QEMU, adaptador, firmware, GHDL e VPI, o teste
-atual agora passa pelo ACK e falha na saída MCU no sample 6 nos modos racional
-e legado; o relatório R09
-histórico registrou essa mesma carga passando. Isso é um candidato concreto a
-regressão do estado atual, ainda sem causa isolada. Evidências e hashes estão
-preservados em [R11](execucao/r11-global-speed-mixed/README.md). A matriz
-positiva FPGA/PLC permanece válida. Fatores solicitados com traces corretos
-continuam sem provar throughput atingido.
+O teste composto FPGA+PLC+MCU passou a 1,00x ao reproduzir o transporte
+`VNEXT_B` e os mesmos binários históricos; os repros anteriores sem essa
+variável usavam o transporte legado e nao demonstravam regressao. A amostra,
+os hashes e a limitacao de throughput (0,257x–0,274x atingido) estao em
+[R11](execucao/r11-global-speed-mixed/README.md). Com consumer fence, a posicao
+do guest fica 1 ns alem de 50 ms apos pausa; o build isolado `a2e4260` tambem
+falhou a mesma assercao sem registrar o valor, enquanto o relatorio R09 marcou
+50 ms exatos. Esse gate precisa de reproducao mais fiel. A matriz positiva
+FPGA/PLC permanece valida; velocidade global sustentada continua sem aceite.
 
 No provider ARM, `arm_runtime.c` e `arm_service.inc` agora reportam o objeto
 `Error` detalhado quando a realizacao de um chip falha. Antes, ambos liberavam

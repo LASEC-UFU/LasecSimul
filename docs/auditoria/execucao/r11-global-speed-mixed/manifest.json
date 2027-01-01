@@ -18,7 +18,7 @@
   ],
   "dynamicRateChanges": true,
   "pauseResume": true,
-  "scope": "Exact virtual timestamps/value equivalence for PLC and real GHDL FPGA; FPGA-alone and bidirectional FPGA/PLC circuit. No MCU combined acceptance or achieved-throughput claim.",
+    "scope": "Exact virtual timestamps/value equivalence for PLC and real GHDL FPGA across fixed factors and Livre; FPGA-alone and bidirectional FPGA/PLC. Current-Core MCU+PLC+FPGA functional matrix passed eight exact samples at all fixed factors, Livre and a live rate change under VNEXT_B. Achieved throughput remains 0.257x-0.274x; no performance acceptance.",
   "inputs": {
     "fpgaTest": {
       "path": "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\fpga_component_real_ghdl_test.exe",
@@ -47,7 +47,7 @@
   },
   "log": {
     "path": "global-plc-fpga-ctest-corrected-ack.log",
-    "sha256": "cb558a19b9d14c85c9281d6a665820bd483ca1eb25cd258fa89cb0e18ed2f78e"
+    "sha256": "1b4ee99406c5d6eb50a2645ebbb5c0184d4c66bd4739a8217fe023735eb0a379"
   },
   "rejectedTrials": [
     {
@@ -55,11 +55,11 @@
       "qemuPath": "C:\\SourceCode\\LasecSimul\\build\\qemu\\windows\\out-arm\\qemu-system-arm.exe",
       "qemuSha256": "482e60b164981889b7d3de0d4b3125d028c5f007d3d43aee3f376d273ceca5cc",
       "archivedAcceptedQemuSha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
-      "result": "failed clock=rational diagnostic assertion; not accepted"
+      "result": "transport was not set to VNEXT_B; failed a rational clock diagnostic in the legacy transport and is not an R09-equivalent regression check"
     },
     {
       "name": "fpga-plc-mcu-dynamic-legacy",
-      "result": "failed MCU echo assertion; not accepted"
+      "result": "transport was not set to VNEXT_B; exercised legacy transport and is not an R09-equivalent regression check"
     },
     {
       "name": "fpga-plc-mcu-static-rational-corrected-ack",
@@ -71,9 +71,99 @@
     {
       "name": "fpga-plc-mcu-static-legacy-corrected-ack",
       "qemuSha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
-      "result": "same MCU echo mismatch at sample 6 (605000001 ns) with legacy clock mode",
+      "result": "transport was not set to VNEXT_B; exercises legacy transport and is not an R09-equivalent regression check",
       "log": "current-core-fixed-ack-legacy-1x.log",
       "logSha256": "d40ce56b98d9deefe65f87f4e3c0db3afcd3e42f04ad8680cf071f3068a2c7"
     }
-  ]
+  ],
+  "acceptedTrials": [
+    {
+      "name": "fpga-plc-mcu-static-vnextb-1x",
+      "qemuSha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+      "transport": "VNEXT_B",
+      "consumerFence": false,
+      "lqemuClock": "legacy",
+      "requestedRate": 1.0,
+      "result": "passed 8 exact samples; MCU output follows PLC output and FPGA ACK; functional evidence only",
+      "achievedFactor": 0.265282834,
+      "log": "vnextb-static-1x.log",
+      "logSha256": "641fe701f90390474792c4282451a01a4daaa6c41e6394361d2cf00bf25c3ebc"
+    },
+    {
+      "name": "fpga-plc-mcu-static-vnextb-1.5x",
+      "transport": "VNEXT_B", "consumerFence": false, "requestedRate": 1.5,
+      "result": "passed 8 exact samples; functional only", "achievedFactor": 0.270063319,
+      "log": "vnextb-static-1_5x.log", "logSha256": "bed2ba4772b5cf57806f319152b1db8a19008b05ff59a5cf52f8befcc41776ea"
+    },
+    {
+      "name": "fpga-plc-mcu-static-vnextb-2x",
+      "transport": "VNEXT_B", "consumerFence": false, "requestedRate": 2.0,
+      "result": "passed 8 exact samples; functional only", "achievedFactor": 0.266648262,
+      "log": "vnextb-static-2x.log", "logSha256": "e45a1512c429e0b384cf940c37bd346988971420b97e359c9e62074c4e6f68b9"
+    },
+    {
+      "name": "fpga-plc-mcu-static-vnextb-2.5x",
+      "transport": "VNEXT_B", "consumerFence": false, "requestedRate": 2.5,
+      "result": "passed 8 exact samples; functional only", "achievedFactor": 0.260231116,
+      "log": "vnextb-static-2_5x.log", "logSha256": "92ce09aa2ae9670da16e42150d04601672ab55b897da360d5eed597b9e754745"
+    },
+    {
+      "name": "fpga-plc-mcu-static-vnextb-3x",
+      "transport": "VNEXT_B", "consumerFence": false, "requestedRate": 3.0,
+      "result": "passed 8 exact samples; functional only", "achievedFactor": 0.257071061,
+      "log": "vnextb-static-3x.log", "logSha256": "cae9841393992b43c0dc87f37595e0c240ff0f6d162bb49e1c4bc88eb26da6b3"
+    },
+    {
+      "name": "fpga-plc-mcu-static-vnextb-free",
+      "transport": "VNEXT_B", "consumerFence": false, "requestedRate": 0.0,
+      "result": "passed 8 exact samples; functional only", "achievedFactor": 0.258315899,
+      "log": "vnextb-static-0x.log", "logSha256": "a3d6bed3a20826504acf70dbc088db934fd61b45824ee6fe2f44d985be5aea00"
+    },
+    {
+      "name": "fpga-plc-mcu-dynamic-vnextb-rate-change",
+      "transport": "VNEXT_B", "consumerFence": false, "requestedRate": 1.0,
+      "result": "passed 8 exact samples while changing rates live; functional only", "achievedFactor": 0.27396915,
+      "log": "vnextb-dynamic-rate-change.log", "logSha256": "75d3275a3be856e2b483bf31b0f37367546c08494af4488789e056ccf4b444c5"
+    }
+  ],
+  "fenceObservations": [
+    {
+      "name": "current-core-vnextb-consumer-fence-50ms",
+      "transport": "VNEXT_B",
+      "result": "at the limit guest=50000000 and grant=50000000; after pause guest=50000001 while Core remains 50000000",
+      "log": "current-core-vnextb-fenced-legacy-1x-rerun.log",
+      "logSha256": "1a410bf0eb2b4cd8986f7fa63bf3f2622644189ca7c0cfacd5ee2dafb2eaa5c1"
+    },
+    {
+      "name": "baseline-a2-vnextb-consumer-fence-50ms",
+      "transport": "VNEXT_B",
+      "result": "same post-pause boundary assertion failed; exact guest value was not logged",
+      "log": "scheduler-a2-vnextb-fenced-legacy.log",
+      "logSha256": "c4225fd570aaeaffc7cbf0f3dc7c83858c97adc7dc828634ca3112a39f668479"
+    }
+  ],
+  "performanceProfiling": {
+    "baseline": {
+      "result": "512 lockstep synchronizations through 510 ms virtual; all attributed to horizon cap (teto), average Core observe-to-publish about 2.0 ms, wake-to-observe about 28 us by sync 512",
+      "traceEnabled": true,
+      "log": "lockstep-source-profile-vnextb-1x.log",
+      "logSha256": "9baa0e826385220d828e8d16982811b60cea94bdf84d76f199f67c5c07b6fe60"
+    },
+    "experiments": [
+      {
+        "name": "old-ABI-lockstep-quantum-5ms",
+        "result": "sync count remained 512; exact functional samples passed; traced throughput was 0.340x, not a reliable speed gain",
+        "traceEnabled": true,
+        "log": "lockstep-profile-quantum5ms.log",
+        "logSha256": "96acb32162bcb51cc81ab0ba04f7d163c65d94cd1e6f50dc6e1e95e4e50d2cf4"
+      },
+      {
+        "name": "mixed-Scheduler-step-5ms",
+        "result": "all eight functional samples passed; throughput was 0.265x without trace, no gain over baseline range",
+        "traceEnabled": false,
+        "log": "vnextb-step5ms-1x.log",
+        "logSha256": "adc3d338cb95a655409114bb4d15821ffc6214d2f18e9a34e6f7be91f421a3ab"
+      }
+    ]
+  }
 }
