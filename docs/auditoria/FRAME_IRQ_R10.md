@@ -30,6 +30,10 @@ físico; não substitui os oito acessos de RAM por uma cópia opaca. A cache é
 criada e destruída em cada entrada/retorno de exceção. Assim, não atravessa
 MMIO, manutenção de mapas nem ciclos de vida de regiões.
 
+Continuação: [invalidação agrupada](INVALIDACAO_FRAME_R10.md) elevou o
+resultado a 1,961958x (+2,9780% pareado, seis pares positivos de sete).
+O handler não executa sobre a pilha/código ativo; SMC segue sem cobertura.
+
 ## Ablação pareada
 
 Mesmo executável cliente e mesmo provedor para as cinco opções, em sete pares

@@ -31,7 +31,7 @@ def main():
     names=('arm_instance.c','arm_engine.c','m_helper.c')
     originals={compiled_source(row).name:compiled_source(row) for row in native['commands'] if '-c' in row['command'] and compiled_source(row).name in names};assert len(originals)==3
     variants={}
-    for variant,skipmpu,skipdirty in (('fast',0,0),('skip-mpu',1,0),('skip-dirty',0,1)):
+    for variant,skipmpu,skipdirty in (('fast',0,0),('skip-mpu',1,0),('skip-dirty',0,1),('bulk-dirty',0,0)):
         folder=out/variant;folder.mkdir()
         for parent in (originals['arm_instance.c'].parent,originals['arm_engine.c'].parent):
             for file in parent.iterdir():

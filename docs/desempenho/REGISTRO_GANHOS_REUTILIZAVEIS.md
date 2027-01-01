@@ -33,6 +33,15 @@ para outro subsistema ou para o produto completo.
 
 ## Como aplicar em outra funcionalidade
 
+**G13 — Agrupar dirty/TB invalidation de stores ordenados num frame contíguo.**
+[IRQ R10](../auditoria/INVALIDACAO_FRAME_R10.md): +2,9780% mediano pareado
+sobre permissão+tradução, seis pares positivos em sete, mesmo cliente/provedor.
+Stores little endian permanecem individuais e ordenados; dirty/TB invalidation
+é uma faixa ao final. Experimental. O fixture ainda não cobre SMC com execução
+e pilha no mesmo código, fault intermediário, MPU ou retirement. Aplicar a
+outros usuários de memória exige prova própria de SMC, dirty, checkpoint e
+instantes de observação.
+
 **G12 — Agrupar tradução/permissões do frame Cortex-M em RAM comprovadamente
 contígua.** [Ablação R10](../auditoria/FRAME_IRQ_R10.md): reuso de permissão
 sozinho +3,07%, cache físico +2,63%, combinados +10,20% pareado sobre o mesmo

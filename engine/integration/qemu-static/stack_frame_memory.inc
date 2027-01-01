@@ -8,7 +8,7 @@ static __thread unsigned stack_frame_mode;
 static __thread LqStackFrameStats stack_frame_stats;
 int lq_test_stack_frame_config(uint32_t mode,LqStackFrameStats *out)
 {
-    if(!out || (mode>3 && mode!=UINT32_MAX))return -EINVAL;
+    if(!out || (mode>7 && mode!=UINT32_MAX))return -EINVAL;
     if(mode!=UINT32_MAX){stack_frame_mode=mode;stack_frame_stats=(LqStackFrameStats){0};}
     *out=stack_frame_stats;return 0;
 }
@@ -50,18 +50,20 @@ static bool stack_frame_transfer(ARMCPU *cpu,uint32_t addr,ARMMMUIdx mmu_idx,
         lq_tcg_arm_checkpoint_before_helper_memory(cs,physical,4);
         if(write){
             if(mode&2){
-                address_space_stl_le_cached(&cache,4*i,words[i],first.f.attrs,&tx);
+                if(mode&4)stl_le_p(cache.ptr+4*i,words[i]);
+                else address_space_stl_le_cached(&cache,4*i,words[i],first.f.attrs,&tx);
 #if !LQ_STACK_SKIP_DIRTY
                 /* Keep each write's original code-invalidation/dirty order. */
-                address_space_cache_invalidate(&cache,4*i,4);
+                if(!(mode&4))address_space_cache_invalidate(&cache,4*i,4);
 #endif
             }else address_space_stl_le(arm_addressspace(cs,first.f.attrs),physical,words[i],first.f.attrs,&tx);
         }else{
-            words[i]=(mode&2)?address_space_ldl_cached(&cache,4*i,first.f.attrs,&tx):
+            words[i]=(mode&4)?ldl_le_p(cache.ptr+4*i):(mode&2)?address_space_ldl_cached(&cache,4*i,first.f.attrs,&tx):
                 address_space_ldl(arm_addressspace(cs,first.f.attrs),physical,first.f.attrs,&tx);
         }
         g_assert(tx==MEMTX_OK);++stack_frame_stats.ramWords;
     }
+    if(write && (mode&4))address_space_cache_invalidate(&cache,0,32);
     address_space_cache_destroy(&cache);
     if(write)++stack_frame_stats.pushes;else ++stack_frame_stats.pops;
     return true;

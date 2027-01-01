@@ -26,7 +26,7 @@ def main():
     spin=next(row for row in reports['spin-reference']['commands'] if row['name']=='spin-core')
     a.output.mkdir(parents=True,exist_ok=False);commands=[];artifacts={};functional=[];measurements=[]
     env={k:v for k,v in os.environ.items() if not k.startswith(('LQEMU','LASECSIMUL_LQEMU'))};env.update(reports['reference']['environment']);env['LQEMU_TEST_REQUIRE_OWNED_MMIO']='1'
-    modes=('old','0','1','2','3')
+    modes=('old','0','1','2','3','7')
     def run(name,mode,snapshot=False,spinRun=False):
         settings=env.copy();settings['LQEMU_TEST_STACK_FRAME_MODE']='0' if mode=='old' else mode
         state=a.output/(name+'-state.json');log=a.output/(name+'.log');provider=reports['baseline-native' if mode=='old' else 'native']['providers']['fast']
@@ -53,20 +53,20 @@ def main():
     for mode in modes:
         functional.append(run('functional-'+mode,mode,True));functional.append(run('spin-'+mode,mode,True,True))
     for pair in range(a.pairs):
-        order=list(modes[pair%5:]+modes[:pair%5])
+        order=list(modes[pair%len(modes):]+modes[:pair%len(modes)])
         if pair%2:order.reverse()
         for mode in order:
             measurements.append(dict(pair=pair,**run(str(pair)+'-'+mode,mode)));save(a.output/'measurements.json',measurements)
     medians={mode:statistics.median(x['achievedFactor'] for x in measurements if x['mode']==mode) for mode in modes} if a.pairs else {}
     comparisons={}
     if a.pairs:
-        for mode,baseline in (('0','old'),('1','0'),('2','0'),('3','0'),('3','old'),('3','1'),('3','2')):
+        for mode,baseline in (('0','old'),('1','0'),('2','0'),('3','0'),('3','old'),('3','1'),('3','2'),('7','3'),('7','old')):
             ratios=[next(x['achievedFactor'] for x in measurements if x['pair']==i and x['mode']==mode)/next(x['achievedFactor'] for x in measurements if x['pair']==i and x['mode']==baseline) for i in range(a.pairs)]
             comparisons[mode+'/'+baseline]=dict(ratios=ratios,medianPairedRatio=statistics.median(ratios))
     for file,digest in protected.items():assert sha(file)==digest,file
     save(a.output/'report.json',dict(passed=True,inputs={str(f.resolve()):sha(f) for f in (Path(__file__),a.build,a.native,a.baseline_native,a.reference,a.spin_reference,a.spin_build)},
         protected=protected,artifacts=artifacts,commands=commands,functional=functional,measurements=measurements,
-        statistics=dict(medianFactors=medians,comparisons=comparisons),measuredWindows=5*a.pairs,measuredWindowVirtualNs=1000000000,
+        statistics=dict(medianFactors=medians,comparisons=comparisons),measuredWindows=len(modes)*a.pairs,measuredWindowVirtualNs=1000000000,
         completeCpuRamClockAndMmioCompared=True,spinComparedToCore=True,frameCountersReconciled=True,sameBinary=True,
         frameAblationsUseSameProvider=True,priorProviderDirectComparison=True,productionPromotion=False,fullAuditComplete=False))
     print(json.dumps(dict(passed=True,medianFactors=medians,comparisons=comparisons)))

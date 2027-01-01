@@ -13,7 +13,7 @@ def transform(body):
     needle='        CHECK(lq_test_persistent_cpu);'
     body=replace(body,needle,needle+'''
         if(auto value=std::getenv("LQEMU_TEST_STACK_FRAME_MODE"))m_frameMode=std::stoul(value);
-        CHECK(m_frameMode<=3);
+        CHECK(m_frameMode<=7);
         auto frameLookup=reinterpret_cast<LqStackFrameLookup>(GetProcAddress(module,"lq_test_stack_frame_api"));
         if(frameLookup){CHECK(!frameLookup(0));m_frame=frameLookup(1);CHECK(m_frame && m_frame->struct_size==sizeof(*m_frame) && m_frame->version==1 && m_frame->control);
             CHECK(!m_frame->control(lq_test_persistent_cpu,m_frameMode,&m_frameStats));}

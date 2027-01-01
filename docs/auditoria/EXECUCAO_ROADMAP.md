@@ -1,5 +1,12 @@
 # Execução da proposta auditada
 
+R10: [invalidação agrupada do frame](INVALIDACAO_FRAME_R10.md) chegou a
+**1,961958x**, +2,9780% pareado sobre a combinação anterior (seis pares positivos,
+um negativo). Mais 42 janelas de 1 s virtual e doze snapshots funcionais
+Core-equivalentes; 48 regressões passaram. Frame/código executando no mesmo
+trecho ainda não foi exercitado: mudança privada e experimental. 3x e auditoria
+integral permanecem abertas.
+
 R10: [frame básico de IRQ](FRAME_IRQ_R10.md) combina reuso da permissão e
 cache de tradução física em RAM contígua. Sete pares, janela 1 s virtual:
 **1,941369x**, +10,2036% sobre o mesmo candidato sem otimizar o frame e +12,0309%
