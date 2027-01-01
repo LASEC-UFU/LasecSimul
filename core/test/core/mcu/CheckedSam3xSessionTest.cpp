@@ -51,12 +51,19 @@ int wmain(int argc,wchar_t** argv){try{
             for(const auto& map:image.memory){if(map.base==0x20070000)ram=static_cast<uint8_t*>(map.host);leases.push_back(map.owner);}
             CHECK(ram);auto word=[&](unsigned n){uint32_t out;std::memcpy(&out,ram+n*4,4);return out;};
             unsigned writes=0,frontiers=0,stalls=0;uint64_t cycles=0,instructions=0;
+            bool callbackReentryBlocked=false,foreignCloseBlocked=false;CheckedCpuSession* cpuOwner=nullptr;
             CheckedCpuSession::Callbacks callbacks{
                 [](uint32_t,unsigned,uint64_t,LqMmioResult&)->uint32_t{throw std::runtime_error("unexpected read");},
                 [&](uint32_t address,uint32_t value,unsigned size,uint64_t cycle,LqMmioResult& out){
-                    CHECK(address==0x50000000 && size==4 && cycle>=cycles && value==(writes?15u:60u));++writes;out.exit=true;
+                    CHECK(address==0x50000000 && size==4 && cycle>=cycles && value==(writes?15u:60u));
+                    uint64_t untouched=77;CHECK(cpuOwner && cpuOwner->cycles(untouched)==-EBUSY && untouched==77);
+                    callbackReentryBlocked=true;
+                    int closeStatus=0;std::thread other([&]{closeStatus=cpuOwner->close();});other.join();
+                    CHECK(closeStatus==-EPERM);foreignCloseBlocked=true;
+                    ++writes;out.exit=true;
                 }};
             auto cpu=serviceMode?std::make_unique<CheckedCpuSession>(service,0,callbacks):std::make_unique<CheckedCpuSession>(argv[1],"cortex-m3",descriptor,callbacks);
+            cpuOwner=cpu.get();
             const int started=cpu->start();if(started)throw std::runtime_error("Cortex-M3 start refused: "+std::to_string(started));
             for(const auto& map:image.memory)CHECK(cpu->mapStorage(map.base,map.size,map.host,map.owner,map.access)==0);
             CHECK(cpu->mapMmio(0x50000000,4,3)==0 && cpu->reset(LQ_RESET_POWER)==0);
@@ -107,7 +114,8 @@ int wmain(int argc,wchar_t** argv){try{
             if(serviceMode){LqCpuServiceTimeSample sample{};CHECK(service->sampleTime(0,sample)==0 && sample.bound && sample.generation>previousGeneration && sample.session_cycles==cycles);previousGeneration=sample.generation;}
             image.memory.clear();CHECK(!leases.front().expired());
             complete([&]{return cpu->close();});for(const auto& lease:leases)CHECK(lease.expired());
-            std::cout<<"SAM3X SESSION epoch="<<epoch<<" mode="<<(serviceMode?"service":"exclusive")<<" hz="<<config.reset_hz<<" cpuidPart=c23 fpu=absent priorityBits=4 irq=44 ipsr=60 systick=15 cycles="<<cycles<<" instructions="<<instructions<<" frontiers="<<frontiers<<" maps=retired\n";
+            CHECK(callbackReentryBlocked && foreignCloseBlocked);
+            std::cout<<"SAM3X SESSION epoch="<<epoch<<" mode="<<(serviceMode?"service":"exclusive")<<" hz="<<config.reset_hz<<" cpuidPart=c23 fpu=absent priorityBits=4 irq=44 ipsr=60 systick=15 cycles="<<cycles<<" instructions="<<instructions<<" frontiers="<<frontiers<<" callbackReentryBlocked="<<callbackReentryBlocked<<" foreignCloseBlocked="<<foreignCloseBlocked<<" maps=retired\n";
         }
         if(service){complete([&]{return service->close();});CHECK(service->closed());}
     };

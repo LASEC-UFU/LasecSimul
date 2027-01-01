@@ -96,6 +96,26 @@ paired over the previous variant, with two negative pairs. The [v8 manifest](exe
 and code-dirty negatives. The measurement supports this ARM optimization only;
 it does not establish a cross-platform speedup.
 
+## Owner-thread ordering and ARM callback matrix (2027-01-01)
+
+The shared adapter now checks owner-thread identity before reading the
+non-atomic active-run state. During a live native MMIO callback, the F411
+scheduler fixture proves same-thread `close()` returns `-EBUSY`, foreign-thread
+`close()` returns `-EPERM`, and the expected write/input/read/IRQ trace is
+preserved. The SAM3X session campaign repeats callback reentry and foreign
+close checks in 48 processes: GCC/MinGW and MSVC, 4/12/84 MHz, ELF and BIN,
+exclusive and service sessions, and main/worker ownership. All 48 passed; the
+96 service firmware epochs completed, and each callback reported
+`callbackReentryBlocked=1 foreignCloseBlocked=1`.
+
+See [`r10-sam3x-global-guard/manifesto.json`](execucao/r10-sam3x-global-guard/manifesto.json)
+and its [`evidencias.zip`](execucao/r10-sam3x-global-guard/evidencias.zip).
+This is cross-session evidence for the common checked Core boundary on two ARM
+providers. SAM3X is another Cortex-M backend, not a new ISA. The result does
+not establish throughput, complete SAM3X/Arduino Due acceptance, or callback
+coverage for Xtensa, AVR, FPGA, PLC, DMA and every device family. The global
+speed target and checkpoint retirement gates remain open.
+
 ## Globalization gates
 
 1. Keep callback exclusion and terminal-session rules in the shared Core

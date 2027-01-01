@@ -30,6 +30,12 @@ def main():
         assert sha(native['provider']) == native['providerSha256']
         if 'sourceHashes' in native:
             verify_native(native)
+        elif native.get('nativeReport'):
+            parent=Path(native['nativeReport']).resolve()
+            assert native.get('artifacts',{}).get(str(parent))==sha(parent)
+            underlying=json.loads(parent.read_text())
+            verify_native(underlying)
+            assert underlying['provider']==native['provider'] and underlying['providerSha256']==native['providerSha256']
         else:
             epoch = manifest.parent/'epoch.json'
             assert sha(epoch) == native['epochSha256']

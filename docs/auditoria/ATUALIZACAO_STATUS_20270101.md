@@ -115,3 +115,23 @@ A receita agora recomp?e quatro provedores, substitui o helper existente sem dup
 O limite compartilhado `CheckedCpuSession` foi ajustado para validar a thread proprietária antes de ler o estado não atômico de execução ativa. `close()` de uma thread externa agora retorna `-EPERM` sem observar esse estado; as entradas de checkpoint usam o gate comum owner-then-active. O caminho checked normal continua sem criar/recuperar checkpoint. Isso vale para quem usa o adaptador compartilhado e não habilita o executor ARM experimental nem declara suporte de F411, ESP32, SAM3X, FPGA ou CLP.
 
 Validação desta alteração: `cmake --build core/build --target checked_cpu_scheduler_test --config Debug --parallel 2` passou. O teste executado com o provider ARM da campanha MMIO possuído e descritor STM32F411 verificou reentrada no callback (`-EBUSY`), close externo (`-EPERM`) e o trace esperado. `npm run build:core` configurou o projeto e compilou a biblioteca, mas o build amplo foi interrompido ao começar a compilar dezenas de executáveis não relacionados. Falta a matriz de reentrada/falha por backend e uma prova com ThreadSanitizer antes de ampliar o aceite.
+
+
+## Guarda compartilhada: evidencia F411 e SAM3X
+
+A ordem de validacao da sessao foi corrigida no adaptador comum: a thread
+proprietaria e verificada antes de ler o estado nao atomico de execucao ativa.
+No callback MMIO F411, reentrada da thread dona retorna `-EBUSY`, fechamento
+por thread externa retorna `-EPERM`, e o trace temporal esperado permanece.
+A matriz SAM3X ampliou a mesma evidencia para 48 processos aprovados: GCC/MinGW
+e MSVC; 4, 12 e 84 MHz; ELF e BIN; sessoes exclusiva e de servico; owner na
+thread principal e em worker. Foram concluidas 96 epocas de firmware. Cada
+callback confirmou `callbackReentryBlocked=1` e `foreignCloseBlocked=1`.
+
+Evidencia: [manifesto SAM3X](execucao/r10-sam3x-global-guard/manifesto.json)
+e [pacote](execucao/r10-sam3x-global-guard/evidencias.zip). Isso amplia uma
+garantia no Core compartilhado, mas so exercita dois provedores ARM. Nao fecha
+a aceitacao completa SAM3X/Arduino Due, nao valida Xtensa, AVR, FPGA, CLP ou
+todas as familias de perifericos, e nao mede desempenho. A meta global de
+velocidade permanece aberta; a matriz exata de plataformas e os gates da
+auditoria principal continuam sendo a fonte de aceite.
