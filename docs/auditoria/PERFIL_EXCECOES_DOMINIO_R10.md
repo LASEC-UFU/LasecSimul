@@ -1,5 +1,9 @@
 # Perfil de exceções no domínio CPU/timer — R10
 
+Nova medição: [ablação do frame básico](FRAME_IRQ_R10.md), 1,941369x no fixture
+IRQ100k. Permissões/translation cache em RAM contígua foram medidas separadas e
+juntas. Faltam controles MPU ativa e invalidação de código; ainda sem promoção.
+
 Continuação implementada: [entrada persistente e sincronizações](DONO_PERSISTENTE_R10.md),
 1,748643x no domínio fechado, ganho pareado 2,6227% para a combinação. A entrada
 isolada não apresentou vantagem consistente. O frame em bloco segue pendente.

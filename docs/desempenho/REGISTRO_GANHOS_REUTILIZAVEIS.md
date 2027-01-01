@@ -33,6 +33,15 @@ para outro subsistema ou para o produto completo.
 
 ## Como aplicar em outra funcionalidade
 
+**G12 — Agrupar tradução/permissões do frame Cortex-M em RAM comprovadamente
+contígua.** [Ablação R10](../auditoria/FRAME_IRQ_R10.md): reuso de permissão
+sozinho +3,07%, cache físico +2,63%, combinados +10,20% pareado sobre o mesmo
+candidato e fator 1,941369x. Experimental, frame básico M-profile v7, não seguro,
+MPU desligada. Requer tradução física contígua, RAM direta, checkpoint por
+palavra, dirty/TB invalidation e fallback original. Candidatos de outros
+backends são apenas hipóteses; o tratamento de exceção em stack não se reaproveita
+em FPGA/CLP. MPU/dirty negativos ainda faltam; sem generalização no produto.
+
 **G11 — Entrar uma vez no dono e reutilizar sincronização sob invalidação.**
 [Combinação medida](../auditoria/DONO_PERSISTENTE_R10.md): 1,748643x, razão
 pareada 1,026227; entrada isolada sem vantagem consistente. Experimental ARM,

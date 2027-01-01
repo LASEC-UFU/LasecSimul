@@ -1,5 +1,13 @@
 # Execução da proposta auditada
 
+R10: [frame básico de IRQ](FRAME_IRQ_R10.md) combina reuso da permissão e
+cache de tradução física em RAM contígua. Sete pares, janela 1 s virtual:
+**1,941369x**, +10,2036% sobre o mesmo candidato sem otimizar o frame e +12,0309%
+sobre o provedor anterior. Dez estados completos/MMIO e 48 regressões passaram.
+1.759.984 palavras por janela, sem fallback. MPU/dirty negativos ainda não foram
+exercitados; manter privado. IRQ100k 3x, auditoria integral e plataformas
+restantes continuam abertos.
+
 R10: [entrada persistente + sincronização reutilizada](DONO_PERSISTENTE_R10.md)
 atingiu **1,748643x**, ganho pareado **2,6227%** sobre chamadas públicas no mesmo
 cliente/provedor fechado. Entrada isolada sem vantagem consistente; combinação

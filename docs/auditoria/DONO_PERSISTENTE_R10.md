@@ -1,5 +1,8 @@
 # Entrada persistente no dono e sincronizações reutilizadas — R10
 
+Continuação: a [ablação do frame básico de IRQ](FRAME_IRQ_R10.md) chegou a
+1,941369x com sete pares de janelas de um segundo virtual.
+
 O domínio fechado CPU/timer chegou a **1,748643x**, com ganho pareado mediano
 de **2,6227%** sobre o caminho público anterior no mesmo executável/provedor.
 A entrada persistente isolada não apresentou vantagem consistente. A combinação

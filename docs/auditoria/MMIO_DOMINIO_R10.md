@@ -1,5 +1,9 @@
 # MMIO do domínio sem saída intermediária — R10
 
+Continuação: [frame básico da IRQ](FRAME_IRQ_R10.md) chegou a 1,941369x no
+mesmo fixture fechado, após combinar cache de tradução e reuso de permissão.
+Faltam negativos de MPU/dirty; a continuação não fecha os gates de 3x/produto.
+
 Continuação: [entrada persistente e sincronização reutilizada](DONO_PERSISTENTE_R10.md)
 mediram 1,748643x no domínio fechado. O resultado abaixo pertence à etapa de
 MMIO; a continuação mantém 3x e a integração ao produto pendentes.
