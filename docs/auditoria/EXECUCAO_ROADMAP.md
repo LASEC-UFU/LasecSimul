@@ -1,5 +1,13 @@
 # Execução da proposta auditada
 
+Orientação transversal: aplicar ganhos também às outras funcionalidades com
+condições válidas e evidência. O [registro reutilizável](../desempenho/REGISTRO_GANHOS_REUTILIZAVEIS.md)
+fica vinculado ao README/visão geral para estudos futuros. O
+[perfil do domínio](PERFIL_DOMINIO_R10.md) passou em seis processos e aponta a
+chamada nativa inclusiva como próximo foco; não é nova medição de velocidade.
+Snapshots atômicos/heaps já existentes no Scheduler foram conferidos antes de
+propor outro cache. Ganhos, tentativas sem vantagem e limites ficam registrados.
+
 R10: [MMIO do domínio sem saída intermediária](MMIO_DOMINIO_R10.md) atingiu
 **1,692973x**, razão pareada **5,102399** sobre o Core no fixture fechado.
 Mesma CPU/modelos/timestamps/snapshot integral; duas chamadas run por IRQ

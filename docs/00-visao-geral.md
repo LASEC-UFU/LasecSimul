@@ -18,6 +18,12 @@ Este documento complementa as specs. Ele não substitui a árvore canônica desc
 
 ## Produto
 
+Desempenho deve ser melhorado no projeto inteiro. A orientação do usuário,
+os ganhos medidos e as condições para extrapolá-los estão no
+[registro de ganhos reutilizáveis](desempenho/REGISTRO_GANHOS_REUTILIZAVEIS.md),
+que deve ser consultado em novos estudos de otimização. Ganho de um experimento
+não certifica automaticamente outros participantes ou a composição do produto.
+
 LasecSimul é composto por dois processos:
 
 - `LasecSimul Extension`: TypeScript no VSCode Extension Host, responsável por UI, comandos, webview, projeto e orquestração.

@@ -1,5 +1,10 @@
 # Registro de decisões, alternativas e conhecimento
 
+Orientação transversal do usuário em 01/01/2027: aplicar melhorias também às
+outras funcionalidades onde houver ganho verificado e condições compatíveis.
+Manter o [registro reutilizável](../desempenho/REGISTRO_GANHOS_REUTILIZAVEIS.md)
+como referência para estudos futuros, incluindo resultados negativos e limites.
+
 ## Decisões observadas e propostas
 
 | ID | Estado | Evidência / decisão / consequência |

@@ -20,6 +20,11 @@ Este README é a porta de entrada do projeto. Ele resume como navegar, compilar 
 
 ## Arquitetura resumida
 
+Desempenho é prioridade transversal. Consulte o
+[registro de ganhos reutilizáveis](docs/desempenho/REGISTRO_GANHOS_REUTILIZAVEIS.md)
+para aplicar melhorias verificadas também a outras funcionalidades e conservar
+as condições de correção, os resultados e as tentativas sem ganho.
+
 - `extension/`: VSCode Extension Host em TypeScript. Abre comandos, webviews, painéis e orquestra o projeto. Nunca calcula simulação elétrica e nunca gerencia QEMU diretamente.
 - `core/`: processo C++ nativo. Dono de `SimulationSession`, `Netlist`, `Scheduler`, `MnaSolver`, registries, plugins nativos e integração QEMU.
 - `devices/`: bibliotecas de dispositivos customizados nativos DLL/SO via ABI C estável.
