@@ -8,11 +8,11 @@ function refresh(): void {
   if (!item) return;
   const requested = vscode.workspace.getConfiguration("lasecsimul.simulation").get<number>("realTimeRate", 1);
   const requestedLabel = requestedSpeedLabel(requested);
-  const actual = model.circuitRate === undefined ? "sem medição" : `circuito ${formatSpeed(model.circuitRate)}`;
+  const actual = model.circuitRate === undefined ? "sem medição" : `sistema ${formatSpeed(model.circuitRate)}`;
   const mcu = model.mcuRate === undefined ? "" : ` · MCU ${formatSpeed(model.mcuRate)}`;
   item.text = `$(dashboard) sol. ${requestedLabel} · ${actual}${mcu}`;
   item.tooltip = `Velocidade solicitada: ${requestedLabel}.\n` +
-    "Circuito e MCU: avanço do tempo virtual por segundo real, medidos separadamente.\n" +
+    "Sistema e MCU: avanço do tempo virtual por segundo real, medidos separadamente.\n" +
     "Clique para escolher a velocidade.";
 }
 
