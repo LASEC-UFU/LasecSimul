@@ -1,12 +1,8 @@
 # Prioridade: IRQ100k de aproximadamente 0,3x para 3,0x
 
-Avanço de 2027-01-01: o caminho exclusivo compartilhado agora acumula o recibo
-de ciclos de `run`/`idle`/step e evita uma consulta nativa redundante por pump.
-MSVC recompilou o host e passaram as sessões ARM a 16 MHz, 12 MHz fracionário
-com origem não nula e o controle negativo de largura. A descrição e os logs
-estão em [recibo de ciclos](CACHE_CICLOS_SESSAO_R10.md). Ainda não há medição
-pareada IRQ100k deste candidato; a meta não muda. O serviço multicore fica sem
-cache. No fixture de dois cores, a barreira de owner-task confirmou a liberacao dos leases; a nova tentativa apos falha parcial ainda e recusada porque o servico termina apos o shutdown de execucao. O caminho multicore nao usa o cache e permanece um gate de lifecycle aberto. Proximo: esclarecer o contrato sem reinicializar estado global sem prova e medir o candidato exclusivo com o grafo de referencia exato, trace completo e pares alternados.
+O recibo de ciclos foi recompilado no Core atual. Em 28 pares sem profiling, com o baseline e candidato ligados a ordem identica de objetos, 100 kHz e 50.000 IRQs por janela, a mediana foi 0,289085x no baseline e 0,290486x no candidato; razao pareada 1,006929x, com 17/28 pares favoraveis. O intervalo bootstrap de 95% (0,991648x a 1,036854x) inclui ausencia de efeito. A reducao de uma consulta nativa por pump esta confirmada por codigo, mas nao ha ganho de throughput causal estabelecido. RAM completa de 128 KiB igual nas fronteiras medidas. Evidencia em [CACHE_CICLOS_SESSAO_R10.md](CACHE_CICLOS_SESSAO_R10.md).
+
+O servico multicore nao usa o cache. A liberacao dos leases passa depois da drenagem da owner-task; uma nova tentativa apos falha parcial continua terminal. O lifecycle permanece aberto. O proximo ganho deve vir de reduzir trabalho por IRQ na fronteira CPU/periferico e suas entradas/agendamentos, com trace e equivalencia antes do benchmark.
 
 [MMIO concluído no domínio](MMIO_DOMINIO_R10.md): **1,692973x** e **5,102399**
 pareado sobre o Core, no fixture fechado. Ganho direto de 19,06% ao retirar a

@@ -1,0 +1,137 @@
+CMake is re-running because C:/SourceCode/LasecSimul/core/build/CMakeFiles/generate.stamp is out-of-date.
+  the file 'C:/SourceCode/LasecSimul/core/CMakeLists.txt'
+  is newer than 'C:/SourceCode/LasecSimul/core/build/CMakeFiles/generate.stamp.depend'
+  result='-1'
+CMake Warning (deprecated) at build/_deps/eigen-src/CMakeLists.txt:2 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+to suppress it.
+
+-- Performing Test COMPILER_SUPPORT_std=cpp03
+-- Performing Test COMPILER_SUPPORT_std=cpp03 - Failed
+-- Standard libraries to link to explicitly: none
+-- Found unsuitable Qt version "" from NOTFOUND
+-- Qt4 not found, so disabling the mandelbrot and opengl demos
+-- 
+-- Configured Eigen 3.4.0
+-- 
+-- Available targets (use: cmake --build . --target TARGET):
+-- ---------+--------------------------------------------------------------
+-- Target   |   Description
+-- ---------+--------------------------------------------------------------
+-- install  | Install Eigen. Headers will be installed to:
+--          |     <CMAKE_INSTALL_PREFIX>/<INCLUDE_INSTALL_DIR>
+--          |   Using the following values:
+--          |     CMAKE_INSTALL_PREFIX: C:/Program Files/LasecSimulCore
+--          |     INCLUDE_INSTALL_DIR:  include/eigen3
+--          |   Change the install location of Eigen headers using:
+--          |     cmake . -DCMAKE_INSTALL_PREFIX=yourprefix
+--          |   Or:
+--          |     cmake . -DINCLUDE_INSTALL_DIR=yourdir
+-- doc      | Generate the API documentation, requires Doxygen & LaTeX
+-- blas     | Build BLAS library (not the same thing as Eigen)
+-- uninstall| Remove files installed by the install target
+-- ---------+--------------------------------------------------------------
+-- 
+-- Using the multi-header code from C:/SourceCode/LasecSimul/core/build/_deps/nlohmann_json-src/include/
+-- Configuring done (4.6s)
+-- Generating done (4.9s)
+-- Build files have been written to: C:/SourceCode/LasecSimul/core/build
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  CheckedCpuSession.cpp
+  CheckedCpuService.cpp
+  MonitorByteQueue.cpp
+  CheckedCpuScheduler.cpp
+  McuComponentChecked.cpp
+  SessionChecked.cpp
+  CheckedFirmwareLoader.cpp
+  CheckedMcuGroupIpc.cpp
+  CheckedMemoryBus.cpp
+  CheckedEsp32InterruptAdapter.cpp
+  CheckedAvrGpioAdapter.cpp
+  CheckedSam3xAdapter.cpp
+  CheckedMcuFactory.cpp
+  CheckedStm32GpioAdapter.cpp
+  Generating Code...
+  esp_irq.c
+  esp_gpio.c
+  gpio.c
+  timer0.c
+  timer1.c
+  timer2.c
+  timer4.c
+  adc.c
+  usart.c
+  usb.c
+  sam_pio.c
+  sam_pmc.c
+  sam_uotghs.c
+  sam_adc.c
+  sam_uart.c
+  st_gpio.c
+  st_exti.c
+  st_rcc.c
+  st_rcc_clock.c
+  st_timer.c
+  Generating Code...
+  Compiling...
+  st_timer_link.c
+  tick_clock.c
+  st_usart.c
+  st_clock_control.c
+  st_dma.c
+  uart.c
+  time.c
+  memory.c
+  chip_memory.c
+  chip.c
+  chip_cpu.c
+  Generating Code...
+  lqemu_checked_host.vcxproj -> C:\SourceCode\LasecSimul\core\build\Release\lqemu_checked_host.lib
+  CoreApplication.cpp
+  LibraryBlock.cpp
+  AttributeBuilders.cpp
+  BuilderRegistry.cpp
+  ContinuousBuilders.cpp
+  DiscontinuityBuilders.cpp
+  DiscreteBuilders.cpp
+  LogicBuilders.cpp
+  LookupBuilders.cpp
+  MathBuilders.cpp
+  PidBuilders.cpp
+  RoutingBuilders.cpp
+  SinkBuilders.cpp
+  SourceBuilders.cpp
+  UserDefinedBuilders.cpp
+  FpgaComponent.cpp
+  GhdlArenaBridge.cpp
+  GhdlBackend.cpp
+  GhdlProcessManager.cpp
+  IpcServer.cpp
+  McuComponent.cpp
+  Generating Code...
+  Compiling...
+  McuController.cpp
+  QemuIcountCalibrator.cpp
+  QemuProcessManager.cpp
+  CrashGuard.cpp
+  NativeDeviceProxy.cpp
+  NativeMcuAdapterProxy.cpp
+  PluginRuntime.cpp
+  HartCommunicationComponent.cpp
+  HartModemComponent.cpp
+  PythonRuntime.cpp
+  PauseExpression.cpp
+  Scheduler.cpp
+  Generating Code...
+  SimulationSession.cpp
+  lasecsimul_test_common.vcxproj -> C:\SourceCode\LasecSimul\core\build\lasecsimul_test_common.dir\Release\lasecsimul_test_common.lib
+  Building Custom Rule C:/SourceCode/LasecSimul/core/CMakeLists.txt
+  core_checked_irq_bench.cpp
+  core_checked_irq_bench.vcxproj -> C:\SourceCode\LasecSimul\core\build\Release\core_checked_irq_bench.exe

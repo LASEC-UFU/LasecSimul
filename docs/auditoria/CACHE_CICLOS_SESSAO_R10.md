@@ -31,9 +31,9 @@ Logs reproduzíveis do build, dos três casos exclusivos e das falhas do serviç
 
 ## Desempenho e alcance
 
-Por construção, no caminho exclusivo sem operações invalidantes, as consultas nativas absolutas caem de uma por `run()`/`idle()` para uma leitura inicial; cada delta subsequente é incorporado ao recibo local. Isso remove uma travessia síncrona em cada pump. Ainda não há campanha pareada IRQ100k com a nova composição, portanto não há ganho de throughput atribuído nem promoção da otimização para todo o produto.
+Por construção, no caminho exclusivo sem operações invalidantes, as consultas nativas absolutas caem de uma por `run()`/`idle()` para uma leitura inicial; cada delta subsequente é incorporado ao recibo local. Isso remove uma travessia síncrona em cada pump. A campanha pareada IRQ100k com a composição atual está registrada abaixo. Ela não estabelece ganho causal de throughput; por isso a otimização segue sem promoção global de produto.
 
-Próximo gate: reconstruir a composição ARM atual, verificar contagem de consultas e comparar baseline/candidato em pares alternados com trace integral de CPU/RAM/MMIO/IRQ. Depois medir AVR em modo de step e Xtensa em sessão exclusiva; serviço multi-core segue pelo sample coerente. A mesma abordagem só deve ser levada a outros componentes quando existir um recibo exato equivalente e as invalidações forem explícitas.
+Próximo gate: medir por separado o serviço multi-core e outras ISAs, depois generalizar recibos exatos apenas onde as invalidações forem explícitas. A escala de tempo virtual permanece um contrato global: uma única razão temporal coordena MCU, FPGA, CLP e periféricos, sem alterar frequências configuradas nem a ordem ou os instantes virtuais dos eventos.
 
 ## Evidência
 
@@ -42,4 +42,13 @@ Próximo gate: reconstruir a composição ARM atual, verificar contagem de consu
 
 ### Revalidacao com o host Core reconstruido
 
-Em 2027-01-01, o build MSVC recompilou o Core checked atual e os dois fixtures. As duas sessoes ARM (16 MHz e 12 MHz fracionario com origem nao nula) e o controle de largura invalida passaram novamente. O fixture multicore, agora executado com o host recem-reconstruido e a DLL ARM atual disponivel no workspace, liberou os leases apos a drenagem e confirmou a recusa terminal da tentativa seguinte. A DLL nativa nao foi reconstruida; os logs e hashes desta rodada estao no manifesto atualizado. O resultado continua sem campanha pareada de throughput.
+Em 2027-01-01, o build MSVC recompilou o Core checked atual e os dois fixtures. As duas sessoes ARM (16 MHz e 12 MHz fracionario com origem nao nula) e o controle de largura invalida passaram novamente. O fixture multicore, agora executado com o host recem-reconstruido e a DLL ARM atual disponivel no workspace, liberou os leases apos a drenagem e confirmou a recusa terminal da tentativa seguinte. A DLL nativa nao foi reconstruida; os logs e hashes desta rodada estao no manifesto atualizado. A campanha pareada e suas limitações estão registradas abaixo.
+
+
+## Campanha IRQ100k pareada
+
+A campanha em Release utilizou um baseline reconstruido com o `CheckedCpuSession.cpp` do commit anterior ao recibo e o mesmo restante grafo. Os arquivos baseline e candidato usaram a mesma ordem de objetos. O provider ARM, descriptor F405 com clock/Timer2, firmware, CPU 4, 100 ms de aquecimento e janela de 500 ms virtual foram iguais. Foram 28 pares alternados, sem profiling; cada execucao confirmou 50.000 IRQs, afinidade restaurada e shutdown concluido.
+
+Baseline: mediana 0,289085x. Candidato: 0,290486x. Razao pareada mediana: 1,006929x; 17 dos 28 pares favoreceram o candidato. O bootstrap de 95% para a mediana da razao ficou em 0,991648x a 1,036854x, incluindo ausencia de efeito. Assim, a mudanca remove uma consulta nativa por pump no caminho exclusivo, mas esta campanha nao estabelece ganho causal de throughput. A RAM completa de 128 KiB coincidiu nos limites de aquecimento e fim. O resultado nao vale automaticamente para o servico multicore ou outras ISAs.
+
+[`execucao/r10-cycle-receipt-cache/irq100k-cycle-receipt-layout-matched.json`](execucao/r10-cycle-receipt-cache/irq100k-cycle-receipt-layout-matched.json) guarda 28 pares, hashes e resumo; os logs por execucao estao ao lado. A primeira tentativa de baseline com ordem de objetos distinta foi excluida desta conclusao.

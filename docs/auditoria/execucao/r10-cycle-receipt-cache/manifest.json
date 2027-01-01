@@ -3,7 +3,7 @@
   "change": "exclusive-session accumulated cycle receipt",
   "exclusiveCasesPassed": true,
   "serviceControlPassed": false,
-  "throughputMeasured": false,
+  "throughputMeasured": true,
   "nativeCycleQueries": "one initial provider query after receipt invalidation; subsequent successful exclusive run/idle/step deltas accumulated locally",
   "servicePolicy": "uncached coherent samples",
   "sourceCommit": "13e0063b4a7d1dbef4bb7e487b20f71d9413ec00",
@@ -91,6 +91,14 @@
     "currentServiceLog": {
       "path": "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-cycle-receipt-cache\\service-current-host-current-provider.log",
       "sha256": "b85448429481bd4fe4b46c4c04899d303d8e4c4262e729c0685f0db2dd2d3fc3"
+    },
+    "irq100kPairedReport": {
+      "path": "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-cycle-receipt-cache\\irq100k-cycle-receipt-layout-matched.json",
+      "sha256": "3d74f8c3e56e03f721b11ac7b2c3528a7b03cd33b4ea36b3b7745a366448e72b"
+    },
+    "releaseBenchBuildLog": {
+      "path": "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-cycle-receipt-cache\\build-irq-bench-current-release.log",
+      "sha256": "c72f0f335a4e6dc4f330893b055b1b2dbdf1a1fbe9fbe5c4f5d1a6d51875bcc6"
     }
   },
   "commands": [
@@ -115,12 +123,13 @@
     "session16MHz": "passed on rebuilt current host with available ARM provider; exact write/read/echo timestamps and lease retirement",
     "fractional12MHz": "passed on rebuilt current host with nonzero origin; exact fractional write/read/echo timestamps",
     "invalidMmioWidth": "passed on rebuilt current host; invalid width refused, session faulted/closed and leases retired",
-    "twoCoreService": "lease retirement passes after owner-task drain; retry after intentionally refused partial open fails with checked service is terminal after execution shutdown on rebuilt current host and available ARM provider"
+    "twoCoreService": "lease retirement passes after owner-task drain; retry after intentionally refused partial open fails with checked service is terminal after execution shutdown on rebuilt current host and available ARM provider",
+    "irq100kPairedThroughput": "28 layout-matched pairs, 500 ms virtual window, 100 ms warmup, 50,000 IRQs/run: baseline median 0.289085x, cached candidate median 0.290486x, paired median 1.006929x, 17/28 faster; bootstrap 95% interval 0.991648x-1.036854x includes no effect. No measurable causal throughput gain established."
   },
   "limits": [
-    "no IRQ100k paired throughput campaign",
     "no production promotion",
     "ARM provider DLL/descriptors are existing workspace artifacts and were not rebuilt in this host rebuild",
-    "service retry after partial startup remains an open lifecycle gate; cycle receipt is bypassed on service sessions"
+    "service retry after partial startup remains an open lifecycle gate; cycle receipt is bypassed on service sessions",
+    "paired IRQ100k result is specific to the exclusive F405 fixture; the 28-pair interval does not establish a general speedup"
   ]
 }
