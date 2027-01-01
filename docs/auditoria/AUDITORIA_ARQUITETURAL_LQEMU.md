@@ -73,36 +73,36 @@ abertos, não aceite global concluído.
 
 Referência: branch `lqemu`, commit `65b04f42df89b7951be18130343d487ce2004690`. Auditoria em 22/12/2026. Implementação anterior permanece pausada. Este pacote propõe decisões; não autoriza nem executa simplificações. A solicitação atual prevalece sobre a ordem antiga do documento 85.
 
-### ImplementaÃ§Ã£o global incremental: fan-out de avanÃ§os FPGA
+### Implementacao global incremental: contrato de passo aceito
 
-O commit do Scheduler agora separa a submissÃ£o do avanÃ§o FPGA da coleta de
-sua resposta. O Core primeiro envia o mesmo instante virtual aceito a todas as
-instÃ¢ncias GHDL ativas e depois recolhe/aplica as respostas. Isso permite que
-processos GHDL independentes calculem em paralelo; as saÃ­das ainda sÃ£o
-publicadas antes da continuaÃ§Ã£o do commit e nenhuma instÃ¢ncia recebe um
-timestamp diferente. O caminho serial continua disponÃ­vel como
-`advanceLockstep()` para compatibilidade.
+O Core oferece o contrato comum `AcceptedStepParticipant`: primeiro solicita
+o mesmo instante virtual aceito a todos os participantes, depois recolhe e
+aplica as respostas. Os participantes sao registrados quando muda a lista de
+execucao, sem RTTI ou busca de componentes no hot path. FPGA/GHDL e o primeiro
+adaptador: processos independentes calculam em paralelo, e as saidas so sao
+publicadas antes da continuacao do commit. O caminho serial `advanceLockstep()`
+permanece para chamadores isolados.
 
 O perfil do Scheduler em [R11](execucao/r11-global-speed-mixed/scheduler-phase-profile-rational1x.txt)
-mostrou aproximadamente 1,94 ms de parede por iteraÃ§Ã£o e 28,8 us de CPU da
-thread Scheduler; isso indicou espera externa como alvo de investigaÃ§Ã£o, sem
-provar sozinho que todo o tempo estava no GHDL. A mediÃ§Ã£o-base do fixture de
-duas instÃ¢ncias no processo serial foi 0,029551x. Com fan-out, o teste real
-passou quatro vezes e preservou os resultados funcionais. O throughput foi
-0,048195x, 0,040412x, 0,048943x e 0,047870x (mediana 0,048033x; +62,54% sobre
-a amostra-base; menor repetiÃ§Ã£o +36,75%). Os valores e comandos estÃ£o em
+mostrou aproximadamente 1,94 ms de parede por iteracao e 28,8 us de CPU da
+thread Scheduler; isso indicou espera externa como alvo de investigacao, sem
+provar sozinho que todo o tempo estava no GHDL. A medicao-base do fixture de
+duas instancias no processo serial foi 0,029551x. Com fan-out, o teste real
+passou cinco vezes e preservou os resultados funcionais. O throughput foi
+0,048195x, 0,040412x, 0,048943x, 0,047870x e 0,048025x (mediana 0,048025x;
++62,52% sobre a amostra-base; menor repeticao +36,75%). A ultima amostra foi
+medida apos generalizar o contrato no Core. Os valores e comandos estao em
 [R11 FPGA fan-out](execucao/r11-global-speed-mixed/fpga-pipeline-real-ghdl-repeats.txt).
-Ã‰ evidÃªncia inicial de ganho, nÃ£o uma campanha A/B alternada: variaÃ§Ã£o do host
-e da composiÃ§Ã£o dos processos ainda pode influenciar a comparaÃ§Ã£o. O teste
-cobriu duas FPGAs e a matriz de fatores fixos/Livre com mistura FPGA+PLC; nÃ£o
-estabelece throughput global nem ganhos para MCU/Ã¡udio/grÃ¡ficos.
+E evidencia inicial de ganho, nao uma campanha A/B alternada: variacao do host
+e da composicao dos processos ainda pode influenciar a comparacao. O teste
+cobriu duas FPGAs e a matriz de fatores fixos/Livre com mistura FPGA+PLC; nao
+estabelece throughput global nem ganhos para MCU/audio/graficos.
 
-Este padrÃ£o Ã© um caso de aplicaÃ§Ã£o do requisito global: cada adaptador pode
-preparar trabalho para o mesmo horizonte virtual, o Scheduler aguarda a
-barreira comum e sÃ³ entÃ£o publica efeitos. A generalizaÃ§Ã£o para MCU/CPU,
-PLC/CLP, Ã¡udio, grÃ¡ficos e perifÃ©ricos requer APIs de preparaÃ§Ã£o/commit
-prÃ³prias a cada backend e mediÃ§Ã£o de equivalÃªncia; o paralelismo FPGA nÃ£o
-cumpre esse gate por inferÃªncia.
+Este padrao aplica o requisito global: cada adaptador pode preparar trabalho
+para o mesmo horizonte virtual, o Scheduler aguarda a barreira comum e so
+entao publica efeitos. A generalizacao para MCU/CPU, PLC/CLP, audio, graficos
+e perifericos requer APIs de preparacao/commit proprias a cada backend e
+medicao de equivalencia; o paralelismo FPGA nao cumpre esse gate por inferencia.
 
 ## Resultado executivo
 

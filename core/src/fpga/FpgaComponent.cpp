@@ -108,7 +108,7 @@ void FpgaComponent::transitionToFaulted() {
     }
 }
 
-void FpgaComponent::requestLockstepAdvance(uint64_t /*previousNs*/, uint64_t nextNs) {
+void FpgaComponent::requestAcceptedStep(uint64_t /*previousNs*/, uint64_t nextNs) {
     if (m_health == PluginHealthStatus::Faulted) return;
     if (!m_controller.isRunning()) return; // nunca iniciado, ou já parado deliberadamente -- não é falha
 
@@ -133,7 +133,7 @@ void FpgaComponent::requestLockstepAdvance(uint64_t /*previousNs*/, uint64_t nex
     m_advancePending = true;
 }
 
-void FpgaComponent::finishLockstepAdvance() {
+void FpgaComponent::finishAcceptedStep() {
     if (!m_advancePending || m_health == PluginHealthStatus::Faulted) return;
     // Bloqueia a thread worker do Scheduler de propósito -- é o design lockstep (plano: "GHDL é
     // comandado, o Core continua sendo a autoridade do tempo"). Nunca sem limite: um GHDL
@@ -173,8 +173,8 @@ void FpgaComponent::finishLockstepAdvance() {
 }
 
 void FpgaComponent::advanceLockstep(uint64_t previousNs, uint64_t nextNs) {
-    requestLockstepAdvance(previousNs, nextNs);
-    finishLockstepAdvance();
+    requestAcceptedStep(previousNs, nextNs);
+    finishAcceptedStep();
 }
 
 } // namespace lasecsimul::fpga

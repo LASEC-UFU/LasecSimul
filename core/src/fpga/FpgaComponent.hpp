@@ -12,6 +12,7 @@
 #include "lasecsimul/IComponentModel.hpp"
 #include "lasecsimul/LogicValue.hpp"
 #include "simulation/Scheduler.hpp"
+#include "simulation/AcceptedStepParticipant.hpp"
 
 namespace lasecsimul::fpga {
 
@@ -42,22 +43,18 @@ struct FpgaComponentConfig {
  * chamada adiada pro Scheduler que `McuComponent` precisa: aquele padrão existe especificamente
  * pra sobreviver ao QEMU rodando livre/assíncrono. GHDL é COMANDADO (ver plano,
  * ".claude/plans/golden-puzzling-quasar.md", "GHDL é um participante comandado, não assíncrono")
- * -- todo o round-trip acontece de forma síncrona dentro de `advanceLockstep()`, chamado pela
- * própria thread worker do Scheduler (via `TimeStepBeginFn`, ver SimulationSession.cpp), nunca
- * de uma thread separada. Isso elimina inteiramente a categoria de bug de lock-order que
- * `McuComponent` precisa documentar tão extensivamente.
+ * -- o round-trip participa do contrato compartilhado AcceptedStepParticipant: o Scheduler
+ * primeiro solicita o mesmo instante virtual a todos os participantes e depois espera/aplica
+ * todas as respostas na thread worker. A categoria de bug de lock-order documentada para
+ * McuComponent continua fora deste caminho comandado.
  *
- * Fluxo por avanço real de tempo do Scheduler (nunca por iteração de settle):
- *   1. `advanceLockstep(previousNs, nextNs)` -- lê `m_currentValue` de cada pino de ENTRADA
- *      (atualizado pela ÚLTIMA `stamp()`, ver abaixo), calcula o diff contra o que já foi
- *      mandado, publica `ADVANCE_TO(nextNs)` via `FpgaController`, e BLOQUEIA (poll com timeout,
- *      nunca busy-wait sem limite) até `TIME_REACHED` ou timeout/crash.
- *   2. Aplica `OUTPUT_CHANGE` recebido em `m_currentValue` dos pinos de SAÍDA, marca dirty.
- *   3. `stamp()` (chamado pelo settle normal, na PRÓXIMA vez que o componente estiver dirty) lê
- *      tensão de cada pino de entrada (cacheando em `m_currentValue` pra o PRÓXIMO
- *      `advanceLockstep`) e crava eletricamente cada pino de saída com o valor já conhecido.
+ * Fluxo por passo aceito do Scheduler (nunca por iteracao de settle):
+ *   1. requestAcceptedStep(previousNs, nextNs) le m_currentValue das entradas, calcula o diff
+ *      e publica ADVANCE_TO(nextNs) sem esperar pela resposta.
+ *   2. finishAcceptedStep() aguarda TIME_REACHED com timeout, aplica OUTPUT_CHANGE e marca dirty.
+ *   3. stamp() le as entradas para o proximo passo e estampa eletricamente as saidas conhecidas.
  */
-class FpgaComponent final : public IComponentModel {
+class FpgaComponent final : public IComponentModel, public simulation::AcceptedStepParticipant {
 public:
     static constexpr uint32_t kNoIndex = 0xFFFFFFFFu;
 
@@ -94,16 +91,14 @@ public:
      * follow-up de Step 7). */
     void setSources(std::vector<std::string> sources, std::string topEntity, std::string standard);
 
-    /** Chamado por `SimulationSession`'s `TimeStepBeginFn`, uma vez por avanço REAL do Scheduler
-     * (`m_nowNs` mudando de `previousNs` pra `nextNs`) -- nunca por iteração de settle/Newton. Ver
-     * docstring da classe. No-op silencioso se o backend não estiver rodando (componente ainda não
-     * iniciado, ou já `Faulted`). */
+    /** Compatibilidade sincrona para chamadores isolados. SimulationSession usa as fases do
+     * contrato comum AcceptedStepParticipant para sobrepor calculos independentes. */
     void advanceLockstep(uint64_t previousNs, uint64_t nextNs);
-    /** Enfileira o avanço sem esperar pela resposta. SimulationSession usa esta fase para
-     * disparar todos os processos FPGA antes de coletar qualquer resposta. */
-    void requestLockstepAdvance(uint64_t previousNs, uint64_t nextNs);
+    /** Enfileira o avanço sem esperar pela resposta. A sessao executa esta fase para todos os
+     * AcceptedStepParticipant antes de coletar qualquer resposta. */
+    void requestAcceptedStep(uint64_t previousNs, uint64_t nextNs) override;
     /** Aguarda e aplica a resposta previamente enfileirada. */
-    void finishLockstepAdvance();
+    void finishAcceptedStep() override;
 
     FpgaController& controller() { return m_controller; }
     /** Log combinado do processo GHDL atual/último -- só leitura, exposto separado de `controller()`

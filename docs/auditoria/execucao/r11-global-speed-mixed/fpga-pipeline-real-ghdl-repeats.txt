@@ -3,7 +3,8 @@ Build: MSVC Release, core/build/Release/fpga_component_real_ghdl_test.exe
 Test: ctest --test-dir core/build -C Release -V -R '^fpga_component_real_ghdl$'
 Environment: PATH temporarily prefixed with C:\SourceCode\tools\msys64\ucrt64\bin
 Instances: 2 independent FPGA/GHDL processes; virtual workload 20,000,000 ns
-Each command returned exit 0 and CTest Passed. Full functional matrix included fixed 1.00x, 1.50x, 2.00x, 2.50x, 3.00x, Livre, dynamic pacing, and FPGA+PLC samples.
+Every test command returned exit 0 and CTest Passed. Functional matrix includes fixed 1.00x, 1.50x, 2.00x, 2.50x, 3.00x, Livre, dynamic pacing, and FPGA+PLC samples.
+The fifth run was after the Core contract was generalized to AcceptedStepParticipant; it also passed and measured 0.048025181x.
 
 Prior serial baseline, recorded before the fan-out change:
 FPGA_MULTI_THROUGHPUT instances=2 virtualNs=20000000 activeWallNs=676796000 achievedFactor=0.029551002
@@ -13,7 +14,8 @@ FPGA_MULTI_THROUGHPUT instances=2 virtualNs=20000000 activeWallNs=414977800 achi
 FPGA_MULTI_THROUGHPUT instances=2 virtualNs=20000000 activeWallNs=494907500 achievedFactor=0.040411592
 FPGA_MULTI_THROUGHPUT instances=2 virtualNs=20000000 activeWallNs=408635900 achievedFactor=0.048943326
 FPGA_MULTI_THROUGHPUT instances=2 virtualNs=20000000 activeWallNs=417800300 achievedFactor=0.047869760
+FPGA_MULTI_THROUGHPUT instances=2 virtualNs=20000000 activeWallNs=416448200 achievedFactor=0.048025181
 
-Fan-out median=0.0480325545x, mean=0.04635500675x, range=0.040411592x..0.048943326x.
-Median relative to the single serial baseline: +62.5412%. Minimum fan-out repeat relative to that baseline: +36.7520%.
+Fan-out median=0.048025181x, mean=0.0466890416x, range=0.040411592x..0.048943326x.
+Median relative to the single serial baseline: +62.5163%. Minimum fan-out repeat relative to that baseline: +36.7520%.
 Caveat: this is not an alternating paired A/B campaign. Host/process variance and period pacing may influence the historical single-run baseline comparison. Treat the result as initial positive evidence, not as a global performance acceptance.

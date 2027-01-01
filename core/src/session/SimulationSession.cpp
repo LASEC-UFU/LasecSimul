@@ -318,14 +318,10 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
                 for (uint32_t i : m_mcuComponentIndices)
                     static_cast<mcu::McuComponent*>(m_componentInstances[i].get())
                         ->advanceWires(current, mcu::WireMoment::AcceptedStep);
-                for (const uint32_t index : m_fpgaComponentIndices) {
-                    auto* fpgaComponent = static_cast<fpga::FpgaComponent*>(m_componentInstances[index].get());
-                    fpgaComponent->requestLockstepAdvance(previous, current);
-                }
-                for (const uint32_t index : m_fpgaComponentIndices) {
-                    auto* fpgaComponent = static_cast<fpga::FpgaComponent*>(m_componentInstances[index].get());
-                    fpgaComponent->finishLockstepAdvance();
-                }
+                for (const auto& participantEntry : m_acceptedStepParticipants)
+                    participantEntry.second->requestAcceptedStep(previous, current);
+                for (const auto& participantEntry : m_acceptedStepParticipants)
+                    participantEntry.second->finishAcceptedStep();
             }
             if (accept) advanceDynamicComponentsUnlocked(current - previous);
             if (accept) m_runtimeState.signals.commitContinuousStep();
@@ -492,12 +488,34 @@ simulation::PlanDomain SimulationSession::refreshComponentExecutionLists(uint32_
         changed = changed | simulation::PlanDomain::ExecutionIndex;
     }
     const bool isFpga = component && dynamic_cast<fpga::FpgaComponent*>(component) != nullptr;
+    auto* acceptedStepParticipant = component
+                                        ? dynamic_cast<simulation::AcceptedStepParticipant*>(component)
+                                        : nullptr;
+    auto acceptedParticipant = std::lower_bound(
+        m_acceptedStepParticipants.begin(), m_acceptedStepParticipants.end(), componentIndex,
+        [](const auto& entry, uint32_t index) { return entry.first < index; });
+    const bool hadAcceptedParticipant = acceptedParticipant != m_acceptedStepParticipants.end() &&
+                                        acceptedParticipant->first == componentIndex;
+    bool acceptedParticipantChanged = false;
+    if (acceptedStepParticipant && !hadAcceptedParticipant) {
+        m_acceptedStepParticipants.insert(acceptedParticipant, {componentIndex, acceptedStepParticipant});
+        acceptedParticipantChanged = true;
+    } else if (!acceptedStepParticipant && hadAcceptedParticipant) {
+        m_acceptedStepParticipants.erase(acceptedParticipant);
+        acceptedParticipantChanged = true;
+    } else if (acceptedStepParticipant && hadAcceptedParticipant &&
+               acceptedParticipant->second != acceptedStepParticipant) {
+        acceptedParticipant->second = acceptedStepParticipant;
+        acceptedParticipantChanged = true;
+    }
     const bool isMcu = component && dynamic_cast<mcu::McuComponent*>(component) != nullptr;
     const bool fpgaChanged = setMembership(m_fpgaComponentIndices, isFpga);
     const bool mcuChanged = setMembership(m_mcuComponentIndices, isMcu);
     if (fpgaChanged || mcuChanged) {
         changed = changed | simulation::PlanDomain::ExecutionIndex | simulation::PlanDomain::External;
     }
+    if (acceptedParticipantChanged)
+        changed = changed | simulation::PlanDomain::ExecutionIndex | simulation::PlanDomain::External;
     const bool isPlc = component && dynamic_cast<plc::PlcComponent*>(component) != nullptr;
     if (setMembership(m_plcComponentIndices, isPlc)) {
         changed = changed | simulation::PlanDomain::ExecutionIndex | simulation::PlanDomain::Plc;

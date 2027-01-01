@@ -36,6 +36,7 @@
 #include "../simulation/RateLimitedLog.hpp"
 #include "../simulation/RuntimeState.hpp"
 #include "../simulation/Scheduler.hpp"
+#include "../simulation/AcceptedStepParticipant.hpp"
 #include "../simulation/SignalRecorder.hpp"
 #include "../python/PythonRuntime.hpp"
 #include "../plc/PlcNativeModule.hpp"
@@ -985,6 +986,8 @@ private:
     std::vector<uint32_t>& m_fpgaComponentIndices = m_runtimeState.execution.fpgaComponents;
     std::vector<uint32_t>& m_mcuComponentIndices = m_runtimeState.execution.mcuComponents;
     std::vector<uint32_t>& m_plcComponentIndices = m_runtimeState.execution.plcComponents;
+    /** Cached shared-step participants; avoids RTTI and registry scans on every accepted step. */
+    std::vector<std::pair<uint32_t, simulation::AcceptedStepParticipant*>> m_acceptedStepParticipants;
     std::vector<uint32_t>& m_signalSubscribers = m_runtimeState.execution.signalSubscribers;
     std::vector<uint32_t>& m_dynamicComponentIndices = m_runtimeState.execution.dynamicComponents;
     /** Built-in oscilloscope acquisition runs at accepted steps, never at the visual-device tick. */
