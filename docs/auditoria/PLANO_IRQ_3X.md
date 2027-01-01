@@ -226,10 +226,36 @@ A mediana conjunta das 18 execuções fixas foi **0,326522x**; por fator, as
 medianas ficaram de 0,322609x a 0,333955x. A vazão quase constante
 reforça que o limite desta carga combinada é computacional e não o teto de
 pacing. Os resultados são específicos deste fixture e desta máquina; não
-estimam outros computadores ou placas. O recibo mantém
-`guiRenderingMeasured=false`: ainda falta medir a apresentação/renderização
-de ponta a ponta. O `verify.py` de R09 valida as 21 medições de vazão,
+estimam outros computadores ou placas. O recibo marca `scopeWebviewRenderingMeasured=true` e
+`fullVsCodeRenderingMeasured=false`: o Scope real foi exercitado no Chromium,
+mas ainda falta uma captura de ponta a ponta dentro do VS Code. O `verify.py` de R09 valida as 21 medições de vazão,
 os hashes e os oráculos de conteúdo.
+
+### Renderização Scope Webview sob a matriz global
+
+O [recibo de renderização](execucao/r09-global-speed-live/scope-render-speed.json)
+usa o `main.js` Scope do produto, `ScopeSeriesBuffer` e `XYChart` em Chromium.
+Em cada repetição, envia 100.000 amostras virtuais de 100 kHz em 20
+lotes de 5.000 pelo mesmo protocolo `delta`; o navegador processa 20 recibos,
+retém as 100.000 amostras e pinta o SVG real. Três repetições por fator,
+em ordem rotacionada, deram:
+
+| Solicitação | Mediana do fluxo de 1 s virtual |
+|---|---:|
+| 1,00x | 0,963x |
+| 1,50x | 1,454x |
+| 2,00x | 1,888x |
+| 2,50x | 2,325x |
+| 3,00x | 2,841x |
+| Livre | 38,760x |
+
+Todas as 18 execuções confirmaram `lastAck=100000`, 20 ACKs,
+traçado SVG com pelo menos 500 comandos e latência de pintura máxima
+observada de 21,8 ms. O dado comprova a retenção/renderização da série
+no webview de Scope e mostra o custo do navegador perto de 3x. O gerador de
+lotes roda dentro do harness Chromium: isso isola a renderização, não mede
+a travessia Core/IPC/VS Code ao vivo. Continua faltando essa composição
+integral e teste de tela com os demais instrumentos.
 
 ### Próxima mudança estrutural após o protótipo de previsão
 

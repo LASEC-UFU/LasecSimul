@@ -9,7 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 LOGS = [f"factor-{rate}.log" for rate in ("1", "1_5", "2", "2_5", "3", "0")]
 LOGS += ["dynamic-speed-switch.log", "factor-1.00x-idle-horizon.log",
          "fpga-plc-matrix-ctest.log", "audio-capture-matrix.log",
-         "scope-series-real-core.log"]
+         "scope-series-real-core.log", "scope-render-speed.json"]
 FACTOR_LABELS = (("1", 1.0), ("1_5", 1.5), ("2", 2.0),
                  ("2_5", 2.5), ("3", 3.0), ("0", 0.0))
 THROUGHPUT_LOGS = [f"throughput-r{round_index}-factor-{label}.log"
@@ -113,6 +113,18 @@ def main():
     for factor in ("1", "1.5", "2", "2.5", "3", "0"):
         assert f"SCOPE_FLOW rate={factor} samples=15 held=1 pause=1 retry=1 restart=1 events=1" in scope
 
+    rendered = json.loads(bodies["scope-render-speed.json"])
+    assert rendered["passed"] and rendered["renderer"] == "Scope webview + XYChart in Chromium"
+    assert rendered["sampleCountPerRun"] == 100_000 and rendered["batchCountPerRun"] == 20
+    assert len(rendered["rates"]) == 18 and rendered["repetitionsPerFactor"] == 3
+    for rate in (1, 1.5, 2, 2.5, 3, 0):
+        matching = [row for row in rendered["rates"] if row["requestedFactor"] == rate]
+        assert len(matching) == 3
+        for row in matching:
+            assert row["inputSampleHz"] == 100_000 and row["acknowledged"] == 20
+            assert row["lastAck"] == 100_000 and row["pathCommands"] >= 500
+            assert 0 <= row["renderLatencyMs"] < 100 and row["achievedFactor"] > 0
+
     replicated = []
     for name in THROUGHPUT_LOGS:
         body = bodies[name]
@@ -155,6 +167,11 @@ def main():
              pathlib.Path("core/build/Release/plc_worker_driver_hello.exe"),
              pathlib.Path("core/test/core/fpga/FpgaComponentRealGhdlTest.cpp"),
              pathlib.Path("core/test/core/session/AudioCaptureTest.cpp"),
+             ROOT / "scope-render-speed.json",
+             pathlib.Path("extension/test/e2e/scope-render-speed.cjs"),
+             pathlib.Path("extension/src/ui/webview/scope/main.ts"),
+             pathlib.Path("extension/src/ui/webview/scope/ScopeSeriesBuffer.ts"),
+             pathlib.Path("extension/src/ui/webview/lab/ui/chart.ts"),
              pathlib.Path("core/src/simulation/Scheduler.cpp"),
              pathlib.Path("core/src/simulation/Scheduler.hpp"),
              ROOT / "verify.py", ROOT / "run_audio_matrix.py"]
@@ -180,8 +197,17 @@ def main():
             "dynamicReplicateRuns": replicated_dynamic,
             "dynamicReplicates": dynamic_values,
             "dynamicMedian": statistics.median(dynamic_values),
-            "guiRenderingMeasured": False,
+            "scopeWebviewRenderingMeasured": True,
+            "fullVsCodeRenderingMeasured": False,
         },
+        "scopeRendering": {"renderer": rendered["renderer"],
+                           "sampleCountPerRun": rendered["sampleCountPerRun"],
+                           "sampleRateHz": rendered["sampleRateHz"],
+                           "repetitionsPerFactor": rendered["repetitionsPerFactor"],
+                           "medianByFactor": rendered["medianByFactor"],
+                           "maxRenderLatencyMs": max(row["renderLatencyMs"] for row in rendered["rates"]),
+                           "allSamplesReceivedAndRendered": True,
+                           "fullVsCodeRenderingMeasured": False},
         "logs": LOGS, "inputsSha256": inputs,
         "commands": [
             "cmake --build core/build --config Release --target fpga_component_real_ghdl_test audio_capture_test --parallel 4",
