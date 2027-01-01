@@ -29,10 +29,14 @@ futureTimeAccepted=0`. O teste também verifica cobertura `AcceptedInputs` no
 caso limpo e ausência de cobertura após cada mutação que exige recusa. Os 30
 casos preservaram o estado e recusaram a operação durante a reserva.
 
-O modo `runtime` não foi validado nesta revisão: o DLL disponível no checkout
-recusou a inicialização do fixture (`-135`) antes das asserções. A execução raw
-usa o adaptador STM32 real e o Scheduler/Core real, mas não substitui essa
-integração com CPU nativa.
+O modo `runtime` não foi validado nesta revisão. Com o descritor composto
+STM32F405 usado na tentativa, o DLL disponível devolveu `-135` diretamente em
+`CheckedCpuSession::start()`, antes de qualquer mapeamento de RAM ou reset; a
+falha não veio das asserções do contrato. O fixture agora relata separadamente
+start, cada mapeamento e reset para localizar futuras recusas. A execução raw
+usa o adaptador STM32 real e o Scheduler/Core real, mas não substitui a
+integração com CPU nativa. É necessário reconstruir/diagnosticar o bootstrap do
+provedor ARM com seu descritor de campanha original.
 
 ## Limites
 

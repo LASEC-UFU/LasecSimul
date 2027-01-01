@@ -130,7 +130,10 @@ static void native(const std::vector<uint8_t>& chip,const wchar_t* library){
     std::memcpy(flash->data()+0x100,loop,sizeof(loop));put(*flash,0x114,0x20000000);
     CheckedCpuSession cpu(library,"cortex-m4f",chip,{[](uint32_t,unsigned,uint64_t,LqMmioResult&)->uint32_t{CHECK(false);return 0;},[](uint32_t,uint32_t,unsigned,uint64_t,LqMmioResult&){CHECK(false);}});
     CHECK(!cpu.setAcceptedAccessGuard(f.scheduler.acceptedAccessView(),[&]{return f.cpu.invalidate();}));
-    CHECK(!cpu.start() && !cpu.map(0,flash,5) && !cpu.map(0x20000000,ram,3) && !cpu.reset(LQ_RESET_POWER));
+    const int startStatus=cpu.start();if(startStatus)throw std::runtime_error("native session start status="+std::to_string(startStatus));
+    const int flashStatus=cpu.map(0,flash,5),ramStatus=cpu.map(0x20000000,ram,3),resetStatus=cpu.reset(LQ_RESET_POWER);
+    if(flashStatus || ramStatus || resetStatus)throw std::runtime_error("native setup refused flash="+std::to_string(flashStatus)+
+        " ram="+std::to_string(ramStatus)+" reset="+std::to_string(resetStatus));
     auto run=[&](uint64_t left,const AcceptedAccessPermit* permit=nullptr){unsigned stalls=0;while(left){LqCpuCheckedRun r{};CHECK(!cpu.run(left,r,permit) && !r.time_status && r.result.cycles<=left);left-=r.result.cycles;if(!r.result.cycles)CHECK(++stalls<64);}};
     auto registers=[&](const AcceptedAccessPermit* permit=nullptr){std::array<uint64_t,17> result{};for(unsigned i=0;i<17;++i){unsigned bits=0;CHECK(!cpu.getReg(i==16?25:i,result[i],bits,permit) && bits==32);}return result;};
     run(2);const auto saved=*ram;const auto regs=registers();const auto model=f.state(1000);f.sync(1000);

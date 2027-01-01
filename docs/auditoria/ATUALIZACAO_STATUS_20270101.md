@@ -156,8 +156,9 @@ uma promocao unica:
   limitado dos perifericos sob a guarda que revoga antes de mutacao. O alvo
   `checked_peripheral_inputs_test` foi registrado no CMake, compilou em MSVC e
   passou 30 casos raw com a janela `AcceptedInputs` coberta quando limpa e
-  revogada antes de mutacao. O modo runtime nativo recusou inicializar com o
-  DLL disponivel. Evidencia e comando em
+  revogada antes de mutacao. O modo runtime nativo recebe `-135` de
+  `CheckedCpuSession::start()` antes de mapear RAM/reset com o DLL disponivel.
+  Evidencia e comando em
   [aceite estrito STM32 R11](ACEITE_ENTRADA_ESTAVEL_STM32_R11.md).
 - `Scheduler::guardSpeculation` chama a publicacao e permite consultar o
   `InputDomain`, mas os call sites de `guardSpeculation`/`speculationPoll` no
