@@ -1,5 +1,10 @@
 # Estado aceito agregado e consultas — R10
 
+Continuidade: a [prova de domínio CPU/timer](DOMINIO_CPU_TIMER_R10.md) trouxe o
+salto que o cache isolado não entregou: 1,423660x / razão 4,306719 sobre o Core,
+no fixture fechado com modelos reais. A integração e as garantias globais ainda
+estão pendentes; os resultados e limites abaixo pertencem à etapa do recibo.
+
 O [perfil nativo](PERFIL_NATIVO_IRQ_R10.md) apontou 220 mil consultas entre
 340 mil despachos em 200 ms virtuais. O experimento agora implementa um recibo
 agregado privado no dono e seu consumo pelo cliente gerenciado. **A redução de

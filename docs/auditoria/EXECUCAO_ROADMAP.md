@@ -1,5 +1,14 @@
 # Execução da proposta auditada
 
+R10: [CPU e timer no mesmo domínio temporal](DOMINIO_CPU_TIMER_R10.md) mediram
+**1,423660x**, razão pareada **4,306719** sobre o Core atual no fixture fechado.
+Os mesmos modelos reais timer/RCC e firmware conservam RAM, registradores,
+clock, snapshot integral e 20.006 acessos MMIO/timestamps. Deadlines reutilizados
+acrescentaram 8,27%; BusFault real, dois controles e 48 regressões passaram.
+56 janelas medidas. Sem integração com o Scheduler do produto, reserva geral
+ou rollback dos modelos; não promover. Próximo: MMIO possuído/IRQ/deadline no
+mesmo dono e, depois, reserva/recuperação conjunta. 3x e auditoria seguem abertos.
+
 R10: [estado aceito agregado](ESTADO_ACEITO_IRQ_R10.md) implementado no piloto
 gerenciado. A captura seletiva e o cache passaram por snapshots completos,
 recuperação tardia de zero/uma unidade, três controles de metadados/epoch e

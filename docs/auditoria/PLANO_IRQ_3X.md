@@ -1,5 +1,12 @@
 # Prioridade: IRQ100k de aproximadamente 0,3x para 3,0x
 
+[Nova prova de domínio CPU/timer](DOMINIO_CPU_TIMER_R10.md): **1,423660x**,
+**4,306719** pareado sobre o Core no circuito fechado. Mesmos modelos reais,
+frequência, firmware e timestamps; snapshot integral/BusFault/controles/regressão
+verificados. Ainda faltam cerca de 2,1 vezes para 3x e a integração do domínio
+com reserva, rollback e observadores reais. Próximo experimento combina MMIO
+possuído, IRQ e retração do grant, reduzindo as duas saídas `run` por IRQ.
+
 [Recibo de estado aceito implementado e medido](ESTADO_ACEITO_IRQ_R10.md):
 0,330050x / razão pareada 1,023830; controle variou 4,59%. Reduzir as consultas
 externas não bastou. Não expandir o cache como solução para 3x: o próximo
