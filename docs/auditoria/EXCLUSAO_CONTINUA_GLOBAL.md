@@ -43,10 +43,10 @@ does not claim board-runtime support.
 An ARM-specific continuation was rebuilt against the current Core object graph.
 It checks continuous owner execution and absence of an active checkpoint once
 at frame entry; if either condition fails, the normal per-word checkpoint
-barrier remains. The comparison passed 49 one-second virtual windows, 14 full
-state/trace comparisons and 48 live-corpus processes. Its combined ARM fixture
-median was 2.111233x; this guard contributed 1.387% paired over the previous
-variant. The [v7 manifest](execucao/r10-frame-irq-v7/manifesto.json) records
+barrier remains. The recipe-driven comparison passed 49 one-second virtual
+windows, 14 full state/trace comparisons and 48 live-corpus processes. Its
+combined ARM fixture median was 1.955424x; this guard contributed 0.848%
+paired over the previous variant, with two negative pairs. The [v8 manifest](execucao/r10-frame-irq-v8/manifesto.json) records
 `coreSchedulerIntegration=false`, `productionPromotion=false`, and untested MPU
 and code-dirty negatives. The measurement supports this ARM optimization only;
 it does not establish a cross-platform speedup.

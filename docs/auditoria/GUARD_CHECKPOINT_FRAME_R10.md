@@ -46,7 +46,7 @@ em [evidências](execucao/r10-frame-irq-v5/evidencias.zip), SHA-256
 `caef771e779d1c2b9b54a10b3ad079eff8824490143d0d5b595f2edf474ef7ff`.
 Inclui a campanha anterior e as sete opções da ablação nova.
 
-## Revalidação da exclusão contínua — v7
+## Revalidação da exclusão contínua — v8
 
 A nova variante consulta uma vez se a CPU está no próprio caminho de execução
 nativo e se não há checkpoint ARM ativo. Se a exclusão não puder ser provada,
@@ -55,13 +55,15 @@ seguem sem checkpoint nem callback entre as palavras. O predicado exige CPU
 marcada como em execução, `current_cpu` igual ao CPU do frame, thread dona e
 `arm_checkpoint == NULL`.
 
-Com o Core reconstruído no grafo Main atual e um novo cliente ligado a esse
-grafo, a campanha mediu 49 janelas de 1 s virtual em sete pares. No fixture
-ARM fechado, o modo combinado chegou à mediana de **2,111233x**; a omissão das
-consultas repetidas acrescentou **1,387%** pareado sobre a variante anterior
-(mediana `15/7 = 1,013873`). As 14 comparações funcionais preservaram CPU,
-RAM, clock, MMIO e o laço de espera contra o Core. Os 48 processos do corpus
-ao vivo também passaram.
+Com o Core reconstruído no grafo Main atual, um cliente ligado a esse grafo e
+os quatro provedores recompostos pela receita atual, a campanha mediu 49
+janelas de 1 s virtual em sete pares. No fixture ARM fechado, o modo combinado
+chegou à mediana de **1,955424x**; a omissão das consultas repetidas acrescentou
+**0,848%** pareado sobre a variante anterior (mediana `15/7 = 1,008475`). Duas
+das sete razões individuais ficaram abaixo de 1, incluindo uma de 0,918; por
+isso o ganho é pequeno e sensível à variação do host. As 14 comparações
+funcionais preservaram CPU, RAM, clock, MMIO e o laço de espera contra o Core.
+Os 48 processos do corpus ao vivo também passaram.
 
 Isso confirma a guarda no caminho examinado, mas não promove o fast path ao
 produto: o relatório mantém `productionPromotion=false` e
@@ -72,6 +74,6 @@ essa variante. O número de 2,111x é deste fixture, não o fator global 3x. As
 referências históricas foram usadas somente como oráculos/artefatos; os pares
 de velocidade usam o mesmo cliente atual para as variantes comparadas.
 
-[Manifesto v7](execucao/r10-frame-irq-v7/manifesto.json) e pacote de 415
-entradas [evidencias.zip](execucao/r10-frame-irq-v7/evidencias.zip), SHA-256
-`039ad3ce083635f940f6b4e69d0febde9ba19bc7a3660eed34527a366eb8b265`.
+[Manifesto v8](execucao/r10-frame-irq-v8/manifesto.json) e pacote de 415
+entradas [evidencias.zip](execucao/r10-frame-irq-v8/evidencias.zip), SHA-256
+`460af55100e908c7d5944f1e5d4ec9c6aedc2df6c089e6de5e2eb81efd999a57`.

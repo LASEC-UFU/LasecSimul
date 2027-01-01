@@ -3,6 +3,7 @@
 #include "exec/cpu-all.h"
 #include "stack_frame_api.h"
 #include "arm_checkpoint_barrier.h"
+bool lq_tcg_arm_checkpoint_frame_excluded(CPUState *);
 bool lq_test_stack_frame_allowed(CPUState *);
 int lq_test_stack_frame_config(uint32_t,LqStackFrameStats *);
 static __thread unsigned stack_frame_mode;

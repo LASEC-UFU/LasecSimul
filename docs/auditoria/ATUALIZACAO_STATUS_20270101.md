@@ -102,3 +102,10 @@ A alteração segue privada: `productionPromotion=false` e
 `coreSchedulerIntegration=false`. Os negativos de MPU/dirty e alguns estados
 de falha/frames ainda estão abertos. O resultado não substitui o gate de IRQ
 100 kHz nem valida ESP32, AVR, SAM3X8E, FPGA ou CLP. Evidência: [manifesto v7](execucao/r10-frame-irq-v7/manifesto.json) e [pacote](execucao/r10-frame-irq-v7/evidencias.zip).
+
+
+### Revalida??o pela receita atual (v8)
+
+A campanha repetida a partir do preparador idempotente passou 49 janelas, 14 compara??es funcionais completas e 48 regress?es. A mediana do fixture combinado foi 1,955424x. O ganho pareado do guard sobre a variante anterior foi 0,848%, com dois pares negativos; a campanha v7 havia medido 2,111233x e 1,387%. Esse incremento ? pequeno e varia com o host.
+
+A receita agora recomp?e quatro provedores, substitui o helper existente sem duplicar includes/exports e mant?m a barreira normal quando o predicado cont?nuo n?o vale. A promo??o segue bloqueada por MPU/dirty negativos, falhas de frame e aus?ncia de integra??o ao Scheduler de produto. Evid?ncia atual: [manifesto v8](execucao/r10-frame-irq-v8/manifesto.json) e [pacote](execucao/r10-frame-irq-v8/evidencias.zip).
