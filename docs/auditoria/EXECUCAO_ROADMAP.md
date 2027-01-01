@@ -1,5 +1,9 @@
 # Execução da proposta auditada
 
+Atualização 01/01/2027: [status dos gates da auditoria](ATUALIZACAO_STATUS_20270101.md)
+registra o link MinGW de `cpu_checked_dll_client` confirmado em build limpo.
+R02 e os demais gates seguem abertos no escopo amplo.
+
 R10: [exclusão contínua comum de CPU e checkpoint](EXCLUSAO_CONTINUA_GLOBAL_R10.md) aplica um portão em `CheckedCpuSession` durante `run/idle`: APIs síncronas reentrantes retornam `-EBUSY`, enquanto `requestExit` continua permitido. Teste MMIO validou checkpoint, IRQ e fechamento reentrantes; Core comum alcança todos os backends que passam por essa sessão. Memória compartilhada aceita runtimes do mesmo owner/domínio. FPGA/CLP precisam de leases equivalentes em seus drivers, e o fast path ARM ainda é experimental.
 
 R10: [memória gerenciada compartilhada em LX6/LX7](MEMORIA_COMPARTILHADA_XTENSA_R10.md)
