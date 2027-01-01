@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "scope": "clean MinGW build and CTest for the portable Engine only; no QEMU provider distribution or hardware certification",
+  "sourceCommit": "1d3019707c016c5e5975f0d295b161c09d02e9c5",
+  "sourceFiles": {
+    "engine/CMakeLists.txt": "6f19fb3bca34c4c369ca0f4a7d617a3031ca77633289e054b9cbe9db471cede0"
+  },
+  "toolchain": {
+    "cmake": "cmake version 4.4.3",
+    "ninja": "1.13.2",
+    "compiler": "C:/SourceCode/tools/msys64/ucrt64/bin/gcc.exe",
+    "compilerVersion": "gcc.exe (Rev3, Built by MSYS2 project) 16.2.0"
+  },
+  "commands": [
+    "cmake -S engine -B @TEMP@/lqemu-audit-r02-clean-20270101/build -G Ninja -DCMAKE_C_COMPILER=C:/SourceCode/tools/msys64/ucrt64/bin/gcc.exe",
+    "cmake --build @TEMP@/lqemu-audit-r02-clean-20270101/build --parallel 2",
+    "ctest --test-dir @TEMP@/lqemu-audit-r02-clean-20270101/build --output-on-failure"
+  ],
+  "buildActions": 224,
+  "buildCompleted": true,
+  "ctestCases": 80,
+  "ctestPassed": 80,
+  "ctestFailed": 0,
+  "ctestTotalSeconds": 37.51,
+  "normalizedLogs": {
+    "configure.log": "1a57173558d476953199a0daffd0a0da587a333aa0dc749e258e1b1d008ad0d4",
+    "build.log": "13ce133ccd719481d89522e7a722c6a32df808e843e7afd2b17e3b2d026eda1a",
+    "ctest.log": "25e26f04f6324f23f5371d13640b8d63192215c04892d882247aef494e2b8428"
+  },
+  "evidenceZipSha256": "15667b144667a3d5dd78aa1dd84877cc259ecb1350b46f3938d92b7ac66cc650",
+  "limitations": [
+    "The CMake project builds the portable/test Engine profile; it does not rebuild the QEMU-derived provider.",
+    "No clean checkout provisioning, full notices package or independent-machine replay.",
+    "GCC warnings are preserved in build.log; successful build does not mean warning-free."
+  ]
+}

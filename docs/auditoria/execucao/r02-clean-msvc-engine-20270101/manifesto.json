@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "scope": "clean MSVC build and CTest for the portable Engine only; no QEMU provider distribution or hardware certification",
+  "sourceCommit": "1d3019707c016c5e5975f0d295b161c09d02e9c5",
+  "sourceFiles": {
+    "engine/CMakeLists.txt": "6f19fb3bca34c4c369ca0f4a7d617a3031ca77633289e054b9cbe9db471cede0"
+  },
+  "toolchain": {
+    "cmake": "cmake version 4.4.3",
+    "ninja": "1.13.2",
+    "compiler": "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe",
+    "compilerVersion": "-- The C compiler identification is MSVC 19.44.35228.0"
+  },
+  "commands": [
+    "cmake -S engine -B @TEMP@/lqemu-audit-r02-msvc-clean-20270101/build -G Ninja -DCMAKE_C_COMPILER=cl.exe -DCMAKE_CXX_COMPILER=cl.exe",
+    "cmake --build @TEMP@/lqemu-audit-r02-msvc-clean-20270101/build --parallel 2",
+    "ctest --test-dir @TEMP@/lqemu-audit-r02-msvc-clean-20270101/build --output-on-failure"
+  ],
+  "buildActions": 224,
+  "buildCompleted": true,
+  "ctestCases": 80,
+  "ctestPassed": 80,
+  "ctestFailed": 0,
+  "ctestTotalSeconds": 61.86,
+  "normalizedLogs": {
+    "configure.log": "92de555eb29823f1b36e0c6eab425119808b0dc80ecc5f34ce259006e0b9a6b5",
+    "build.log": "5cc605b8c502ca560b5c17885d269a3e550c368ea527e5ccd67512ef4f3c1fa5",
+    "ctest.log": "e238d782509ef761b0e16237af60cc5d644e6f926a1c7247a4475ee30a81f43c"
+  },
+  "evidenceZipSha256": "ec993870571dffba84e31f64b831e27bd8a5b4cd559b126296de1aa525044f2d",
+  "limitations": [
+    "The CMake project builds the portable/test Engine profile; it does not rebuild the QEMU-derived provider.",
+    "No clean checkout provisioning, full notices package or independent-machine replay.",
+    "Warnings from MSVC are preserved in build.log; successful build does not mean warning-free."
+  ]
+}

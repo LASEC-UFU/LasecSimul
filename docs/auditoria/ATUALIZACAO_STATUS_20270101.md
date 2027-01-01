@@ -20,23 +20,38 @@ cmake --build %TEMP%\lqemu-a01-clean-20270101
   --target cpu_checked_dll_client --parallel 2
 ```
 
-Resultado: configuracao concluida e `cpu_checked_dll_client.exe` criado sem
-referencia pendente a `WinMain`. Isso fecha a falha de entrada Unicode para
-esse alvo nesta toolchain. Ainda faltam os outros clientes Windows, builds
-limpos de todas as variantes e o pacote completo em ambiente independente de
-scratchpad; portanto R02 e A05 continuam abertos.
+Resultado: GCC/MinGW e MSVC configuraram e compilaram a Engine em diretorios
+novos; cada build completou 224 acoes e cada CTest passou em 80/80.
+`cpu_checked_dll_client.exe` foi criado sem referencia pendente a `WinMain`.
+Os [manifestos GCC](execucao/r02-clean-engine-20270101/manifesto.json) e
+[MSVC](execucao/r02-clean-msvc-engine-20270101/manifesto.json) e seus logs
+normalizados vinculam commit, CMakeLists, toolchain, comandos e hashes. Isso
+fecha a falha de entrada Unicode e confirma o build/CTest da Engine portatil
+em ambas as toolchains, com warnings preservados. Ainda faltam o provedor
+QEMU reconstruivel em checkout independente,
+provisionamento sem scratchpad, cadeia integral de notices/fontes e pacote
+distribuivel; portanto R02 e A05 continuam abertos.
 
 ## Estado das demais decisoes
 
-- R00 continua sem parecer independente registrado. A implementacao existente
-  e evidencia de progresso, nao substituto para a revisao critica proposta.
+- R00 tem o parecer independente em
+  [REVISAO_INDEPENDENTE_R00.md](REVISAO_INDEPENDENTE_R00.md). Continuam abertas
+  a consolidacao da lista finita de variantes/capacidades e a decisao final
+  de lifecycle/escopo v1; o parecer nao encerra esses gates.
 - R01 continua parcial: servico Core, sessoes e ensaios de instancias existem,
   mas restart/unload nativo e recuperacao geral de falha nao estao aprovados.
+- R02 tem builds e clientes GCC/MSVC medidos em campanhas anteriores, e A01
+  recebeu confirmacao isolada nova com GCC 16.2. Receita integral de checkout
+  limpo, provisionamento independente e pacote distribuivel continuam abertos.
+- A08 tem origem tecnica do recurso Windows demonstrada em perfis medidos,
+  inclusive inventario posterior sem objeto sem origem. A cobertura por
+  variante e a revisao/entrega integral dos notices continuam pendentes.
 - R03 a R10 continuam parciais conforme a matriz por chip e os documentos de
   execucao. Nao inferir aceite de F411 completo, ESP32 completo, placas AVR,
   SAM3X, FPGA/CLP, fidelidade fisica ou velocidade global a partir de uma fatia.
-- A02, A03, A04, A05, A06, A07 e A08 permanecem gates abertos ate evidencia
-  especifica provar cada criterio descrito na auditoria principal.
+- A02 a A07 permanecem gates abertos ate evidencia especifica provar cada
+  criterio descrito na auditoria principal. A01 esta fechado somente no alvo
+  MinGW testado; A08 esta parcialmente mitigado, nao fechado.
 
 ## Proxima sequencia de trabalho
 
