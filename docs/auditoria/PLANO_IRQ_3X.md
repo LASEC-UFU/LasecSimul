@@ -662,6 +662,10 @@ o journal de aliases/invalidation.
 Verificacao em MSVC: `checked_memory_bus_test` passou; `checked_st_dma_burst_ip_test`
 passou com 1.113.666 verificacoes. Os executaveis integrados de STM32 DMA e
 USART-DMA foram compilados, mas exigem argumentos de campanha e nao foram
-contados como executados nesta etapa. O caminho esta compartilhado no barramento
-de memoria usado pelo DMA checked; nenhum benchmark de vazao foi feito, logo o
-ganho em IRQ100k ou em outras plataformas ainda nao esta demonstrado.
+contados como executados nesta etapa. O microbenchmark A/B em MSVC Release esta
+preservado em [benchmark reproduzivel](benchmarks/checked-memory-read/README.md).
+Dois processos com 31 pares alternados e 4.000.000 de leituras por variante
+deram medianas pareadas de 1,61628x e 1,65611x; a faixa entre pares foi ampla,
+1,04x–2,63x, por variacao do host. Isso apoia a hipotese de custo duplicado
+somente no loop isolado do barramento compartilhado, atualmente usado pelo DMA
+checked STM32. Nao mede a campanha DMA completa, IRQ100k ou outras plataformas.
