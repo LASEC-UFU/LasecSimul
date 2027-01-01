@@ -83,7 +83,7 @@ Foram inventariados mecanicamente 879 arquivos textuais selecionados, 638 aresta
 | A05 | risco de manutenção/distribuição | Composições nativas dependem de manifests/objetos no scratchpad externo e de sobreposições geradas. Hashes verificam identidade; não disponibilizam, por si, todo fonte correspondente em checkout limpo. |
 | A06 | risco de comunicação de suporte | Build portátil registra CPU sintética. Sucesso nesse build não aprova o TCG ou os sete chips. READMEs antigos e registros cronológicos usam escopos diferentes. |
 | A07 | risco de escopo/licenças | “247 pendências” é estado histórico de auditoria por arquivo, não 247 bibliotecas a reescrever. Renomear/extrair código não altera automaticamente suas obrigações. |
-| A08 | bloqueia declaração de rastreabilidade integral | O notice-audit aceito ainda lista `version.rc_version.o` em unresolvedObjects. Recursos gerados e scripts que os produzem precisam integrar a revisão de distribuição. |
+| A08 | proveniência do pacote distribuído ainda aberta | O notice-audit histórico aceito mantém `version.rc_version.o` em `unresolvedObjects`. Um perfil experimental posterior identifica `version.rc` e registra dependências observadas, mas o depfile foi serializado para inventário, inclui `config-host.h` externo ao pacote e não substitui o delta de notices/fontes da composição distribuível. Ver o resultado [R10 recurso do produtor](../../engine/integration/qemu-static/results/2026-12-21-arm-core-ptimer-producer-resource.json) e [inventário](INVENTARIO_COMPONENTES.md). |
 
 ## Estratégias comparadas
 
