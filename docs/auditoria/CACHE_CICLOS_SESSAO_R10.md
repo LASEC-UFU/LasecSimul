@@ -38,3 +38,8 @@ Próximo gate: reconstruir a composição ARM atual, verificar contagem de consu
 ## Evidência
 
 [`execucao/r10-cycle-receipt-cache/`](execucao/r10-cycle-receipt-cache/) contém o build, os três logs de execução exclusiva e os dois logs de lifecycle do serviço. A mudança não altera frequências, timestamps nem o pacing global; ela remove trabalho redundante na fronteira da sessão.
+
+
+### Revalidacao com o host Core reconstruido
+
+Em 2027-01-01, o build MSVC recompilou o Core checked atual e os dois fixtures. As duas sessoes ARM (16 MHz e 12 MHz fracionario com origem nao nula) e o controle de largura invalida passaram novamente. O fixture multicore, agora executado com o host recem-reconstruido e a DLL ARM atual disponivel no workspace, liberou os leases apos a drenagem e confirmou a recusa terminal da tentativa seguinte. A DLL nativa nao foi reconstruida; os logs e hashes desta rodada estao no manifesto atualizado. O resultado continua sem campanha pareada de throughput.

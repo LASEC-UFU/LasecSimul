@@ -6,7 +6,7 @@
   "throughputMeasured": false,
   "nativeCycleQueries": "one initial provider query after receipt invalidation; subsequent successful exclusive run/idle/step deltas accumulated locally",
   "servicePolicy": "uncached coherent samples",
-  "sourceCommit": "2d0a31832a7a45df9e66af3423f0c728b10ade13",
+  "sourceCommit": "13e0063b4a7d1dbef4bb7e487b20f71d9413ec00",
   "inputs": {
     "source": {
       "path": "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp",
@@ -55,6 +55,42 @@
     "groupTest": {
       "path": "C:\\SourceCode\\LasecSimul\\core\\test\\core\\mcu\\CheckedMcuGroupTest.cpp",
       "sha256": "45b63156e1555462c35a4c023d0d1bb7f73609e2ae7a8b3aaefdcddf4918ae74"
+    },
+    "currentProvider": {
+      "path": "C:\\SourceCode\\LasecSimul\\build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "sha256": "1bfd9b84568344ec81802af50acc596e63f0e36709c0719913593d77377f8172"
+    },
+    "currentHostLibrary": {
+      "path": "C:\\SourceCode\\LasecSimul\\core\\build\\Debug\\lqemu_checked_host.lib",
+      "sha256": "3993cbecddb776fcb04c36d9ae70be7694165ecd6c3c35039859e696ac97287b"
+    },
+    "currentGroupTestBinary": {
+      "path": "C:\\SourceCode\\LasecSimul\\core\\build\\Debug\\checked_mcu_group_test.exe",
+      "sha256": "a379a0831c1a922425e2fdd4da2f938784fc178e4ca11656b742b641eb27ad9c"
+    },
+    "currentSessionTestBinary": {
+      "path": "C:\\SourceCode\\LasecSimul\\core\\build\\Debug\\checked_mcu_session_test.exe",
+      "sha256": "99d3f8c36f77e8507cac89cd5930de59367c62ebdc08455e07fc2266a020bd3b"
+    },
+    "currentBuildLog": {
+      "path": "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-cycle-receipt-cache\\build-current-host.log",
+      "sha256": "c17dcb03699cd312a84d5827d7f1eb11a22f9fb0f39f0ca8ab4be988030e5551"
+    },
+    "currentSession16MHzLog": {
+      "path": "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-cycle-receipt-cache\\session-current-host-16mhz.log",
+      "sha256": "0a5877f80920d7bc85a3b634feca0f652afeb19fc0320ed51725b8f03e3e8b08"
+    },
+    "currentSessionFractionalLog": {
+      "path": "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-cycle-receipt-cache\\session-current-host-fractional.log",
+      "sha256": "259fa45e1746cee8fcd3d02a9307ce06ee289e9328d375f6fb9a2e7cb711669f"
+    },
+    "currentSessionInvalidWidthLog": {
+      "path": "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-cycle-receipt-cache\\session-current-host-invalid-width.log",
+      "sha256": "b0ed958370ad9483d4b595d61699da9c61881c8c4b2431107150ea3c495b245b"
+    },
+    "currentServiceLog": {
+      "path": "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-cycle-receipt-cache\\service-current-host-current-provider.log",
+      "sha256": "b85448429481bd4fe4b46c4c04899d303d8e4c4262e729c0685f0db2dd2d3fc3"
     }
   },
   "commands": [
@@ -75,16 +111,16 @@
     ]
   ],
   "results": {
-    "msvcBuild": "passed, target already up to date in archived build log; initial rebuild of lqemu_checked_host and session test passed in this turn",
-    "session16MHz": "passed",
-    "fractional12MHz": "passed",
-    "invalidMmioWidth": "passed",
-    "twoCoreService": "lease retirement passes after owner-task drain; retry after intentionally refused partial open fails with checked service is terminal after execution shutdown, reproduced with temporary and current workspace ARM DLLs"
+    "msvcBuild": "passed: rebuilt current Core/checked host and both fixtures with MSVC; immediate repeat was up to date",
+    "session16MHz": "passed on rebuilt current host with available ARM provider; exact write/read/echo timestamps and lease retirement",
+    "fractional12MHz": "passed on rebuilt current host with nonzero origin; exact fractional write/read/echo timestamps",
+    "invalidMmioWidth": "passed on rebuilt current host; invalid width refused, session faulted/closed and leases retired",
+    "twoCoreService": "lease retirement passes after owner-task drain; retry after intentionally refused partial open fails with checked service is terminal after execution shutdown on rebuilt current host and available ARM provider"
   },
   "limits": [
-    "test provider DLL and descriptors were existing temporary artifacts, not rebuilt in this experiment",
     "no IRQ100k paired throughput campaign",
     "no production promotion",
+    "ARM provider DLL/descriptors are existing workspace artifacts and were not rebuilt in this host rebuild",
     "service retry after partial startup remains an open lifecycle gate; cycle receipt is bypassed on service sessions"
   ]
 }
