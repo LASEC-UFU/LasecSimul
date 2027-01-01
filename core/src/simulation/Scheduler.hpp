@@ -297,6 +297,13 @@ public:
      * Validation linearizes before later queued notifications/producers;
      * observers are admitted only after successful retirement. */
     bool commitSpeculationAt(uint64_t token,uint64_t acceptedNs,const std::function<bool()>& commit);
+    /** Keep a private probe fenced while the ordinary Scheduler advances to a
+     * strictly future accepted boundary. The requested boundary must fit in
+     * the already closed input window and precede every queued event. The
+     * commit runs after Core/solver acceptance at that exact instant; any new
+     * input, event, pause or other frontier change rolls the probe back before
+     * processing further work. Producers and the poll ticket remain authoritative. */
+    bool deferSpeculationCommitAt(uint64_t token,uint64_t acceptedNs,std::function<bool()> commit);
     /** Arma no instante `timeNs` (kTimerOff desarma). Quem decide o prazo sob o próprio mutex e só depois chama
      * aqui numera as decisões em `version`: uma mais velha que chegue atrasada não desfaz a mais nova. O callback
      * já retirado da fila por outra thread ainda roda: o dono confere o prazo dele. */
@@ -674,6 +681,8 @@ private:
     /** Roda o próximo evento da fila. Devolve false quando ele declarou não ter mudado nada (noteQuietEvent()). */
     bool processNextEventLocked(std::unique_lock<std::mutex>& lock);
     void rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock);
+    bool finishSpeculationCommitLocked(std::unique_lock<std::mutex>& lock,uint64_t token,uint64_t acceptedNs,
+                                       const std::function<bool()>& commit);
     bool admitSpeculationAccessLocked(std::unique_lock<std::mutex>& lock,bool blocking);
     void refreshSpeculationChangesLocked();
     uint32_t speculationInputKindsLocked() const;
@@ -715,6 +724,11 @@ private:
     uint64_t m_speculationInputRevision = 0;
     uint32_t m_speculationInputKinds = 0;
     bool m_speculationInputRequested = false,m_speculationInputClosed = false;
+    bool m_speculationDeferredCommit = false;
+    uint64_t m_speculationDeferredNs = 0;
+    std::function<bool()> m_speculationDeferredAction;
+    bool m_runUntilActive = false;
+    uint64_t m_runUntilTargetNs = 0;
     std::shared_ptr<std::atomic<AcceptedAccessView::State>> m_borrowedAccessBlocked=
         std::make_shared<std::atomic<AcceptedAccessView::State>>(AcceptedAccessView::Accepted);
     std::shared_ptr<std::atomic<bool>> m_speculationAccessPermit;

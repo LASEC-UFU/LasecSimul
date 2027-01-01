@@ -582,3 +582,24 @@ A base global ja existe no Scheduler central: `setRealTimeRate()` limita o avanc
 O requisito abrange LQEMU/STM32, ESP32, FPGA, CLP e futuros alvos: frequencias configuradas e ordem/instantes virtuais de IRQ, DMA, audio, graficos e demais observaveis permanecem iguais. Livre solicita avanco sem teto de pacing; o fator realmente atingido depende do host e deve ser medido. O modo legado de temporizacao ESP32 com dilatacao de instrucoes nao satisfaz o contrato; o modo exato e o padrao.
 
 O que ainda precisa ser provado e a adesao de cada backend e caminho de execucao ao mesmo relogio, inclusive workers nativos, lockstep, pausa/retomada e entrada concorrente. Validar equivalencia temporal por plataforma e peripheral, e medir fator atingido com carga representativa. A existencia do controle na UI e do limite no Scheduler nao prova 3x, nem cobertura completa de hardware.
+
+### Primitiva compartilhada de commit em fronteira futura (01/01/2027)
+
+O Scheduler agora expoe `deferSpeculationCommitAt()`: um estado privado pode
+permanecer sob reserva enquanto o caminho normal do Core avanca, com limite no
+instante futuro aceito. O commit so ocorre depois do passo do solver exatamente
+nesse instante e somente se a janela de todos os produtores continuar valida.
+Entrada nova, evento enfileirado, pausa, falha de convergencia ou recusa do
+commit provoca rollback antes de processar mais trabalho. Eventos que ja estavam
+agendados limitam o horizonte; a API nao pula eventos nem solver.
+
+No MSVC, a regressao do Scheduler passou em sete alvos. O teste do commit futuro
+confere os passos do solver de 3 em 3 ns, publica em 10 ns, deixa a simulacao
+seguir ate 20 ns tanto no avancao sincrono quanto em ciclos sucessivos da worker,
+e cobre evento que invalida a reserva, commit recusado e `stop()` durante uma
+reserva ativa. Isso estabelece apenas
+a primitiva global: nenhum executor de MCU/FPGA/CLP a usa ainda,
+nao houve benchmark IRQ100k, e nao existe ganho de vazao atribuido a esta mudanca.
+O proximo passo e ligar o executor por fronteiras ao mesmo lease de entrada,
+replay/rollback nativo e recibo agregado, e medir o custo do checkpoint versus
+as chamadas e agendamentos removidos.

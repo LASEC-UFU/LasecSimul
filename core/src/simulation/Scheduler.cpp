@@ -345,7 +345,9 @@ void Scheduler::refreshSpeculationChangesLocked() {
     if (m_paused.load(std::memory_order_acquire) || m_stopRequested.load(std::memory_order_acquire))
         changes |= SpeculationInterrupted;
     if (m_ownerTaskPending.load(std::memory_order_acquire)) changes |= SpeculationOwnerTaskPending;
-    if (m_nowNs != m_speculationOpenedNs) changes |= SpeculationTimeChanged;
+    if (m_nowNs != m_speculationOpenedNs &&
+        (!m_speculationDeferredCommit || m_nowNs > m_speculationDeferredNs))
+        changes |= SpeculationTimeChanged;
     if (m_resetGeneration.load(std::memory_order_acquire) != m_speculationResetGeneration)
         changes |= SpeculationResetChanged;
     m_speculationChanges |= changes;
@@ -446,6 +448,13 @@ bool Scheduler::admitSpeculationAccessLocked(std::unique_lock<std::mutex>& lock,
 
 bool Scheduler::commitSpeculationAt(uint64_t token,uint64_t acceptedNs,const std::function<bool()>& commit) {
     std::unique_lock lock(m_mutex);
+    if(m_speculationDeferredCommit)
+        throw std::logic_error("deferred accepted commit is owned by the Scheduler frontier");
+    return finishSpeculationCommitLocked(lock,token,acceptedNs,commit);
+}
+
+bool Scheduler::finishSpeculationCommitLocked(std::unique_lock<std::mutex>& lock,uint64_t token,uint64_t acceptedNs,
+                                               const std::function<bool()>& commit) {
     if (!token || token!=m_speculationToken || m_speculationDraining ||
         m_speculationOwner!=std::this_thread::get_id() || !m_speculationAccessReserved || !commit)
         throw std::logic_error("accepted commit requires its reserved live owner fence");
@@ -487,12 +496,37 @@ bool Scheduler::commitSpeculationAt(uint64_t token,uint64_t acceptedNs,const std
     m_speculationInterrupt={};
     m_speculationToken=0;
     m_speculationOwner={};
+    m_speculationDeferredCommit=false;
+    m_speculationDeferredNs=0;
+    m_speculationDeferredAction={};
     m_speculationAccessReserved=false;
     m_speculationAccessFailed=false;
     if(m_speculationAccessPermit)m_speculationAccessPermit->store(false,std::memory_order_release);
     m_speculationAccessPermit.reset();
     m_borrowedAccessBlocked->store(AcceptedAccessView::Accepted,std::memory_order_release);
     m_speculationAccessWake.notify_all();
+    return true;
+}
+
+bool Scheduler::deferSpeculationCommitAt(uint64_t token,uint64_t acceptedNs,std::function<bool()> commit) {
+    std::lock_guard lock(m_mutex);
+    if(!token || token!=m_speculationToken || m_speculationDraining ||
+       m_speculationOwner!=std::this_thread::get_id() || !m_speculationAccessReserved || !commit ||
+       m_speculationDeferredCommit)
+        throw std::logic_error("deferred accepted commit requires its reserved live owner fence");
+    if(acceptedNs<=m_nowNs)throw std::invalid_argument("deferred accepted commit must be in the future");
+    refreshSpeculationChangesLocked();
+    const auto ticket=m_speculationPollState.load(std::memory_order_acquire);
+    const bool synchronousMayReturnEarly=!isCurrentThreadWorker() &&
+        (acceptedNs>m_runUntilTargetNs || m_flowControl || m_consumerAdvanceLimit || m_advanceLimit || m_exactAdvanceLimit);
+    if(!ticket || ticket->load(std::memory_order_acquire) || m_speculationChanges ||
+       !m_speculationInputRequested || !m_speculationInputClosed || acceptedNs>m_speculationDeadlineNs ||
+       acceptedNs>=m_events.nextTimeNs() || !m_runUntilActive || synchronousMayReturnEarly) {
+        cancelSpeculationPoll();return false;
+    }
+    m_speculationDeferredNs=acceptedNs;
+    m_speculationDeferredAction=std::move(commit);
+    m_speculationDeferredCommit=true;
     return true;
 }
 
@@ -533,6 +567,9 @@ void Scheduler::rollbackSpeculationLocked(std::unique_lock<std::mutex>& lock) {
     m_speculationDraining = false;
     m_speculationToken = 0;
     m_speculationOwner = {};
+    m_speculationDeferredCommit=false;
+    m_speculationDeferredNs=0;
+    m_speculationDeferredAction={};
     m_speculationAccessReserved=false;
     m_speculationAccessFailed=false;
     if(m_speculationAccessPermit)m_speculationAccessPermit->store(false,std::memory_order_release);
@@ -549,6 +586,10 @@ void Scheduler::rollbackSpeculation(uint64_t token) {
 }
 
 bool Scheduler::processNextEventLocked(std::unique_lock<std::mutex>& lock) {
+    if(m_speculationDeferredCommit){
+        refreshSpeculationChangesLocked();
+        if(m_speculationChanges)rollbackSpeculationLocked(lock);
+    }
     EventQueue::Event event = m_events.popNext();
     publishQueueLocked();
     if (m_profilingEnabled.load(std::memory_order_relaxed))
@@ -585,7 +626,7 @@ bool Scheduler::processNextEventLocked(std::unique_lock<std::mutex>& lock) {
     }
     lock.lock();
     m_settledCallbackOwner = previousOwner;
-    rollbackSpeculationLocked(lock);
+    if(!m_speculationDeferredCommit)rollbackSpeculationLocked(lock);
     mergePendingDirtyLocked();
     return !m_quietEvent || m_dirty.size() != dirtyBefore;
 }
@@ -653,7 +694,7 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
     // Recover a failed rollback before any artifact, command or model callback.
     {
         std::unique_lock lock(m_mutex);
-        rollbackSpeculationLocked(lock);
+        if(!m_speculationDeferredCommit)rollbackSpeculationLocked(lock);
     }
     if (m_ownerParked.load(std::memory_order_acquire) && !isCurrentThreadWorker()) {
         submitOwnerTask([this,targetTimeNs]{runUntil(targetTimeNs);}).get();
@@ -664,6 +705,9 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
     if (!isRunning() && m_beforeExecution) m_beforeExecution();
     if (m_artifact.service) m_artifact.service();
     std::unique_lock<std::mutex> lock(m_mutex);
+    if(m_runUntilActive)throw std::logic_error("recursive Scheduler runUntil");
+    m_runUntilActive=true;m_runUntilTargetNs=targetTimeNs;
+    struct RunUntilActiveReset { bool& active; ~RunUntilActiveReset(){active=false;} } activeReset{m_runUntilActive};
     const bool initialWork = settleUntilStableLocked(lock);
     if (initialWork) reconcileAcceptedInputsLocked(lock);
     if (initialWork && m_lastSettleConverged && m_stableStep) m_stableStep(m_nowNs);
@@ -704,6 +748,11 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
     // ficava na fila, o Core publicava ao QEMU um instante 1 ns antes dele e os dois esperavam um pelo
     // outro para sempre. Só os eventos até o alvo: os que o guest ainda não alcançou esperam por ele.
     while (m_nowNs > stepStartNs || stepStartNs < targetTimeNs || due(targetTimeNs)) {
+        if(m_speculationDeferredCommit){
+            refreshSpeculationChangesLocked();
+            const auto ticket=m_speculationPollState.load(std::memory_order_acquire);
+            if(m_speculationChanges || !ticket || ticket->load(std::memory_order_acquire))rollbackSpeculationLocked(lock);
+        }
         if(m_consumerAdvanceLimit) {
             const uint64_t limit=refreshConsumerAdvanceLimit();
             if(limit<targetTimeNs) targetTimeNs=std::max(limit,m_nowNs);
@@ -719,6 +768,7 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
         // O alvo pode estar atrás do relógio (teto do lockstep): o passo fica com duração zero.
         const uint64_t openedNs = m_nowNs; // até aqui os eventos já rodaram: o passo não termina antes
         uint64_t nextTime = stopping ? openedNs : std::max(targetTimeNs, openedNs);
+        if(m_speculationDeferredCommit)nextTime=std::min(nextTime,m_speculationDeferredNs);
         const uint64_t maxStep = m_maximumTimeStepNs.load(std::memory_order_relaxed);
         const uint64_t selectedStep = m_adaptiveTimeStep && m_currentTimeStepNs > 0
             ? std::min(maxStep, m_currentTimeStepNs) : maxStep;
@@ -828,6 +878,23 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
         if (accepted) tracedSettle(settleDurationAccumNs);
         if (accepted) reconcileAcceptedInputsLocked(lock);
         if (accepted && m_lastSettleConverged && m_stableStep) m_stableStep(m_nowNs);
+        if(m_speculationDeferredCommit){
+            refreshSpeculationChangesLocked();
+            const auto ticket=m_speculationPollState.load(std::memory_order_acquire);
+            if(!accepted || !m_lastSettleConverged || interrupted() || m_speculationChanges || !ticket ||
+               ticket->load(std::memory_order_acquire) || m_nowNs>m_speculationDeferredNs){
+                rollbackSpeculationLocked(lock);
+            }else if(m_nowNs==m_speculationDeferredNs){
+                const auto token=m_speculationToken;
+                const auto commit=m_speculationDeferredAction;
+                try{
+                    if(!finishSpeculationCommitLocked(lock,token,m_nowNs,commit))rollbackSpeculationLocked(lock);
+                }catch(...){
+                    rollbackSpeculationLocked(lock);
+                    throw;
+                }
+            }
+        }
         // A CPU/sample timer may inspect only the accepted, published state.
         // Do not remove it on rejection/nonconvergence/pause. One callback
         // per pass lets any same-time work it adds settle before the next.
@@ -1307,6 +1374,10 @@ void Scheduler::start() {
         if (m_rest) {
             std::lock_guard<std::mutex> lock(m_mutex);
             m_rest();
+        }
+        {
+            std::unique_lock lock(m_mutex);
+            rollbackSpeculationLocked(lock);
         }
     });
 }
