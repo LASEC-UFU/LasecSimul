@@ -27,6 +27,16 @@ CPU que avance em lote pode observar sinais antigos ou publicar escrita/IRQ
 fora de ordem. Por isso, ganhos locais de ARM, uma coorte ou um fixture não são
 generalizados por inferência.
 
+A fronteira compartilhada agora exige que um produtor de `AcceptedInputs`
+declare explicitamente `acceptedInputsStableUntil(atNs)` para conceder cobertura
+de estabilidade. O padrão é desconhecido: o prazo de um periférico, sozinho, não
+prova que as entradas elétricas do solver ficarão iguais. Com isso, a mesma
+regra conservadora alcança os adaptadores que usam essa capacidade, em vez de
+presumir estabilidade por plataforma. Ainda falta implementar e revogar essa
+promessa nos produtores concretos e conectar o estágio/commit dos efeitos; a
+mudança fecha uma declaração otimista, não habilita lote contínuo nem comprova
+ganho de velocidade.
+
 A promoção deve ocorrer na fronteira compartilhada do Core e depois ser
 habilitada por adaptadores: ARM/F411, Xtensa/ESP32, AVR, SAM3X/Due, FPGA e
 PLC/CLP, incluindo os consumidores de áudio e gráficos. Cada adaptador precisa
