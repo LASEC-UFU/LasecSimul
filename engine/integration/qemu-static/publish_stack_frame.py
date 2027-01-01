@@ -50,7 +50,8 @@ def main():
                 if file.suffix in ('.json','.log','.cpp','.c','.h','.inc','.def'):add(z,name,file)
                 elif file.suffix=='.ram':add(z,name,file.read_bytes().hex()+'\n',sha(file))
         for name in ('stack_frame_api.h','stack_frame.h','stack_frame_memory.inc','stack_frame_instance.inc','stack_frame_engine.inc',
-                     'prepare_stack_frame.py','build_stack_frame.py','test_stack_frame_performance.py','publish_stack_frame.py'):
+                     'prepare_stack_frame.py','build_stack_frame.py','build_private_native.py',
+                     'test_stack_frame_performance.py','test_live_block.py','test_irq_boundary_regression.py','publish_stack_frame.py'):
             add(z,'tools-current/'+name,Path(__file__).with_name(name))
         add(z,'prior-campaign/r10-frame-irq-v4-manifesto.json',Path(__file__).parents[3]/'docs/auditoria/execucao/r10-frame-irq-v4/manifesto.json')
         add(z,'prior-campaign/r10-frame-irq-v4-evidencias.zip',previousArchive,binary=True)
@@ -65,7 +66,11 @@ def main():
         sameCandidateProviderAcrossModes=True,priorProviderBaselineCompared=True,liveRegressionProcesses=48,
         fullCpuRamClockMmioAndSpinEqualToCore=True,stackOpsPerMeasuredWindow=219998,stackWordsPerMeasuredWindow=1759984,
         mpuAndDirtyNegativeControlsNotExercised=True,nativeUnitsRebuiltPerVariant=3,nativeUnitsReusedPerVariant=719,
-        onlyBasicNonsecureV7RamFrameCanUseFastPath=True)
+        onlyBasicNonsecureV7RamFrameCanUseFastPath=True,
+        continuousCheckpointExclusionCheckedAtFrameEntry=True,
+        checkpointBarrierRetainedWhenExclusionIsFalse=True,
+        coreSchedulerIntegration=reports['regression-v3'].get('coreSchedulerIntegration',False),
+        historicalReferenceSourcesAllowed=nextCampaign.get('historicalReferenceSourcesAllowed',False))
     (a.output/'manifesto.json').write_bytes((json.dumps(dict(**evidence,archive=archive.name,archiveSha256=sha(archive),entries=entries),indent=2)+'\n').encode())
     print(json.dumps(dict(passed=True,entries=len(entries),archiveSha256=sha(archive))))
 

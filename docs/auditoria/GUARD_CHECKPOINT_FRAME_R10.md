@@ -45,3 +45,33 @@ por toda a operação.
 em [evidências](execucao/r10-frame-irq-v5/evidencias.zip), SHA-256
 `caef771e779d1c2b9b54a10b3ad079eff8824490143d0d5b595f2edf474ef7ff`.
 Inclui a campanha anterior e as sete opções da ablação nova.
+
+## Revalidação da exclusão contínua — v7
+
+A nova variante consulta uma vez se a CPU está no próprio caminho de execução
+nativo e se não há checkpoint ARM ativo. Se a exclusão não puder ser provada,
+as oito barreiras normais continuam ativas. Se puder, os acessos RAM do frame
+seguem sem checkpoint nem callback entre as palavras. O predicado exige CPU
+marcada como em execução, `current_cpu` igual ao CPU do frame, thread dona e
+`arm_checkpoint == NULL`.
+
+Com o Core reconstruído no grafo Main atual e um novo cliente ligado a esse
+grafo, a campanha mediu 49 janelas de 1 s virtual em sete pares. No fixture
+ARM fechado, o modo combinado chegou à mediana de **2,111233x**; a omissão das
+consultas repetidas acrescentou **1,387%** pareado sobre a variante anterior
+(mediana `15/7 = 1,013873`). As 14 comparações funcionais preservaram CPU,
+RAM, clock, MMIO e o laço de espera contra o Core. Os 48 processos do corpus
+ao vivo também passaram.
+
+Isso confirma a guarda no caminho examinado, mas não promove o fast path ao
+produto: o relatório mantém `productionPromotion=false` e
+`coreSchedulerIntegration=false`. Ainda faltam negativos com MPU ativa e
+dirty/autoinvalidação de código, faults intermediários, frames estendidos,
+Secure/FPU lazy, integração no Scheduler real e throughput IRQ100k medido com
+essa variante. O número de 2,111x é deste fixture, não o fator global 3x. As
+referências históricas foram usadas somente como oráculos/artefatos; os pares
+de velocidade usam o mesmo cliente atual para as variantes comparadas.
+
+[Manifesto v7](execucao/r10-frame-irq-v7/manifesto.json) e pacote de 415
+entradas [evidencias.zip](execucao/r10-frame-irq-v7/evidencias.zip), SHA-256
+`039ad3ce083635f940f6b4e69d0febde9ba19bc7a3660eed34527a366eb8b265`.

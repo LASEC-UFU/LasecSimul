@@ -27,7 +27,9 @@ def main():
     commands=[];artifacts={};functional=[];negative=[];env={k:v for k,v in os.environ.items() if not k.startswith(('LQEMU','LASECSIMUL_'))};env['LASECSIMUL_LQEMU_CLOCK']='rational'
     def run(name,provider,hz,mode,variant,expected=0):
         state=out/(name+'.json');ram=out/(name+'.ram');log=out/(name+'.log')
-        command=list(map(str,[clients['binaries']['live'],native['providers'][provider],a.descriptor.resolve(),hz,mode,variant,state,ram]))
+        client=clients['binaries'].get('live') or clients['binaries'].get('normal')
+        assert client
+        command=list(map(str,[client,native['providers'][provider],a.descriptor.resolve(),hz,mode,variant,state,ram]))
         with log.open('wb') as stream:process=subprocess.run(command,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=100)
         commands.append(dict(name=name,command=command,returncode=process.returncode,expected=expected,log=str(log),sha256=sha(log)));artifacts[str(log)]=sha(log);save(out/'commands.json',commands)
         body=log.read_text(encoding='utf-8',errors='replace');assert process.returncode==expected,(name,body[-2500:])

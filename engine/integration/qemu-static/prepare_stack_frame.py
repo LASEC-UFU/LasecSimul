@@ -23,7 +23,7 @@ def main():
         index=row['name'].split('-')[1];scan=next(x for x in outer['commands'] if x['name']==f'fast-{index}-dependencies');source=compiled_source(row)
         old=next(x for x in native['commands'] if '-c' in x['command'] and compiled_source(x).name==source.name)
         old.update(command=row['command'],dependencies=scan['command'],output=row['command'][row['command'].index('-o')+1],cwd=row['cwd']);changed+=1
-    assert changed==1;native['linkCommand']=next(x['command'] for x in outer['commands'] if x['name']=='fast-link');verify(native)
+    assert changed==3;native['linkCommand']=next(x['command'] for x in outer['commands'] if x['name']=='fast-link');verify(native)
     linked=next(Path(f).resolve() for f in native['linkCommand'] if f.endswith('.def'))
     native['linkInputHashes']={f:h for f,h in native['linkInputHashes'].items() if not f.endswith('.def') or Path(f).resolve()==linked}
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);save(out/'parent-native.json',native)
@@ -55,9 +55,17 @@ def main():
                 tail=replace(tail,match[0],'        if (pop_ok && !stack_frame_pop(cpu,frameptr,mmu_idx,&xpsr,(excret&R_V7M_EXCRET_FTYPE_MASK)!=0)) {\n'+match[0]+'\n        }');body=head+tail
                 body=f'#define LQ_STACK_SKIP_MPU {skipmpu}\n#define LQ_STACK_SKIP_DIRTY {skipdirty}\n'+body
             target=folder/name;target.write_bytes(body.encode());variants[variant].append(dict(original=str(source),source=str(target)))
-    definition=out/'stack.def';definition.write_bytes((linked.read_text()+' lq_test_stack_frame_api @211\n').encode())
+    definition=out/'stack.def';definitionText=linked.read_text()
+    existing=re.findall(r'^\s*lq_test_stack_frame_api\s+@(\d+)\s*$',definitionText,re.M)
+    if existing:
+        assert len(existing)==1
+        extraExports=[]
+    else:
+        extraExports=[dict(name='lq_test_stack_frame_api',ordinal=max(map(int,re.findall(r'@(\d+)',definitionText)))+1)]
+        definitionText+=' '+extraExports[0]['name']+' @'+str(extraExports[0]['ordinal'])+'\n'
+    definition.write_bytes(definitionText.encode())
     files={str(f):sha(f) for f in out.rglob('*') if f.is_file() and f.name!='parent-native.json'}
-    save(out/'plan.json',dict(files=files,variants=variants,privateExtraExports=[dict(name='lq_test_stack_frame_api',ordinal=211)],linkDefinition=str(definition)))
+    save(out/'plan.json',dict(files=files,variants=variants,privateExtraExports=extraExports,linkDefinition=str(definition)))
     save(out/'report.json',dict(passed=True,inputs={str(f.resolve()):sha(f) for f in (a.native,Path(__file__),*[own/name for name in ('stack_frame_api.h','stack_frame.h','stack_frame_memory.inc','stack_frame_instance.inc','stack_frame_engine.inc')])},
         sourceFiles=files,parent=str(out/'parent-native.json'),plan=str(out/'plan.json'),productionPromotion=False))
     print(json.dumps(dict(passed=True,parent=str(out/'parent-native.json'),plan=str(out/'plan.json'))))

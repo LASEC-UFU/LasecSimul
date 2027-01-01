@@ -40,6 +40,17 @@ also reported 24 passing negative controls and no ARM host regressions. GCC's
 existing build tree was reused; MSVC rebuilt in the campaign output. The report
 does not claim board-runtime support.
 
+An ARM-specific continuation was rebuilt against the current Core object graph.
+It checks continuous owner execution and absence of an active checkpoint once
+at frame entry; if either condition fails, the normal per-word checkpoint
+barrier remains. The comparison passed 49 one-second virtual windows, 14 full
+state/trace comparisons and 48 live-corpus processes. Its combined ARM fixture
+median was 2.111233x; this guard contributed 1.387% paired over the previous
+variant. The [v7 manifest](execucao/r10-frame-irq-v7/manifesto.json) records
+`coreSchedulerIntegration=false`, `productionPromotion=false`, and untested MPU
+and code-dirty negatives. The measurement supports this ARM optimization only;
+it does not establish a cross-platform speedup.
+
 ## Globalization gates
 
 1. Keep callback exclusion and terminal-session rules in the shared Core
@@ -52,8 +63,9 @@ does not claim board-runtime support.
    where supported.
 3. Retire checkpoint/rollback from normal production execution only after
    every MMIO, IRQ, timer, DMA and failure path has a continuous exclusion
-   contract with safe cancellation and cleanup. The experimental checkpoint
-   capability remains experimental until that audit and failure matrix pass.
+   contract with safe cancellation and cleanup. The ARM frame experiment proves
+   one owner-run/no-checkpoint interval; it does not retire the experimental
+   checkpoint capability for the product or other architectures.
 4. Put speed selection and wall/virtual clock mapping in the shared scheduler
    contract. Keep hardware frequency parameters at their configured values;
    scale elapsed virtual time and batch work without changing event order.

@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "exec/cpu-all.h"
 #include "stack_frame_api.h"
+#include "arm_checkpoint_barrier.h"
 bool lq_test_stack_frame_allowed(CPUState *);
 int lq_test_stack_frame_config(uint32_t,LqStackFrameStats *);
 static __thread unsigned stack_frame_mode;
@@ -45,9 +46,10 @@ static bool stack_frame_transfer(ARMCPU *cpu,uint32_t addr,ARMMMUIdx mmu_idx,
             address_space_cache_destroy(&cache);goto fallback;
         }
     }
+    const bool checkpointExcluded=(mode&8) && lq_tcg_arm_checkpoint_frame_excluded(cs);
     for(unsigned i=0;i<8;++i){
         MemTxResult tx=MEMTX_OK;uint64_t physical=first.f.phys_addr+4*i;
-        if(!(mode&8))lq_tcg_arm_checkpoint_before_helper_memory(cs,physical,4);
+        if(!checkpointExcluded)lq_tcg_arm_checkpoint_before_helper_memory(cs,physical,4);
         if(write){
             if(mode&2){
                 if(mode&4)stl_le_p(cache.ptr+4*i,words[i]);

@@ -15,11 +15,14 @@ def main():
     if not __debug__:raise SystemExit('Run without -O')
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('build','native','baseline-native','reference','spin-reference','spin-build','output'):p.add_argument('--'+name,type=Path,required=True)
-    p.add_argument('--pairs',type=int,default=7);a=p.parse_args();assert 0<=a.pairs<=7
+    p.add_argument('--pairs',type=int,default=7);p.add_argument('--allow-historical-reference-sources',action='store_true',
+        help='Allow frozen reference reports whose source inputs no longer match the current checkout; still verify every referenced artifact hash')
+    a=p.parse_args();assert 0<=a.pairs<=7
     read=lambda f:json.loads(Path(f).read_text());reports={name:read(getattr(a,name.replace('-','_'))) for name in ('build','native','baseline-native','reference','spin-reference','spin-build')};protected={}
-    for report in reports.values():
+    historical={'baseline-native','reference','spin-reference','spin-build'} if a.allow_historical_reference_sources else set()
+    for name,report in reports.items():
         assert report['passed']
-        for group in ('inputs','protected','artifacts'):
+        for group in (('artifacts',) if name in historical else ('inputs','protected','artifacts')):
             for file,digest in report.get(group,{}).items():assert sha(file)==digest,file;protected[file]=digest
     for path in (a.native,a.baseline_native):verify(read(path.parent/'fast/report.json'))
     base=next(row['candidate'] for row in reports['reference']['functional'] if row['backend']=='exclusive')
@@ -68,7 +71,9 @@ def main():
         protected=protected,artifacts=artifacts,commands=commands,functional=functional,measurements=measurements,
         statistics=dict(medianFactors=medians,comparisons=comparisons),measuredWindows=len(modes)*a.pairs,measuredWindowVirtualNs=1000000000,
         completeCpuRamClockAndMmioCompared=True,spinComparedToCore=True,frameCountersReconciled=True,sameBinary=True,
-        frameAblationsUseSameProvider=True,priorProviderDirectComparison=True,productionPromotion=False,fullAuditComplete=False))
+        frameAblationsUseSameProvider=True,priorProviderDirectComparison=True,
+        historicalReferenceSourcesAllowed=bool(a.allow_historical_reference_sources),
+        historicalReferenceReports=sorted(historical),productionPromotion=False,fullAuditComplete=False))
     print(json.dumps(dict(passed=True,medianFactors=medians,comparisons=comparisons)))
 
 

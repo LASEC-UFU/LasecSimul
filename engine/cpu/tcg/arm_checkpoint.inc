@@ -140,3 +140,8 @@ void lq_tcg_arm_checkpoint_before_helper_memory(CPUState *cpu,uint64_t address,u
     if(s && s->instance->cpu==cpu && !lq_tcg_arm_checkpoint_direct_memory(s->memory,address,size))
         lq_tcg_arm_checkpoint_before_mmio(cpu,0);
 }
+bool lq_tcg_arm_checkpoint_frame_excluded(CPUState *cpu)
+{
+    return cpu && qatomic_read(&cpu->running) && current_cpu==cpu &&
+        qemu_cpu_is_self(cpu) && !arm_checkpoint;
+}

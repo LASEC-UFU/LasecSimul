@@ -86,3 +86,19 @@ retirada de checkpoints experimentais da execucao de producao segue condicionada
 a uma prova equivalente para IRQ, DMA, timers, MMIO, cancelamento e falhas em
 cada perfil. A regra global de velocidade e timestamps esta registrada em
 [EXCLUSAO_CONTINUA_GLOBAL.md](EXCLUSAO_CONTINUA_GLOBAL.md).
+
+## R10 — frame ARM sob exclusão contínua
+
+Uma nova campanha recompilou as quatro variantes do provedor ARM com uma
+consulta de exclusão no início do frame. Com CPU dona executando e sem
+checkpoint ativo, as consultas por palavra são omitidas; fora dessa condição,
+as barreiras existentes permanecem. O Main foi recompilado serialmente e um
+cliente novo foi ligado ao grafo atualizado. Passaram 49 janelas pareadas de
+1 s virtual, 14 comparações completas e 48 processos do corpus. Mediana do
+fixture combinado: 2,111233x; ganho incremental pareado da variante sem
+consultas repetidas: 1,387%.
+
+A alteração segue privada: `productionPromotion=false` e
+`coreSchedulerIntegration=false`. Os negativos de MPU/dirty e alguns estados
+de falha/frames ainda estão abertos. O resultado não substitui o gate de IRQ
+100 kHz nem valida ESP32, AVR, SAM3X8E, FPGA ou CLP. Evidência: [manifesto v7](execucao/r10-frame-irq-v7/manifesto.json) e [pacote](execucao/r10-frame-irq-v7/evidencias.zip).
