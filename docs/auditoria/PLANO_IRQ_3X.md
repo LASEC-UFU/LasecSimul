@@ -648,3 +648,20 @@ estao registrados em R09; a reserva especulativa comum foi implementada e
 testada isoladamente no Scheduler em R10. A ligacao segura ao executor e o
 ganho sustentado continuam pendentes. Esta infraestrutura nao representa ganho
 de desempenho do produto e nao fecha a meta de 3x.
+
+### Eliminacao de leitura duplicada no barramento de memoria
+
+`CheckedMemoryBus::read()` ja traduzia e validava a faixa inteira em RAM
+contigua, depois chamava `lq_memory_read()`, que repetia a busca de pagina e
+permissoes antes de copiar os mesmos bytes. O caminho agora le little-endian
+diretamente do host pointer validado. O guard continua antes da leitura; o
+mapa e imutavel durante a vida do barramento e aliases continuam resolvidos
+pela traducao. A escrita ja usava o ponteiro validado uma unica vez e conserva
+o journal de aliases/invalidation.
+
+Verificacao em MSVC: `checked_memory_bus_test` passou; `checked_st_dma_burst_ip_test`
+passou com 1.113.666 verificacoes. Os executaveis integrados de STM32 DMA e
+USART-DMA foram compilados, mas exigem argumentos de campanha e nao foram
+contados como executados nesta etapa. O caminho esta compartilhado no barramento
+de memoria usado pelo DMA checked; nenhum benchmark de vazao foi feito, logo o
+ganho em IRQ100k ou em outras plataformas ainda nao esta demonstrado.

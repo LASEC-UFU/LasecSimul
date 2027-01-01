@@ -34,7 +34,12 @@ LqMemStatus CheckedMemoryBus::read(uint32_t address,unsigned size,uint32_t& valu
     if(status!=LQ_MEM_OK)return status;
     if(!host)return LQ_MEM_UNMAPPED;
     guardAccess(false);
-    LqMmioResult result{};return lq_memory_read(m_bus.get(),address,size,0,&value,&result);
+    // This bus is bound only to direct memory. translate() already checked
+    // the complete range, permissions and contiguous backing, so calling
+    // lq_memory_read() here would repeat the same page walk before copying.
+    const auto* bytes=static_cast<const uint8_t*>(host);value=0;
+    for(unsigned i=0;i<size;++i)value|=uint32_t(bytes[i])<<(8*i);
+    return LQ_MEM_OK;
 }
 LqMemStatus CheckedMemoryBus::write(uint32_t address,unsigned size,uint32_t value){
     if(!m_bus)return LQ_MEM_UNMAPPED;
