@@ -86,11 +86,16 @@ timestamp diferente. O caminho serial continua disponÃ­vel como
 O perfil do Scheduler em [R11](execucao/r11-global-speed-mixed/scheduler-phase-profile-rational1x.txt)
 mostrou aproximadamente 1,94 ms de parede por iteraÃ§Ã£o e 28,8 us de CPU da
 thread Scheduler; isso indicou espera externa como alvo de investigaÃ§Ã£o, sem
-provar sozinho que todo o tempo estava no GHDL. A mediÃ§Ã£o-base de duas
-instÃ¢ncias foi 0,02955x no processo serial. O cÃ³digo com fan-out compila em
-MSVC Release, mas a verificaÃ§Ã£o de throughput e igualdade de sinais ainda
-aguarda GHDL no `PATH`: o teste real foi pulado neste ambiente. Portanto nÃ£o
-hÃ¡ ganho confirmado ainda.
+provar sozinho que todo o tempo estava no GHDL. A mediÃ§Ã£o-base do fixture de
+duas instÃ¢ncias no processo serial foi 0,029551x. Com fan-out, o teste real
+passou quatro vezes e preservou os resultados funcionais. O throughput foi
+0,048195x, 0,040412x, 0,048943x e 0,047870x (mediana 0,048033x; +62,54% sobre
+a amostra-base; menor repetiÃ§Ã£o +36,75%). Os valores e comandos estÃ£o em
+[R11 FPGA fan-out](execucao/r11-global-speed-mixed/fpga-pipeline-real-ghdl-repeats.txt).
+Ã‰ evidÃªncia inicial de ganho, nÃ£o uma campanha A/B alternada: variaÃ§Ã£o do host
+e da composiÃ§Ã£o dos processos ainda pode influenciar a comparaÃ§Ã£o. O teste
+cobriu duas FPGAs e a matriz de fatores fixos/Livre com mistura FPGA+PLC; nÃ£o
+estabelece throughput global nem ganhos para MCU/Ã¡udio/grÃ¡ficos.
 
 Este padrÃ£o Ã© um caso de aplicaÃ§Ã£o do requisito global: cada adaptador pode
 preparar trabalho para o mesmo horizonte virtual, o Scheduler aguarda a
