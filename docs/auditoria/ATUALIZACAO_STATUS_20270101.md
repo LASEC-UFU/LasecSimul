@@ -46,10 +46,28 @@ Na mesma verificacao, `mcu_scheduler_pacing_sync` passou. O teste com QEMU real
 `mcu_scheduler_pacing_sync_real_qemu` tambem passou uma janela sustentada de
 90 s: o maior intervalo observado sem progresso foi 85 ms, tanto para o MCU
 quanto para `Scheduler::nowNs()`. `audio_out` passou depois de construir o alvo
-Release que nao existia no diretorio. A prova de FPGA real foi marcada como
-skipped porque GHDL nao esta no `PATH`; portanto, ainda nao conta como aceite.
+Release que nao existia no diretorio. A primeira verificacao marcou a prova
+FPGA real como skipped porque GHDL nao estava no `PATH`; o complemento abaixo
+resolveu o ambiente local e repetiu esse teste com GHDL/VPI reais.
 Esses resultados verificam sincronizacao/estabilidade e preservacao funcional,
 nao demonstram throughput de 3,00x nem cobertura integral por plataforma.
+
+### FPGA real e Scheduler global — complemento posterior
+
+O GHDL estava instalado em `C:\SourceCode\tools\msys64\ucrt64\bin`; o CTest
+somente nao herdava esse diretorio no `PATH`. Com o caminho incluido apenas no
+processo de teste, `plc_session_integration` e `fpga_component_real_ghdl`
+passaram juntos em modo verbose. A matriz inclui seis taxas fixas/Livre,
+mudanca de taxa, pausa/retomada e comparacao exata de amostras. O fixture FPGA
+usa GHDL/VPI reais e compara FPGA isolado e circuito FPGA↔PLC sob um Scheduler.
+Log e hashes reproduziveis estao em
+[evidencia R11 FPGA/PLC](execucao/r11-global-speed-mixed/README.md).
+
+O teste composto de tres familias (FPGA+PLC+MCU) ainda nao foi aceito: o QEMU
+disponivel diverge do executavel/diagnostico de clock registrado na campanha
+anterior e o echo MCU nao satisfez as assercoes. Os logs recusados estao
+preservados no mesmo diretorio; eles nao alteram a evidencia positiva FPGA/PLC.
+Fatores solicitados com traces corretos nao sao prova de throughput atingido.
 
 No provider ARM, `arm_runtime.c` e `arm_service.inc` agora reportam o objeto
 `Error` detalhado quando a realizacao de um chip falha. Antes, ambos liberavam

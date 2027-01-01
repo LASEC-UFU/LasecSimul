@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "date": "2027-01-01",
+  "passed": true,
+  "command": "ctest --test-dir core/build -C Release -V -R \"^(plc_session_integration|fpga_component_real_ghdl)$\"",
+  "pathPrefix": "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin",
+  "tests": {
+    "plc_session_integration": "passed",
+    "fpga_component_real_ghdl": "passed"
+  },
+  "rateFactors": [
+    1,
+    1.5,
+    2,
+    2.5,
+    3,
+    0
+  ],
+  "dynamicRateChanges": true,
+  "pauseResume": true,
+  "scope": "Exact virtual timestamps/value equivalence for PLC and real GHDL FPGA; FPGA-alone and bidirectional FPGA/PLC circuit. No MCU combined acceptance or achieved-throughput claim.",
+  "inputs": {
+    "fpgaTest": {
+      "path": "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\fpga_component_real_ghdl_test.exe",
+      "sha256": "dc0774b262044558e520871161eee64a1fbd2c5ff93cd11308fadd842569f377"
+    },
+    "plcTest": {
+      "path": "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\plc_session_integration_test.exe",
+      "sha256": "11cfdbd50d73b53f37d7e85d8f5ab9012f9f999127010fe95cb60869d0b90d03"
+    },
+    "fpgaVpi": {
+      "path": "C:\\SourceCode\\LasecSimul\\fpga\\ghdl-vpi\\build\\win-x64\\lasecsimul_vpi.dll",
+      "sha256": "042204705161aa22afc51913e7f025075555bf96058f50280185657f5784bc1e"
+    },
+    "ghdl": {
+      "path": "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\ghdl.exe",
+      "sha256": "10efe17ed4ce2e6a08b07ac3f9013fa968b740b5deeea0b63d3fb6a43cd5f0d4"
+    },
+    "fpgaTestSource": {
+      "path": "C:\\SourceCode\\LasecSimul\\core\\test\\core\\fpga\\FpgaComponentRealGhdlTest.cpp",
+      "sha256": "83ad58d54dce89ce6961a54204f77e2ea20c7079c66f9be9fbe5bb26b533e3e4"
+    },
+    "plcTestSource": {
+      "path": "C:\\SourceCode\\LasecSimul\\core\\test\\core\\plc\\PlcSessionIntegrationTest.cpp",
+      "sha256": "d738760c5788821653ec6bfd2873c67ee813f050b6e62c267eea541a1f913928"
+    }
+  },
+  "log": {
+    "path": "global-plc-fpga-ctest.log",
+    "sha256": "f0b4452c1e9f7d9e2421fba49f29ab1a0558293e945945923e7c4d56efa15dd6"
+  },
+  "rejectedTrials": [
+    {
+      "name": "fpga-plc-mcu-dynamic-rational",
+      "qemuPath": "C:\\SourceCode\\LasecSimul\\build\\qemu\\windows\\out-arm\\qemu-system-arm.exe",
+      "qemuSha256": "482e60b164981889b7d3de0d4b3125d028c5f007d3d43aee3f376d273ceca5cc",
+      "archivedAcceptedQemuSha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+      "result": "failed clock=rational diagnostic assertion; not accepted"
+    },
+    {
+      "name": "fpga-plc-mcu-dynamic-legacy",
+      "result": "failed MCU echo assertion; not accepted"
+    }
+  ]
+}
