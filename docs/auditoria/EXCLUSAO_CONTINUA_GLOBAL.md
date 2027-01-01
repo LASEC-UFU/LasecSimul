@@ -25,6 +25,21 @@ cannot sustain the requested rate.
 are refused with `-EBUSY`. This closes a gap where AVR scheduler execution ran
 through the step API and could otherwise permit callback re-entry.
 
+The guard is owned by the shared `CheckedCpuSession` boundary, so checked
+providers using that boundary inherit it; it is not an AVR- or ARM-specific
+optimization. The active-run flag is inspected only after the owner-thread
+check. A foreign `close()` is therefore refused with `-EPERM` before it reads
+owner-only run state, and checkpoint entry points use the same owner-then-active
+gate. This avoids an unsynchronized read of the non-atomic run flag and gives
+callback exclusion one ordering rule across APIs.
+
+Normal checked execution does not create or resolve a checkpoint. Checkpoint
+capabilities remain optional experimental APIs for explicit experiments; they
+are not part of the production continuous run path. Removing those capabilities
+or promoting checkpoint-free batching globally still requires lifecycle,
+MMIO, IRQ, timer, DMA and failure evidence for every backend. The shared guard
+does not prove that arbitrary future work can run ahead safely.
+
 The AVR callback regression now attempts checkpoint creation, IRQ mutation and
 session close from an MMIO read callback. The three operations must all return
 `-EBUSY`; the normal read/write/IRQ/cancel result and event timestamps must
@@ -85,11 +100,13 @@ it does not establish a cross-platform speedup.
    reset, change IRQ state, checkpoint or release mapped storage while the
    native executor is active. Test valid and refused paths on GCC and MSVC
    where supported.
-3. Retire checkpoint/rollback from normal production execution only after
+3. Retire checkpoint/rollback APIs from experimental status only after
    every MMIO, IRQ, timer, DMA and failure path has a continuous exclusion
    contract with safe cancellation and cleanup. The ARM frame experiment proves
    one owner-run/no-checkpoint interval; it does not retire the experimental
-   checkpoint capability for the product or other architectures.
+   checkpoint capability for the product or other architectures. Until then,
+   keep the normal checked path checkpoint-free and experiments behind their
+   capability gate.
 4. Put speed selection and wall/virtual clock mapping in the shared scheduler
    contract. Keep hardware frequency parameters at their configured values;
    scale elapsed virtual time and batch work without changing event order.

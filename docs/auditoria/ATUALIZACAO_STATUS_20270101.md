@@ -109,3 +109,9 @@ de falha/frames ainda estão abertos. O resultado não substitui o gate de IRQ
 A campanha repetida a partir do preparador idempotente passou 49 janelas, 14 compara??es funcionais completas e 48 regress?es. A mediana do fixture combinado foi 1,955424x. O ganho pareado do guard sobre a variante anterior foi 0,848%, com dois pares negativos; a campanha v7 havia medido 2,111233x e 1,387%. Esse incremento ? pequeno e varia com o host.
 
 A receita agora recomp?e quatro provedores, substitui o helper existente sem duplicar includes/exports e mant?m a barreira normal quando o predicado cont?nuo n?o vale. A promo??o segue bloqueada por MPU/dirty negativos, falhas de frame e aus?ncia de integra??o ao Scheduler de produto. Evid?ncia atual: [manifesto v8](execucao/r10-frame-irq-v8/manifesto.json) e [pacote](execucao/r10-frame-irq-v8/evidencias.zip).
+
+## Guarda contínua comum — correção de ordem de acesso
+
+O limite compartilhado `CheckedCpuSession` foi ajustado para validar a thread proprietária antes de ler o estado não atômico de execução ativa. `close()` de uma thread externa agora retorna `-EPERM` sem observar esse estado; as entradas de checkpoint usam o gate comum owner-then-active. O caminho checked normal continua sem criar/recuperar checkpoint. Isso vale para quem usa o adaptador compartilhado e não habilita o executor ARM experimental nem declara suporte de F411, ESP32, SAM3X, FPGA ou CLP.
+
+Validação desta alteração: `cmake --build core/build --target lqemu_checked_host --config Debug --parallel 2` passou. `npm run build:core` configurou o projeto e compilou a biblioteca, mas o build amplo foi interrompido ao começar a compilar dezenas de executáveis não relacionados; nenhum teste foi executado. Falta uma regressão específica da corrida cross-thread e a matriz de reentrada/falha por backend antes de ampliar o aceite.

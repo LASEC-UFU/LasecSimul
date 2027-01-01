@@ -18,6 +18,7 @@ como referência para estudos futuros, incluindo resultados negativos e limites.
 | D07 | atual imposta pelo usuário | ferramenta especializada MCU; F411/LX6/LX7/ATmega/SAM prioritários; auditoria antes de refatoração |
 | D08 | proposta | estratégia C e contrato de sessão antes de ampliar cleanup; exige parecer independente, não implementada |
 | D09 | proposta | AVR decidido por experimento, ARM/Xtensa TCG provisório; nenhuma comparação nova aprova um interpretador AVR |
+| D10 | implementação compartilhada, sem aceite de desempenho | exclusão de callback fica em `CheckedCpuSession`, antes da fronteira dos backends; validação do owner precede leitura do estado de execução, e o caminho checked normal não usa checkpoint. A correção de `close` remove leitura cross-thread do flag não atômico. Não promove batching, checkpoint experimental ou suporte de plataforma; exige matriz de callback/falha por backend. Ver [EXCLUSAO_CONTINUA_GLOBAL.md](EXCLUSAO_CONTINUA_GLOBAL.md). |
 
 ## Tentativas, problemas e conhecimento recuperável
 
