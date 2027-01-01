@@ -42,7 +42,7 @@ def main():
             for driver in ('main','worker'):
                 name=compiler+'-'+case['name']+'-'+driver
                 text=run(name,[build/'session.exe',native['provider'],case['descriptor'],a.cold_manifest.parent/(case['name']+'.elf'),case['signature'],case['zeroWord'],case['afterWaiti'],16 if case['model']=='esp32s3' else 15,driver],env,60)
-                assert 'XTENSA CORE SESSION model='+case['cpuModel'] in text and 'idle=101 break=1 watch=1 clock=exact leases=retired restart=refused' in text
+                assert 'XTENSA CORE SESSION model='+case['cpuModel'] in text and 'idle=101 break=1 watch=1 mmioReentry=blocked foreignClose=blocked clock=exact leases=retired restart=refused' in text
                 runs.append(dict(name=name,passed=True,compiler=compiler,model=case['cpuModel'],entry=case['entry'],driver=driver,log=name+'.log',logSha256=sha(out/(name+'.log'))))
         artifacts[str(build/'session.exe')]=sha(build/'session.exe')
     for path,digest in inputs.items():assert sha(path)==digest,path

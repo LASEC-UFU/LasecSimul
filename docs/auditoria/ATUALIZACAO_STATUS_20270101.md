@@ -117,7 +117,7 @@ O limite compartilhado `CheckedCpuSession` foi ajustado para validar a thread pr
 Validação desta alteração: `cmake --build core/build --target checked_cpu_scheduler_test --config Debug --parallel 2` passou. O teste executado com o provider ARM da campanha MMIO possuído e descritor STM32F411 verificou reentrada no callback (`-EBUSY`), close externo (`-EPERM`) e o trace esperado. `npm run build:core` configurou o projeto e compilou a biblioteca, mas o build amplo foi interrompido ao começar a compilar dezenas de executáveis não relacionados. Falta a matriz de reentrada/falha por backend e uma prova com ThreadSanitizer antes de ampliar o aceite.
 
 
-## Guarda compartilhada: evidencia F411 e SAM3X
+## Guarda compartilhada: evidencia AVR, ARM e Xtensa
 
 A ordem de validacao da sessao foi corrigida no adaptador comum: a thread
 proprietaria e verificada antes de ler o estado nao atomico de execucao ativa.
@@ -128,10 +128,17 @@ e MSVC; 4, 12 e 84 MHz; ELF e BIN; sessoes exclusiva e de servico; owner na
 thread principal e em worker. Foram concluidas 96 epocas de firmware. Cada
 callback confirmou `callbackReentryBlocked=1` e `foreignCloseBlocked=1`.
 
-Evidencia: [manifesto SAM3X](execucao/r10-sam3x-global-guard/manifesto.json)
-e [pacote](execucao/r10-sam3x-global-guard/evidencias.zip). Isso amplia uma
-garantia no Core compartilhado, mas so exercita dois provedores ARM. Nao fecha
-a aceitacao completa SAM3X/Arduino Due, nao valida Xtensa, AVR, FPGA, CLP ou
-todas as familias de perifericos, e nao mede desempenho. A meta global de
-velocidade permanece aberta; a matriz exata de plataformas e os gates da
-auditoria principal continuam sendo a fonte de aceite.
+Em Xtensa, o firmware executou um load/store real na palavra remapeada como
+MMIO. Os callbacks verificaram reentrada `cycles()` recusada com `-EBUSY` e
+fechamento por thread externa recusado com `-EPERM`. Passaram 16 sessoes em
+LX6/ESP32 e LX7/ESP32-S3, entradas ELF pares/impares, GCC/MinGW e MSVC, owner
+main/worker. O loader atual passou 87 casos e quatro planos nativos.
+
+Evidencia: [manifesto SAM3X](execucao/r10-sam3x-global-guard/manifesto.json),
+[pacote SAM3X](execucao/r10-sam3x-global-guard/evidencias.zip),
+[manifesto Xtensa](execucao/r10-xtensa-global-guard/manifesto.json) e
+[pacote Xtensa](execucao/r10-xtensa-global-guard/evidencias.zip). Junto da
+campanha AVR ja registrada, isso amplia prova da guarda compartilhada em AVR,
+ARM e Xtensa; nao fecha placa/perifericos completos, FPGA/CLP nem throughput.
+A meta global de velocidade permanece aberta; a matriz exata de plataformas e
+os gates da auditoria principal continuam sendo a fonte de aceite.

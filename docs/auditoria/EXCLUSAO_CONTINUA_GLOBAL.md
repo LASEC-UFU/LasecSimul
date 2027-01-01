@@ -116,6 +116,29 @@ not establish throughput, complete SAM3X/Arduino Due acceptance, or callback
 coverage for Xtensa, AVR, FPGA, PLC, DMA and every device family. The global
 speed target and checkpoint retirement gates remain open.
 
+## Xtensa LX6/LX7 callback matrix (2027-01-01)
+
+The checked Xtensa session fixture now maps the firmware signature word as
+real MMIO. Its guest load and store enter the provider host callbacks. Each
+callback verifies same-thread `cycles()` reentry is refused with `-EBUSY`
+without changing the output buffer, and foreign-thread `close()` is refused
+with `-EPERM`. The original value, store result, watchpoint, instruction
+count, clock, storage lease and teardown assertions remain active.
+
+The rebuilt native provider passed 16 session processes: LX6/ESP32 and
+LX7/ESP32-S3, even and odd ELF entry, GCC/MinGW and MSVC, and owner on the main
+thread or a worker. The cold loader separately passed 87 cases with four native
+plans. See [`r10-xtensa-global-guard/manifesto.json`](execucao/r10-xtensa-global-guard/manifesto.json)
+and [`evidencias.zip`](execucao/r10-xtensa-global-guard/evidencias.zip).
+Seven changed native units were rebuilt against current source hashes in an
+isolated provider copy; the previous provider and archived evidence were left
+untouched.
+
+Together, the shared guard now has callback evidence in AVR, F411/SAM3X ARM,
+and Xtensa LX6/LX7. These are checked session paths, not full board acceptance.
+They do not prove throughput or coverage of every Xtensa peripheral, DMA,
+FPGA, PLC, audio or graphics. The global speed and full audit gates remain open.
+
 ## Globalization gates
 
 1. Keep callback exclusion and terminal-session rules in the shared Core

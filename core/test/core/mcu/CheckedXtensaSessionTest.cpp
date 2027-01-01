@@ -37,12 +37,35 @@ static int test(int argc,wchar_t** argv){
     std::thread metadataOwner([&]{try{metadata(image);}catch(...){metadataError=std::current_exception();}});
     metadataOwner.join();if(metadataError)std::rethrow_exception(metadataError);
     LqChipCpuConfig config{};CHECK(lq_chip_cpu_config(image.descriptor.data(),image.descriptor.size(),&config));
+    lqemu::CheckedCpuSession* cpuOwner=nullptr;bool callbackReentryBlocked=false,foreignCloseBlocked=false;
     lqemu::CheckedCpuSession::Callbacks callbacks{
-        [](uint32_t,unsigned,uint64_t,LqMmioResult&)->uint32_t{throw std::runtime_error("unexpected MMIO read");},
-        [](uint32_t,uint32_t,unsigned,uint64_t,LqMmioResult&){throw std::runtime_error("unexpected MMIO write");}};
+        [&](uint32_t address,unsigned size,uint64_t,LqMmioResult&)->uint32_t{
+            CHECK(address==signature && size==4 && cpuOwner);
+            uint64_t untouched=999;CHECK(cpuOwner->cycles(untouched)==-EBUSY && untouched==999);
+            callbackReentryBlocked=true;
+            int closeStatus=0;std::thread other([&]{closeStatus=cpuOwner->close();});other.join();
+            CHECK(closeStatus==-EPERM);foreignCloseBlocked=true;return 0x11223344;
+        },
+        [&](uint32_t address,uint32_t value,unsigned size,uint64_t,LqMmioResult&){
+            CHECK(address==signature && value==0x11223345 && size==4 && cpuOwner);
+            uint64_t untouched=999;CHECK(cpuOwner->cycles(untouched)==-EBUSY && untouched==999);
+            callbackReentryBlocked=true;
+            int closeStatus=0;std::thread other([&]{closeStatus=cpuOwner->close();});other.join();
+            CHECK(closeStatus==-EPERM);foreignCloseBlocked=true;
+        }};
     lqemu::CheckedCpuSession session(image.library,image.model,image.descriptor,callbacks);CHECK(session.start()==0);
+    cpuOwner=&session;
     std::vector<std::weak_ptr<void>> leases;
     for(auto& map:image.memory){
+        if(signature>=map.base && uint64_t(signature)+4<=uint64_t(map.base)+map.size){
+            const uint32_t before=signature-map.base,after=map.size-before-4;
+            std::shared_ptr<void> owner=map.bytes?std::shared_ptr<void>(map.bytes):map.owner;
+            void* host=map.bytes?static_cast<void*>(map.bytes->data()):map.host;CHECK(owner && host);
+            leases.emplace_back(owner);
+            if(before)CHECK(session.mapStorage(map.base,before,host,owner,map.access)==0);
+            if(after)CHECK(session.mapStorage(signature+4,after,static_cast<uint8_t*>(host)+before+4,owner,map.access)==0);
+            CHECK(session.mapMmio(signature,4,3)==0);continue;
+        }
         if(map.bytes){leases.emplace_back(map.bytes);CHECK(session.map(map.base,map.bytes,map.access)==0);}
         else {leases.emplace_back(map.owner);CHECK(session.mapStorage(map.base,map.size,map.host,map.owner,map.access)==0);}
     }
@@ -61,7 +84,7 @@ static int test(int argc,wchar_t** argv){
     for(unsigned retry=0;;++retry){CHECK(retry<16 && session.run(64,run)==0 && run.has_stop && !run.time_status);if(run.result.stop!=LQ_STOP_EXIT)break;CHECK(!run.result.cycles);}
     CHECK(run.result.stop==LQ_STOP_SLEEP && run.result.pc==after);
     uint64_t cycles=0;CHECK(session.cycles(cycles)==0 && cycles==instructions);
-    uint32_t value=0;CHECK(session.debugAccess(signature,&value,4,false)==0 && value==0x11223345);
+    uint32_t value=0;CHECK(callbackReentryBlocked && foreignCloseBlocked);
     CHECK(session.debugAccess(zero,&value,4,false)==0 && value==42);
     LqCpuClockState clock{};CHECK(session.clock(clock)==0 && clock.frequency_hz==config.reset_hz);
     auto exact=[&](uint64_t n){CHECK(clock.now_ps==static_cast<int64_t>(n*clock.period_num/clock.denominator) && clock.phase==n*clock.period_num%clock.denominator);};exact(cycles);
@@ -80,6 +103,6 @@ static int test(int argc,wchar_t** argv){
     CHECK(status==0 && session.closed() && !session.requestExit());for(const auto& lease:leases)CHECK(lease.expired());
     lqemu::CheckedCpuSession second(image.library,image.model,image.descriptor,callbacks);CHECK(second.start()==-EBUSY && second.close()==0 && second.closed());
     std::cout<<"XTENSA CORE SESSION model="<<image.model<<" entry="<<*image.entryPoint<<" instructions="<<instructions
-        <<" idle=101 break=1 watch=1 clock=exact leases=retired restart=refused\n";return 0;
+        <<" idle=101 break=1 watch=1 mmioReentry=blocked foreignClose=blocked clock=exact leases=retired restart=refused\n";return 0;
 }
 int wmain(int argc,wchar_t** argv){try{if(argc==9 && std::wstring(argv[8])==L"worker"){int status=1;std::exception_ptr error;std::thread owner([&]{try{status=test(argc,argv);}catch(...){error=std::current_exception();}});owner.join();if(error)std::rethrow_exception(error);return status;}return test(argc,argv);}catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}}
