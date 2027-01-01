@@ -42,6 +42,15 @@ dinamica, pausas e preservacao dos timestamps para PLC e sinais/medidores.
 Essa evidencia confirma somente esses consumidores; nao aprova ESP32, AVR,
 SAM3X, FPGA, IRQ/DMA, audio/graficos nem a taxa atingida em cargas pesadas.
 
+Na mesma verificacao, `mcu_scheduler_pacing_sync` passou. O teste com QEMU real
+`mcu_scheduler_pacing_sync_real_qemu` tambem passou uma janela sustentada de
+90 s: o maior intervalo observado sem progresso foi 85 ms, tanto para o MCU
+quanto para `Scheduler::nowNs()`. `audio_out` passou depois de construir o alvo
+Release que nao existia no diretorio. A prova de FPGA real foi marcada como
+skipped porque GHDL nao esta no `PATH`; portanto, ainda nao conta como aceite.
+Esses resultados verificam sincronizacao/estabilidade e preservacao funcional,
+nao demonstram throughput de 3,00x nem cobertura integral por plataforma.
+
 No provider ARM, `arm_runtime.c` e `arm_service.inc` agora reportam o objeto
 `Error` detalhado quando a realizacao de um chip falha. Antes, ambos liberavam
 o erro e deixavam disponivel apenas o status numerico, como o `-135` observado
