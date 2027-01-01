@@ -33,6 +33,16 @@ para outro subsistema ou para o produto completo.
 
 ## Como aplicar em outra funcionalidade
 
+**G11 — Entrar uma vez no dono e reutilizar sincronização sob invalidação.**
+[Combinação medida](../auditoria/DONO_PERSISTENTE_R10.md): 1,748643x, razão
+pareada 1,026227; entrada isolada sem vantagem consistente. Experimental ARM,
+API privada 210. Outros backends e grupos FPGA/CLP são candidatos ao padrão;
+a reutilização exige provar que IRQ/consultas não alteram tempo/timers, invalidar
+antes de run e após idle, limitar a sequência e interromper na revogação.
+Não aplicar o cache a produtores externos ou suprimir sincronizações por
+semelhança de nomes. Sem generalização no produto; casos negativos e limites
+estão preservados para estudos futuros.
+
 Estudo adicional: [perfil de exceções do domínio](../auditoria/PERFIL_EXCECOES_DOMINIO_R10.md),
 29 fases, seis processos equivalentes ao Core. Evidência e plano de combinar
 entrada persistente no dono com redução do custo do frame estão registrados.

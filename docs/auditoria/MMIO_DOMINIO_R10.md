@@ -1,5 +1,9 @@
 # MMIO do domínio sem saída intermediária — R10
 
+Continuação: [entrada persistente e sincronização reutilizada](DONO_PERSISTENTE_R10.md)
+mediram 1,748643x no domínio fechado. O resultado abaixo pertence à etapa de
+MMIO; a continuação mantém 3x e a integração ao produto pendentes.
+
 O domínio CPU/timer chegou a **1,692973x**, razão pareada **5,102399** sobre o
 Core atual no fixture fechado. A mudança desta etapa é permitir que o acesso
 MMIO termine no mesmo dono, atualizando a IRQ e restringindo a concessão antes

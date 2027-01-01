@@ -1,5 +1,13 @@
 # Execução da proposta auditada
 
+R10: [entrada persistente + sincronização reutilizada](DONO_PERSISTENTE_R10.md)
+atingiu **1,748643x**, ganho pareado **2,6227%** sobre chamadas públicas no mesmo
+cliente/provedor fechado. Entrada isolada sem vantagem consistente; combinação
+medida diretamente, 42 janelas em duas durações. Estado completo/MMIO e laço
+ocupado iguais ao Core, controles de contexto/saída, 48 regressões, API 208 e
+BusFault público/persistente passaram. Uma unidade nativa por variante, 721
+reutilizadas. API 210 privada; sem promoção. 3x e auditoria integral abertos.
+
 R10: o [perfil interno de exceções](PERFIL_EXCECOES_DOMINIO_R10.md) passou em
 seis processos, duas cadências, com estado completo e MMIO iguais ao Core.
 Sete unidades recompiladas por variante, 715 reutilizadas. Empilhamento e

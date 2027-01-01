@@ -1,5 +1,9 @@
 # Perfil de exceções no domínio CPU/timer — R10
 
+Continuação implementada: [entrada persistente e sincronizações](DONO_PERSISTENTE_R10.md),
+1,748643x no domínio fechado, ganho pareado 2,6227% para a combinação. A entrada
+isolada não apresentou vantagem consistente. O frame em bloco segue pendente.
+
 O resultado sem instrumentação continua sendo **1,692973x** no experimento
 fechado de [MMIO possuído](MMIO_DOMINIO_R10.md). Esta campanha localiza custos
 internos; não constitui uma nova medição de velocidade nem promoção ao produto.
