@@ -615,3 +615,36 @@ o executor precisa estacionar/cancelar antes de callbacks que exigem o estado
 aceito, ou usar um staging privado de entradas com revogacao e replay. A
 primitiva limita-se ao `runUntil` que a iniciou e faz rollback se esse alvo nao
 for alcancado; ela ainda nao resolve essa fronteira de propriedade.
+
+## Regra de generalizacao para toda a simulacao
+
+O fator de velocidade e global e pertence ao Scheduler. A taxa virtual pedida
+nao altera clocks internos, frequencias configuradas, quantidade de IRQs,
+amostras, timestamps nem a ordem observavel dos eventos. `Livre` remove a
+espera pelo relogio de parede; nao autoriza saltar trabalho, descartar eventos
+ou esconder backlog. Essa regra vale para MCU/ESP32, FPGA, CLP, DMA, audio,
+graficos, instrumentos e futuras plataformas.
+
+O atual gargalo de IRQ100k foi medido num executor LQEMU ARM e nao deve ser
+apresentado como gargalo equivalente de todas as plataformas. A primitiva de
+reserva/rollback no Scheduler e compartilhavel, mas continua sem consumidor no
+executor de produto. Para conectar qualquer backend, a fronteira precisa
+receber entradas em staging durante a reserva, invalidar a janela ao surgir
+entrada concorrente e aplicar/reexecutar essa entrada no instante aceito. Um
+backend nao pode contornar `AcceptedAccessView` nem expor RAM/estado privado a
+callbacks de outro componente.
+
+Cada otimizacao deve identificar separadamente: (1) trabalho amortizado dentro
+do backend, (2) trabalho comum removido do Scheduler/Core, (3) estado aceito
+preservado, (4) taxa realizada por subsistema e (5) custo de backpressure e
+renderizacao. O aceite transversal compara timestamps, ordem, contagem e
+conteudo sob fatores fixos, `Livre`, troca dinamica, pausa e entrada durante
+execucao. Reutilizar um ganho do caminho comum e obrigatorio quando a mesma
+fronteira existe em outros participantes; nao extrapolar resultado medido num
+backend para outro sem medir sua taxa.
+
+Estado: contrato global de velocidade e cobertura funcional multiplataforma
+estao registrados em R09; a reserva especulativa comum foi implementada e
+testada isoladamente no Scheduler em R10. A ligacao segura ao executor e o
+ganho sustentado continuam pendentes. Esta infraestrutura nao representa ganho
+de desempenho do produto e nao fecha a meta de 3x.
