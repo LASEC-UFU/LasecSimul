@@ -482,4 +482,8 @@ abertos. Meta integral ativa.
 
 ### Escala temporal global
 
-A escala deve pertencer ao relogio virtual e ao coordenador temporal comuns do LasecSimul, nao a uma opcao exclusiva do LQEMU. FPGA, CLP, ESP32 e futuros alvos consomem o mesmo contrato: 1,00x, 1,50x, 2,00x, 2,50x, 3,00x e Livre. Frequencias configuradas e ordem/instantes virtuais de IRQ, DMA, audio, graficos e outros eventos permanecem iguais; Livre representa o maior throughput sustentavel medido no host e precisa mostrar o fator efetivamente atingido.
+A base global ja existe no Scheduler central: `setRealTimeRate()` limita o avanco do relogio virtual da simulacao inteira, enquanto a extensao expoe 1,00x, 1,50x, 2,00x, 2,50x, 3,00x e Livre. A barra de status separa fator solicitado e taxas medidas do circuito e do MCU. A selecao tambem desativa `targetStepUs`, para o piso de duracao dos ciclos nao competir com a velocidade pedida. O contrato permanece no tempo virtual comum do Core; nao se deve criar pacing isolado por LQEMU, FPGA ou CLP.
+
+O requisito abrange LQEMU/STM32, ESP32, FPGA, CLP e futuros alvos: frequencias configuradas e ordem/instantes virtuais de IRQ, DMA, audio, graficos e demais observaveis permanecem iguais. Livre solicita avanco sem teto de pacing; o fator realmente atingido depende do host e deve ser medido. O modo legado de temporizacao ESP32 com dilatacao de instrucoes nao satisfaz o contrato; o modo exato e o padrao.
+
+O que ainda precisa ser provado e a adesao de cada backend e caminho de execucao ao mesmo relogio, inclusive workers nativos, lockstep, pausa/retomada e entrada concorrente. Validar equivalencia temporal por plataforma e peripheral, e medir fator atingido com carga representativa. A existencia do controle na UI e do limite no Scheduler nao prova 3x, nem cobertura completa de hardware.
