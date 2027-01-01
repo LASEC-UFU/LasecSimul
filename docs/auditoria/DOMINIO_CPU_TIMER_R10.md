@@ -1,5 +1,10 @@
 # CPU e timer no mesmo domínio temporal — R10
 
+Continuidade: o [MMIO agora pode terminar dentro do domínio](MMIO_DOMINIO_R10.md),
+com IRQ e retração de concessão verificadas. O novo piloto mediu 1,692973x e
+razão 5,102399 sobre o Core, ainda sem integração/reserva/rollback gerais.
+Os dados abaixo conservam a etapa anterior, com duas chamadas run por IRQ.
+
 **A mudança de coordenação mostrou ganho grande no fixture fechado:** 1,423660x,
 razão pareada **4,306719** sobre o Core atual. A frequência configurada permanece
 16 MHz. Ainda não é 3x nem desempenho do produto com circuito, solver, interface

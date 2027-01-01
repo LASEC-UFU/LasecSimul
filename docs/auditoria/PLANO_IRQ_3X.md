@@ -1,5 +1,13 @@
 # Prioridade: IRQ100k de aproximadamente 0,3x para 3,0x
 
+[MMIO concluído no domínio](MMIO_DOMINIO_R10.md): **1,692973x** e **5,102399**
+pareado sobre o Core, no fixture fechado. Ganho direto de 19,06% ao retirar a
+saída MMIO intermediária; uma chamada run por IRQ. IRQ/novo deadline, laço
+ocupado, snapshot integral, BusFault e compatibilidade foram verificados.
+Restam cerca de 1,8 vez de throughput até 3x, além da reserva, rollback e
+publicação correta no produto. Medir idle/IRQ/modelos/entrada nativa antes da
+próxima mudança. A auditoria integral permanece aberta.
+
 [Nova prova de domínio CPU/timer](DOMINIO_CPU_TIMER_R10.md): **1,423660x**,
 **4,306719** pareado sobre o Core no circuito fechado. Mesmos modelos reais,
 frequência, firmware e timestamps; snapshot integral/BusFault/controles/regressão

@@ -1,5 +1,14 @@
 # Execução da proposta auditada
 
+R10: [MMIO do domínio sem saída intermediária](MMIO_DOMINIO_R10.md) atingiu
+**1,692973x**, razão pareada **5,102399** sobre o Core no fixture fechado.
+Mesma CPU/modelos/timestamps/snapshot integral; duas chamadas run por IRQ
+viraram uma. Comparação direta: **19,06%**, mesmo executável/provedor. Laço
+ocupado com grant 1.024, dois controles de IRQ/limite, BusFault, 48 regressões e
+três processos da API 208 passaram. Export 209 novo, anteriores preservados.
+35 janelas medidas. Sem reserva/rollback do domínio no produto; não promover.
+Próximo: perfil do custo restante e integração das garantias. 3x segue aberto.
+
 R10: [CPU e timer no mesmo domínio temporal](DOMINIO_CPU_TIMER_R10.md) mediram
 **1,423660x**, razão pareada **4,306719** sobre o Core atual no fixture fechado.
 Os mesmos modelos reais timer/RCC e firmware conservam RAM, registradores,
