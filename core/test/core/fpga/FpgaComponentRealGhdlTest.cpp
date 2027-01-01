@@ -435,6 +435,15 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                     if(mixedAudio)mixedAudio->pump(*mcuPtr);
                     std::this_thread::sleep_for(std::chrono::milliseconds(1));
                 }
+                if (completed.load(std::memory_order_acquire) < count) {
+                    std::fprintf(stderr,
+                        "MIXED_SAMPLE_TIMEOUT requested=%u completed=%u coreNs=%llu mcuNs=%llu running=%d paused=%d guest=%d plc=%d\n",
+                        count, completed.load(std::memory_order_acquire),
+                        static_cast<unsigned long long>(scheduler.nowNs()),
+                        static_cast<unsigned long long>(mcuPosition().value_or(0)),
+                        scheduler.isRunning(), scheduler.isPaused(),
+                        mcuPtr && mcuPtr->firmwareRunning(), plcIndex.has_value());
+                }
                 return completed.load(std::memory_order_acquire) >= count;
             };
             if(consumerFence) {

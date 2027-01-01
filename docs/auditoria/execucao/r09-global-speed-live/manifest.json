@@ -1,0 +1,188 @@
+{
+  "schema": 1,
+  "passed": true,
+  "scope": "Real GHDL FPGA + PLC and checked STM32F411 + FPGA + PLC, plus audio capture at 44.1/48 kHz. Not an achieved-throughput benchmark or GUI-rendering acceptance.",
+  "clock": "rational ps; configured device clocks and exact virtual event timestamps preserved",
+  "factors": [
+    1,
+    1.5,
+    2,
+    2.5,
+    3,
+    0
+  ],
+  "checkedF411FpgaPlc": {
+    "factor-1.log": {
+      "samples": 8,
+      "timestampsNs": [
+        105000001,
+        205000001,
+        305000001,
+        405000001,
+        505000001,
+        605000001,
+        705000001,
+        805000001
+      ],
+      "mcuPlcFpgaAgreement": true
+    },
+    "factor-1_5.log": {
+      "samples": 8,
+      "timestampsNs": [
+        105000001,
+        205000001,
+        305000001,
+        405000001,
+        505000001,
+        605000001,
+        705000001,
+        805000001
+      ],
+      "mcuPlcFpgaAgreement": true
+    },
+    "factor-2.log": {
+      "samples": 8,
+      "timestampsNs": [
+        105000001,
+        205000001,
+        305000001,
+        405000001,
+        505000001,
+        605000001,
+        705000001,
+        805000001
+      ],
+      "mcuPlcFpgaAgreement": true
+    },
+    "factor-2_5.log": {
+      "samples": 8,
+      "timestampsNs": [
+        105000001,
+        205000001,
+        305000001,
+        405000001,
+        505000001,
+        605000001,
+        705000001,
+        805000001
+      ],
+      "mcuPlcFpgaAgreement": true
+    },
+    "factor-3.log": {
+      "samples": 8,
+      "timestampsNs": [
+        105000001,
+        205000001,
+        305000001,
+        405000001,
+        505000001,
+        605000001,
+        705000001,
+        805000001
+      ],
+      "mcuPlcFpgaAgreement": true
+    },
+    "factor-0.log": {
+      "samples": 8,
+      "timestampsNs": [
+        105000001,
+        205000001,
+        305000001,
+        405000001,
+        505000001,
+        605000001,
+        705000001,
+        805000001
+      ],
+      "mcuPlcFpgaAgreement": true
+    },
+    "dynamic-speed-switch.log": {
+      "samples": 8,
+      "timestampsNs": [
+        105000001,
+        205000001,
+        305000001,
+        405000001,
+        505000001,
+        605000001,
+        705000001,
+        805000001
+      ],
+      "rateSequenceAfterSamples": [
+        1.5,
+        2,
+        2.5,
+        3,
+        0,
+        1.5,
+        1
+      ]
+    }
+  },
+  "fpgaPlcPureMatrix": "CTest passed: 1x reference, 1.5x/2x/2.5x/3x/Livre equality and dynamic switch",
+  "audio": {
+    "runs": 24,
+    "sampleRatesHz": [
+      44100,
+      48000
+    ],
+    "rowsPerEpoch": {
+      "44100": 11026,
+      "48000": 12001
+    },
+    "sha256ByRate": {
+      "44100": "f0a9b87136d79daaa41ad39a1a2521aae8cd5095d84dc837315bc720e025b476",
+      "48000": "50e615856bacde07e7c9248eab9edd1f36be4bec1a1f927f207a3505bf255599"
+    },
+    "sameHashAcrossAllFactors": true,
+    "backpressureObserved": true
+  },
+  "attainedRateMeasured": false,
+  "logs": [
+    "factor-1.log",
+    "factor-1_5.log",
+    "factor-2.log",
+    "factor-2_5.log",
+    "factor-3.log",
+    "factor-0.log",
+    "dynamic-speed-switch.log",
+    "factor-1.00x-idle-horizon.log",
+    "fpga-plc-matrix-ctest.log",
+    "audio-capture-matrix.log",
+    "scope-series-real-core.log"
+  ],
+  "inputsSha256": {
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\f411.elf": "54e90ce8a7475975cca4b13712f98f96082063191c608affc1f4baade7d305d6",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\stm32f411ce.lqchip": "4cf2edcdc87858ad90b46b2bf90c4c7fe3b29d1932022c7c1528caeda461e350",
+    "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\fpga_component_real_ghdl_test.exe": "ef1fc57608b30d56e5f287796babd86c563d151ae246a1eb8d78ef47044370e5",
+    "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\audio_capture_test.exe": "a811d625926d8c8409cfcee00fae1497005498413fee8dd0799d2b3f89cbedec",
+    "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\core_bootstrap_test.exe": "cc6043dc16f31a3c99950db5128e108e0b325ac4e62b42008e4789ded1bf6f5b",
+    "C:\\SourceCode\\LasecSimul\\build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll": "1bfd9b84568344ec81802af50acc596e63f0e36709c0719913593d77377f8172",
+    "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\ghdl.exe": "10efe17ed4ce2e6a08b07ac3f9013fa968b740b5deeea0b63d3fb6a43cd5f0d4",
+    "C:\\SourceCode\\LasecSimul\\fpga\\ghdl-vpi\\build\\win-x64\\lasecsimul_vpi.dll": "042204705161aa22afc51913e7f025075555bf96058f50280185657f5784bc1e",
+    "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\plc_worker_driver_hello.exe": "6684b222c80745edbd1f5fcbaf74b0a96e29f12b4ea48271373d54bfb2831e2b",
+    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\fpga\\FpgaComponentRealGhdlTest.cpp": "ba108492bda159a0e1973d903e18568e4e63482991268a49b9b4e112af5b8da9",
+    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\session\\AudioCaptureTest.cpp": "20a7d751e3efd9339c1e050bbfa583c058fb6fa6b8d918b9ce42d17418bf5f58",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\Scheduler.cpp": "cad16b12532f572f676136ac3e3803c38c88e3ff8efbcdde8d8dde9fbdeb4a51",
+    "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\Scheduler.hpp": "f65c982210aaed989def5340b207a98b394ddc23cf613279d14afdc3518902d8",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\verify.py": "fb72d99d47b2f1f9dc8ccc51076a22cb03ea2fb1b679ed39ee8a1c0bf00affca",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\run_audio_matrix.py": "681a9073f0c75a24b0806bd380db2caf4f4eb51d539c39058fb4a3554681398f",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-1.log": "e9086ac6a50f727f0f91f4a534c3160aedbb7ed6e9016c0cf6ab35814492b576",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-1_5.log": "44ddd582e312128ecba284f47cc9a7b51829f43544d4b9a025253c86a290eb33",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-2.log": "7cbfe4b6da3a1489b8fb66a0a9902dc5c6b3240a95f4d516f33e36017b4e8f79",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-2_5.log": "6232643675b791a7c7a9efb409ca72edcb75f72bd732904a83caf14ab83268dc",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-3.log": "50e5446de4097654dbf90c251fe04c6cdecfadf2ec622b38b2ace99c1a63e110",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-0.log": "bdc2d2bc796241b067c01a7df7e456ce329bc5f6b8d1652a480ebbad50a27cb1",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\dynamic-speed-switch.log": "5ddc5f68da5e1b27e86480bd45152bc41353c3edb46a0888a10df58d41f7420b",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-1.00x-idle-horizon.log": "5acf4011fb33f5fa7915b48bfdbf1dc86491acaec9ac93bf1ca9e0ce0ec763d0",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\fpga-plc-matrix-ctest.log": "4ecf8ef21da370a40dc55e5d47ac86e7d048b90e05982d42da7b0ec29c4e9127",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\audio-capture-matrix.log": "28590dda7bd625e5d3e16a6af5cf68ef28bf5a97747da4ee23b203f082eb3345",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\scope-series-real-core.log": "7548fc1e9811533627891dacfd8d5eaeb7ecede5d2fa099b27c691a7a4380714"
+  },
+  "commands": [
+    "cmake --build core/build --config Release --target fpga_component_real_ghdl_test audio_capture_test --parallel 4",
+    "ctest --test-dir core/build -C Release -R ^fpga_component_real_ghdl$ -V",
+    "fpga_component_real_ghdl_test with checked F411/PLC/GHDL at each factor, LQEMU_CLOCK=rational, LQEMU_IDLE_HORIZON=1, LQEMU_SKIP_EMPTY_PUMP=0",
+    "py -3 docs/auditoria/execucao/r09-global-speed-live/run_audio_matrix.py"
+  ]
+}

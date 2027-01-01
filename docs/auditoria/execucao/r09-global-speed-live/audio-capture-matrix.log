@@ -1,0 +1,36 @@
+AUDIO_REQUEST factor=1 sampleRateHz=44100
+audioCapture epoch=0 rate=44100 rows=11026 hash=f0a9b87136d79daaa41ad39a1a2521aae8cd5095d84dc837315bc720e025b476 holds=1 sealed=1 generations=fresh
+audioCapture epoch=1 rate=44100 rows=11026 hash=f0a9b87136d79daaa41ad39a1a2521aae8cd5095d84dc837315bc720e025b476 holds=1 sealed=1 generations=fresh
+AUDIO_REQUEST factor=1.5 sampleRateHz=44100
+audioCapture epoch=0 rate=44100 rows=11026 hash=f0a9b87136d79daaa41ad39a1a2521aae8cd5095d84dc837315bc720e025b476 holds=1 sealed=1 generations=fresh
+audioCapture epoch=1 rate=44100 rows=11026 hash=f0a9b87136d79daaa41ad39a1a2521aae8cd5095d84dc837315bc720e025b476 holds=1 sealed=1 generations=fresh
+AUDIO_REQUEST factor=2 sampleRateHz=44100
+audioCapture epoch=0 rate=44100 rows=11026 hash=f0a9b87136d79daaa41ad39a1a2521aae8cd5095d84dc837315bc720e025b476 holds=1 sealed=1 generations=fresh
+audioCapture epoch=1 rate=44100 rows=11026 hash=f0a9b87136d79daaa41ad39a1a2521aae8cd5095d84dc837315bc720e025b476 holds=1 sealed=1 generations=fresh
+AUDIO_REQUEST factor=2.5 sampleRateHz=44100
+audioCapture epoch=0 rate=44100 rows=11026 hash=f0a9b87136d79daaa41ad39a1a2521aae8cd5095d84dc837315bc720e025b476 holds=1 sealed=1 generations=fresh
+audioCapture epoch=1 rate=44100 rows=11026 hash=f0a9b87136d79daaa41ad39a1a2521aae8cd5095d84dc837315bc720e025b476 holds=1 sealed=1 generations=fresh
+AUDIO_REQUEST factor=3 sampleRateHz=44100
+audioCapture epoch=0 rate=44100 rows=11026 hash=f0a9b87136d79daaa41ad39a1a2521aae8cd5095d84dc837315bc720e025b476 holds=1 sealed=1 generations=fresh
+audioCapture epoch=1 rate=44100 rows=11026 hash=f0a9b87136d79daaa41ad39a1a2521aae8cd5095d84dc837315bc720e025b476 holds=1 sealed=1 generations=fresh
+AUDIO_REQUEST factor=0 sampleRateHz=44100
+audioCapture epoch=0 rate=44100 rows=11026 hash=f0a9b87136d79daaa41ad39a1a2521aae8cd5095d84dc837315bc720e025b476 holds=1 sealed=1 generations=fresh
+audioCapture epoch=1 rate=44100 rows=11026 hash=f0a9b87136d79daaa41ad39a1a2521aae8cd5095d84dc837315bc720e025b476 holds=1 sealed=1 generations=fresh
+AUDIO_REQUEST factor=1 sampleRateHz=48000
+audioCapture epoch=0 rate=48000 rows=12001 hash=50e615856bacde07e7c9248eab9edd1f36be4bec1a1f927f207a3505bf255599 holds=1 sealed=1 generations=fresh
+audioCapture epoch=1 rate=48000 rows=12001 hash=50e615856bacde07e7c9248eab9edd1f36be4bec1a1f927f207a3505bf255599 holds=1 sealed=1 generations=fresh
+AUDIO_REQUEST factor=1.5 sampleRateHz=48000
+audioCapture epoch=0 rate=48000 rows=12001 hash=50e615856bacde07e7c9248eab9edd1f36be4bec1a1f927f207a3505bf255599 holds=1 sealed=1 generations=fresh
+audioCapture epoch=1 rate=48000 rows=12001 hash=50e615856bacde07e7c9248eab9edd1f36be4bec1a1f927f207a3505bf255599 holds=1 sealed=1 generations=fresh
+AUDIO_REQUEST factor=2 sampleRateHz=48000
+audioCapture epoch=0 rate=48000 rows=12001 hash=50e615856bacde07e7c9248eab9edd1f36be4bec1a1f927f207a3505bf255599 holds=1 sealed=1 generations=fresh
+audioCapture epoch=1 rate=48000 rows=12001 hash=50e615856bacde07e7c9248eab9edd1f36be4bec1a1f927f207a3505bf255599 holds=1 sealed=1 generations=fresh
+AUDIO_REQUEST factor=2.5 sampleRateHz=48000
+audioCapture epoch=0 rate=48000 rows=12001 hash=50e615856bacde07e7c9248eab9edd1f36be4bec1a1f927f207a3505bf255599 holds=1 sealed=1 generations=fresh
+audioCapture epoch=1 rate=48000 rows=12001 hash=50e615856bacde07e7c9248eab9edd1f36be4bec1a1f927f207a3505bf255599 holds=1 sealed=1 generations=fresh
+AUDIO_REQUEST factor=3 sampleRateHz=48000
+audioCapture epoch=0 rate=48000 rows=12001 hash=50e615856bacde07e7c9248eab9edd1f36be4bec1a1f927f207a3505bf255599 holds=1 sealed=1 generations=fresh
+audioCapture epoch=1 rate=48000 rows=12001 hash=50e615856bacde07e7c9248eab9edd1f36be4bec1a1f927f207a3505bf255599 holds=1 sealed=1 generations=fresh
+AUDIO_REQUEST factor=0 sampleRateHz=48000
+audioCapture epoch=0 rate=48000 rows=12001 hash=50e615856bacde07e7c9248eab9edd1f36be4bec1a1f927f207a3505bf255599 holds=1 sealed=1 generations=fresh
+audioCapture epoch=1 rate=48000 rows=12001 hash=50e615856bacde07e7c9248eab9edd1f36be4bec1a1f927f207a3505bf255599 holds=1 sealed=1 generations=fresh
