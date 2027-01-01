@@ -6,7 +6,8 @@ le essa fonte enquanto a sessao esta ativa, removendo o callback de progresso
 e a segunda escrita atomica executados a cada retorno da CPU. Ao encerrar, o
 valor final continua publicado no cache do componente. A compilacao Release
 dos fixtures ARM, Xtensa-servico e Xtensa-dual passou; o teste ARM passou com
-origem zero e `123456789 ns`, mantendo os timestamps de escrita/leitura/eco e
+origem zero e `123456789 ns`, em 1,00x e 3,00x, e com origem zero em Livre
+(`setRealTimeRate(0)`), mantendo os timestamps de escrita/leitura/eco e
 `clockNs()` exatos. Esta mudanca cobre os backends MCU que usam o Scheduler
 checked comum; FPGA, PLC, audio e graficos nao usam essa fonte. Nao foi feita
 campanha A/B de IRQ100k para esta alteracao, portanto nenhum ganho numerico e

@@ -29,17 +29,21 @@ O build terminou com exit code 0. `build-release.log` preserva a saida.
 O CMake nao registra estes fixtures no CTest porque recebem provider,
 descritor e parametros externos; os testes ARM foram iniciados diretamente.
 
-Com provider e descritor em caminhos absolutos, os dois comandos foram:
+Com provider e descritor em caminhos absolutos, os casos foram:
 
 ```powershell
 checked_mcu_session_test.exe <lqemu-cpu-arm.dll> <stm32f411ce.lqchip> 1.0 16000000 0
 checked_mcu_session_test.exe <lqemu-cpu-arm.dll> <stm32f411ce.lqchip> 1.0 16000000 123456789
+checked_mcu_session_test.exe <lqemu-cpu-arm.dll> <stm32f411ce.lqchip> 3.0 16000000 0
+checked_mcu_session_test.exe <lqemu-cpu-arm.dll> <stm32f411ce.lqchip> 3.0 16000000 123456789
+checked_mcu_session_test.exe <lqemu-cpu-arm.dll> <stm32f411ce.lqchip> 0.0 16000000 0
 ```
 
-Ambos terminaram com exit code 0. Os resultados preservaram os instantes de
-escrita, leitura, eco e o valor final de `clockNs()` nos dois origins. A saida
-normal esta em `arm-origin-zero.log` e `arm-origin-offset.log`; a saida do
-runtime nativo em stderr esta nos arquivos `*.stderr` correspondentes.
+Todos terminaram com exit code 0. Em 1,00x e 3,00x, os resultados preservaram
+os instantes de escrita, leitura, eco e o valor final de `clockNs()` nos dois
+origins. Livre usa o valor zero do Scheduler e passou com origem zero. As
+saidas estao nos arquivos `arm-*.log`; a saida do runtime nativo em stderr
+esta nos arquivos `*.stderr` correspondentes.
 
 ## SHA-256 das entradas e executaveis
 
