@@ -176,3 +176,21 @@ perifericos ou velocidade de 3x. Evidencia de codigo: [SimulationSession](../../
 [McuComponentChecked](../../core/src/mcu/lqemu/McuComponentChecked.cpp),
 [Scheduler](../../core/src/simulation/Scheduler.cpp) e
 [CheckedCpuScheduler](../../core/src/mcu/lqemu/CheckedCpuScheduler.cpp).
+
+
+## Gate de tempo aceito para qualquer lote futuro
+
+A API atual `Scheduler::commitSpeculationAt` rejeita `acceptedNs != m_nowNs` e
+explicita que nunca avanca o tempo aceito. Portanto, uma janela fechada de
+`InputDomain` e uma execucao nativa concluida nao bastam para promover o bloco:
+o commit atual so valida estado no instante Core existente. Em paralelo, os
+passos aceitos da simulacao podem atualizar fios/pinos, FPGA, CLP e sinais antes
+do proximo evento discreto; esses passos e seus consumidores precisam entrar no
+contrato de janela temporal comum.
+
+O proximo contrato precisa admitir um intervalo futuro somente quando o Core
+puder processar ou provar inalterado cada participante nesse intervalo, com a
+fila de eventos e empates preservados. IRQ/MMIO/DMA/entradas devem interromper
+ou encerrar o lote no ciclo exato, e o handoff tem de ocorrer antes de qualquer
+mutacao externa. Sem essa primitiva de tempo aceito, aumentar `maximumCycles`
+ou trocar o modo continuo por discreto nao e uma otimizacao global correta.
