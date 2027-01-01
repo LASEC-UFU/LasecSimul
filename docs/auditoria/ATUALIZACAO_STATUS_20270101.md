@@ -34,6 +34,21 @@ distribuivel; portanto R02 e A05 continuam abertos.
 
 ## Estado das demais decisoes
 
+### Verificacao global do Core e diagnostico ARM — 01/01/2027
+
+Os testes `plc_session_integration` e `simulide_sources_meters` passaram no
+build Release atual do Core. Eles cobrem os fatores fixos, Livre, alteracao
+dinamica, pausas e preservacao dos timestamps para PLC e sinais/medidores.
+Essa evidencia confirma somente esses consumidores; nao aprova ESP32, AVR,
+SAM3X, FPGA, IRQ/DMA, audio/graficos nem a taxa atingida em cargas pesadas.
+
+No provider ARM, `arm_runtime.c` e `arm_service.inc` agora reportam o objeto
+`Error` detalhado quando a realizacao de um chip falha. Antes, ambos liberavam
+o erro e deixavam disponivel apenas o status numerico, como o `-135` observado
+na tentativa nativa. O provider ainda precisa ser recomposto com esses fontes
+e a campanha nativa precisa ser repetida; a Engine/Core portable nao compila
+esses arquivos e os testes acima nao validam essa mudanca.
+
 - R00 tem o parecer independente em
   [REVISAO_INDEPENDENTE_R00.md](REVISAO_INDEPENDENTE_R00.md). Continuam abertas
   a consolidacao da lista finita de variantes/capacidades e a decisao final

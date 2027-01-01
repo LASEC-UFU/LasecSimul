@@ -108,7 +108,9 @@ static void service_board(MachineState *machine)
         char name[24];snprintf(name,sizeof(name),"core-%u",i);Error *error=NULL;
         s->instances[i]=lq_tcg_arm_instance_new(OBJECT(machine),name,s->images[i],s->sizes[i],&host,&error);
         s->status=s->instances[i]?lq_tcg_arm_instance_realize(s->instances[i],&error):-ENOMEM;
-        if(error)error_free(error);
+        /* Match the single-core ARM runtime and the Xtensa provider: retain
+         * the detailed QEMU realization reason in the host diagnostics. */
+        if(error)error_report_err(error);
         if(s->status) {
             bool supported=true;
             for(unsigned j=0;j<s->count;++j)supported&=!strcmp(s->config[j].model,"cortex-m4f");

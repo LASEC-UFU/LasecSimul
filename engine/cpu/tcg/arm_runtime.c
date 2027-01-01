@@ -51,7 +51,10 @@ static void runtime_board(MachineState *machine)
     Error *error=NULL;
     r->instance=lq_tcg_arm_instance_new(OBJECT(machine),"core",r->image,r->size,&r->host,&error);
     r->status=r->instance?lq_tcg_arm_instance_realize(r->instance,&error):-EINVAL;
-    if(error)error_free(error);
+    /* Keep the provider's realization reason visible to the embedding host.
+     * The numeric status alone is not enough to diagnose descriptor/model
+     * mismatches from the checked Core integration. */
+    if(error)error_report_err(error);
     if(!r->status)return;
     if(r->instance && lq_tcg_arm_core_failed_cpu(lq_tcg_arm_instance_core(r->instance))) {
         runtime_require(lq_tcg_arm_instance_prepare_failed(r->instance),"prepare failed instance");return;
