@@ -1,0 +1,268 @@
+{
+  "status": "passed",
+  "fixture": "checked-exclusive STM32F405 descriptor, 100 kHz IRQ, 16 MHz clock",
+  "runs": 18,
+  "factors": [
+    0.0,
+    1.0,
+    1.5,
+    2.0,
+    2.5,
+    3.0
+  ],
+  "allRunsPassed": true,
+  "allRunsDelivered50000Interrupts": true,
+  "allRunsRestoredAffinityAndShutdown": true,
+  "executableSha256": "862184915e8ab9414e3d793386133ef673b9ac4ea7ba4398c8da376fefac64fc",
+  "inputSha256": {
+    "provider": "1bfd9b84568344ec81802af50acc596e63f0e36709c0719913593d77377f8172",
+    "descriptor": "2ce3feaf79d7623ed288b5012b5b038f2bf1c460f52e7cac0b4a383c7f2137e6",
+    "firmware": "bfffa966fad07fb822a41c202937721b720ab54b012dfa935545389280211d6d"
+  },
+  "medianAchievedFactorAcrossRuns": 0.2724201300453506,
+  "hostCpuNsPerInterruptMedian": 36718.75,
+  "summary": [
+    {
+      "requestedFactor": 0.0,
+      "medianAchievedFactor": 0.27722542152679797,
+      "minAchievedFactor": 0.26351523526508447,
+      "maxAchievedFactor": 0.2785862350318402,
+      "runs": 3
+    },
+    {
+      "requestedFactor": 1.0,
+      "medianAchievedFactor": 0.2680256927284844,
+      "minAchievedFactor": 0.26102631265303644,
+      "maxAchievedFactor": 0.2736596560535979,
+      "runs": 3
+    },
+    {
+      "requestedFactor": 1.5,
+      "medianAchievedFactor": 0.2688797694431263,
+      "minAchievedFactor": 0.24890485596946277,
+      "maxAchievedFactor": 0.27179848295133147,
+      "runs": 3
+    },
+    {
+      "requestedFactor": 2.0,
+      "medianAchievedFactor": 0.2715142605534471,
+      "minAchievedFactor": 0.26275000991881287,
+      "maxAchievedFactor": 0.2756639863305948,
+      "runs": 3
+    },
+    {
+      "requestedFactor": 2.5,
+      "medianAchievedFactor": 0.27494565424198253,
+      "minAchievedFactor": 0.2730417771393697,
+      "maxAchievedFactor": 0.27617135040388957,
+      "runs": 3
+    },
+    {
+      "requestedFactor": 3.0,
+      "medianAchievedFactor": 0.27594728148604014,
+      "minAchievedFactor": 0.27141716182656583,
+      "maxAchievedFactor": 0.27659250207513525,
+      "runs": 3
+    }
+  ],
+  "receipts": [
+    {
+      "log": "round-0-factor-0.log",
+      "round": 0,
+      "requestedFactor": 0.0,
+      "achievedFactor": 0.26351523526508447,
+      "wallSeconds": 1.8974235,
+      "hostCpuNs": 1875000000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-0-factor-1.log",
+      "round": 0,
+      "requestedFactor": 1.0,
+      "achievedFactor": 0.2736596560535979,
+      "wallSeconds": 1.827087,
+      "hostCpuNs": 1843750000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-0-factor-1_5.log",
+      "round": 0,
+      "requestedFactor": 1.5,
+      "achievedFactor": 0.2688797694431263,
+      "wallSeconds": 1.8595672,
+      "hostCpuNs": 1859375000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-0-factor-2.log",
+      "round": 0,
+      "requestedFactor": 2.0,
+      "achievedFactor": 0.2756639863305948,
+      "wallSeconds": 1.8138024,
+      "hostCpuNs": 1812500000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-0-factor-2_5.log",
+      "round": 0,
+      "requestedFactor": 2.5,
+      "achievedFactor": 0.2730417771393697,
+      "wallSeconds": 1.8312216,
+      "hostCpuNs": 1812500000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-0-factor-3.log",
+      "round": 0,
+      "requestedFactor": 3.0,
+      "achievedFactor": 0.27659250207513525,
+      "wallSeconds": 1.8077135,
+      "hostCpuNs": 1812500000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-1-factor-0.log",
+      "round": 1,
+      "requestedFactor": 0.0,
+      "achievedFactor": 0.2785862350318402,
+      "wallSeconds": 1.7947764,
+      "hostCpuNs": 1812500000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-1-factor-1.log",
+      "round": 1,
+      "requestedFactor": 1.0,
+      "achievedFactor": 0.26102631265303644,
+      "wallSeconds": 1.9155157,
+      "hostCpuNs": 1937500000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-1-factor-1_5.log",
+      "round": 1,
+      "requestedFactor": 1.5,
+      "achievedFactor": 0.24890485596946277,
+      "wallSeconds": 2.0087997,
+      "hostCpuNs": 2000000000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-1-factor-2.log",
+      "round": 1,
+      "requestedFactor": 2.0,
+      "achievedFactor": 0.26275000991881287,
+      "wallSeconds": 1.9029495,
+      "hostCpuNs": 1875000000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-1-factor-2_5.log",
+      "round": 1,
+      "requestedFactor": 2.5,
+      "achievedFactor": 0.27494565424198253,
+      "wallSeconds": 1.8185412,
+      "hostCpuNs": 1828125000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-1-factor-3.log",
+      "round": 1,
+      "requestedFactor": 3.0,
+      "achievedFactor": 0.27141716182656583,
+      "wallSeconds": 1.8421827,
+      "hostCpuNs": 1843750000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-2-factor-0.log",
+      "round": 2,
+      "requestedFactor": 0.0,
+      "achievedFactor": 0.27722542152679797,
+      "wallSeconds": 1.8035864,
+      "hostCpuNs": 1796875000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-2-factor-1.log",
+      "round": 2,
+      "requestedFactor": 1.0,
+      "achievedFactor": 0.2680256927284844,
+      "wallSeconds": 1.8654928,
+      "hostCpuNs": 1843750000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-2-factor-1_5.log",
+      "round": 2,
+      "requestedFactor": 1.5,
+      "achievedFactor": 0.27179848295133147,
+      "wallSeconds": 1.8395982,
+      "hostCpuNs": 1812500000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-2-factor-2.log",
+      "round": 2,
+      "requestedFactor": 2.0,
+      "achievedFactor": 0.2715142605534471,
+      "wallSeconds": 1.8415239,
+      "hostCpuNs": 1843750000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-2-factor-2_5.log",
+      "round": 2,
+      "requestedFactor": 2.5,
+      "achievedFactor": 0.27617135040388957,
+      "wallSeconds": 1.8104702,
+      "hostCpuNs": 1812500000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    },
+    {
+      "log": "round-2-factor-3.log",
+      "round": 2,
+      "requestedFactor": 3.0,
+      "achievedFactor": 0.27594728148604014,
+      "wallSeconds": 1.8119403,
+      "hostCpuNs": 1796875000,
+      "interrupts": 50000,
+      "affinityRestored": true,
+      "shutdownCompleted": true
+    }
+  ]
+}

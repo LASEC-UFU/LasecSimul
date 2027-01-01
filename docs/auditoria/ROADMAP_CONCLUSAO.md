@@ -63,3 +63,29 @@ Para manter o ESP32 no mesmo domínio temporal, a extensão agora sempre inicia 
 Verificação: `npm run test:simulation-speed` compilou a extensão e passou nos cinco fatores, Livre, medição, troca/cancelamento e reset. Com GHDL encontrado em `C:\SourceCode\tools\msys64\ucrt64\bin`, `fpga_component_real_ghdl` passou com FPGA real e worker PLC: amostras iguais em 1,00x, 1,50x, 2,00x, 2,50x, 3,00x e Livre, além de troca dinâmica. A mesma fixture com MCU checked F411, FPGA e PLC passou em seis taxas fixas e numa execução que percorreu dinamicamente a matriz; cada execução verificou os oito timestamps, contagem sequencial e igualdade entre saída PLC, acknowledge FPGA e pino MCU. O teste de série gráfica sobre Core real passou nas seis taxas, com 15 samples por fator, flow control, pause, retry de ACK e restart. O teste de áudio passou em 44,1/48 kHz para as seis taxas: 24 épocas, hash idêntico por sample rate, e backpressure/holds confirmados. Logs, manifesto e verificador estão em [evidência R09 global](execucao/r09-global-speed-live/manifest.json).
 
 R09 continua aberto. Essa campanha verifica fidelidade funcional e tempo virtual, mas não mediu a taxa efetiva sustentada por host/carga nem a renderização completa dos gráficos. O teste de MCU usa sessão checked exclusiva; serviço multicore e consumo gráfico/UI precisam de campanhas próprias antes do aceite global de produto.
+
+
+### Aceite global da velocidade: taxa realizada e coer?ncia entre plataformas
+
+O fator selecionado ? uma meta de pacing do rel?gio virtual compartilhado.
+Todos os subsistemas devem consumir o mesmo avan?o virtual: MCU/ESP32, FPGA,
+CLP, timers, DMA, ?udio, gr?ficos, entradas e observadores. As frequ?ncias
+configuradas dos modelos permanecem iguais. Um evento n?o pode ser descartado,
+reordenado ou deslocado para que a interface pare?a atingir o fator pedido.
+
+Para declarar o aceite global, cada backend precisa passar a mesma matriz de
+fatores fixos, Livre e troca din?mica, comparando sequ?ncia, timestamps e
+conte?do de amostras com a refer?ncia. Al?m disso, a UI deve distinguir o fator
+solicitado do fator efetivo e expor atraso/backlog quando o host ficar abaixo
+da meta. Os testes funcionais existentes provam coer?ncia temporal de v?rias
+combina??es; ainda n?o provam vaz?o sustentada nem renderiza??o gr?fica total
+em todas as plataformas.
+
+O primeiro recibo de vaz?o sustentada est? em
+[medi??o R10 IRQ100k](execucao/r10-global-speed-measurement/manifest.json):
+18 janelas v?lidas no fixture checked F405, mediana efetiva 0,272420x e
+aproximadamente 36,72 ?s de CPU por IRQ. Os valores pouco variaram entre
+fatores pedidos, evidenciando limite de computa??o neste circuito. ? um dado
+de uma carga e de um host, n?o uma estimativa para as demais plataformas.
+R09 e R10 seguem abertos at? medi??es por backend/subsistema e uma composi??o
+global de produto demonstrar fidelidade e taxa efetiva.

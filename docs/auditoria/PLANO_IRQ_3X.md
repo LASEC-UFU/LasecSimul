@@ -171,6 +171,37 @@ comunicação; GPU é uma aposta fraca para interrupções e controle irregular.
 Uma especialização ARM pode ser reconsiderada se o executor por eventos,
 já medido, mostrar que a tradução efetiva passou a dominar o custo.
 
+## Medição efetiva do caminho IRQ e regra global
+
+A medição controlada de [R10, IRQ100k](execucao/r10-global-speed-measurement/manifest.json)
+executou 18 janelas de 500 ms virtuais, 50.000 IRQs cada, três repetições
+para `1,00x`, `1,50x`, `2,00x`, `2,50x`, `3,00x` e Livre. Todas passaram,
+com afinidade restaurada e encerramento concluído. A mediana geral foi
+**0,272420x**; por fator, Livre **0,277225x**, 1,00x **0,268026x**,
+1,50x **0,268880x**, 2,00x **0,271514x**, 2,50x **0,274946x** e
+3,00x **0,275947x**. O fator pedido quase não muda a vazão desta carga:
+o executor está limitado pelo custo de computar e despachar cada IRQ.
+O custo mediano observado foi aproximadamente **36,72 µs de CPU por IRQ**
+num único owner. Para cumprir 3x neste mesmo circuito de 100 kHz, o orçamento
+é **3,33 µs/IRQ**; a redução necessária é da ordem de 11 vezes.
+
+Esta evidência caracteriza o fixture checked F405 nesta máquina e não pode
+ser generalizada como número para FPGA, CLP, áudio, gráficos, ESP32, AVR ou
+SAM3X. Ela também não reduz o requisito global: toda plataforma deve receber
+o mesmo instante/fator do relógio virtual comum, mantendo clocks configurados,
+ordem, timestamps e amostras. Cada backend deve publicar fator solicitado,
+fator efetivamente realizado e backlog/atraso; o produto não pode apresentar
+`3,00x` como velocidade realizada quando só está acompanhando a 0,27x.
+Modo Livre significa ausência de espera de parede, não garantia de uma taxa.
+
+O verificador reproduz o manifesto a partir dos logs e valida hashes,
+interrupções, fatores, afinidade e encerramento:
+`py -3 docs/auditoria/execucao/r10-global-speed-measurement/verify.py`.
+Uma tentativa auxiliar em 1 kHz foi recusada pelo próprio fixture ao verificar
+o contador de aquecimento (`before==warmup/(1e9/hz)-1`); não entrou na amostra
+e não é falha do produto. Próximo passo permanece o executor em lote até uma
+fronteira observável, mas agora o alvo de redução está quantificado.
+
 ### Próxima mudança estrutural após o protótipo de previsão
 
 O recibo agregado evita parte das consultas separadas, mas o caminho ainda
