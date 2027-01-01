@@ -1,0 +1,81 @@
+﻿{
+    "schema":  1,
+    "change":  "exclusive-session accumulated cycle receipt",
+    "exclusiveCasesPassed":  true,
+    "serviceControlPassed":  false,
+    "throughputMeasured":  false,
+    "nativeCycleQueries":  "one initial provider query after receipt invalidation; subsequent successful exclusive run/idle/step deltas accumulated locally",
+    "servicePolicy":  "uncached coherent samples",
+    "sourceCommit":  "2d0a31832a7a45df9e66af3423f0c728b10ade13",
+    "inputs":  {
+                   "source":  {
+                                  "path":  "C:\\SourceCode\\LasecSimul\\core\\src\\mcu\\lqemu\\CheckedCpuSession.cpp",
+                                  "sha256":  "b58703614de42672eda5099960309e25290584c9cde5411c6b4440a099137f75"
+                              },
+                   "serviceLog":  {
+                                      "path":  "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-cycle-receipt-cache\\service-two-core-lease-failure.log",
+                                      "sha256":  "ba6a479c69bfafc32647841e2ea622450d09383a6b5ae27e2d64c94bfd57bc2c"
+                                  },
+                   "negativeLog":  {
+                                       "path":  "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-cycle-receipt-cache\\session-invalid-mmio-width.log",
+                                       "sha256":  "f5f16f25ee16006632cb21a9451775fe18efb43352873f545829642f01bade57"
+                                   },
+                   "fractionalDescriptor":  {
+                                                "path":  "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-time-extra-ad99055ad9bf4d9b97b04533def2882c\\profile\\fractional.lqchip",
+                                                "sha256":  "8e85544fac7723f263f2c05003c1415cbeceb6eeccfe620e7952f4d7793862b3"
+                                            },
+                   "test":  {
+                                "path":  "C:\\SourceCode\\LasecSimul\\core\\test\\core\\mcu\\CheckedMcuSessionTest.cpp",
+                                "sha256":  "6076095643cc872c73bfa1ec0cd33a27364be90f1703301dfc2f28c248843bd9"
+                            },
+                   "normalLog":  {
+                                     "path":  "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-cycle-receipt-cache\\session-16mhz.log",
+                                     "sha256":  "a3f36a414123a029cf50c7bf6c457a807398ddb41777d0291a21748091dc6a88"
+                                 },
+                   "fractionalLog":  {
+                                         "path":  "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-cycle-receipt-cache\\session-fractional-12mhz.log",
+                                         "sha256":  "5bf213b80b1b6fdb57c93f90d5085dc8532c97dbc1740173f3a8df4a7ca6e71a"
+                                     },
+                   "buildLog":  {
+                                    "path":  "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r10-cycle-receipt-cache\\build.log",
+                                    "sha256":  "e58361b03434fbb24ffb52f6a2c137f2ec07e3f1902f74561b67983c92ecacdb"
+                                },
+                   "provider":  {
+                                    "path":  "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-service-clock-full-6539db9cdd3945968b3625669a07e9ea\\build\\lqemu-cpu-arm.dll",
+                                    "sha256":  "38b1f70ed7f02cf2f94425bf1268f4b7c8bd1d06ce3948e24f3cdff41f422f27"
+                                },
+                   "descriptor":  {
+                                      "path":  "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lqemu-r01-tfobr7yl\\build\\chips\\stm32f405-v3.lqchip",
+                                      "sha256":  "cb026003a5c8ae36b08b0cfaa5c0058e4520fead9b2605374de2f669e42647f8"
+                                  }
+               },
+    "commands":  [
+                     [
+                         "cmake --build \u003ccore-build\u003e --target checked_mcu_session_test checked_mcu_group_test --parallel 4"
+                     ],
+                     [
+                         "checked_mcu_session_test \u003carm-dll\u003e \u003cstm32f405-descriptor\u003e 0 16000000 0"
+                     ],
+                     [
+                         "checked_mcu_session_test \u003carm-dll\u003e \u003cfractional-descriptor\u003e 0 12000000 123456789"
+                     ],
+                     [
+                         "checked_mcu_session_test \u003carm-dll\u003e \u003cstm32f405-descriptor\u003e 0 16000000 0 bad"
+                     ],
+                     [
+                         "checked_mcu_group_test \u003carm-dll\u003e \u003cstm32f405-descriptor\u003e \u003cgroup.bin\u003e 1 16000000"
+                     ]
+                 ],
+    "results":  {
+                    "msvcBuild":  "passed, target already up to date in archived build log; initial rebuild of lqemu_checked_host and session test passed in this turn",
+                    "session16MHz":  "passed",
+                    "fractional12MHz":  "passed",
+                    "invalidMmioWidth":  "passed",
+                    "twoCoreService":  "failed at existing lease.expired assertion after intentionally refused partial open; not attributed"
+                },
+    "limits":  [
+                   "test provider DLL and descriptors were existing temporary artifacts, not rebuilt in this experiment",
+                   "no IRQ100k paired throughput campaign",
+                   "no production promotion"
+               ]
+}

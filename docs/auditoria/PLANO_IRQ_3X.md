@@ -1,5 +1,16 @@
 # Prioridade: IRQ100k de aproximadamente 0,3x para 3,0x
 
+Avanço de 2027-01-01: o caminho exclusivo compartilhado agora acumula o recibo
+de ciclos de `run`/`idle`/step e evita uma consulta nativa redundante por pump.
+MSVC recompilou o host e passaram as sessões ARM a 16 MHz, 12 MHz fracionário
+com origem não nula e o controle negativo de largura. A descrição e os logs
+estão em [recibo de ciclos](CACHE_CICLOS_SESSAO_R10.md). Ainda não há medição
+pareada IRQ100k deste candidato; a meta não muda. O serviço multicore fica sem
+cache e seu teste local de falha parcial caiu em `lease.expired`, então esse
+gate permanece aberto. Próximo: esclarecer/repetir o controle de serviço e
+medir o candidato exclusivo com o grafo de referência exato, trace completo e
+pares alternados antes de acumular o ganho em qualquer taxa.
+
 [MMIO concluído no domínio](MMIO_DOMINIO_R10.md): **1,692973x** e **5,102399**
 pareado sobre o Core, no fixture fechado. Ganho direto de 19,06% ao retirar a
 saída MMIO intermediária; uma chamada run por IRQ. IRQ/novo deadline, laço

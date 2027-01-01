@@ -30,6 +30,27 @@ session close from an MMIO read callback. The three operations must all return
 `-EBUSY`; the normal read/write/IRQ/cancel result and event timestamps must
 still match their expected values.
 
+## Shared cycle receipt on exclusive sessions
+
+`CheckedCpuSession` now accumulates the exact cycle deltas returned by successful
+`run`, `idle` and planned-step completions. On an exclusive session, the first
+absolute cycle query seeds the receipt; later `cycles()` reads return the
+accumulated value without dispatching a second call into the native owner after
+each one-instruction run. Reset, load, checkpoint/restore, overflow and native
+errors invalidate the receipt, so the next read falls back to the provider.
+The checked multi-core service deliberately keeps querying its coherent
+provider sample because a peer can advance shared native time.
+
+The MSVC host target rebuilt and the full checked session fixture passed at
+16 MHz, at a fractional 12 MHz origin, and with its invalid-width negative
+control. The test checks exact MMIO timestamps and lifecycle while Scheduler
+accounting reads the cycle counter after each completion. These results verify
+the common exclusive-session contract; they do not measure IRQ100k throughput.
+The current two-core service fixture failed at its lease-retirement assertion
+after an intentionally refused partial open. Since service sessions bypass
+this receipt, that case remains open and is not counted as a pass. Evidence and
+logs are in [`execucao/r10-cycle-receipt-cache/`](execucao/r10-cycle-receipt-cache/).
+
 Evidence from 2027-01-01 is in
 [`execucao/r07-avr-step-reentry-20270101/manifesto.json`](execucao/r07-avr-step-reentry-20270101/manifesto.json)
 and [`execucao/r07-avr-step-reentry-20270101/evidencias.zip`](execucao/r07-avr-step-reentry-20270101/evidencias.zip).
