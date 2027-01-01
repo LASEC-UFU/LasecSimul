@@ -63,3 +63,26 @@ distribuivel; portanto R02 e A05 continuam abertos.
    mantendo gates distintos para LX6/LX7, AVR, SAM3X e extensoes FPGA/CLP.
 5. Executar os gates de fidelidade, desempenho, soak, RSS e distribuicao da
    auditoria; publicar suporte por perfil e capacidade efetivamente testados.
+
+## Guarda comum de callbacks AVR — campanha adicional
+
+Em 01/01/2027, a campanha AVR checked confirmou uma lacuna no caminho de
+execucao por etapas: `beginStep`, `finishStep` e `cancelStep` nao marcavam a
+execucao nativa ativa. Agora os tres usam a mesma guarda RAII de `run`/`idle`,
+impedindo reentrada em APIs da sessao durante callbacks nativos.
+
+A campanha passou 112 casos do Scheduler (ATmega328P e ATmega32U4, GCC/MinGW
+e MSVC, quatro modos e sete velocidades). Em 84 callbacks MMIO os testes
+tentaram criar checkpoint, alterar IRQ e fechar a sessao; todas as operacoes
+foram recusadas com `-EBUSY`. Os demais 28 casos exercitaram cancelamento antes
+de callback. Tambem passaram 24 controles negativos; nao houve regressao ARM
+do host. O perfil nao demonstra runtime completo de placa. Os detalhes e logs
+estao em [EXCLUSAO_CONTINUA_GLOBAL.md](EXCLUSAO_CONTINUA_GLOBAL.md) e no
+[manifesto da campanha](execucao/r07-avr-step-reentry-20270101/manifesto.json).
+
+Este resultado generaliza uma garantia da fronteira Core compartilhada; nao
+declara suporte integral para F411, ESP32 LX6/LX7, SAM3X8E, FPGA ou CLP. A
+retirada de checkpoints experimentais da execucao de producao segue condicionada
+a uma prova equivalente para IRQ, DMA, timers, MMIO, cancelamento e falhas em
+cada perfil. A regra global de velocidade e timestamps esta registrada em
+[EXCLUSAO_CONTINUA_GLOBAL.md](EXCLUSAO_CONTINUA_GLOBAL.md).

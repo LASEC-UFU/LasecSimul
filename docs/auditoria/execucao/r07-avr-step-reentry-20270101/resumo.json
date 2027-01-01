@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "avrValid": 4,
+  "avrRefused": 38,
+  "armValid": 8,
+  "armRefused": 33,
+  "negativeControls": 24,
+  "checkedCrtExecutions": 38912,
+  "checkedGpioExecutions": 152,
+  "checkedLogicExecutions": 38912,
+  "checkedIndirectExecutions": 38912,
+  "plannedSchedulerExecutions": 112,
+  "armHostRegressions": 0,
+  "boardRuntimeSupport": false,
+  "reentryBlockedSchedulerCases": 84,
+  "schedulerLogCount": 112,
+  "models": [
+    "atmega328p",
+    "atmega32u4"
+  ],
+  "compilers": [
+    "GCC/MinGW",
+    "MSVC"
+  ],
+  "modes": [
+    "rc",
+    "odd",
+    "irq",
+    "cancel"
+  ],
+  "rates": [
+    "0",
+    "1",
+    "1.5",
+    "2",
+    "2.5",
+    "3",
+    "switch"
+  ],
+  "scope": "CheckedCpuSession step API reentrancy exclusion; no full board-runtime support claim"
+}

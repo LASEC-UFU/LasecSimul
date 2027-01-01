@@ -1,0 +1,69 @@
+# Exclusion guard shared across CPU paths
+
+## Scope and intent
+
+Performance and execution-safety changes are to be generalized at the shared
+Core boundary wherever the same contract applies. The target is all checked CPU
+sessions, then each platform adapter and device family that can use that
+boundary: Black Pill F411, ESP32 LX6/LX7, AVR, SAM3X8E, FPGA and PLC, with the
+same virtual-time contract for audio, graphics and other scheduled outputs.
+This is a work direction, not a claim that all these backends are already
+implemented or validated.
+
+At speed factor `x`, one real second advances `x` virtual seconds. Configured
+device frequencies remain unchanged. IRQ, DMA, MMIO, audio and graphics events
+must retain their virtual timestamps and ordering while the Core processes the
+same interval in less wall-clock time. A free/max mode may use available host
+capacity, but it must preserve this event contract and report when the host
+cannot sustain the requested rate.
+
+## Implemented shared guard
+
+`CheckedCpuSession` marks native execution as active around `beginStep`,
+`finishStep` and `cancelStep`, matching the protection already applied to
+`run`/`idle`. Calls that re-enter guarded session APIs from a native callback
+are refused with `-EBUSY`. This closes a gap where AVR scheduler execution ran
+through the step API and could otherwise permit callback re-entry.
+
+The AVR callback regression now attempts checkpoint creation, IRQ mutation and
+session close from an MMIO read callback. The three operations must all return
+`-EBUSY`; the normal read/write/IRQ/cancel result and event timestamps must
+still match their expected values.
+
+Evidence from 2027-01-01 is in
+[`execucao/r07-avr-step-reentry-20270101/manifesto.json`](execucao/r07-avr-step-reentry-20270101/manifesto.json)
+and [`execucao/r07-avr-step-reentry-20270101/evidencias.zip`](execucao/r07-avr-step-reentry-20270101/evidencias.zip).
+The campaign passed 112 scheduler cases: two AVR models, GCC/MinGW and MSVC,
+four modes (`rc`, `odd`, `irq`, `cancel`) and seven rate settings. Re-entry was
+exercised and rejected in all 84 non-cancel cases. The full loader campaign
+also reported 24 passing negative controls and no ARM host regressions. GCC's
+existing build tree was reused; MSVC rebuilt in the campaign output. The report
+does not claim board-runtime support.
+
+## Globalization gates
+
+1. Keep callback exclusion and terminal-session rules in the shared Core
+   adapter, not as AVR-specific behavior. Apply the guard to every API capable
+   of entering native code or mutating session state, including future DMA and
+   peripheral callback paths.
+2. For each ISA/backend, prove that callbacks cannot recursively run, close,
+   reset, change IRQ state, checkpoint or release mapped storage while the
+   native executor is active. Test valid and refused paths on GCC and MSVC
+   where supported.
+3. Retire checkpoint/rollback from normal production execution only after
+   every MMIO, IRQ, timer, DMA and failure path has a continuous exclusion
+   contract with safe cancellation and cleanup. The experimental checkpoint
+   capability remains experimental until that audit and failure matrix pass.
+4. Put speed selection and wall/virtual clock mapping in the shared scheduler
+   contract. Keep hardware frequency parameters at their configured values;
+   scale elapsed virtual time and batch work without changing event order.
+5. Measure each target separately. A shared abstraction is not evidence of
+   functional fidelity, speed-up, complete board support, or licensing/build
+   readiness for F411, LX6/LX7, AVR, SAM3X8E, FPGA or PLC.
+
+The next architecture work should look for multiplicative gains across layers:
+reduce per-instruction Core/native crossings, combine event/IRQ queries, batch
+MMIO and scheduler handoffs where semantics permit, and remove repeated
+checkpoint/copy work from the steady-state path only after the guards above
+make it unnecessary. Preserve the exact virtual event trace as the acceptance
+oracle. Benchmark throughput and wall time separately from correctness.

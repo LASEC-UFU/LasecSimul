@@ -348,11 +348,14 @@ int CheckedCpuSession::resolveCheckpoint(const LqCpuCheckpointResolution& resolu
     return status;
 }
 int CheckedCpuSession::beginStep(LqCpuStepPlan& out,const simulation::AcceptedAccessPermit* permit)
-{if(const int s=accessStatus(false,permit))return s;return m_state->stepApi?m_state->stepApi->begin(m_state->cpu,&out):-ENOTSUP;}
+{if(const int s=accessStatus(false,permit))return s;if(!m_state->stepApi)return -ENOTSUP;
+    NativeRunScope scope(m_state->nativeRunActive);return m_state->stepApi->begin(m_state->cpu,&out);}
 int CheckedCpuSession::finishStep(uint64_t token,LqCpuCheckedRun& out,const simulation::AcceptedAccessPermit* permit)
-{if(const int s=accessStatus(false,permit))return s;return m_state->stepApi?m_state->stepApi->finish(m_state->cpu,token,&out):-ENOTSUP;}
+{if(const int s=accessStatus(false,permit))return s;if(!m_state->stepApi)return -ENOTSUP;
+    NativeRunScope scope(m_state->nativeRunActive);return m_state->stepApi->finish(m_state->cpu,token,&out);}
 int CheckedCpuSession::cancelStep(uint64_t token,const simulation::AcceptedAccessPermit* permit)
-{if(const int s=accessStatus(false,permit))return s;return m_state->stepApi?m_state->stepApi->cancel(m_state->cpu,token):-ENOTSUP;}
+{if(const int s=accessStatus(false,permit))return s;if(!m_state->stepApi)return -ENOTSUP;
+    NativeRunScope scope(m_state->nativeRunActive);return m_state->stepApi->cancel(m_state->cpu,token);}
 bool CheckedCpuSession::supportsStepEvents() const
 {return !ownerStatus() && m_state->stepEvents;}
 int CheckedCpuSession::completedStepIrq(uint64_t token,uint32_t& line,const simulation::AcceptedAccessPermit* permit)

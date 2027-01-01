@@ -45,7 +45,7 @@ int main(int argc,char **argv)
         CircuitGroup group({0});const std::unordered_map<std::string,uint32_t> pins{{"p",0},{"n",kReferenceLocalIndex}};
         components::Capacitor capacitor({Pin{"p"},Pin{"n"}},1e-10);
         bool integrating=false;uint64_t published=0,accepted=0,rejected=0;double sensor=0,reference=0;
-        unsigned reads=0,writes=0,irqReceipts=0;uint32_t sample=0,receipt=0;bool raised=false,lowered=false;
+        unsigned reads=0,writes=0,irqReceipts=0;uint32_t sample=0,receipt=0;bool raised=false,lowered=false,reentryBlocked=false;
         Scheduler *self=nullptr;CheckedCpuScheduler *owner=nullptr;
         Scheduler scheduler(4,[&]{
             if(integrating){ComponentMatrixView source(group,pins,1);source.addConductanceToGround(Pin{"p"},.001);source.addCurrentToGround(Pin{"p"},.001);source.commit();
@@ -65,6 +65,11 @@ int main(int argc,char **argv)
         CheckedCpuScheduler driver(scheduler,argv[1],model,descriptor,{
             [&](uint32_t address,unsigned size,uint64_t at){
                 CHECK(mode!="cancel" && address==0x800023 && size==1 && at==readNs && scheduler.nowNs()==readNs && published==readNs && rejected==1);
+                LqCpuCheckpointConfig checkpointConfig{sizeof(LqCpuCheckpointConfig),LQ_CPU_CHECKPOINT_EXPERIMENTAL,1,4096,0,0};
+                LqCpuCheckpointState checkpointState{};
+                CHECK(owner && owner->session().beginCheckpoint(checkpointConfig,checkpointState)==-EBUSY);
+                CHECK(owner->session().setIrq(0,true)==-EBUSY && owner->session().close()==-EBUSY);
+                reentryBlocked=true;
                 CHECK(std::abs(sensor-reference)<1e-8 && sensor>0);sample=uint32_t(sensor*255);CHECK(sample>0 && sample<255);++reads;
                 return CheckedCpuScheduler::Read{sample,[&,at]{CHECK(scheduler.nowNs()==at && !receipt);receipt=sample;}};
             },[&](uint32_t address,uint32_t value,unsigned size,uint64_t at){
@@ -79,8 +84,8 @@ int main(int argc,char **argv)
                     CHECK(!result.status && !result.exception && result.cancelled && rejected==1);
                     CHECK(irqReceipts==(mode=="irq"?1u:0u));
                     if(mode=="cancel")CHECK(!reads && !writes && !result.cycles && !result.instructions && scheduler.nowNs()==60);
-                    else if(mode=="rc" || mode=="odd")CHECK(reads==1 && writes==1 && result.cycles==(mode=="odd"?5u:4u) && result.instructions==(mode=="odd"?3u:2u) && scheduler.nowNs()==writeNs);
-                    else {CHECK(reads==1 && !writes && raised && lowered && result.cycles==6 && result.instructions==1 && scheduler.nowNs()==375);
+                    else if(mode=="rc" || mode=="odd")CHECK(reads==1 && writes==1 && reentryBlocked && result.cycles==(mode=="odd"?5u:4u) && result.instructions==(mode=="odd"?3u:2u) && scheduler.nowNs()==writeNs);
+                    else {CHECK(reads==1 && reentryBlocked && !writes && raised && lowered && result.cycles==6 && result.instructions==1 && scheduler.nowNs()==375);
                         uint64_t sp=0,pc=0;unsigned bits=0;CHECK(!owner->session().getReg(33,sp,bits) && sp==0x100+ramSize-3);
                         CHECK(!owner->session().getReg(34,pc,bits) && pc==8);}
                     CHECK(!owner->close() && flashLease.expired() && ramLease.expired());
@@ -111,6 +116,6 @@ int main(int argc,char **argv)
         scheduler.stop();if(failure)std::rethrow_exception(failure);
         std::cout<<"Core AVR planned Scheduler: model="<<model<<" mode="<<mode<<" rate="<<rate<<" readNs="<<(reads?readNs:0)
                  <<" writeNs="<<(writes?writeNs:0)<<" irqNs="<<(mode=="irq"?375:0)<<" reads="<<reads<<" writes="<<writes
-                 <<" rollback="<<rejected<<" leases=retired dll=unloaded\n";return 0;
+                 <<" reentryBlocked="<<reentryBlocked<<" rollback="<<rejected<<" leases=retired dll=unloaded\n";return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }
