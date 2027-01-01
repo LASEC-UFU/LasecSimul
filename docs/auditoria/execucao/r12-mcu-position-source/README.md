@@ -1,62 +1,59 @@
-# R12 - fonte exata de posicao do MCU checked
+﻿# R12 - fonte compartilhada de posicao e comparacao IRQ
 
-## Mudanca
+## Mudanca no caminho MCU
 
-O `CheckedCpuScheduler` publica sua posicao exata em um `atomic<uint64_t>`.
-O `McuComponent` agora mantem uma referencia compartilhada para esse mesmo
-contador e le a posicao diretamente em `latestVirtualTimeNs()`. Isso retira
-do caminho de cada avanco a invocacao de `std::function` e a escrita atomica
-duplicada no cache do componente. Ao parar, o runtime copia a posicao final
-para o cache e solta a referencia compartilhada. Origem e valor continuam
-absolutos/relativos como antes.
+O `CheckedCpuScheduler` publica a posicao exata em um `atomic<uint64_t>`. O
+`McuComponent` mantem uma referencia compartilhada para esse mesmo contador e
+le a posicao diretamente em `latestVirtualTimeNs()`. Isso remove a invocacao de
+`std::function` e uma escrita atomica duplicada do caminho de cada avanco.
+Ao parar, o runtime copia a posicao final para o cache e solta a referencia.
 
-O alcance sao os backends checked de MCU que usam `CheckedCpuScheduler`,
-incluindo o driver exclusivo e o caminho de servico/coorte. Nenhum contrato de
-tempo, MMIO, IRQ, memoria ou estado de circuito foi relaxado. A evidencia
-abaixo cobre o fixture ARM; os executaveis de servico Xtensa e dual-core foram
-compilados, mas nao executados nesta campanha. FPGA, PLC, audio e graficos nao
-usam essa fonte de posicao.
+O alcance da mudanca inclui os backends checked de MCU que usam
+`CheckedCpuScheduler` (driver exclusivo e caminho de servico/coorte). O
+contrato de tempo, MMIO, IRQ e memoria nao foi relaxado. Xtensa service e dual
+core foram compilados, mas nao executados aqui. FPGA, PLC/CLP, audio e graficos
+nao usam esta fonte de posicao: qualquer reutilizacao do mecanismo precisa ser
+feita no Core e cada adaptador precisa provar equivalencia propria. Isto e uma
+contribuicao localizada para a meta global, nao aceite global.
 
-## Verificacao
+## Comparacao de IRQ
 
-Build MSVC Release dos alvos:
+Foram executados sete rounds por build, 300 ms por amostra, mesma DLL ARM,
+descritor F405, firmware, configuracao racional de clock, afinidade e host. O
+baseline foi compilado do commit `b01835c3b`, antes da remocao do callback; o
+candidato corresponde ao estado atual. Primeiro rodou o candidato e depois o
+baseline, portanto as campanhas sao sequenciais, nao alternadas. O resultado e
+indicativo; temperatura, frequencia dinamica e variacao temporal do host podem
+influenciar o delta.
 
-```powershell
-cmake --build build/global-position --config Release --target checked_mcu_session_test checked_xtensa_service_mcu_test checked_xtensa_dual_mcu_test -j 8
-```
+| IRQ configurada | Baseline mediano | Candidato mediano | Variacao | Faixa candidato |
+|---:|---:|---:|---:|---:|
+| 1 kHz | 21,508x | 22,939x | +6,66% | 21,361x a 23,576x |
+| 10 kHz | 2,585x | 2,707x | +4,74% | 2,682x a 2,722x |
+| 100 kHz | 0,2565x | 0,2698x | +5,21% | 0,2456x a 0,2732x |
 
-O build terminou com exit code 0. `build-release.log` preserva a saida.
-O CMake nao registra estes fixtures no CTest porque recebem provider,
-descritor e parametros externos; os testes ARM foram iniciados diretamente.
+Na IRQ100k, a mudanca reduziu o deficit relativo ao tempo real, mas o sistema
+segue em aproximadamente 0,27x, longe do requisito de 3,00x. Nenhum numero
+pode ser extrapolado para Xtensa, AVR/SAM3X, FPGA, PLC/CLP, audio, graficos ou
+composicoes mistas. A proxima decisao exige ensaio alternado e perfil de
+hotspots, seguido pela arquitetura Core de reserva de entradas, fronteira de
+eventos e commit/cancelamento. A taxa solicitada, a taxa atingida e a
+preservacao dos mesmos timestamps/ordem continuam gates separados.
 
-Com provider e descritor em caminhos absolutos, os casos foram:
+## Evidencia funcional
 
-```powershell
-checked_mcu_session_test.exe <lqemu-cpu-arm.dll> <stm32f411ce.lqchip> 1.0 16000000 0
-checked_mcu_session_test.exe <lqemu-cpu-arm.dll> <stm32f411ce.lqchip> 1.0 16000000 123456789
-checked_mcu_session_test.exe <lqemu-cpu-arm.dll> <stm32f411ce.lqchip> 3.0 16000000 0
-checked_mcu_session_test.exe <lqemu-cpu-arm.dll> <stm32f411ce.lqchip> 3.0 16000000 123456789
-checked_mcu_session_test.exe <lqemu-cpu-arm.dll> <stm32f411ce.lqchip> 0.0 16000000 0
-```
+Build MSVC Release dos alvos MCU. Os casos ARM rodaram a 1,00x, 3,00x e Livre,
+com origens 0 e 123456789 ns onde aplicavel; instante de escrita, leitura,
+eco e `clockNs()` ficaram iguais para fatores comparados. Xtensa service e
+dual-core foram compilados, mas nao executados. Logs e relatorios completos da
+comparacao IRQ estao em `irq-candidate-full/` e `irq-baseline-full/`; smokes
+anteriores foram preservados tambem.
 
-Todos terminaram com exit code 0. Em 1,00x e 3,00x, os resultados preservaram
-os instantes de escrita, leitura, eco e o valor final de `clockNs()` nos dois
-origins. Livre usa o valor zero do Scheduler e passou com origem zero. As
-saidas estao nos arquivos `arm-*.log`; a saida do runtime nativo em stderr
-esta nos arquivos `*.stderr` correspondentes.
+## Limites
 
-## SHA-256 das entradas e executaveis
-
-```text
-1bfd9b84568344ec81802af50acc596e63f0e36709c0719913593d77377f8172  lqemu-cpu-arm.dll
-4cf2edcdc87858ad90b46b2bf90c4c7fe3b29d1932022c7c1528caeda461e350  stm32f411ce.lqchip
-29557fd1decbd39b7fe9ece752b058409622e94f87aac2a11eb935812d49543c  checked_mcu_session_test.exe
-1d6c069691182f482d1f0ee8a0ae29cabebba542eb1d73c87c8ac0be13bdc6b63  checked_xtensa_service_mcu_test.exe
-f8f7a4b9c1b0c8fba86805dcce6a10d9c93e422b4e5480f5913b8400861a204c  checked_xtensa_dual_mcu_test.exe
-```
-
-## Limite
-
-Nao houve campanha A/B de IRQ100k nem de outra carga de produto. A mudanca
-remove operacoes do caminho quente por construcao, mas ainda nao se atribui
-ganho numerico de throughput. O aceite global e a meta de 3x continuam abertos.
+Isto nao implementa execucao continua global sem checkpoint, nao aposenta as
+APIs experimentais de checkpoint e nao habilita lote seguro do MCU. O contrato
+global exige a mesma linha de tempo virtual em cada plataforma, em fatores
+fixos e Livre, incluindo mudanca de velocidade durante execucao, pausa,
+retomada, reset, IRQ, DMA, MMIO, cancelamento e falha. A auditoria arquitetural
+e `EXCLUSAO_CONTINUA_GLOBAL.md` continuam como gates obrigatorios.

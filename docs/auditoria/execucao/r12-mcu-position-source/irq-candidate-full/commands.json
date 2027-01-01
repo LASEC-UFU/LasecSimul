@@ -1,0 +1,868 @@
+[
+  {
+    "name": "build-host",
+    "command": [
+      "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.EXE",
+      "/nologo",
+      "/std:c++20",
+      "/EHsc",
+      "/O2",
+      "/MD",
+      "/DNOMINMAX",
+      "/IC:\\SourceCode\\LasecSimul\\core\\src",
+      "/IC:\\SourceCode\\LasecSimul\\core\\include",
+      "/IC:\\SourceCode\\LasecSimul\\core\\build\\_deps\\eigen-src",
+      "/IC:\\SourceCode\\LasecSimul\\core\\build\\_deps\\nlohmann_json-src\\include",
+      "C:\\SourceCode\\LasecSimul\\engine\\tests\\core_checked_irq_bench.cpp",
+      "/FoC:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full/",
+      "/FeC:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\generated\\BlockLibrarySpecData.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\app\\CoreApplication.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\components\\blocks\\BlockLibrary.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\components\\blocks\\builders\\AttributeBuilders.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\components\\blocks\\builders\\BuilderRegistry.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\components\\blocks\\builders\\ContinuousBuilders.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\components\\blocks\\builders\\DiscontinuityBuilders.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\components\\blocks\\builders\\DiscreteBuilders.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\components\\blocks\\builders\\LogicBuilders.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\components\\blocks\\builders\\LookupBuilders.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\components\\blocks\\builders\\MathBuilders.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\components\\blocks\\builders\\PidBuilders.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\components\\blocks\\builders\\RoutingBuilders.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\components\\blocks\\builders\\SinkBuilders.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\components\\blocks\\builders\\SourceBuilders.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\components\\blocks\\builders\\UserDefinedBuilders.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\components\\blocks\\LibraryBlock.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\fpga\\FpgaComponent.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\fpga\\FpgaPortMapper.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\fpga\\GhdlArenaBridge.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\fpga\\GhdlBackend.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\fpga\\GhdlProcessManager.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\ipc\\IpcServer.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\ipc\\NotificationQueue.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\mcu\\McuComponent.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\mcu\\McuController.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\mcu\\qemu\\FirmwareWatcher.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\mcu\\qemu\\HostEvent.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\mcu\\qemu\\QemuArenaBridge.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\mcu\\qemu\\QemuIcountCalibrator.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\mcu\\qemu\\QemuProcessManager.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\mcu\\qemu\\VnextBArbiter.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\mcu\\qemu\\VnextBAttachment.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\mcu\\qemu\\VnextBWaitDispatcher.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\plc\\PlcRuntime.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\plugins\\CrashGuard.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\plugins\\NativeDeviceProxy.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\plugins\\NativeMcuAdapterProxy.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\plugins\\PluginLoader.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\plugins\\PluginModule.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\plugins\\PluginRuntime.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\protocols\\HartCommandClassification.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\protocols\\HartCommandJson.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\protocols\\HartCommandProgram.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\protocols\\HartCommunicationComponent.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\protocols\\HartEngine.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\protocols\\HartLcd.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\protocols\\HartModemComponent.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\protocols\\HartPhysicalLayer.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\protocols\\HartReferenceCatalog.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\protocols\\HartTransport.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\protocols\\HartTypeCodec.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\protocols\\HostSerialPort.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\protocols\\HostUdpSocket.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\protocols\\IndustrialProtocols.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\protocols\\VirtualSerialPort.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\python\\PythonRuntime.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\registry\\SubcircuitRegistry.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\resources\\ResourceGovernor.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\resources\\SharedHostCapacity.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\session\\PauseExpression.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\session\\SimulationSession.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\library\\KernelRegistry.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\library\\kernels\\AttributeKernels.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\library\\kernels\\ContinuousKernels.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\library\\kernels\\DiscontinuityKernels.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\library\\kernels\\DiscreteKernels.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\library\\kernels\\LogicKernels.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\library\\kernels\\LookupKernels.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\library\\kernels\\MathKernels.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\library\\kernels\\PidKernels.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\library\\kernels\\RoutingKernels.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\library\\kernels\\SourceKernels.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\library\\kernels\\UserDefinedKernels.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\library\\ParamExpr.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\ProcessSubcircuitCompiler.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\Scheduler.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\SignalEngine.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\simulation\\SimulationPlan.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\CMakeFiles\\lasecsimul_test_common.dir\\Release\\src\\trace\\CausalTrace.cpp.obj",
+      "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\bench-view\\lqemu_checked_host.lib",
+      "ws2_32.lib",
+      "winmm.lib",
+      "kernel32.lib",
+      "user32.lib",
+      "gdi32.lib",
+      "winspool.lib",
+      "shell32.lib",
+      "ole32.lib",
+      "oleaut32.lib",
+      "uuid.lib",
+      "comdlg32.lib",
+      "advapi32.lib"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 31.07800000000134,
+    "log": "build-host.log",
+    "logSha256": "628d95cc707d2782ba69d8adfe28065327c75d4249ce5631fc406e914a684524"
+  },
+  {
+    "name": "firmware-1000",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.exe",
+      "-x",
+      "assembler-with-cpp",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,-Ttext=0x08000000",
+      "-Wl,-e,reset",
+      "-Wl,--build-id=none",
+      "-DIRQ_HZ=1000",
+      "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\firmware\\stm32\\checked_irq.S",
+      "-o",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-1000.elf"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.10900000000401633,
+    "log": "firmware-1000.log",
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "firmware-10000",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.exe",
+      "-x",
+      "assembler-with-cpp",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,-Ttext=0x08000000",
+      "-Wl,-e,reset",
+      "-Wl,--build-id=none",
+      "-DIRQ_HZ=10000",
+      "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\firmware\\stm32\\checked_irq.S",
+      "-o",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-10000.elf"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.11000000000058208,
+    "log": "firmware-10000.log",
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "firmware-100000",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.exe",
+      "-x",
+      "assembler-with-cpp",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,-Ttext=0x08000000",
+      "-Wl,-e,reset",
+      "-Wl,--build-id=none",
+      "-DIRQ_HZ=100000",
+      "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\firmware\\stm32\\checked_irq.S",
+      "-o",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-100000.elf"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.10899999999674037,
+    "log": "firmware-100000.log",
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "firmware-100000-broken",
+    "command": [
+      "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\arm-none-eabi-gcc.exe",
+      "-x",
+      "assembler-with-cpp",
+      "-mcpu=cortex-m4",
+      "-mthumb",
+      "-nostdlib",
+      "-Wl,-Ttext=0x08000000",
+      "-Wl,-e,reset",
+      "-Wl,--build-id=none",
+      "-DIRQ_HZ=100000",
+      "-DBROKEN_COUNTER=1",
+      "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\firmware\\stm32\\checked_irq.S",
+      "-o",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-100000-broken.elf"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.125,
+    "log": "firmware-100000-broken.log",
+    "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "counter-negative",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-100000-broken.elf",
+      "300",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      1
+    ],
+    "returncode": 1,
+    "seconds": 0.5,
+    "log": "counter-negative.log",
+    "logSha256": "1d41af22d79308e5af6850713dd98ce16f4583f1db0bbfabd7cbde6df2a3415c"
+  },
+  {
+    "name": "measured-0-100000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-100000.elf",
+      "300",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 1.5939999999973224,
+    "log": "measured-0-100000.log",
+    "logSha256": "0cadeb8b93b2b41c53704b53d464a0bcd42b3dfe23052d62d960ab3d908b79a5"
+  },
+  {
+    "name": "measured-0-10000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-10000.elf",
+      "300",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.25,
+    "log": "measured-0-10000.log",
+    "logSha256": "4ea0bc86df999f174fa74d9e8176a24bfe25bad6861a8a3021c391be817b45fb"
+  },
+  {
+    "name": "measured-0-1000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-1000.elf",
+      "300",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.125,
+    "log": "measured-0-1000.log",
+    "logSha256": "1997fded35ffa9dc1d8c62a63384fbb80060b3c8ae47f8f2ce72806c7b6f18e6"
+  },
+  {
+    "name": "measured-1-1000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-1000.elf",
+      "300",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.17199999999866122,
+    "log": "measured-1-1000.log",
+    "logSha256": "f9c953d2bfe3db81443855f51d2f5d1bb48fc06da96e18ab23b00c09d5f8b33d"
+  },
+  {
+    "name": "measured-1-10000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-10000.elf",
+      "300",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.26600000000325963,
+    "log": "measured-1-10000.log",
+    "logSha256": "e98d4ce80fc21aafc239637e319b20110c4360be182b5e23d7d12423990a6f31"
+  },
+  {
+    "name": "measured-1-100000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-100000.elf",
+      "300",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 1.625,
+    "log": "measured-1-100000.log",
+    "logSha256": "8f3183dbffb01e2a7c31fedd61b5bf9e043ca8a4d6de9bf7a75f9f94993916f5"
+  },
+  {
+    "name": "measured-2-100000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-100000.elf",
+      "300",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 1.5930000000007567,
+    "log": "measured-2-100000.log",
+    "logSha256": "5ef15e1912048ac244f9046f46339a6122e48319ede911d1fcfdb1a6f894586e"
+  },
+  {
+    "name": "measured-2-10000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-10000.elf",
+      "300",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.26599999999598367,
+    "log": "measured-2-10000.log",
+    "logSha256": "e46772fceaf73897b8b77dd173e049805ec2652d3050f846cc67331d6cafe780"
+  },
+  {
+    "name": "measured-2-1000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-1000.elf",
+      "300",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.125,
+    "log": "measured-2-1000.log",
+    "logSha256": "590ba7244867bcfaaeb9d92ccbdd1c15bc9031808afd838c63eff36005a352b7"
+  },
+  {
+    "name": "measured-3-1000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-1000.elf",
+      "300",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.17199999999866122,
+    "log": "measured-3-1000.log",
+    "logSha256": "7404792286a0e817293799be762cb3635f703529fbc53fbf63f632f5ea01991d"
+  },
+  {
+    "name": "measured-3-10000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-10000.elf",
+      "300",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.2649999999994179,
+    "log": "measured-3-10000.log",
+    "logSha256": "aab3d5b14b8a89ba9b4ff7f4867c61bff4d39c67dad0a3b22745d790fcf469cb"
+  },
+  {
+    "name": "measured-3-100000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-100000.elf",
+      "300",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 1.5939999999973224,
+    "log": "measured-3-100000.log",
+    "logSha256": "3736d99c4ad447a12235204d6ea6c2300631688b76ab32fcc057b6936be83e87"
+  },
+  {
+    "name": "measured-4-100000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-100000.elf",
+      "300",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 1.6560000000026776,
+    "log": "measured-4-100000.log",
+    "logSha256": "a8c67ea37207acaa45ea414c74fd370c1309df084c00bdf8b40b03edfb1d1713"
+  },
+  {
+    "name": "measured-4-10000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-10000.elf",
+      "300",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.26600000000325963,
+    "log": "measured-4-10000.log",
+    "logSha256": "eba54410e94d033f988187c725ecbd6ce028eb22ea8cc613c382e3af4f037f5c"
+  },
+  {
+    "name": "measured-4-1000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-1000.elf",
+      "300",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.18699999999807915,
+    "log": "measured-4-1000.log",
+    "logSha256": "f5c8a52fed69a88a15c0ff202fc0f80d3060c857002ec90c91d509a4aea503a3"
+  },
+  {
+    "name": "measured-5-1000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-1000.elf",
+      "300",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.14099999999598367,
+    "log": "measured-5-1000.log",
+    "logSha256": "81b51610d5dd2a1ab5bd733785a7e56841bbe8056ecd7937b729b639b51d583d"
+  },
+  {
+    "name": "measured-5-10000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-10000.elf",
+      "300",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.26600000000325963,
+    "log": "measured-5-10000.log",
+    "logSha256": "8174df2abc09261d28c477f7a29ef5650a4a59466972e01d12b66aa1ea98f39b"
+  },
+  {
+    "name": "measured-5-100000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-100000.elf",
+      "300",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 1.7030000000013388,
+    "log": "measured-5-100000.log",
+    "logSha256": "db8b54f4d4c3bc856bde111f44d5d312acc6770008279b7fc05cda73c9832170"
+  },
+  {
+    "name": "measured-6-100000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-100000.elf",
+      "300",
+      "100",
+      "100000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 1.625,
+    "log": "measured-6-100000.log",
+    "logSha256": "e855d28202891b06e23bbfaf9ef89914dc7c8503e533afbe8f5576744f8bd8f1"
+  },
+  {
+    "name": "measured-6-10000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-10000.elf",
+      "300",
+      "100",
+      "10000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.2649999999994179,
+    "log": "measured-6-10000.log",
+    "logSha256": "d752a0d839610f369334e029d4dd898e1cdaa57f076239179923075ecea9485c"
+  },
+  {
+    "name": "measured-6-1000",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-1000.elf",
+      "300",
+      "100",
+      "1000",
+      "0",
+      "0",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 0.17199999999866122,
+    "log": "measured-6-1000.log",
+    "logSha256": "e3d444ffcc708403768682bc0a764b1eb92089ccfea4474dffcb290148f32cce"
+  },
+  {
+    "name": "diagnostic-profile",
+    "command": [
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\benchmark.exe",
+      "build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll",
+      "docs\\auditoria\\execucao\\r10-global-speed-measurement\\stm32f405-timers-clockprofile.lqchip",
+      "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r12-mcu-position-source\\irq-candidate-full\\firmware-100000.elf",
+      "300",
+      "100",
+      "100000",
+      "0",
+      "1",
+      "4"
+    ],
+    "environment": {
+      "LASECSIMUL_LQEMU_CLOCK": "rational",
+      "LASECSIMUL_LQEMU_IDLE_HORIZON": "1",
+      "LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP": "0"
+    },
+    "expected": [
+      0
+    ],
+    "returncode": 0,
+    "seconds": 1.6869999999980791,
+    "log": "diagnostic-profile.log",
+    "logSha256": "ebeab591a62e4ad8f069d441d244d77c1c325fe72707ed45b027c3be66984415"
+  }
+]
