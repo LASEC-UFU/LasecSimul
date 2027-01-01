@@ -702,3 +702,24 @@ deram medianas pareadas de 1,61628x e 1,65611x; a faixa entre pares foi ampla,
 1,04x–2,63x, por variacao do host. Isso apoia a hipotese de custo duplicado
 somente no loop isolado do barramento compartilhado, atualmente usado pelo DMA
 checked STM32. Nao mede a campanha DMA completa, IRQ100k ou outras plataformas.
+
+### Batch de publicacao VNEXT_B medido na matriz global (01/01/2027)
+
+O limiar experimental `LASECSIMUL_LOCKSTEP_BATCH_NS` foi comparado no runner
+oficial MCU/PLC/FPGA, preservando hashes de fontes, firmware, QEMU, adaptador,
+VPI, GHDL e executavel de teste. O controle usa 10 us (default atual); o
+candidato usa 20 ms. Cada campanha executou 14 combinacoes: legacy e rational,
+1,00x, 1,50x, 2,00x, 2,50x, 3,00x, Livre e troca dinamica. As 28 execucoes
+passaram nos oito samples funcionais com os mesmos timestamps/valores do
+oraculo. Evidencia completa, saidas e hashes: [A/B do batch
+VNEXT_B](execucao/r11-global-speed-mixed/batching-ab.json).
+
+Mesmo com todas as entradas de codigo e binarios iguais entre as variantes, o
+fator medio foi 0,500642x no default e 0,500541x em 20 ms. Por configuracao,
+20 ms oscilou entre -9,554% e +7,799%; a troca dinamica caiu 9,554% no legacy,
+e 3,00x rational caiu 8,712%. O limiar maior nao fornece ganho estavel nem
+resolve a falta de tempo real. Nao promover para default. O resultado elimina
+batching de chamadas ao pump de artefato como solucao isolada e reforca a
+proxima mudanca estrutural: desacoplar o avanco do solver do tempo de parede,
+com reservas causais e efeitos staged no Core compartilhado. O teste e uma
+carga MCU/PLC/FPGA, nao valida audio/graficos nem as outras plataformas.

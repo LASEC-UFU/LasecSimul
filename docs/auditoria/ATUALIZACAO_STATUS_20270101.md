@@ -248,3 +248,21 @@ fila de eventos e empates preservados. IRQ/MMIO/DMA/entradas devem interromper
 ou encerrar o lote no ciclo exato, e o handoff tem de ocorrer antes de qualquer
 mutacao externa. Sem essa primitiva de tempo aceito, aumentar `maximumCycles`
 ou trocar o modo continuo por discreto nao e uma otimizacao global correta.
+
+## A/B de batching VNEXT_B e matriz global (2027-01-01)
+
+O runner oficial MCU/PLC/FPGA passou 14 casos no limiar default de 10 us e os
+mesmos 14 com 20 ms, cobrindo clocks legacy/rational, fatores fixos, Livre e
+troca dinamica. Os oito samples funcionais passaram em todos os casos. Com
+fontes, firmware e binarios de entrada iguais, a media de throughput foi
+0,500642x no default e 0,500541x em 20 ms; o resultado por caso foi misto e
+incluiu regressao de 9,554%. O limiar de 20 ms nao foi promovido. O log por
+execucao, timestamps/valores e hashes estao em
+[A/B do batching](execucao/r11-global-speed-mixed/batching-ab.json).
+
+Esse resultado usa a carga oficial com firmware em `WFI` e nao deve ser
+misturado com os 0,257x–0,274x do fixture `spin` da matriz R11 anterior. Ambos
+continuam abaixo de tempo real e nao aprovam 3x. O proximo alvo e reduzir o
+custo estrutural do handoff e do solver no Core compartilhado, preservando
+efeitos/entradas causais e medindo cada plataforma; ainda nao ha consumidor
+global para execucao futura sem checkpoint.

@@ -57,6 +57,14 @@ without tracing. These runs show no reliable gain from changing either cap in
 isolation. The repeated per-sync Core publication path remains the stronger
 profiling target; this experiment did not change production settings.
 
+The official 14-case legacy/rational matrix was then repeated with
+`LASECSIMUL_LOCKSTEP_BATCH_NS=20000000` and compared against the default 10000
+ns using identical source and binary hashes. Both matrices passed all samples,
+but the mean throughput was effectively unchanged (0.500642x vs 0.500541x),
+with mixed per-case gains and losses. Full outputs and hashes are in
+[`batching-ab.json`](batching-ab.json); 20 ms was not promoted as a product
+setting.
+
 With the consumer fence enabled over `VNEXT_B`, the current run reaches
 Core=50 ms and guest grant=50 ms, then observes guest position 50,000,001 ns
 after pause while Core remains at 50 ms. The isolated `a2e4260` build also
