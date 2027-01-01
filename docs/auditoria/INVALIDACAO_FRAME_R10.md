@@ -1,5 +1,8 @@
 # Invalidação agrupada do frame — R10
 
+Continuação: [reuso da ausência de checkpoint](GUARD_CHECKPOINT_FRAME_R10.md)
+chegou a 1,973748x, mais 1,5003% pareado sobre esta composição.
+
 A ablação do frame mostrou oito invalidações de código/dirty separadas por
 exceção. A variante nova preserva os oito stores little endian em ordem e
 agrupa a invalidação do intervalo contíguo de 32 bytes depois do último store.

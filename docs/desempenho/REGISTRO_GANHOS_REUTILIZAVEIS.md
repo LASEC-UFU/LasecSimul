@@ -33,6 +33,15 @@ para outro subsistema ou para o produto completo.
 
 ## Como aplicar em outra funcionalidade
 
+**G12 — Agrupar tradução/permissões do frame Cortex-M em RAM comprovadamente
+contígua.** [Ablação R10](../auditoria/FRAME_IRQ_R10.md): reuso de permissão
+sozinho +3,07%, cache físico +2,63%, combinados +10,20% pareado sobre o mesmo
+candidato e fator 1,941369x. Experimental, frame básico M-profile v7, não seguro,
+MPU desligada. Requer tradução física contígua, RAM direta, checkpoint por
+palavra, dirty/TB invalidation e fallback original. Candidatos de outros
+backends são apenas hipóteses; o tratamento de exceção em stack não se reaproveita
+em FPGA/CLP. MPU/dirty negativos ainda faltam; sem generalização no produto.
+
 **G13 — Agrupar dirty/TB invalidation de stores ordenados num frame contíguo.**
 [IRQ R10](../auditoria/INVALIDACAO_FRAME_R10.md): +2,9780% mediano pareado
 sobre permissão+tradução, seis pares positivos em sete, mesmo cliente/provedor.
@@ -42,14 +51,14 @@ e pilha no mesmo código, fault intermediário, MPU ou retirement. Aplicar a
 outros usuários de memória exige prova própria de SMC, dirty, checkpoint e
 instantes de observação.
 
-**G12 — Agrupar tradução/permissões do frame Cortex-M em RAM comprovadamente
-contígua.** [Ablação R10](../auditoria/FRAME_IRQ_R10.md): reuso de permissão
-sozinho +3,07%, cache físico +2,63%, combinados +10,20% pareado sobre o mesmo
-candidato e fator 1,941369x. Experimental, frame básico M-profile v7, não seguro,
-MPU desligada. Requer tradução física contígua, RAM direta, checkpoint por
-palavra, dirty/TB invalidation e fallback original. Candidatos de outros
-backends são apenas hipóteses; o tratamento de exceção em stack não se reaproveita
-em FPGA/CLP. MPU/dirty negativos ainda faltam; sem generalização no produto.
+**G14 — Reusar guarda de checkpoint sob exclusão comprovada.**
+[IRQ R10](../auditoria/GUARD_CHECKPOINT_FRAME_R10.md): +1,5003% pareado ao
+omitir oito consultas repetidas no frame, seis pares positivos em sete.
+Experimental e específico ao callback ARM exclusivo. Só é válido se reserva
+e exclusão persistirem durante toda a operação, nenhuma entrada pública ocorrer
+e checkpoint não puder iniciar no meio. Preservar guards nos caminhos gerais.
+Não transportar para memória, DMA, FPGA/CLP ou sessões com checkpoint sem
+prova equivalente.
 
 **G11 — Entrar uma vez no dono e reutilizar sincronização sob invalidação.**
 [Combinação medida](../auditoria/DONO_PERSISTENTE_R10.md): 1,748643x, razão

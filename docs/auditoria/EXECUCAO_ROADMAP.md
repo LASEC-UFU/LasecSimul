@@ -1,5 +1,12 @@
 # Execução da proposta auditada
 
+R10: [guardas repetidas no frame](GUARD_CHECKPOINT_FRAME_R10.md) reduz de oito
+para zero as consultas de checkpoint no callback exclusivo: **1,973748x**,
++1,5003% pareado sobre invalidação agrupada (seis pares positivos, um negativo).
+49 janelas adicionais, 14 estados completos/MMIO e 48 regressões passaram.
+A omissão depende de reserva/exclusão contínuas e fica experimental; MPU/SMC
+negativos ainda abertos. 3x e gates integrais permanecem ativos.
+
 R10: [invalidação agrupada do frame](INVALIDACAO_FRAME_R10.md) chegou a
 **1,961958x**, +2,9780% pareado sobre a combinação anterior (seis pares positivos,
 um negativo). Mais 42 janelas de 1 s virtual e doze snapshots funcionais

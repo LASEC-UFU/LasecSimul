@@ -26,7 +26,7 @@ def main():
     spin=next(row for row in reports['spin-reference']['commands'] if row['name']=='spin-core')
     a.output.mkdir(parents=True,exist_ok=False);commands=[];artifacts={};functional=[];measurements=[]
     env={k:v for k,v in os.environ.items() if not k.startswith(('LQEMU','LASECSIMUL_LQEMU'))};env.update(reports['reference']['environment']);env['LQEMU_TEST_REQUIRE_OWNED_MMIO']='1'
-    modes=('old','0','1','2','3','7')
+    modes=('old','0','1','2','3','7','15')
     def run(name,mode,snapshot=False,spinRun=False):
         settings=env.copy();settings['LQEMU_TEST_STACK_FRAME_MODE']='0' if mode=='old' else mode
         state=a.output/(name+'-state.json');log=a.output/(name+'.log');provider=reports['baseline-native' if mode=='old' else 'native']['providers']['fast']
@@ -60,7 +60,7 @@ def main():
     medians={mode:statistics.median(x['achievedFactor'] for x in measurements if x['mode']==mode) for mode in modes} if a.pairs else {}
     comparisons={}
     if a.pairs:
-        for mode,baseline in (('0','old'),('1','0'),('2','0'),('3','0'),('3','old'),('3','1'),('3','2'),('7','3'),('7','old')):
+        for mode,baseline in (('0','old'),('1','0'),('2','0'),('3','0'),('3','old'),('3','1'),('3','2'),('7','3'),('7','old'),('15','7'),('15','3'),('15','old')):
             ratios=[next(x['achievedFactor'] for x in measurements if x['pair']==i and x['mode']==mode)/next(x['achievedFactor'] for x in measurements if x['pair']==i and x['mode']==baseline) for i in range(a.pairs)]
             comparisons[mode+'/'+baseline]=dict(ratios=ratios,medianPairedRatio=statistics.median(ratios))
     for file,digest in protected.items():assert sha(file)==digest,file

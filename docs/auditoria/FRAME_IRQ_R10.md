@@ -1,5 +1,8 @@
 # Redução de custo do frame básico em IRQ — R10
 
+Continuação: [reuso da guarda de checkpoint](GUARD_CHECKPOINT_FRAME_R10.md)
+chegou a 1,973748x (+1,5003% pareado; seis pares positivos em sete).
+
 O perfil interno apontou empilhamento/desempilhamento como custo relevante.
 Esta etapa agrupou as oito palavras do frame básico em RAM contígua e separou
 três componentes: caminho original, reuso das permissões MPU, cache da tradução

@@ -8,7 +8,7 @@ static __thread unsigned stack_frame_mode;
 static __thread LqStackFrameStats stack_frame_stats;
 int lq_test_stack_frame_config(uint32_t mode,LqStackFrameStats *out)
 {
-    if(!out || (mode>7 && mode!=UINT32_MAX))return -EINVAL;
+    if(!out || (mode>15 && mode!=UINT32_MAX))return -EINVAL;
     if(mode!=UINT32_MAX){stack_frame_mode=mode;stack_frame_stats=(LqStackFrameStats){0};}
     *out=stack_frame_stats;return 0;
 }
@@ -47,7 +47,7 @@ static bool stack_frame_transfer(ARMCPU *cpu,uint32_t addr,ARMMMUIdx mmu_idx,
     }
     for(unsigned i=0;i<8;++i){
         MemTxResult tx=MEMTX_OK;uint64_t physical=first.f.phys_addr+4*i;
-        lq_tcg_arm_checkpoint_before_helper_memory(cs,physical,4);
+        if(!(mode&8))lq_tcg_arm_checkpoint_before_helper_memory(cs,physical,4);
         if(write){
             if(mode&2){
                 if(mode&4)stl_le_p(cache.ptr+4*i,words[i]);
