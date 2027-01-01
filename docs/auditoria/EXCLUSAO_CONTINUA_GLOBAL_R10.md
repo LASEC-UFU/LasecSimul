@@ -23,6 +23,23 @@ A cobertura atual comprova a regra de associação e liberação em teste unitá
 
 “Global” significa um contrato uniforme nas fronteiras comuns de execução e memória, com mecanismos locais equivalentes nos drivers fora dessa fronteira. Não significa remover guardas de checkpoint de componentes que podem iniciar checkpoint ou rodar sem essa sessão.
 
+## Requisito global do produto
+
+O pedido do usuário amplia o critério de aceite para todo o LasecSimul. A escala de tempo selecionada deve ser aplicada pelo Core comum e preservada pelos adaptadores de cada domínio: MCU/LQEMU (incluindo ESP32), FPGA, CLP/PLC, solver/gráficos, áudio e demais componentes temporizados. Frequências e timestamps configurados continuam definidos em tempo virtual; o fator controla quanto tempo virtual é processado por segundo real. Eventos, IRQs, DMA, áudio e atualização de gráficos precisam manter a ordem e os instantes virtuais correspondentes.
+
+As opções de produto são 1,00x, 1,50x, 2,00x, 2,50x, 3,00x e Livre. Livre significa avançar até o limite sustentável do host, sem prometer um fator fixo. Relatórios precisam distinguir o fator solicitado do fator observado. Um resultado de FPGA, MCU ou fixture isolado não certifica os demais domínios.
+
+Para transformar o contrato de exclusão e ausência de checkpoint em base de otimização global, cada caminho deve provar uma reserva contínua durante o trecho otimizado, sem APIs síncronas concorrentes nem checkpoint interno nesse trecho. A publicação só pode ocorrer depois de equivalência de saída/estado e de testes negativos de interrupção, erro, parada e invalidação. Onde não existir essa prova, mantém-se a guarda correspondente. A otimização ARM de frame continua experimental e não pode ser aplicada por analogia a Xtensa, AVR, FPGA ou CLP.
+
+| Domínio | Fronteira a integrar | Evidência para promoção global |
+|---|---|---|
+| MCU/LQEMU | contrato comum de sessão, deadline e recibo de estado | IRQ100k, fatores sustentados, estado/MMIO/DMA e negativos de memória/exceção |
+| FPGA | avanço GHDL/VPI e sincronização com o Core | formas de onda/timestamps equivalentes, parada/reentrada, 1x/3x/Livre sustentados |
+| CLP/PLC | ciclo de scan, I/O e agenda do Core | ordem de scan/I/O, timestamps, parada e fatores sustentados |
+| Solver, gráficos e áudio | produção/consumo temporal e renderização | mesmos eventos virtuais, sem descarte de amostras/bordas, perfis sustentados |
+
+O ganho comum só é declarado quando a mesma campanha mede os caminhos integrados e mostra o tempo virtual concluído por tempo real, junto com os controles funcionais. Otimizações locais podem ser incorporadas antes disso, mas permanecem identificadas por domínio e não contam como cobertura global.
+
 ## Evidência de reentrada
 
 O teste `checked_cpu_scheduler_test` executou um callback MMIO e tentou iniciar checkpoint, configurar IRQ e fechar a sessão durante o `run`. As três chamadas retornaram `-EBUSY`; a execução prosseguiu e completou o trace esperado. O teste `checked_memory_storage_test` passou com compartilhamento no mesmo domínio, liberação de um peer e recusas para domínio/thread externos.

@@ -6,6 +6,8 @@ R02 e os demais gates seguem abertos no escopo amplo.
 
 R10: [exclusão contínua comum de CPU e checkpoint](EXCLUSAO_CONTINUA_GLOBAL_R10.md) aplica um portão em `CheckedCpuSession` durante `run/idle`: APIs síncronas reentrantes retornam `-EBUSY`, enquanto `requestExit` continua permitido. Teste MMIO validou checkpoint, IRQ e fechamento reentrantes; Core comum alcança todos os backends que passam por essa sessão. Memória compartilhada aceita runtimes do mesmo owner/domínio. FPGA/CLP precisam de leases equivalentes em seus drivers, e o fast path ARM ainda é experimental.
 
+Critério global reforçado pelo usuário: a escala temporal e os ganhos de execução devem atravessar MCU/LQEMU/ESP32, FPGA, CLP/PLC, solver/gráficos, áudio e demais componentes temporizados. Um ganho local continua sendo evidência daquele domínio; só medições integradas de fator solicitado/atingido, timestamps e equivalência funcional contam como cobertura global. A matriz de fronteiras, fatores 1,00x–3,00x/Livre e gates de promoção está em [exclusão contínua global R10](EXCLUSAO_CONTINUA_GLOBAL_R10.md).
+
 R10: [memória gerenciada compartilhada em LX6/LX7](MEMORIA_COMPARTILHADA_XTENSA_R10.md)
 validou 48 processos Core-equivalentes. Dois runtimes compartilham RAM no mesmo
 Scheduler/owner; o primeiro pode fechar enquanto o peer continua. Não é benchmark.
