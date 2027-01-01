@@ -169,3 +169,37 @@ MMIO and scheduler handoffs where semantics permit, and remove repeated
 checkpoint/copy work from the steady-state path only after the guards above
 make it unnecessary. Preserve the exact virtual event trace as the acceptance
 oracle. Benchmark throughput and wall time separately from correctness.
+
+
+## Estado de integracao do executor continuo (2027-01-01)
+
+A revisao do codigo atual separa tres coisas que nao devem ser tratadas como
+uma promocao unica:
+
+- `SimulationSession` instala o callback de publicacao de janelas, e
+  `McuComponentChecked` publica readiness para entradas, perifericos e memoria
+  gerenciada quando as condicoes locais permitem.
+- `Scheduler::guardSpeculation` chama a publicacao e permite consultar o
+  `InputDomain`, mas os call sites de `guardSpeculation`/`speculationPoll` no
+  produto ainda nao compoem uma execucao futura de MCU. Os usos encontrados
+  estao em fixtures e probes de teste.
+- `CheckedCpuScheduler::step` continua limitando o caminho `Continuous` a uma
+  unidade por chamada. Os callbacks de IO ainda exigem que o evento esteja no
+  instante Core aceito. Portanto, o guard comum validado em AVR/ARM/Xtensa nao
+  promoveu o executor de bloco ao Scheduler normal e nao mudou o throughput.
+
+Esta e uma lacuna concreta da integracao global. A proxima promocao requer
+compor um owner de execucao futura com as leases reais de entrada/memoria,
+hand-off antes de MMIO/IRQ/DMA/observadores e resolucao de falhas/retomada sem
+usar checkpoint como trabalho de cada bloco normal. Deve manter fallback por
+unidade quando algum produtor/observador nao concede uma janela. A regra vale
+para a Engine comum e cada backend que se ligue ao Core; FPGA/CLP e o solver
+continuam com contratos proprios, embora compartilhem o relogio Core.
+
+Nao houve mudanca funcional nesta anotacao. As campanhas de callback guard
+F411/SAM3X/Xtensa e a campanha AVR provam exclusao na fronteira checked; nao
+provam execucao futura, promocao sem checkpoint, cobertura integral de
+perifericos ou velocidade de 3x. Evidencia de codigo: [SimulationSession](../../core/src/session/SimulationSession.cpp),
+[McuComponentChecked](../../core/src/mcu/lqemu/McuComponentChecked.cpp),
+[Scheduler](../../core/src/simulation/Scheduler.cpp) e
+[CheckedCpuScheduler](../../core/src/mcu/lqemu/CheckedCpuScheduler.cpp).
