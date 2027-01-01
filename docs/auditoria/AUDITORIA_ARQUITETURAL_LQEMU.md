@@ -76,7 +76,7 @@ Foram inventariados mecanicamente 879 arquivos textuais selecionados, 638 aresta
 
 | ID | Gravidade | Evidência e consequência |
 |---|---|---|
-| A01 | corrigido no código; verificação MinGW pendente | `engine/CMakeLists.txt` configura `-municode` para os clientes com `wmain` sob MinGW desde `98facc9f7`. O alvo `cpu_checked_dll_client` foi reconfigurado e compilado em MSVC Release no checkout atual. Não foi feita uma nova configuração/build MinGW limpo nesta atualização. |
+| A01 | corrigido e compilado/linkado em MSVC e MinGW | `engine/CMakeLists.txt` configura `-municode` para os clientes com `wmain` sob MinGW desde `98facc9f7`. O alvo foi recompilado em MSVC Release e, nesta atualização, configurado de forma limpa em MinGW/UCRT64 com o link final contendo `-municode`. Evidência e hash em [R11 MinGW Unicode](execucao/r11-mingw-unicode/README.md). Não foi executado contra DLL/firmware nesta verificação de build. |
 | A02 | bloqueia alegação de backend reutilizável | `arm_runtime.c` usa `runtime_claimed`, `current_machine` e estado terminal global; `CheckedCpuSession.cpp` mantém módulo carregado deliberadamente. Finalizar objetos não prova nova sessão nem unload. |
 | A03 | aceite completo F411 pendente | O piloto vertical parcial já executa HAL/CMSIS F411 reais com RCC/FLASH/PWR, GPIO e SysTick no Core e preserva traces entre fatores; isso supera a etapa de mera viabilidade. Continuam ausentes o aceite da placa completa, timers/AF/UART/DMA F411, USB, firmware arbitrário e bancada. Ver [HAL F411 R03](HAL_F411_R03.md). |
 | A04 | risco arquitetural alto | Core Scheduler, `LqEvents` e timers nativos coexistem. O contrato de ordem/fase está sendo ligado experimentalmente; apagar uma fila sem mapear produtores pode perder eventos. |
