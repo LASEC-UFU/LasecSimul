@@ -518,10 +518,10 @@ bool Scheduler::deferSpeculationCommitAt(uint64_t token,uint64_t acceptedNs,std:
     refreshSpeculationChangesLocked();
     const auto ticket=m_speculationPollState.load(std::memory_order_acquire);
     const bool synchronousMayReturnEarly=!isCurrentThreadWorker() &&
-        (acceptedNs>m_runUntilTargetNs || m_flowControl || m_consumerAdvanceLimit || m_advanceLimit || m_exactAdvanceLimit);
+        (m_flowControl || m_consumerAdvanceLimit || m_advanceLimit || m_exactAdvanceLimit);
     if(!ticket || ticket->load(std::memory_order_acquire) || m_speculationChanges ||
        !m_speculationInputRequested || !m_speculationInputClosed || acceptedNs>m_speculationDeadlineNs ||
-       acceptedNs>=m_events.nextTimeNs() || !m_runUntilActive || synchronousMayReturnEarly) {
+       acceptedNs>=m_events.nextTimeNs() || !m_runUntilActive || acceptedNs>m_runUntilTargetNs || synchronousMayReturnEarly) {
         cancelSpeculationPoll();return false;
     }
     m_speculationDeferredNs=acceptedNs;
@@ -694,7 +694,7 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
     // Recover a failed rollback before any artifact, command or model callback.
     {
         std::unique_lock lock(m_mutex);
-        if(!m_speculationDeferredCommit)rollbackSpeculationLocked(lock);
+        rollbackSpeculationLocked(lock);
     }
     if (m_ownerParked.load(std::memory_order_acquire) && !isCurrentThreadWorker()) {
         submitOwnerTask([this,targetTimeNs]{runUntil(targetTimeNs);}).get();
@@ -905,6 +905,7 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
         stepStartNs = m_nowNs;
         finishTrace();
     }
+    if(m_speculationDeferredCommit)rollbackSpeculationLocked(lock);
 }
 
 void Scheduler::step(uint64_t deltaNs) {

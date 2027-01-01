@@ -172,7 +172,8 @@ static void deferredAcceptedCommit() {
             workerCommitNs.store(worker.nowNsUnlocked());workerCommitted.store(true);return true;
         }));
     });
-    worker.setTimer(fourth,0,LockstepSync::Soft,1);worker.setMaximumTimeStepNs(3);
+    worker.setTimer(fourth,0,LockstepSync::Soft,1);worker.setMaximumTimeStepNs(20);
+    worker.configureAdaptiveTimeStep(3,1,true);
     worker.setRealTimeRate(0);worker.pause();worker.start();worker.resume();
     const auto workerDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
     while(!workerCommitted.load()){
@@ -186,22 +187,23 @@ static void deferredAcceptedCommit() {
          settle5=stoppedWorker.registerInputProducer(K::Settle),solver5=stoppedWorker.registerInputProducer(K::StableStep);
     stoppedWorker.setStableStepCallback([](uint64_t){});
     CHECK(cpu5.publish(0,30) && memory5.publish(0,30) && settle5.publish(0,30) && solver5.publish(0,30));
-    std::atomic<bool> armed=false;std::atomic<int> stoppedState=6;std::atomic<unsigned> stopRestores=0;
+    std::atomic<bool> armed=false,stoppedInside=false;std::atomic<int> stoppedState=6;std::atomic<unsigned> stopRestores=0;
     auto fifth=Scheduler::makeSettledTimer([&]{
         const auto token=stoppedWorker.guardSpeculation([&]{stoppedState.store(6);stopRestores.fetch_add(1);});
         (void)stoppedWorker.speculationPoll(token);stoppedWorker.reserveSpeculationAccess(token);
         CHECK(stoppedWorker.speculationInputWindow(token,20).inputs.closed);stoppedState.store(13);
         CHECK(stoppedWorker.deferSpeculationCommitAt(token,20,[]{return true;}));armed.store(true);
+        stoppedWorker.stop();stoppedInside.store(true);
     });
-    stoppedWorker.setTimer(fifth,0,LockstepSync::Soft,1);stoppedWorker.setMaximumTimeStepNs(3);
-    stoppedWorker.setTargetStepUs(10000);stoppedWorker.setRealTimeRate(0);
+    stoppedWorker.setTimer(fifth,0,LockstepSync::Soft,1);stoppedWorker.setMaximumTimeStepNs(20);
+    stoppedWorker.configureAdaptiveTimeStep(3,1,true);stoppedWorker.setRealTimeRate(0);
     stoppedWorker.pause();stoppedWorker.start();stoppedWorker.resume();
     const auto stopDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
     while(!armed.load()){
         CHECK(std::chrono::steady_clock::now()<stopDeadline);std::this_thread::yield();
     }
     stoppedWorker.stop();
-    CHECK(stoppedState.load()==6 && stopRestores.load()==1 && stoppedWorker.nowNs()<20);
+    CHECK(stoppedInside.load() && stoppedState.load()==6 && stopRestores.load()==1);
 }
 
 int main() {
@@ -209,5 +211,5 @@ int main() {
         "queue","quiet","dirty","command","limit","pause","reader"})scenario(name);
     ingressRace();
     deferredAcceptedCommit();
-    std::puts("Scheduler accepted commit passed: scenarios=14 ingressRaces=200 deferredFutureAccepted=1 invalidationRollback=1 workerContinuation=1 workerStopRollback=1");
+    std::puts("Scheduler accepted commit passed: scenarios=14 ingressRaces=200 deferredFutureAccepted=1 invalidationRollback=1 workerPath=1 workerStopRollback=1");
 }

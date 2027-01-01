@@ -586,20 +586,32 @@ O que ainda precisa ser provado e a adesao de cada backend e caminho de execucao
 ### Primitiva compartilhada de commit em fronteira futura (01/01/2027)
 
 O Scheduler agora expoe `deferSpeculationCommitAt()`: um estado privado pode
-permanecer sob reserva enquanto o caminho normal do Core avanca, com limite no
-instante futuro aceito. O commit so ocorre depois do passo do solver exatamente
-nesse instante e somente se a janela de todos os produtores continuar valida.
+permanecer sob reserva durante uma chamada de `runUntil`, enquanto o caminho
+normal do Core avanca ate a fronteira aceita. O commit so ocorre depois do passo
+do solver exatamente nesse instante e somente se a janela de todos os produtores
+continuar valida. A fronteira precisa caber no alvo atual de `runUntil`; se flow
+control, interrupcao ou outro limite impedir a chegada, o rollback ocorre antes
+da chamada retornar, sem carregar estado privado para outro ciclo da worker.
 Entrada nova, evento enfileirado, pausa, falha de convergencia ou recusa do
 commit provoca rollback antes de processar mais trabalho. Eventos que ja estavam
 agendados limitam o horizonte; a API nao pula eventos nem solver.
 
 No MSVC, a regressao do Scheduler passou em sete alvos. O teste do commit futuro
-confere os passos do solver de 3 em 3 ns, publica em 10 ns, deixa a simulacao
-seguir ate 20 ns tanto no avancao sincrono quanto em ciclos sucessivos da worker,
-e cobre evento que invalida a reserva, commit recusado e `stop()` durante uma
-reserva ativa. Isso estabelece apenas
-a primitiva global: nenhum executor de MCU/FPGA/CLP a usa ainda,
+confere os passos do solver de 3 em 3 ns, publica em 10 ns e deixa a simulacao
+seguir ate 20 ns tanto no avancao sincrono quanto no caminho da worker. Tambem
+cobre evento que invalida a reserva, commit recusado e `stop()` durante uma
+reserva ativa. Isso estabelece apenas a primitiva global: nenhum executor de
+MCU/FPGA/CLP a usa ainda,
 nao houve benchmark IRQ100k, e nao existe ganho de vazao atribuido a esta mudanca.
 O proximo passo e ligar o executor por fronteiras ao mesmo lease de entrada,
 replay/rollback nativo e recibo agregado, e medir o custo do checkpoint versus
 as chamadas e agendamentos removidos.
+
+Gate de integracao confirmado no Core atual: `AcceptedAccessView::available()`
+fica falso enquanto o probe reserva o estado. O callback normal de
+`McuComponent::acceptInputs()` recusa essa condicao antes de acessar os
+perifericos. Portanto, nao se deve plugar o defer diretamente no pump atual:
+o executor precisa estacionar/cancelar antes de callbacks que exigem o estado
+aceito, ou usar um staging privado de entradas com revogacao e replay. A
+primitiva limita-se ao `runUntil` que a iniciou e faz rollback se esse alvo nao
+for alcancado; ela ainda nao resolve essa fronteira de propriedade.
