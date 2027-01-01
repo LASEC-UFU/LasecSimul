@@ -2,6 +2,41 @@
 
 Este documento conserva o diagnóstico original. A execução posteriormente autorizada está em [EXECUCAO_ROADMAP.md](EXECUCAO_ROADMAP.md), incluindo serviço/sessões reutilizáveis e [coortes no Scheduler](SCHEDULER_SERVICO_R01.md). Esses avanços parciais não encerram os gates de hardware, tempo, desempenho e distribuição desta auditoria.
 
+## Diretriz global de desempenho (2027-01-01)
+
+A otimização precisa ser planejada para o LasecSimul inteiro. O fator temporal
+é propriedade do `Scheduler` compartilhado: 1,00x, 1,50x, 2,00x, 2,50x, 3,00x
+e Livre devem avançar o mesmo tempo virtual, preservando frequências internas,
+ordem e timestamps de IRQ, DMA, CPU, FPGA, PLC/CLP, áudio, gráficos e demais
+saídas. Livre representa o máximo que a máquina consegue sustentar; o fator
+atingido pode ficar abaixo do solicitado e deve ser medido separadamente.
+
+O controle global de velocidade e a exclusão de reentrada em sessões checked
+já existem. O caminho checked normal também não abre checkpoint por instrução.
+Isso não equivale à retirada das APIs experimentais de checkpoint, nem prova
+que o executor contínuo sem checkpoint está pronto para todos os consumidores.
+O gargalo de IRQ100k continua abaixo de tempo real, e não há resultado que
+autorize declarar 3,00x para a carga geral.
+
+Para promover execução contínua sem checkpoint, cada produtor de entradas
+precisa participar de uma reserva comum que declare até quando CPU, periféricos,
+solver e comandos permanecem estáveis. O executor deve parar na menor fronteira
+entre MMIO, IRQ, DMA, evento temporizado e observador; efeitos só podem ser
+publicados no instante virtual aceito. Sem reserva ou estágio de efeitos, uma
+CPU que avance em lote pode observar sinais antigos ou publicar escrita/IRQ
+fora de ordem. Por isso, ganhos locais de ARM, uma coorte ou um fixture não são
+generalizados por inferência.
+
+A promoção deve ocorrer na fronteira compartilhada do Core e depois ser
+habilitada por adaptadores: ARM/F411, Xtensa/ESP32, AVR, SAM3X/Due, FPGA e
+PLC/CLP, incluindo os consumidores de áudio e gráficos. Cada adaptador precisa
+preservar a mesma trilha temporal sob fatores fixos e Livre, demonstrar
+exclusão durante callbacks e provar cancelamento, erro, reset, DMA e MMIO.
+Resultados e limitações atuais estão em
+[EXCLUSAO_CONTINUA_GLOBAL.md](EXCLUSAO_CONTINUA_GLOBAL.md) e
+[PLANO_IRQ_3X.md](PLANO_IRQ_3X.md); esses documentos registram gates ainda
+abertos, não aceite global concluído.
+
 Referência: branch `lqemu`, commit `65b04f42df89b7951be18130343d487ce2004690`. Auditoria em 22/12/2026. Implementação anterior permanece pausada. Este pacote propõe decisões; não autoriza nem executa simplificações. A solicitação atual prevalece sobre a ordem antiga do documento 85.
 
 ## Resultado executivo
