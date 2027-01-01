@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "passed": true,
-  "scope": "Real GHDL FPGA + PLC and checked STM32F411 + FPGA + PLC, plus audio capture at 44.1/48 kHz. Not an achieved-throughput benchmark or GUI-rendering acceptance.",
+  "scope": "Real GHDL FPGA + PLC and checked STM32F411 + FPGA + PLC, audio capture at 44.1/48 kHz, and short mixed achieved-throughput windows. Not GUI-rendering or long-duration throughput acceptance.",
   "clock": "rational ps; configured device clocks and exact virtual event timestamps preserved",
   "factors": [
     1,
@@ -24,7 +24,13 @@
         705000001,
         805000001
       ],
-      "mcuPlcFpgaAgreement": true
+      "mcuPlcFpgaAgreement": true,
+      "throughput": {
+        "requestedFactor": 1.0,
+        "virtualNs": 600000000,
+        "activeWallNs": 1774460200,
+        "achievedFactor": 0.338130999
+      }
     },
     "factor-1_5.log": {
       "samples": 8,
@@ -38,7 +44,13 @@
         705000001,
         805000001
       ],
-      "mcuPlcFpgaAgreement": true
+      "mcuPlcFpgaAgreement": true,
+      "throughput": {
+        "requestedFactor": 1.5,
+        "virtualNs": 600000000,
+        "activeWallNs": 1782333200,
+        "achievedFactor": 0.336637392
+      }
     },
     "factor-2.log": {
       "samples": 8,
@@ -52,7 +64,13 @@
         705000001,
         805000001
       ],
-      "mcuPlcFpgaAgreement": true
+      "mcuPlcFpgaAgreement": true,
+      "throughput": {
+        "requestedFactor": 2.0,
+        "virtualNs": 600000000,
+        "activeWallNs": 1719580700,
+        "achievedFactor": 0.348922269
+      }
     },
     "factor-2_5.log": {
       "samples": 8,
@@ -66,7 +84,13 @@
         705000001,
         805000001
       ],
-      "mcuPlcFpgaAgreement": true
+      "mcuPlcFpgaAgreement": true,
+      "throughput": {
+        "requestedFactor": 2.5,
+        "virtualNs": 600000000,
+        "activeWallNs": 1764523000,
+        "achievedFactor": 0.340035239
+      }
     },
     "factor-3.log": {
       "samples": 8,
@@ -80,7 +104,13 @@
         705000001,
         805000001
       ],
-      "mcuPlcFpgaAgreement": true
+      "mcuPlcFpgaAgreement": true,
+      "throughput": {
+        "requestedFactor": 3.0,
+        "virtualNs": 600000000,
+        "activeWallNs": 1783049200,
+        "achievedFactor": 0.336502212
+      }
     },
     "factor-0.log": {
       "samples": 8,
@@ -94,7 +124,13 @@
         705000001,
         805000001
       ],
-      "mcuPlcFpgaAgreement": true
+      "mcuPlcFpgaAgreement": true,
+      "throughput": {
+        "requestedFactor": 0.0,
+        "virtualNs": 600000000,
+        "activeWallNs": 1807310000,
+        "achievedFactor": 0.331985105
+      }
     },
     "dynamic-speed-switch.log": {
       "samples": 8,
@@ -137,7 +173,268 @@
     "sameHashAcrossAllFactors": true,
     "backpressureObserved": true
   },
-  "attainedRateMeasured": false,
+  "achievedRate": {
+    "scope": "checked F411 + real FPGA/GHDL + PLC; two active 300 ms virtual windows, excluding the fixture's intentional pause",
+    "initialFixedFactorRuns": [
+      {
+        "requestedFactor": 1.0,
+        "virtualNs": 600000000,
+        "activeWallNs": 1774460200,
+        "achievedFactor": 0.338130999
+      },
+      {
+        "requestedFactor": 1.5,
+        "virtualNs": 600000000,
+        "activeWallNs": 1782333200,
+        "achievedFactor": 0.336637392
+      },
+      {
+        "requestedFactor": 2.0,
+        "virtualNs": 600000000,
+        "activeWallNs": 1719580700,
+        "achievedFactor": 0.348922269
+      },
+      {
+        "requestedFactor": 2.5,
+        "virtualNs": 600000000,
+        "activeWallNs": 1764523000,
+        "achievedFactor": 0.340035239
+      },
+      {
+        "requestedFactor": 3.0,
+        "virtualNs": 600000000,
+        "activeWallNs": 1783049200,
+        "achievedFactor": 0.336502212
+      },
+      {
+        "requestedFactor": 0.0,
+        "virtualNs": 600000000,
+        "activeWallNs": 1807310000,
+        "achievedFactor": 0.331985105
+      }
+    ],
+    "medianFixedFactor": 0.326522144,
+    "dynamicRun": {
+      "requestedFactor": 1.0,
+      "dynamic": true,
+      "virtualNs": 600000000,
+      "activeWallNs": 1835702600,
+      "achievedFactor": 0.32685033
+    },
+    "replicatedFixedFactorRuns": [
+      {
+        "log": "throughput-r0-factor-1.log",
+        "round": 0,
+        "factor": "1",
+        "requestedFactor": 1.0,
+        "activeWallNs": 1931408400,
+        "achievedFactor": 0.310654132
+      },
+      {
+        "log": "throughput-r0-factor-1_5.log",
+        "round": 0,
+        "factor": "1_5",
+        "requestedFactor": 1.5,
+        "activeWallNs": 1764580400,
+        "achievedFactor": 0.340024178
+      },
+      {
+        "log": "throughput-r0-factor-2.log",
+        "round": 0,
+        "factor": "2",
+        "requestedFactor": 2.0,
+        "activeWallNs": 1740535500,
+        "achievedFactor": 0.344721495
+      },
+      {
+        "log": "throughput-r0-factor-2_5.log",
+        "round": 0,
+        "factor": "2_5",
+        "requestedFactor": 2.5,
+        "activeWallNs": 1833347600,
+        "achievedFactor": 0.327270181
+      },
+      {
+        "log": "throughput-r0-factor-3.log",
+        "round": 0,
+        "factor": "3",
+        "requestedFactor": 3.0,
+        "activeWallNs": 1814373800,
+        "achievedFactor": 0.330692606
+      },
+      {
+        "log": "throughput-r0-factor-0.log",
+        "round": 0,
+        "factor": "0",
+        "requestedFactor": 0.0,
+        "activeWallNs": 1912560600,
+        "achievedFactor": 0.31371555
+      },
+      {
+        "log": "throughput-r1-factor-1.log",
+        "round": 1,
+        "factor": "1",
+        "requestedFactor": 1.0,
+        "activeWallNs": 1853770300,
+        "achievedFactor": 0.323664696
+      },
+      {
+        "log": "throughput-r1-factor-1_5.log",
+        "round": 1,
+        "factor": "1_5",
+        "requestedFactor": 1.5,
+        "activeWallNs": 1841767000,
+        "achievedFactor": 0.325774107
+      },
+      {
+        "log": "throughput-r1-factor-2.log",
+        "round": 1,
+        "factor": "2",
+        "requestedFactor": 2.0,
+        "activeWallNs": 1884652400,
+        "achievedFactor": 0.318361094
+      },
+      {
+        "log": "throughput-r1-factor-2_5.log",
+        "round": 1,
+        "factor": "2_5",
+        "requestedFactor": 2.5,
+        "activeWallNs": 1776077100,
+        "achievedFactor": 0.337823172
+      },
+      {
+        "log": "throughput-r1-factor-3.log",
+        "round": 1,
+        "factor": "3",
+        "requestedFactor": 3.0,
+        "activeWallNs": 1824222300,
+        "achievedFactor": 0.328907283
+      },
+      {
+        "log": "throughput-r1-factor-0.log",
+        "round": 1,
+        "factor": "0",
+        "requestedFactor": 0.0,
+        "activeWallNs": 1859835800,
+        "achievedFactor": 0.322609125
+      },
+      {
+        "log": "throughput-r2-factor-1.log",
+        "round": 2,
+        "factor": "1",
+        "requestedFactor": 1.0,
+        "activeWallNs": 1786140500,
+        "achievedFactor": 0.335919823
+      },
+      {
+        "log": "throughput-r2-factor-1_5.log",
+        "round": 2,
+        "factor": "1_5",
+        "requestedFactor": 1.5,
+        "activeWallNs": 1864199700,
+        "achievedFactor": 0.32185393
+      },
+      {
+        "log": "throughput-r2-factor-2.log",
+        "round": 2,
+        "factor": "2",
+        "requestedFactor": 2.0,
+        "activeWallNs": 1796651200,
+        "achievedFactor": 0.333954637
+      },
+      {
+        "log": "throughput-r2-factor-2_5.log",
+        "round": 2,
+        "factor": "2_5",
+        "requestedFactor": 2.5,
+        "activeWallNs": 1868522200,
+        "achievedFactor": 0.321109377
+      },
+      {
+        "log": "throughput-r2-factor-3.log",
+        "round": 2,
+        "factor": "3",
+        "requestedFactor": 3.0,
+        "activeWallNs": 1926467500,
+        "achievedFactor": 0.311450881
+      },
+      {
+        "log": "throughput-r2-factor-0.log",
+        "round": 2,
+        "factor": "0",
+        "requestedFactor": 0.0,
+        "activeWallNs": 1800063000,
+        "achievedFactor": 0.333321667
+      }
+    ],
+    "medianByRequestedFactor": {
+      "1.0": 0.323664696,
+      "1.5": 0.325774107,
+      "2.0": 0.333954637,
+      "2.5": 0.327270181,
+      "3.0": 0.328907283,
+      "0.0": 0.322609125
+    },
+    "rangeByRequestedFactor": {
+      "1.0": {
+        "min": 0.310654132,
+        "max": 0.335919823
+      },
+      "1.5": {
+        "min": 0.32185393,
+        "max": 0.340024178
+      },
+      "2.0": {
+        "min": 0.318361094,
+        "max": 0.344721495
+      },
+      "2.5": {
+        "min": 0.321109377,
+        "max": 0.337823172
+      },
+      "3.0": {
+        "min": 0.311450881,
+        "max": 0.330692606
+      },
+      "0.0": {
+        "min": 0.31371555,
+        "max": 0.333321667
+      }
+    },
+    "dynamicReplicateRuns": [
+      {
+        "log": "throughput-r0-dynamic.log",
+        "round": 0,
+        "factor": "dynamic",
+        "requestedFactor": 1.0,
+        "activeWallNs": 1856046000,
+        "achievedFactor": 0.32326785
+      },
+      {
+        "log": "throughput-r1-dynamic.log",
+        "round": 1,
+        "factor": "dynamic",
+        "requestedFactor": 1.0,
+        "activeWallNs": 1823141600,
+        "achievedFactor": 0.329102249
+      },
+      {
+        "log": "throughput-r2-dynamic.log",
+        "round": 2,
+        "factor": "dynamic",
+        "requestedFactor": 1.0,
+        "activeWallNs": 1788216400,
+        "achievedFactor": 0.335529861
+      }
+    ],
+    "dynamicReplicates": [
+      0.32326785,
+      0.329102249,
+      0.335529861
+    ],
+    "dynamicMedian": 0.329102249,
+    "guiRenderingMeasured": false
+  },
   "logs": [
     "factor-1.log",
     "factor-1_5.log",
@@ -149,35 +446,77 @@
     "factor-1.00x-idle-horizon.log",
     "fpga-plc-matrix-ctest.log",
     "audio-capture-matrix.log",
-    "scope-series-real-core.log"
+    "scope-series-real-core.log",
+    "throughput-r0-factor-1.log",
+    "throughput-r0-factor-1_5.log",
+    "throughput-r0-factor-2.log",
+    "throughput-r0-factor-2_5.log",
+    "throughput-r0-factor-3.log",
+    "throughput-r0-factor-0.log",
+    "throughput-r1-factor-1.log",
+    "throughput-r1-factor-1_5.log",
+    "throughput-r1-factor-2.log",
+    "throughput-r1-factor-2_5.log",
+    "throughput-r1-factor-3.log",
+    "throughput-r1-factor-0.log",
+    "throughput-r2-factor-1.log",
+    "throughput-r2-factor-1_5.log",
+    "throughput-r2-factor-2.log",
+    "throughput-r2-factor-2_5.log",
+    "throughput-r2-factor-3.log",
+    "throughput-r2-factor-0.log",
+    "throughput-r0-dynamic.log",
+    "throughput-r1-dynamic.log",
+    "throughput-r2-dynamic.log"
   ],
   "inputsSha256": {
     "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\f411.elf": "54e90ce8a7475975cca4b13712f98f96082063191c608affc1f4baade7d305d6",
     "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\stm32f411ce.lqchip": "4cf2edcdc87858ad90b46b2bf90c4c7fe3b29d1932022c7c1528caeda461e350",
-    "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\fpga_component_real_ghdl_test.exe": "ef1fc57608b30d56e5f287796babd86c563d151ae246a1eb8d78ef47044370e5",
+    "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\fpga_component_real_ghdl_test.exe": "dc0774b262044558e520871161eee64a1fbd2c5ff93cd11308fadd842569f377",
     "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\audio_capture_test.exe": "a811d625926d8c8409cfcee00fae1497005498413fee8dd0799d2b3f89cbedec",
     "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\core_bootstrap_test.exe": "cc6043dc16f31a3c99950db5128e108e0b325ac4e62b42008e4789ded1bf6f5b",
     "C:\\SourceCode\\LasecSimul\\build\\lqemu-dev\\f411-main-v9-1bfd9b845683-3170c07b\\lqemu-cpu-arm.dll": "1bfd9b84568344ec81802af50acc596e63f0e36709c0719913593d77377f8172",
     "C:\\SourceCode\\tools\\msys64\\ucrt64\\bin\\ghdl.exe": "10efe17ed4ce2e6a08b07ac3f9013fa968b740b5deeea0b63d3fb6a43cd5f0d4",
     "C:\\SourceCode\\LasecSimul\\fpga\\ghdl-vpi\\build\\win-x64\\lasecsimul_vpi.dll": "042204705161aa22afc51913e7f025075555bf96058f50280185657f5784bc1e",
     "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\plc_worker_driver_hello.exe": "6684b222c80745edbd1f5fcbaf74b0a96e29f12b4ea48271373d54bfb2831e2b",
-    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\fpga\\FpgaComponentRealGhdlTest.cpp": "ba108492bda159a0e1973d903e18568e4e63482991268a49b9b4e112af5b8da9",
+    "C:\\SourceCode\\LasecSimul\\core\\test\\core\\fpga\\FpgaComponentRealGhdlTest.cpp": "83ad58d54dce89ce6961a54204f77e2ea20c7079c66f9be9fbe5bb26b533e3e4",
     "C:\\SourceCode\\LasecSimul\\core\\test\\core\\session\\AudioCaptureTest.cpp": "20a7d751e3efd9339c1e050bbfa583c058fb6fa6b8d918b9ce42d17418bf5f58",
     "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\Scheduler.cpp": "cad16b12532f572f676136ac3e3803c38c88e3ff8efbcdde8d8dde9fbdeb4a51",
     "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\Scheduler.hpp": "f65c982210aaed989def5340b207a98b394ddc23cf613279d14afdc3518902d8",
-    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\verify.py": "fb72d99d47b2f1f9dc8ccc51076a22cb03ea2fb1b679ed39ee8a1c0bf00affca",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\verify.py": "24eb41119597d0af185cba4466fbfbd65fc87cdce445645a11f40f3bd913e5c3",
     "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\run_audio_matrix.py": "681a9073f0c75a24b0806bd380db2caf4f4eb51d539c39058fb4a3554681398f",
-    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-1.log": "e9086ac6a50f727f0f91f4a534c3160aedbb7ed6e9016c0cf6ab35814492b576",
-    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-1_5.log": "44ddd582e312128ecba284f47cc9a7b51829f43544d4b9a025253c86a290eb33",
-    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-2.log": "7cbfe4b6da3a1489b8fb66a0a9902dc5c6b3240a95f4d516f33e36017b4e8f79",
-    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-2_5.log": "6232643675b791a7c7a9efb409ca72edcb75f72bd732904a83caf14ab83268dc",
-    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-3.log": "50e5446de4097654dbf90c251fe04c6cdecfadf2ec622b38b2ace99c1a63e110",
-    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-0.log": "bdc2d2bc796241b067c01a7df7e456ce329bc5f6b8d1652a480ebbad50a27cb1",
-    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\dynamic-speed-switch.log": "5ddc5f68da5e1b27e86480bd45152bc41353c3edb46a0888a10df58d41f7420b",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-1.log": "0e3f053c4f0ed2601a92382bc8a3fa784a492ec89e33662c210e46480a6608e8",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-1_5.log": "5748b0ae6e2bee82805a8d812e894d5006493e093886acca73c957e0f13c21b0",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-2.log": "34e243c69f8a2e0849d12403a953becc182b4307de640ea6bfb193b0182362e2",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-2_5.log": "ec8577ea5a508f037df4a319102904ea129ea744313ba59b06e22cb6779aea6c",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-3.log": "65247a2fc93a7abdb2f607fbc3d052fd6d802fb47637776b6c4a6ff0206d1977",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-0.log": "00ab4365e76885df0a393386a9e540f7a795cc2cdc595bd6ef2180e357e1416d",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\dynamic-speed-switch.log": "cc593c0a3c1b4b48d692a8cf167f32363b5620e9217c99c541493dc82412bff2",
     "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-1.00x-idle-horizon.log": "5acf4011fb33f5fa7915b48bfdbf1dc86491acaec9ac93bf1ca9e0ce0ec763d0",
-    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\fpga-plc-matrix-ctest.log": "4ecf8ef21da370a40dc55e5d47ac86e7d048b90e05982d42da7b0ec29c4e9127",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\fpga-plc-matrix-ctest.log": "46b4a374c79ff52cf35e00e895fcb96c9877cc3b7ba83ca4b6133491b6b72961",
     "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\audio-capture-matrix.log": "28590dda7bd625e5d3e16a6af5cf68ef28bf5a97747da4ee23b203f082eb3345",
-    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\scope-series-real-core.log": "7548fc1e9811533627891dacfd8d5eaeb7ecede5d2fa099b27c691a7a4380714"
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\scope-series-real-core.log": "7548fc1e9811533627891dacfd8d5eaeb7ecede5d2fa099b27c691a7a4380714",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r0-factor-1.log": "33a4c0bb7bbb33dc0fcc39f80a2ad077cfe8b60d54ca6879ab1f1ef3c4093a3f",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r0-factor-1_5.log": "79efd43c09d3834626d11b795c67a3ccc68153681422e0db92f118839c52b87a",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r0-factor-2.log": "8bd7dfd3860075c9791da8c08ddddfe370199727851e344636a8683df3c1fcc0",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r0-factor-2_5.log": "c77c31d9f4d7073efa41bc786f47f9b3c4b100fae04d335e2a3c03269ea924ac",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r0-factor-3.log": "b53f4aebd299fbad33c6d9b2620327aa7f77d412ff2790cff4780c96b0a2b8d2",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r0-factor-0.log": "3552a8e675c266b6cd2d31c4a8da07384b2fff7cf5e1c62fe1136ee8ab5295d6",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r1-factor-1.log": "fc7e2a5865d78d3719a0317a6892634aca75d4be97efc0e60f1ee8eb18164fde",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r1-factor-1_5.log": "9cc3fd802de64ff199aa7cbb01ef3e5a73fdeee35fb3d7ee0f562cfb83a095a8",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r1-factor-2.log": "db37988f8549179cb16fe9c66be9071ea199d7953c3d4e457702839afbdca443",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r1-factor-2_5.log": "b7e387835d6a90755151f8547e572a523abec56522fe643649d4e8f697009537",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r1-factor-3.log": "42ed5577c9372adee8e6d553f7ffed8facdb62cbdcf84931b9234f3a99517793",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r1-factor-0.log": "e9ca1210137cc3f097b8673666ca4df68f2f564217e5e1bd602623e399445ef5",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r2-factor-1.log": "d107b3e3efbb35e2e99ea938cbd72cca169ede8895f1f31a109d514944b0d50f",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r2-factor-1_5.log": "4dddab2deb68f38f3c1009b9aa435badb9f02a10eec3b27bc71261b1c1df61c1",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r2-factor-2.log": "b46e5401e0251b43e3053517827a574e26d262ef5fca9a90d5a61b6617a1b9c2",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r2-factor-2_5.log": "d4e805b20dbc7494641cfd232e7e39a55778b6e907022f50bfcb0b4621b12270",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r2-factor-3.log": "c9b1783fd0bb3dc0bdb6c164e3cca012e2754e52968212b68628197a33f7c749",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r2-factor-0.log": "d2b86fee83e3bb1679dd086acf6393c5fce22353e0bff5b2a122c82e89fb8ed3",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r0-dynamic.log": "c5e26d0017047f3a77c5030c91445f04f97b780b9c4149eb58bcb852da913c51",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r1-dynamic.log": "f27492c739765a33267674f335fcfc841c78e9c300bcaf8d95eabdcc036cd1be",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\throughput-r2-dynamic.log": "2b0c7d4e1a2ce08dd5a45efbc04dd27955293acbc57966c55378c00a94ec641e"
   },
   "commands": [
     "cmake --build core/build --config Release --target fpga_component_real_ghdl_test audio_capture_test --parallel 4",

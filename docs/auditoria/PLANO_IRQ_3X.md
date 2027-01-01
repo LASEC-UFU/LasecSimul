@@ -202,6 +202,35 @@ o contador de aquecimento (`before==warmup/(1e9/hz)-1`); não entrou na amostra
 e não é falha do produto. Próximo passo permanece o executor em lote até uma
 fronteira observável, mas agora o alvo de redução está quantificado.
 
+### Medição no circuito misto global
+
+A [matriz global R09](execucao/r09-global-speed-live/manifest.json) agora
+mede vazão efetiva no circuito **checked F411 + FPGA/GHDL + CLP** além de
+conferir amostras. A campanha mede duas janelas ativas de 300 ms virtuais,
+uma antes e outra depois da pausa deliberada de 20 ms no teste; essa pausa
+fica fora do denominador. Três transições de 100 ms verificadas por janela
+totalizam 600 ms virtuais por execução. Foram feitas três repetições por
+fator em ordem rotacionada e três sequências dinâmicas.
+
+| Solicitação | Mediana realizada (faixa das 3 repetições) |
+|---|---:|
+| Livre | 0,322609x (0,313716–0,333322) |
+| 1,00x | 0,323665x (0,310654–0,335920) |
+| 1,50x | 0,325774x (0,321854–0,340024) |
+| 2,00x | 0,333955x (0,318361–0,344721) |
+| 2,50x | 0,327270x (0,321109–0,337823) |
+| 3,00x | 0,328907x (0,311451–0,330693) |
+| troca dinâmica 1,00→1,50→2,00→2,50→3,00→Livre→1,50→1,00 | mediana 0,329102x (0,323268–0,335530) |
+
+A mediana conjunta das 18 execuções fixas foi **0,326522x**; por fator, as
+medianas ficaram de 0,322609x a 0,333955x. A vazão quase constante
+reforça que o limite desta carga combinada é computacional e não o teto de
+pacing. Os resultados são específicos deste fixture e desta máquina; não
+estimam outros computadores ou placas. O recibo mantém
+`guiRenderingMeasured=false`: ainda falta medir a apresentação/renderização
+de ponta a ponta. O `verify.py` de R09 valida as 21 medições de vazão,
+os hashes e os oráculos de conteúdo.
+
 ### Próxima mudança estrutural após o protótipo de previsão
 
 O recibo agregado evita parte das consultas separadas, mas o caminho ainda

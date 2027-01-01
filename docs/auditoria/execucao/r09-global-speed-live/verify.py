@@ -3,12 +3,19 @@ import hashlib
 import json
 import pathlib
 import re
+import statistics
 
 ROOT = pathlib.Path(__file__).resolve().parent
 LOGS = [f"factor-{rate}.log" for rate in ("1", "1_5", "2", "2_5", "3", "0")]
 LOGS += ["dynamic-speed-switch.log", "factor-1.00x-idle-horizon.log",
          "fpga-plc-matrix-ctest.log", "audio-capture-matrix.log",
          "scope-series-real-core.log"]
+FACTOR_LABELS = (("1", 1.0), ("1_5", 1.5), ("2", 2.0),
+                 ("2_5", 2.5), ("3", 3.0), ("0", 0.0))
+THROUGHPUT_LOGS = [f"throughput-r{round_index}-factor-{label}.log"
+                   for round_index in range(3) for label, _ in FACTOR_LABELS]
+THROUGHPUT_LOGS += [f"throughput-r{round_index}-dynamic.log" for round_index in range(3)]
+LOGS += THROUGHPUT_LOGS
 TIMES = [105_000_001 + index * 100_000_000 for index in range(8)]
 ROW = re.compile(
     r"^MCU_MIXED_SAMPLE rate=([0-9.]+) dynamic=(\d) mixed=1 t=(\d+) "
@@ -17,6 +24,9 @@ AUDIO = re.compile(
     r"audioCapture epoch=(\d+) rate=(\d+) rows=(\d+) "
     r"hash=([0-9a-f]{64}) holds=(\d+) sealed=1 generations=fresh")
 REQUEST = re.compile(r"AUDIO_REQUEST factor=([0-9.]+) sampleRateHz=(\d+)")
+THROUGHPUT = re.compile(
+    r"^MCU_MIXED_THROUGHPUT requested=([0-9.]+) dynamic=(\d) "
+    r"virtualNs=(\d+) activeWallNs=(\d+) achievedFactor=([0-9.]+)$")
 
 
 def digest(path):
@@ -32,6 +42,7 @@ def text(path):
 def main():
     bodies = {name: text(ROOT / name) for name in LOGS}
     runs = {}
+    throughput = {}
     for name, body in bodies.items():
         rows = [ROW.match(line).groups() for line in body.splitlines() if ROW.match(line)]
         if name.startswith("factor-") and name != "factor-1.00x-idle-horizon.log":
@@ -39,12 +50,34 @@ def main():
             assert [int(row[2]) for row in rows] == TIMES, name
             assert all(row[4] == "1" and row[6] == row[7] == row[8] for row in rows), name
             assert "MCU_MIXED_DONE" in body, name
-            runs[name] = {"samples": 8, "timestampsNs": TIMES, "mcuPlcFpgaAgreement": True}
+            measured = [THROUGHPUT.fullmatch(line) for line in body.splitlines()
+                        if line.startswith("MCU_MIXED_THROUGHPUT ")]
+            assert len(measured) == 1, (name, "throughput receipt missing")
+            requested, dynamic, virtual_ns, wall_ns, achieved = measured[0].groups()
+            assert dynamic == "0" and int(virtual_ns) == 600_000_000 and int(wall_ns) > 0
+            expected = {"factor-1.log": 1.0, "factor-1_5.log": 1.5, "factor-2.log": 2.0,
+                        "factor-2_5.log": 2.5, "factor-3.log": 3.0, "factor-0.log": 0.0}[name]
+            assert float(requested) == expected
+            assert abs(float(achieved) - 600_000_000 / int(wall_ns)) < 1e-8
+            throughput[name] = {"requestedFactor": float(requested),
+                                "virtualNs": int(virtual_ns), "activeWallNs": int(wall_ns),
+                                "achievedFactor": float(achieved)}
+            runs[name] = {"samples": 8, "timestampsNs": TIMES, "mcuPlcFpgaAgreement": True,
+                          "throughput": throughput[name]}
         elif name == "dynamic-speed-switch.log":
             assert len(rows) == 8 and [int(row[2]) for row in rows] == TIMES
             assert "MCU_MIXED_DONE" in body
             runs[name] = {"samples": 8, "timestampsNs": TIMES,
                           "rateSequenceAfterSamples": [1.5, 2, 2.5, 3, 0, 1.5, 1]}
+            measured = [THROUGHPUT.fullmatch(line) for line in body.splitlines()
+                        if line.startswith("MCU_MIXED_THROUGHPUT ")]
+            assert len(measured) == 1
+            requested, dynamic, virtual_ns, wall_ns, achieved = measured[0].groups()
+            assert dynamic == "1" and requested == "1.00" and int(virtual_ns) == 600_000_000 and int(wall_ns) > 0
+            assert abs(float(achieved) - 600_000_000 / int(wall_ns)) < 1e-8
+            throughput[name] = {"requestedFactor": float(requested), "dynamic": True,
+                                "virtualNs": int(virtual_ns), "activeWallNs": int(wall_ns),
+                                "achievedFactor": float(achieved)}
 
     audio = []
     requested = None
@@ -80,6 +113,38 @@ def main():
     for factor in ("1", "1.5", "2", "2.5", "3", "0"):
         assert f"SCOPE_FLOW rate={factor} samples=15 held=1 pause=1 retry=1 restart=1 events=1" in scope
 
+    replicated = []
+    for name in THROUGHPUT_LOGS:
+        body = bodies[name]
+        assert "MCU_MIXED_DONE" in body and len([row for row in body.splitlines() if ROW.match(row)]) == 8
+        measured = [THROUGHPUT.fullmatch(line) for line in body.splitlines()
+                    if line.startswith("MCU_MIXED_THROUGHPUT ")]
+        assert len(measured) == 1
+        requested, dynamic, virtual_ns, wall_ns, achieved = measured[0].groups()
+        assert int(virtual_ns) == 600_000_000 and int(wall_ns) > 0
+        assert abs(float(achieved) - 600_000_000 / int(wall_ns)) < 1e-8
+        if "-dynamic.log" in name:
+            assert requested == "1.00" and dynamic == "1"
+            factor = "dynamic"
+        else:
+            factor = name.rsplit("factor-", 1)[1][:-4]
+            expected = dict((label, rate) for label, rate in FACTOR_LABELS)[factor]
+            assert float(requested) == expected and dynamic == "0"
+        replicated.append({"log": name, "round": int(name.split("-r", 1)[1].split("-", 1)[0]),
+                           "factor": factor, "requestedFactor": float(requested),
+                           "activeWallNs": int(wall_ns), "achievedFactor": float(achieved)})
+    median_by_factor = {}
+    range_by_factor = {}
+    for label, rate in FACTOR_LABELS:
+        values = [row["achievedFactor"] for row in replicated if row["factor"] == label]
+        assert len(values) == 3
+        median_by_factor[str(rate)] = statistics.median(values)
+        range_by_factor[str(rate)] = {"min": min(values), "max": max(values)}
+    dynamic_values = [row["achievedFactor"] for row in replicated if row["factor"] == "dynamic"]
+    assert len(dynamic_values) == 3
+    replicated_fixed = [row for row in replicated if row["factor"] != "dynamic"]
+    replicated_dynamic = [row for row in replicated if row["factor"] == "dynamic"]
+
     paths = [ROOT / "f411.elf", ROOT / "stm32f411ce.lqchip",
              pathlib.Path("core/build/Release/fpga_component_real_ghdl_test.exe"),
              pathlib.Path("core/build/Release/audio_capture_test.exe"),
@@ -98,13 +163,26 @@ def main():
     inputs.update({str(ROOT / name): digest(ROOT / name) for name in LOGS})
     report = {
         "schema": 1, "passed": True,
-        "scope": "Real GHDL FPGA + PLC and checked STM32F411 + FPGA + PLC, plus audio capture at 44.1/48 kHz. Not an achieved-throughput benchmark or GUI-rendering acceptance.",
+        "scope": "Real GHDL FPGA + PLC and checked STM32F411 + FPGA + PLC, audio capture at 44.1/48 kHz, and short mixed achieved-throughput windows. Not GUI-rendering or long-duration throughput acceptance.",
         "clock": "rational ps; configured device clocks and exact virtual event timestamps preserved",
         "factors": [1, 1.5, 2, 2.5, 3, 0], "checkedF411FpgaPlc": runs,
         "fpgaPlcPureMatrix": "CTest passed: 1x reference, 1.5x/2x/2.5x/3x/Livre equality and dynamic switch",
         "audio": {"runs": 24, "sampleRatesHz": [44_100, 48_000], "rowsPerEpoch": {"44100": 11_026, "48000": 12_001},
                   "sha256ByRate": hashes, "sameHashAcrossAllFactors": True, "backpressureObserved": True},
-        "attainedRateMeasured": False, "logs": LOGS, "inputsSha256": inputs,
+        "achievedRate": {
+            "scope": "checked F411 + real FPGA/GHDL + PLC; two active 300 ms virtual windows, excluding the fixture's intentional pause",
+            "initialFixedFactorRuns": [throughput[f"factor-{rate}.log"] for rate in ("1", "1_5", "2", "2_5", "3", "0")],
+            "medianFixedFactor": statistics.median(row["achievedFactor"] for row in replicated_fixed),
+            "dynamicRun": throughput["dynamic-speed-switch.log"],
+            "replicatedFixedFactorRuns": replicated_fixed,
+            "medianByRequestedFactor": median_by_factor,
+            "rangeByRequestedFactor": range_by_factor,
+            "dynamicReplicateRuns": replicated_dynamic,
+            "dynamicReplicates": dynamic_values,
+            "dynamicMedian": statistics.median(dynamic_values),
+            "guiRenderingMeasured": False,
+        },
+        "logs": LOGS, "inputsSha256": inputs,
         "commands": [
             "cmake --build core/build --config Release --target fpga_component_real_ghdl_test audio_capture_test --parallel 4",
             "ctest --test-dir core/build -C Release -R ^fpga_component_real_ghdl$ -V",

@@ -324,9 +324,11 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
 
         // Caso B: contador avancando por clock REAL do Scheduler (1MHz, half-period=500ns) --
         // roda tempo suficiente pra varias bordas de subida, confere que o contador saiu de zero.
+        std::vector<std::chrono::steady_clock::time_point> sampleWallTimes;
         if (hostRate >= 0) {
           for(unsigned epoch=0;epoch<checkedCycles;++epoch){
             samples.clear();
+            sampleWallTimes.clear();
             std::array<uint32_t,4> peerWords{};
             if(epoch){
                 TEST_CHECK(session.scheduler().hasOwnerWorker() && !session.scheduler().isRunning() && session.scheduler().nowNs()==0);
@@ -384,6 +386,7 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                     }
                     samples.push_back({scheduler.nowNs(), count,
                                        session.nodeVoltageOfPin(fpga, "led_and") > 1.65});
+                    sampleWallTimes.push_back(std::chrono::steady_clock::now());
                     if (plcIndex) {
                         samples.back().plcScanTimestamp = session.plcLastAcceptedScanTimeNs(*plcIndex);
                         samples.back().plcOutput = session.nodeVoltageOfPin(*plcIndex, "do0") > 2.5;
@@ -501,6 +504,12 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
             if(peerPtr)TEST_CHECK(peerPtr->latestVirtualTimeNs()==pausedPeer);
             scheduler.resume();
             TEST_CHECK(waitFor(8));
+            TEST_CHECK(sampleWallTimes.size() == 8);
+            const auto activeWall = (sampleWallTimes[3] - sampleWallTimes[0]) +
+                                    (sampleWallTimes[7] - sampleWallTimes[4]);
+            const auto activeWallNs = std::chrono::duration_cast<std::chrono::nanoseconds>(activeWall).count();
+            TEST_CHECK(activeWallNs > 0);
+            const double achievedFactor = 600'000'000.0 / static_cast<double>(activeWallNs);
             if(peerPtr)std::memcpy(peerWords.data(),peerRam,sizeof(peerWords));
             if (mixedMcu) {
                 TEST_CHECK(mcuPtr && mcuPosition().value_or(0) >= 800'000'000);
@@ -574,6 +583,10 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
             std::printf("%s rate=%.2f dynamic=%d samples=%zu pause=1\n",
                         mixedMcu ? "MCU_MIXED_PACING" : mixedPlc ? "FPGA_PLC_PACING" : "FPGA_PACING",
                         hostRate, changeRate, samples.size());
+            if (mixedMcu && mixedPlc) {
+                std::printf("MCU_MIXED_THROUGHPUT requested=%.2f dynamic=%d virtualNs=600000000 activeWallNs=%lld achievedFactor=%.9f\n",
+                            hostRate, changeRate, static_cast<long long>(activeWallNs), achievedFactor);
+            }
             if(checkedCycles>1){
                 if(!epoch)firstEpoch=samples;else TEST_CHECK(samples==firstEpoch);
                 session.stopSimulation();
