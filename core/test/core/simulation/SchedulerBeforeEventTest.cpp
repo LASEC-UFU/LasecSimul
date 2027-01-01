@@ -46,6 +46,22 @@ int main(){try{
         });s.setTimer(timer,0,LockstepSync::Quiet,1);s.runUntil(0);CHECK(tested==1);++scenarios;
     }
     {
+        Scheduler s(1,[]{return false;});using K=InputDomain::Kind;
+        auto cpu=s.registerInputProducer(K::NativeCpu),ram=s.registerInputProducer(K::BorrowedMemory),settle=s.registerInputProducer(K::Settle);
+        CHECK(cpu.publish(0,200) && ram.publish(0,200) && settle.publish(0,200));
+        s.setStableStepCallback([](uint64_t){}); // solver is active, but no producer has accepted its future step yet
+        unsigned tested=0;
+        auto timer=Scheduler::makeSettledTimer([&]{
+            const auto token=s.guardSpeculation([]{});(void)s.speculationPoll(token);s.reserveSpeculationAccess(token);
+            const auto window=s.speculationInputWindow(token,100);
+            CHECK(!window.inputs.closed && window.inputs.unknown==0);
+            CHECK(window.inputs.missingKinds&InputDomain::bit(K::StableStep));
+            CHECK(window.inputs.requiredKinds&InputDomain::bit(K::StableStep));
+            s.rollbackSpeculation(token);++tested;
+        });
+        s.setTimer(timer,0,LockstepSync::Quiet,1);s.runUntil(0);CHECK(tested==1);++scenarios;
+    }
+    {
         Scheduler s(1,[]{return false;});unsigned actions=0,failures=0;
         auto original=std::make_exception_ptr(std::runtime_error("owned recovery failure"));
         s.setBeforeEventCallback([&](uint64_t,const Scheduler::Timer*){std::rethrow_exception(original);},
