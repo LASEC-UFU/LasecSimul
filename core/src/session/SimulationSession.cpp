@@ -3336,6 +3336,8 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
         plc::PlcRuntime* runtime;
         plc::PlcScanRequest request;
         std::optional<plc::PlcScanResult> result;
+        bool ready = false;
+        bool requested = false;
     };
 
     std::vector<PendingScan> pending;
@@ -3375,12 +3377,22 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
         return a.componentIndex < b.componentIndex;
     });
 
-    // All input images come from one pre-commit signal state. No output becomes visible until every
-    // worker due at this timestamp has finished evaluating its scan.
+    // Start all workers before sending any scan, then issue every independent scan before waiting
+    // for results. Input images come from one pre-commit signal state; outputs remain unpublished
+    // until every due worker has finished evaluating its scan.
     for (PendingScan& scan : pending) {
-        try {
-            scan.result = scan.runtime->scan(scan.request);
-        } catch (const plc::PlcRuntimeError&) {
+        try { scan.runtime->ensureStarted(); scan.ready = true; }
+        catch (const plc::PlcRuntimeError&) { /* this worker faults independently */ }
+    }
+    for (PendingScan& scan : pending) {
+        if (!scan.ready) continue;
+        try { scan.runtime->requestScan(scan.request); scan.requested = true; }
+        catch (const plc::PlcRuntimeError&) { /* other workers still receive their scan request */ }
+    }
+    for (PendingScan& scan : pending) {
+        if (!scan.requested) continue;
+        try { scan.result = scan.runtime->finishScan(); }
+        catch (const plc::PlcRuntimeError&) {
             // This PLC remains faulted and is not rescheduled; other workers continue independently.
         }
     }

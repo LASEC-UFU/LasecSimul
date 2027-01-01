@@ -784,6 +784,8 @@ PlcRuntime::PlcRuntime(PlcNativeModule module, PlcRuntimeOptions options)
 PlcRuntime::~PlcRuntime() { shutdown(); }
 
 void PlcRuntime::markFaulted(const std::string& message) {
+    m_scanPending = false;
+    m_pendingScanRequestId.clear();
     recordPlcTrace(trace::EventType::PlcWorkerFault, m_runtimeIdentity, m_requestSequence,
                    m_requestSequence, m_lastAcceptedTimeNs < 0 ? 0 : static_cast<uint64_t>(m_lastAcceptedTimeNs));
     m_faultMessage = message;
@@ -803,7 +805,7 @@ std::string PlcRuntime::nextRequestId() {
     return "r" + std::to_string(++m_requestSequence);
 }
 
-std::string PlcRuntime::sendRequestExpectingOk(const std::string& commandName, const std::string& args) {
+std::string PlcRuntime::beginRequestExpectingOk(const std::string& commandName, const std::string& args) {
     if (m_state != PlcRuntimeState::Ready && m_state != PlcRuntimeState::Starting) {
         throw PlcRuntimeError("PlcRuntime nao esta pronto (estado atual != Ready/Starting)");
     }
@@ -813,7 +815,12 @@ std::string PlcRuntime::sendRequestExpectingOk(const std::string& commandName, c
         markFaulted("falha ao escrever no worker PLC (pipe fechado -- processo provavelmente morreu)");
         throw PlcRuntimeError(m_faultMessage);
     }
-    const auto response = m_process->readLine(std::chrono::milliseconds(m_options.stepTimeoutMs));
+    return requestId;
+}
+
+std::string PlcRuntime::finishRequestExpectingOk(const std::string& commandName, const std::string& requestId,
+                                                 std::chrono::milliseconds timeout) {
+    const auto response = m_process->readLine(timeout);
     if (!response) {
         const bool stillRunning = m_process && m_process->running();
         markFaulted(stillRunning ? "timeout esperando resposta do worker PLC para " + commandName
@@ -843,6 +850,12 @@ std::string PlcRuntime::sendRequestExpectingOk(const std::string& commandName, c
     }
     markFaulted("resposta com status desconhecido do worker PLC: " + *response);
     throw PlcRuntimeError(m_faultMessage);
+}
+
+std::string PlcRuntime::sendRequestExpectingOk(const std::string& commandName, const std::string& args) {
+    if (m_scanPending) throw PlcRuntimeError("PlcRuntime tem um scan pendente");
+    const std::string requestId = beginRequestExpectingOk(commandName, args);
+    return finishRequestExpectingOk(commandName, requestId, std::chrono::milliseconds(m_options.stepTimeoutMs));
 }
 
 void PlcRuntime::ensureStarted() {
@@ -950,24 +963,54 @@ void PlcRuntime::ensureStarted() {
 }
 
 PlcScanResult PlcRuntime::scan(const PlcScanRequest& request) {
+    requestScan(request);
+    return finishScan();
+}
+
+void PlcRuntime::requestScan(const PlcScanRequest& request) {
     ensureStarted();
+    if (m_scanPending) throw PlcRuntimeError("PlcRuntime ja tem um scan pendente");
     if (m_hasScanned && request.simulationTimeNs <= m_lastAcceptedTimeNs) {
         throw PlcRuntimeError("simulationTimeNs deve ser estritamente maior que o ultimo scan aceito (" +
                               std::to_string(m_lastAcceptedTimeNs) + "), recebido " + std::to_string(request.simulationTimeNs));
-        // Nota: esta checagem é redundante com a que o PlcScanSession (F9.2) já faz do lado do
-        // worker -- mantida aqui TAMBÉM pra rejeitar ANTES de sequer mandar a requisição, evitando
-        // gastar um round-trip inteiro com algo que o Core já sabe que vai falhar. Não é uma
-        // segunda fonte de verdade divergente: os dois usam a MESMA regra (estritamente maior).
     }
 
     std::string args = std::to_string(request.simulationTimeNs);
-    for (const auto& [name, value] : request.inputs) {
-        args += " " + name + "=" + value;
-    }
+    for (const auto& [name, value] : request.inputs) args += " " + name + "=" + value;
     const uint64_t sequence = m_requestSequence + 1;
     recordPlcTrace(trace::EventType::PlcScanBegin, m_runtimeIdentity, sequence, 0,
                    request.simulationTimeNs < 0 ? 0 : static_cast<uint64_t>(request.simulationTimeNs));
-    const std::string response = sendRequestExpectingOk("SCAN", args);
+    const std::string requestId = beginRequestExpectingOk("SCAN", args);
+    m_scanPending = true;
+    m_pendingScanRequestId = requestId;
+    m_pendingScanSequence = sequence;
+    m_pendingScanTimeNs = request.simulationTimeNs;
+    m_pendingScanDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(m_options.stepTimeoutMs);
+}
+
+PlcScanResult PlcRuntime::finishScan() {
+    if (!m_scanPending) throw PlcRuntimeError("PlcRuntime nao tem scan pendente");
+    const std::string requestId = m_pendingScanRequestId;
+    const uint64_t sequence = m_pendingScanSequence;
+    const int64_t simulationTimeNs = m_pendingScanTimeNs;
+    const auto now = std::chrono::steady_clock::now();
+    if (now >= m_pendingScanDeadline) {
+        markFaulted("timeout esperando resposta do worker PLC para SCAN");
+        throw PlcRuntimeError(m_faultMessage);
+    }
+    auto timeout = std::chrono::duration_cast<std::chrono::milliseconds>(m_pendingScanDeadline - now);
+    if (timeout.count() <= 0) timeout = std::chrono::milliseconds(1);
+
+    std::string response;
+    try {
+        response = finishRequestExpectingOk("SCAN", requestId, timeout);
+    } catch (...) {
+        m_scanPending = false;
+        m_pendingScanRequestId.clear();
+        throw;
+    }
+    m_scanPending = false;
+    m_pendingScanRequestId.clear();
 
     PlcScanResult result;
     std::istringstream stream(response);
@@ -982,14 +1025,10 @@ PlcScanResult PlcRuntime::scan(const PlcScanRequest& request) {
     }
 
     checkpointRetainSnapshot();
-
-    // Só atualiza o estado do lado do Core DEPOIS de ter parseado a resposta inteira com sucesso --
-    // se qualquer coisa acima tivesse lançado, m_lastAcceptedTimeNs/m_hasScanned continuariam com o
-    // valor anterior, nunca um estado "meio avançado".
     m_hasScanned = true;
-    m_lastAcceptedTimeNs = request.simulationTimeNs;
+    m_lastAcceptedTimeNs = simulationTimeNs;
     recordPlcTrace(trace::EventType::PlcScanCommit, m_runtimeIdentity, sequence, sequence,
-                   request.simulationTimeNs < 0 ? 0 : static_cast<uint64_t>(request.simulationTimeNs));
+                   simulationTimeNs < 0 ? 0 : static_cast<uint64_t>(simulationTimeNs));
     return result;
 }
 
@@ -1053,6 +1092,11 @@ void PlcRuntime::reset() {
     // fica reservado para quando fizer sentido reaproveitar o processo em vez de respawnar --
     // nao usado aqui para nao introduzir dois caminhos de "reset" com garantias sutilmente
     // diferentes nesta rodada.
+    m_scanPending = false;
+    m_pendingScanRequestId.clear();
+    m_pendingScanSequence = 0;
+    m_pendingScanTimeNs = -1;
+    m_pendingScanDeadline = {};
     if (m_process) m_process->terminate();
     m_retainSnapshot.clear();
     m_hasRetainSnapshot = false;
@@ -1079,6 +1123,10 @@ void PlcRuntime::warmReset() {
 
 void PlcRuntime::shutdown() {
     if (m_state == PlcRuntimeState::Stopped) return;
+    if (m_scanPending) {
+        try { (void)finishScan(); }
+        catch (const PlcRuntimeError&) { /* shutdown below still owns bounded worker cleanup */ }
+    }
     if (m_process && m_process->running()) {
         if (m_state == PlcRuntimeState::Ready) {
             try {
@@ -1168,6 +1216,11 @@ void PlcRuntime::writeRetainSnapshotDurably() {
 }
 
 void PlcRuntime::forceKill() {
+    m_scanPending = false;
+    m_pendingScanRequestId.clear();
+    m_pendingScanSequence = 0;
+    m_pendingScanTimeNs = -1;
+    m_pendingScanDeadline = {};
     if (m_process) m_process->terminate();
     m_process.reset();
     m_state = PlcRuntimeState::Stopped;

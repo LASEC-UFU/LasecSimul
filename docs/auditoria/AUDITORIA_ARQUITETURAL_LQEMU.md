@@ -73,22 +73,34 @@ abertos, não aceite global concluído.
 
 Referência: branch `lqemu`, commit `65b04f42df89b7951be18130343d487ce2004690`. Auditoria em 22/12/2026. Implementação anterior permanece pausada. Este pacote propõe decisões; não autoriza nem executa simplificações. A solicitação atual prevalece sobre a ordem antiga do documento 85.
 
-### Implementacao global incremental: contrato de passo aceito
+### Implementacao global incremental: fases de preparo e commit
 
 O Core oferece o contrato comum `AcceptedStepParticipant`: primeiro solicita
 o mesmo instante virtual aceito a todos os participantes, depois recolhe e
 aplica as respostas. Os participantes sao registrados quando muda a lista de
-execucao, sem RTTI ou busca de componentes no hot path. FPGA/GHDL e o primeiro
-adaptador: processos independentes calculam em paralelo, e as saidas so sao
-publicadas antes da continuacao do commit. O caminho serial `advanceLockstep()`
-permanece para chamadores isolados.
+execucao, sem RTTI ou busca de componentes no hot path. FPGA/GHDL usa esse
+contrato para deixar processos independentes calcularem em paralelo; as saidas
+so sao publicadas antes da continuacao do commit. O caminho serial
+`advanceLockstep()` permanece para chamadores isolados.
+
+O PLC executa scans em eventos temporizados, fora de cada passo eletrico, mas
+segue a mesma regra de fases: inicia os workers devidos, envia todos os scans
+para os processos independentes e so depois coleta resultados e publica as
+saidas. `PlcRuntime::scan()` permanece como wrapper sincrono. A API de duas
+fases bloqueia uma segunda requisicao na mesma instancia e nao avanca o tempo
+aceito ate a resposta ser validada. Testes `plc_runtime` e
+`plc_session_integration` passaram, incluindo duas instancias no mesmo
+timestamp; o teste do Scheduler e FPGA/GHDL real tambem passou apos a
+introducao do contrato comum. O teste da extensao
+`npm run test:simulation-speed` passou em `extension/`. Ainda nao foi medida a
+reducao de wall time do lote PLC.
 
 O perfil do Scheduler em [R11](execucao/r11-global-speed-mixed/scheduler-phase-profile-rational1x.txt)
 mostrou aproximadamente 1,94 ms de parede por iteracao e 28,8 us de CPU da
 thread Scheduler; isso indicou espera externa como alvo de investigacao, sem
 provar sozinho que todo o tempo estava no GHDL. A medicao-base do fixture de
-duas instancias no processo serial foi 0,029551x. Com fan-out, o teste real
-passou cinco vezes e preservou os resultados funcionais. O throughput foi
+duas instancias FPGA no processo serial foi 0,029551x. Com fan-out, o teste
+real passou cinco vezes e preservou os resultados funcionais. O throughput foi
 0,048195x, 0,040412x, 0,048943x, 0,047870x e 0,048025x (mediana 0,048025x;
 +62,52% sobre a amostra-base; menor repeticao +36,75%). A ultima amostra foi
 medida apos generalizar o contrato no Core. Os valores e comandos estao em
@@ -102,7 +114,8 @@ Este padrao aplica o requisito global: cada adaptador pode preparar trabalho
 para o mesmo horizonte virtual, o Scheduler aguarda a barreira comum e so
 entao publica efeitos. A generalizacao para MCU/CPU, PLC/CLP, audio, graficos
 e perifericos requer APIs de preparacao/commit proprias a cada backend e
-medicao de equivalencia; o paralelismo FPGA nao cumpre esse gate por inferencia.
+medicao de equivalencia; nem o fan-out FPGA nem o lote de scans PLC cumprem
+esses gates por inferencia.
 
 ## Resultado executivo
 

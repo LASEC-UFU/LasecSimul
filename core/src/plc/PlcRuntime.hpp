@@ -15,6 +15,7 @@
  */
 
 #include <cstdint>
+#include <chrono>
 #include <functional>
 #include <filesystem>
 #include <memory>
@@ -92,6 +93,10 @@ public:
      * parcial: timeout, EOF, resposta malformada ou `requestId` incorreto viram `PlcRuntimeError`
      * (e `Faulted`) ANTES de qualquer saída ser interpretada -- quem chama nunca vê output parcial. */
     PlcScanResult scan(const PlcScanRequest& request);
+    /** Starts a scan without waiting for the worker. One pending scan per runtime is allowed. */
+    void requestScan(const PlcScanRequest& request);
+    /** Collects the response for requestScan() and publishes the runtime state atomically. */
+    PlcScanResult finishScan();
     /** Dispara as tasks SINGLE indicadas sem avançar o tempo IEC; aceita ativações no mesmo timestamp. */
     PlcScanResult event(const PlcScanRequest& request);
 
@@ -139,6 +144,9 @@ private:
     void checkpointRetainSnapshot();
     void writeRetainSnapshotDurably();
     std::string nextRequestId();
+    std::string beginRequestExpectingOk(const std::string& commandName, const std::string& args);
+    std::string finishRequestExpectingOk(const std::string& commandName, const std::string& requestId,
+                                         std::chrono::milliseconds timeout);
     /** Manda `command` já formatado (sem requestId -- adiciona aqui) e devolve a resposta JÁ COM O
      * PREFIXO `OK <requestId> `/`ERR <requestId> ` removido. Lança (e marca `Faulted`) em timeout,
      * EOF, requestId de volta diferente do enviado, ou uma resposta `ERR`. */
@@ -156,6 +164,11 @@ private:
     bool m_hasRetainSnapshot = false;
     RuntimeLaunchIdentity m_runtimeIdentity{};
     uint64_t m_localLaunchGeneration = 0;
+    bool m_scanPending = false;
+    std::string m_pendingScanRequestId;
+    uint64_t m_pendingScanSequence = 0;
+    int64_t m_pendingScanTimeNs = -1;
+    std::chrono::steady_clock::time_point m_pendingScanDeadline{};
 };
 
 } // namespace lasecsimul::plc

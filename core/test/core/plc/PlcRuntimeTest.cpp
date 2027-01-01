@@ -373,12 +373,21 @@ void multipleInstancesNeverInterfere() {
     PlcScanRequest a1; a1.simulationTimeNs = 0; a1.inputs["DI0"] = "TRUE";
     runtimeA.scan(a1);
     PlcScanRequest a2; a2.simulationTimeNs = 700000000; a2.inputs["DI0"] = "TRUE";
-    const auto resultA = runtimeA.scan(a2);
 
     PlcScanRequest b1; b1.simulationTimeNs = 0; b1.inputs["DI0"] = "FALSE";
     runtimeB.scan(b1);
     PlcScanRequest b2; b2.simulationTimeNs = 100000000; b2.inputs["DI0"] = "TRUE";
-    const auto resultB = runtimeB.scan(b2);
+
+    runtimeA.requestScan(a2);
+    runtimeB.requestScan(b2);
+    CHECK(runtimeA.lastAcceptedSimulationTimeNs() == 0 && runtimeB.lastAcceptedSimulationTimeNs() == 0,
+          "requested scans must not publish runtime time before their replies are collected");
+    bool duplicateRejected = false;
+    try { runtimeA.requestScan(a2); }
+    catch (const PlcRuntimeError&) { duplicateRejected = true; }
+    CHECK(duplicateRejected, "one runtime must reject a second scan while its first scan is pending");
+    const auto resultA = runtimeA.finishScan();
+    const auto resultB = runtimeB.finishScan();
 
     CHECK(resultA.outputs.at("DO0") == "TRUE", "instance A (700ms elapsed since rising edge) must have DO0=TRUE");
     CHECK(resultB.outputs.at("DO0") == "FALSE", "instance B (only 100ms elapsed since rising edge) must have DO0=FALSE");
