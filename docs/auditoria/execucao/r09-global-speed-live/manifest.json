@@ -442,16 +442,48 @@
     "sampleRateHz": 100000,
     "repetitionsPerFactor": 3,
     "medianByFactor": {
-      "0": 38.75968992695786,
-      "1": 0.962834585020366,
-      "2": 1.8882175226665794,
-      "3": 2.840909090909091,
-      "1.5": 1.454333915071627,
-      "2.5": 2.3250406882039885
+      "0": 45.871559639298525,
+      "1": 0.9736150326182224,
+      "2": 1.899335232668566,
+      "3": 2.8661507595421924,
+      "1.5": 1.4577259475218658,
+      "2.5": 2.354048964214327
     },
-    "maxRenderLatencyMs": 21.799999997019768,
+    "maxRenderLatencyMs": 18.399999998509884,
     "allSamplesReceivedAndRendered": true,
-    "fullVsCodeRenderingMeasured": false
+    "fullVsCodeRenderingMeasured": false,
+    "sharedChartPathTrial": {
+      "passed": true,
+      "trial": "shared XYChart.path direct command-string builder; reverted after no consistent gain",
+      "baselineCommit": "7441c3a44",
+      "baselineMedianByFactor": {
+        "0": 38.75968992695786,
+        "1": 0.962834585020366,
+        "2": 1.8882175226665794,
+        "3": 2.840909090909091,
+        "1.5": 1.454333915071627,
+        "2.5": 2.3250406882039885
+      },
+      "candidateMedianByFactor": {
+        "0": 43.47826086956522,
+        "1": 0.963948332367308,
+        "2": 1.882175795216634,
+        "3": 2.8481913984498886,
+        "1.5": 1.4378145219266714,
+        "2.5": 2.3142791020517275
+      },
+      "ratioCandidateOverBaseline": {
+        "0": 1.1217391303052073,
+        "1": 1.0011567379945314,
+        "2": 0.9968003011425225,
+        "3": 1.0025633722543608,
+        "1.5": 0.9886412652735654,
+        "2.5": 0.9953714417958965
+      },
+      "candidateMaxRenderLatencyMs": 16.700000002980232,
+      "candidateChartSha256": "a50271a37a106f2162ad1851195f441145b27b06a6045510b8931a03fb6e4567",
+      "scope": "Chromium isolated renderer; 18 runs, 100000 samples per run; no Core/VS Code transport"
+    }
   },
   "logs": [
     "factor-1.log",
@@ -500,14 +532,15 @@
     "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\plc_worker_driver_hello.exe": "6684b222c80745edbd1f5fcbaf74b0a96e29f12b4ea48271373d54bfb2831e2b",
     "C:\\SourceCode\\LasecSimul\\core\\test\\core\\fpga\\FpgaComponentRealGhdlTest.cpp": "83ad58d54dce89ce6961a54204f77e2ea20c7079c66f9be9fbe5bb26b533e3e4",
     "C:\\SourceCode\\LasecSimul\\core\\test\\core\\session\\AudioCaptureTest.cpp": "20a7d751e3efd9339c1e050bbfa583c058fb6fa6b8d918b9ce42d17418bf5f58",
-    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\scope-render-speed.json": "1794980940897f47550d93d4d44934c22de4f80705f62b91ba8a8a1f61d1e213",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\scope-render-speed.json": "7ca80372d1cec86c9af5e956acad349592d0ea5f097e5754abdfc632e23dfde5",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\scope-chart-path-trial.json": "95695972233e40dbee9287d6f9930428e971b0fbf7acd56ef278cf574c367fa1",
     "C:\\SourceCode\\LasecSimul\\extension\\test\\e2e\\scope-render-speed.cjs": "7600b162fcb26c4cf7b43e6f6998efa838a66d6a4beb94306fb1585f83b2e415",
     "C:\\SourceCode\\LasecSimul\\extension\\src\\ui\\webview\\scope\\main.ts": "eda97028d085f8ba476efbd8656c57734539e3a2bbdb657a4393601e6d0d47f1",
     "C:\\SourceCode\\LasecSimul\\extension\\src\\ui\\webview\\scope\\ScopeSeriesBuffer.ts": "cea59cf266bf2a81a84cedd147a32b3d48d1b16d0b9136b65a2f23e8dbea69cf",
     "C:\\SourceCode\\LasecSimul\\extension\\src\\ui\\webview\\lab\\ui\\chart.ts": "807bd7b4b83960285c241d0f78fa7cc55a1f06f8ca9ab78c2d0f858af8469988",
     "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\Scheduler.cpp": "cad16b12532f572f676136ac3e3803c38c88e3ff8efbcdde8d8dde9fbdeb4a51",
     "C:\\SourceCode\\LasecSimul\\core\\src\\simulation\\Scheduler.hpp": "f65c982210aaed989def5340b207a98b394ddc23cf613279d14afdc3518902d8",
-    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\verify.py": "8c5a62deafe5f1205c8993e67e8ef9df0f736e469e5ed5256ce4a4f2a851b112",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\verify.py": "fa86d583a6fde56c1e06cabe796e1eed2d72188bac8a79d5d6d94551ecb8ba59",
     "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\run_audio_matrix.py": "681a9073f0c75a24b0806bd380db2caf4f4eb51d539c39058fb4a3554681398f",
     "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-1.log": "0e3f053c4f0ed2601a92382bc8a3fa784a492ec89e33662c210e46480a6608e8",
     "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r09-global-speed-live\\factor-1_5.log": "5748b0ae6e2bee82805a8d812e894d5006493e093886acca73c957e0f13c21b0",

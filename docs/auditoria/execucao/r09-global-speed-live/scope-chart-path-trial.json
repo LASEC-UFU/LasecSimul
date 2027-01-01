@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "trial": "shared XYChart.path direct command-string builder; reverted after no consistent gain",
+  "baselineCommit": "7441c3a44",
+  "baselineMedianByFactor": {
+    "0": 38.75968992695786,
+    "1": 0.962834585020366,
+    "2": 1.8882175226665794,
+    "3": 2.840909090909091,
+    "1.5": 1.454333915071627,
+    "2.5": 2.3250406882039885
+  },
+  "candidateMedianByFactor": {
+    "0": 43.47826086956522,
+    "1": 0.963948332367308,
+    "2": 1.882175795216634,
+    "3": 2.8481913984498886,
+    "1.5": 1.4378145219266714,
+    "2.5": 2.3142791020517275
+  },
+  "ratioCandidateOverBaseline": {
+    "0": 1.1217391303052073,
+    "1": 1.0011567379945314,
+    "2": 0.9968003011425225,
+    "3": 1.0025633722543608,
+    "1.5": 0.9886412652735654,
+    "2.5": 0.9953714417958965
+  },
+  "candidateMaxRenderLatencyMs": 16.700000002980232,
+  "candidateChartSha256": "a50271a37a106f2162ad1851195f441145b27b06a6045510b8931a03fb6e4567",
+  "scope": "Chromium isolated renderer; 18 runs, 100000 samples per run; no Core/VS Code transport"
+}

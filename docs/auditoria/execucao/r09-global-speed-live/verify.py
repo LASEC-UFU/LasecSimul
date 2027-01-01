@@ -114,6 +114,7 @@ def main():
         assert f"SCOPE_FLOW rate={factor} samples=15 held=1 pause=1 retry=1 restart=1 events=1" in scope
 
     rendered = json.loads(bodies["scope-render-speed.json"])
+    trial = json.loads((ROOT / "scope-chart-path-trial.json").read_text(encoding="utf-8"))
     assert rendered["passed"] and rendered["renderer"] == "Scope webview + XYChart in Chromium"
     assert rendered["sampleCountPerRun"] == 100_000 and rendered["batchCountPerRun"] == 20
     assert len(rendered["rates"]) == 18 and rendered["repetitionsPerFactor"] == 3
@@ -124,6 +125,10 @@ def main():
             assert row["inputSampleHz"] == 100_000 and row["acknowledged"] == 20
             assert row["lastAck"] == 100_000 and row["pathCommands"] >= 500
             assert 0 <= row["renderLatencyMs"] < 100 and row["achievedFactor"] > 0
+    assert trial["passed"] and trial["baselineCommit"] == "7441c3a44"
+    for factor, baseline in trial["baselineMedianByFactor"].items():
+        candidate = trial["candidateMedianByFactor"][factor]
+        assert abs(trial["ratioCandidateOverBaseline"][factor] - candidate / baseline) < 1e-9
 
     replicated = []
     for name in THROUGHPUT_LOGS:
@@ -168,6 +173,7 @@ def main():
              pathlib.Path("core/test/core/fpga/FpgaComponentRealGhdlTest.cpp"),
              pathlib.Path("core/test/core/session/AudioCaptureTest.cpp"),
              ROOT / "scope-render-speed.json",
+             ROOT / "scope-chart-path-trial.json",
              pathlib.Path("extension/test/e2e/scope-render-speed.cjs"),
              pathlib.Path("extension/src/ui/webview/scope/main.ts"),
              pathlib.Path("extension/src/ui/webview/scope/ScopeSeriesBuffer.ts"),
@@ -207,7 +213,8 @@ def main():
                            "medianByFactor": rendered["medianByFactor"],
                            "maxRenderLatencyMs": max(row["renderLatencyMs"] for row in rendered["rates"]),
                            "allSamplesReceivedAndRendered": True,
-                           "fullVsCodeRenderingMeasured": False},
+                           "fullVsCodeRenderingMeasured": False,
+                           "sharedChartPathTrial": trial},
         "logs": LOGS, "inputsSha256": inputs,
         "commands": [
             "cmake --build core/build --config Release --target fpga_component_real_ghdl_test audio_capture_test --parallel 4",

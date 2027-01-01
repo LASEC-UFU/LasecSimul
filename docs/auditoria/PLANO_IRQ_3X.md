@@ -242,20 +242,33 @@ em ordem rotacionada, deram:
 
 | Solicitação | Mediana do fluxo de 1 s virtual |
 |---|---:|
-| 1,00x | 0,963x |
-| 1,50x | 1,454x |
-| 2,00x | 1,888x |
-| 2,50x | 2,325x |
-| 3,00x | 2,841x |
-| Livre | 38,760x |
+| 1,00x | 0,974x |
+| 1,50x | 1,458x |
+| 2,00x | 1,899x |
+| 2,50x | 2,354x |
+| 3,00x | 2,866x |
+| Livre | 45,872x |
 
 Todas as 18 execuções confirmaram `lastAck=100000`, 20 ACKs,
 traçado SVG com pelo menos 500 comandos e latência de pintura máxima
-observada de 21,8 ms. O dado comprova a retenção/renderização da série
+observada de 18,4 ms. O dado comprova a retenção/renderização da série
 no webview de Scope e mostra o custo do navegador perto de 3x. O gerador de
 lotes roda dentro do harness Chromium: isso isola a renderização, não mede
 a travessia Core/IPC/VS Code ao vivo. Continua faltando essa composição
 integral e teste de tela com os demais instrumentos.
+
+### Ensaio do caminho de desenho compartilhado
+
+O [recibo da tentativa](execucao/r09-global-speed-live/scope-chart-path-trial.json)
+compara uma montagem direta da string SVG em `XYChart.path` com a versão
+anterior de `map/join`, pelo mesmo Chromium/harness e 18 janelas de 100.000
+amostras. A variante ficou 1,14% abaixo em 1,50x, 0,46% abaixo em 2,50x,
+0,32% abaixo em 2,00x e 0,26% acima em 3,00x; Livre variou por ser sem pacing.
+Não houve ganho consistente, então o código foi revertido. `XYChart.path`
+é comum ao Scope e aos gráficos do Laboratório; este ensaio indica que a
+montagem de comandos SVG não é hoje o gargalo dominante dessa carga. A
+otimização de UI não deve ser promovida para todas as vistas sem perfil que
+mostre ganho repetível.
 
 ### Próxima mudança estrutural após o protótipo de previsão
 
