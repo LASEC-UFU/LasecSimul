@@ -1,5 +1,15 @@
 # Execução da proposta auditada
 
+R10: [estado aceito agregado](ESTADO_ACEITO_IRQ_R10.md) implementado no piloto
+gerenciado. A captura seletiva e o cache passaram por snapshots completos,
+recuperação tardia de zero/uma unidade, três controles de metadados/epoch e
+48 regressões v1. Ganho insuficiente: 0,330050x / razão 1,023830 em 28 janelas,
+com variação do controle maior que esse ganho; ablação direta de 12 janelas
+deu 1,032944. Não ativar no produto. Preservadas falhas de revisão incorreta
+e saída seguida de retomada na sessão anterior; esta última segue aberta.
+Próxima prova: CPU/periféricos no mesmo domínio temporal, reduzindo entradas
+TCG e agendamentos. 3x e a auditoria integral continuam abertos.
+
 R10: [perfil nativo da composição amortizada](PERFIL_NATIVO_IRQ_R10.md), seis
 processos diagnósticos com duas cadências de amostragem; snapshots integrais,
 RAM, clock e MMIO equivalentes. Consultas somam 220.033 de 340.091 despachos

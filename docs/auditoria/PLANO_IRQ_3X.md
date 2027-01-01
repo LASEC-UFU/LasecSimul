@@ -1,5 +1,12 @@
 # Prioridade: IRQ100k de aproximadamente 0,3x para 3,0x
 
+[Recibo de estado aceito implementado e medido](ESTADO_ACEITO_IRQ_R10.md):
+0,330050x / razão pareada 1,023830; controle variou 4,59%. Reduzir as consultas
+externas não bastou. Não expandir o cache como solução para 3x: o próximo
+experimento deve reunir CPU e periféricos até uma fronteira externa comprovada,
+diminuindo entradas TCG e agendamentos por IRQ. Metadados/fallback, recuperação,
+três controles e 48 regressões passaram; retomada após saída isolada segue aberta.
+
 [Perfil nativo da composição amortizada](PERFIL_NATIVO_IRQ_R10.md): seis
 processos diagnósticos passaram; 220.033 de 340.091 despachos em 200 ms virtuais
 são consultas de registrador/espera/contador (64,7%). Restam 80.038 entradas TCG.

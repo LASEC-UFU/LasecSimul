@@ -1,5 +1,10 @@
 # Perfil nativo da composição IRQ100k — R10
 
+Continuidade: o [recibo aceito foi implementado e medido](ESTADO_ACEITO_IRQ_R10.md).
+A captura seletiva não trouxe ganho grande; não ativar no produto. O plano ao
+fim deste diagnóstico é histórico. A próxima prova envolve CPU/periféricos no
+mesmo domínio temporal, conservando os gates de causalidade e publicação.
+
 O experimento com [blocos amortizados](BLOCOS_AMORTIZADOS_IRQ_R10.md) reduziu
 40.000 blocos aceitos para 19.999. A próxima mudança precisa atacar também
 consultas e execuções unitárias. O perfil desta etapa identifica esses custos;
