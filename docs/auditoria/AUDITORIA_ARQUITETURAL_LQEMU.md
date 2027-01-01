@@ -124,6 +124,36 @@ e perifericos requer APIs de preparacao/commit proprias a cada backend e
 medicao de equivalencia; nem o fan-out FPGA nem o lote de scans PLC cumprem
 esses gates por inferencia.
 
+### Regra de globalizacao e ganhos em cascata
+
+Toda mudanca de desempenho deve ser classificada em duas camadas: mecanismo
+reutilizavel do Core (tempo virtual, barreiras, filas, cancelamento, medicao e
+publicacao de efeitos) e adaptador de plataforma (CPU/ISA, FPGA, PLC/CLP,
+audio, graficos ou periferico). Quando a operacao for semanticamente comum,
+implementar o mecanismo uma vez no Core e migrar os consumidores; quando o
+backend precisar de comportamento proprio, manter a adaptacao atras de uma
+interface pequena, sem copiar o escalonador global.
+
+As otimizacoes devem ser avaliadas tambem em conjunto e em cascata. Uma
+reducao de travessias Core/backend pode, por exemplo, viabilizar lotes maiores;
+um lote maior pode reduzir despertares e sincronizacoes; a publicacao em uma
+barreira comum pode entao sobrepor plataformas independentes. Registrar o
+ganho isolado e o combinado, incluindo regressao de qualquer plataforma e
+composicao mista. Nao somar percentuais isolados nem generalizar resultado de
+uma carga para outra.
+
+Estado verificavel em 01/01/2027: `AcceptedStepParticipant` e contrato comum
+do Core, adotado pela FPGA/GHDL; PLC aplica fases equivalentes no lote de
+scans; MCU checked ainda nao participa dessa barreira e limita o caminho
+continuo a uma instrucao por passo aceito. A reserva de entradas estaveis e a
+fronteira de efeitos do MCU estao parcialmente instrumentadas, mas a reserva
+nao alimenta um executor em lote seguro. Portanto, ainda nao existe uma
+implementacao global de exclusao continua sem checkpoint, nem cobertura global
+de velocidade. A proxima promocao arquitetural deve ligar reserva, limite de
+evento, execucao CPU em lote e commit/cancelamento na fronteira comum antes de
+habilitar lotes maiores; so depois deve ser portada para Xtensa, AVR/SAM3X,
+FPGA, PLC/CLP, audio e graficos segundo as capacidades de cada backend.
+
 ## Resultado executivo
 
 O projeto possui infraestrutura própria aproveitável, um backend ARM experimental e integrações reais com o Core. Ainda não possui um produto Light QEMU validado nas sete plataformas prioritárias. A maior divergência estratégica é que a sequência anterior privilegia F405/F401 e o encerramento do framework QEMU; o novo objetivo privilegia F411, Xtensa e AVR. Completar a sequência antiga integralmente antes de reavaliá-la pode consumir esforço sem entregar os alvos pedidos.
