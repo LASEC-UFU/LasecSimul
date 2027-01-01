@@ -1,0 +1,17 @@
+PRELIMINARY EXPLORATION: fixed serial-then-overlap order, retained to document the reason for replacing the benchmark with alternating blocks. Do not use these values as the primary performance estimate. The alternating, 15-run campaign is in plc-scan-overlap-alternating.txt.
+
+repeat=1 exit=0 26: PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=40 serialWallNs=198695100 overlapWallNs=8174400 speedup=24.306995 1/1 Test #26: plc_runtime ......................   Passed    1.00 sec
+repeat=2 exit=0 26: PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=40 serialWallNs=213135900 overlapWallNs=52840400 speedup=4.033578 1/1 Test #26: plc_runtime ......................   Passed    1.01 sec
+repeat=3 exit=0 26: PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=40 serialWallNs=167916900 overlapWallNs=75661800 speedup=2.219309 1/1 Test #26: plc_runtime ......................   Passed    0.97 sec
+repeat=4 exit=0 26: PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=40 serialWallNs=212413800 overlapWallNs=81957300 speedup=2.591762 1/1 Test #26: plc_runtime ......................   Passed    1.00 sec
+repeat=5 exit=0 26: PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=40 serialWallNs=214674300 overlapWallNs=80937300 speedup=2.652353 1/1 Test #26: plc_runtime ......................   Passed    1.02 sec
+repeat=6 exit=0 26: PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=40 serialWallNs=220162500 overlapWallNs=104242900 speedup=2.112014 1/1 Test #26: plc_runtime ......................   Passed    1.04 sec
+repeat=7 exit=0 26: PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=40 serialWallNs=220137500 overlapWallNs=110170100 speedup=1.998160 1/1 Test #26: plc_runtime ......................   Passed    1.06 sec
+repeat=8 exit=0 26: PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=40 serialWallNs=228010500 overlapWallNs=108374200 speedup=2.103919 1/1 Test #26: plc_runtime ......................   Passed    1.06 sec
+repeat=9 exit=0 26: PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=40 serialWallNs=186223500 overlapWallNs=92849600 speedup=2.005647 1/1 Test #26: plc_runtime ......................   Passed    1.01 sec
+repeat=10 exit=0 26: PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=40 serialWallNs=225501800 overlapWallNs=107046300 speedup=2.106582 1/1 Test #26: plc_runtime ......................   Passed    1.12 sec
+repeat=11 exit=0 26: PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=40 serialWallNs=214136600 overlapWallNs=104167100 speedup=2.055703 1/1 Test #26: plc_runtime ......................   Passed    1.04 sec
+repeat=12 exit=0 26: PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=40 serialWallNs=213714900 overlapWallNs=102496400 speedup=2.085097 1/1 Test #26: plc_runtime ......................   Passed    1.05 sec
+repeat=13 exit=0 26: PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=40 serialWallNs=208156100 overlapWallNs=102238800 speedup=2.035979 1/1 Test #26: plc_runtime ......................   Passed    1.03 sec
+repeat=14 exit=0 26: PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=40 serialWallNs=208572200 overlapWallNs=10716100 speedup=19.463443 1/1 Test #26: plc_runtime ......................   Passed    1.00 sec
+repeat=15 exit=0 26: PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=40 serialWallNs=208102100 overlapWallNs=103729100 speedup=2.006208 1/1 Test #26: plc_runtime ......................   Passed    1.03 sec

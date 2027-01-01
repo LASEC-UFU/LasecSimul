@@ -92,8 +92,15 @@ aceito ate a resposta ser validada. Testes `plc_runtime` e
 `plc_session_integration` passaram, incluindo duas instancias no mesmo
 timestamp; o teste do Scheduler e FPGA/GHDL real tambem passou apos a
 introducao do contrato comum. O teste da extensao
-`npm run test:simulation-speed` passou em `extension/`. Ainda nao foi medida a
-reducao de wall time do lote PLC.
+`npm run test:simulation-speed` passou em `extension/`.
+
+Um diagnostico em `plc_runtime` alternou blocos seriais e sobrepostos para 40
+pares de scans em dois workers ja iniciados. Quinze repeticoes passaram com os
+outputs esperados. O speedup mediano foi 2,235x (faixa 1,593x..4,694x); tempo
+total mediano 216,6 ms serial e 96,7 ms sobreposto. Os dados estao em
+[R11 PLC scan overlap](execucao/r11-global-speed-mixed/plc-scan-overlap-alternating.txt).
+O microbenchmark exclui inicializacao e cobre dois processos PLC; nao mede um
+PLC nem o pacing global da simulacao.
 
 O perfil do Scheduler em [R11](execucao/r11-global-speed-mixed/scheduler-phase-profile-rational1x.txt)
 mostrou aproximadamente 1,94 ms de parede por iteracao e 28,8 us de CPU da

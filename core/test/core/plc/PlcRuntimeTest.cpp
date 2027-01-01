@@ -394,6 +394,54 @@ void multipleInstancesNeverInterfere() {
     CHECK(runtimeA.lastAcceptedSimulationTimeNs() == 700000000, "instance A's clock must be independent of B's");
     CHECK(runtimeB.lastAcceptedSimulationTimeNs() == 100000000, "instance B's clock must be independent of A's");
 
+    constexpr uint64_t rounds = 40;
+    constexpr uint64_t blocks = 20;
+    constexpr uint64_t roundsPerBlock = rounds / blocks;
+    const auto makeTimedRequest = [](int64_t timeNs) {
+        PlcScanRequest request;
+        request.simulationTimeNs = timeNs;
+        request.inputs["DI0"] = "TRUE";
+        return request;
+    };
+    int64_t timeNs = 800'000'000;
+    int64_t serialWallNs = 0;
+    int64_t overlapWallNs = 0;
+    const auto runSerialBlock = [&] {
+        const auto start = std::chrono::steady_clock::now();
+        for (uint64_t i = 0; i < roundsPerBlock; ++i) {
+            timeNs += 1'000'000;
+            CHECK(runtimeA.scan(makeTimedRequest(timeNs)).outputs.at("DO0") == "TRUE",
+                  "serial scan benchmark must preserve A output");
+            CHECK(runtimeB.scan(makeTimedRequest(timeNs)).outputs.at("DO0") == "TRUE",
+                  "serial scan benchmark must preserve B output");
+        }
+        serialWallNs += std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - start).count();
+    };
+    const auto runOverlapBlock = [&] {
+        const auto start = std::chrono::steady_clock::now();
+        for (uint64_t i = 0; i < roundsPerBlock; ++i) {
+            timeNs += 1'000'000;
+            const PlcScanRequest request = makeTimedRequest(timeNs);
+            runtimeA.requestScan(request);
+            runtimeB.requestScan(request);
+            CHECK(runtimeA.finishScan().outputs.at("DO0") == "TRUE",
+                  "overlapped scan benchmark must preserve A output");
+            CHECK(runtimeB.finishScan().outputs.at("DO0") == "TRUE",
+                  "overlapped scan benchmark must preserve B output");
+        }
+        overlapWallNs += std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - start).count();
+    };
+    for (uint64_t block = 0; block < blocks; ++block) {
+        if (block & 1u) { runOverlapBlock(); runSerialBlock(); }
+        else { runSerialBlock(); runOverlapBlock(); }
+    }
+    CHECK(serialWallNs > 0 && overlapWallNs > 0, "scan benchmark durations must be measurable");
+    std::printf("PLC_MULTI_SCAN_THROUGHPUT instances=2 rounds=%llu serialWallNs=%lld overlapWallNs=%lld speedup=%.6f\n",
+        static_cast<unsigned long long>(rounds), static_cast<long long>(serialWallNs),
+        static_cast<long long>(overlapWallNs), static_cast<double>(serialWallNs) / static_cast<double>(overlapWallNs));
+
     runtimeA.shutdown();
     runtimeB.shutdown();
 }
