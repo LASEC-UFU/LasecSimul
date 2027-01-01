@@ -67,7 +67,8 @@ O teste composto de tres familias (FPGA+PLC+MCU) ainda nao foi aceito. A
 asserção de ACK foi corrigida para acompanhar a ligação real (no cenário MCU,
 o ACK ecoa o MCU, não o PLC). A matriz FPGA/PLC passou novamente. Com os
 binários históricos exatos de QEMU, adaptador, firmware, GHDL e VPI, o teste
-atual agora passa pelo ACK e falha na saída MCU no sample 6; o relatório R09
+atual agora passa pelo ACK e falha na saída MCU no sample 6 nos modos racional
+e legado; o relatório R09
 histórico registrou essa mesma carga passando. Isso é um candidato concreto a
 regressão do estado atual, ainda sem causa isolada. Evidências e hashes estão
 preservados em [R11](execucao/r11-global-speed-mixed/README.md). A matriz

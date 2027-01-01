@@ -33,7 +33,8 @@ test now compares the ACK to the actual source pin (PLC, MCU or peer MCU).
 The ordinary FPGA+PLC matrix passes again after this correction.
 
 With the exact archived runtime dependencies and current Core test executable,
-the corrected oracle now reaches `mcuOutput == plcOutput` and fails there.
+the corrected oracle now reaches `mcuOutput == plcOutput` and fails there in
+both rational and legacy QEMU clock modes.
 The diagnostic logs record MCU input at 5.0 V, a running firmware and advancing
 guest time, while the sampled MCU output stays low. A second firmware build
 replacing WFI with NOP shows the same symptom. The archived R09 report records
