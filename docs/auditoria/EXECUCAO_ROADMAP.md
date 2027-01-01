@@ -8,6 +8,8 @@ R10: [exclusão contínua comum de CPU e checkpoint](EXCLUSAO_CONTINUA_GLOBAL_R1
 
 Critério global reforçado pelo usuário: a escala temporal e os ganhos de execução devem atravessar MCU/LQEMU/ESP32, FPGA, CLP/PLC, solver/gráficos, áudio e demais componentes temporizados. Um ganho local continua sendo evidência daquele domínio; só medições integradas de fator solicitado/atingido, timestamps e equivalência funcional contam como cobertura global. A matriz de fronteiras, fatores 1,00x–3,00x/Livre e gates de promoção está em [exclusão contínua global R10](EXCLUSAO_CONTINUA_GLOBAL_R10.md).
 
+Verificação da implementação já existente, 01/01/2027: a extensão oferece os seis modos (cinco fatores fixos e Livre); `Scheduler::setRealTimeRate` define o pacing comum do tempo virtual e o modo `0` remove a espera de parede. `npm run test:simulation-speed` passou, incluindo formato/seleção, clocks medidos separadamente e reinício da amostra. `ctest -C Release -R plc_session_integration` passou: o teste compara rastros do PLC nos fatores 1, 1,5, 2, 2,5, 3 e Livre, incluindo troca de fator, com a referência temporal. O teste de integração GHDL foi descoberto, mas pulado porque `ghdl` não está no PATH deste ambiente. Isso comprova infraestrutura comum e paridade temporal delimitada do PLC; não comprova fator efetivamente atingido em todas as cargas, FPGA real, áudio/MCU integrados nem IRQ100k a 3x.
+
 R10: [memória gerenciada compartilhada em LX6/LX7](MEMORIA_COMPARTILHADA_XTENSA_R10.md)
 validou 48 processos Core-equivalentes. Dois runtimes compartilham RAM no mesmo
 Scheduler/owner; o primeiro pode fechar enquanto o peer continua. Não é benchmark.
