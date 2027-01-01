@@ -616,6 +616,10 @@ aceito, ou usar um staging privado de entradas com revogacao e replay. A
 primitiva limita-se ao `runUntil` que a iniciou e faz rollback se esse alvo nao
 for alcancado; ela ainda nao resolve essa fronteira de propriedade.
 
+Analise de fronteira no checkout em 01/01/2027: `CheckedPeripheralAccess::checkedPeripheralDeadline()` cobre deadlines internos de RCC, timers, USART e DMA; seu proprio contrato exclui estabilidade eletrica/solver. Ja existe `McuComponent::noteAnalogStep()`, que calcula `m_analogHoldsUntilNs` e publica esse horizonte para o caminho QEMU VNext-B. O executor checked nao consome esse horizonte. As mutacoes checked de perifericos passam pelo `AcceptedAccess` e revogam o produtor antes da escrita, mas `acceptInputs()` roda durante o settle normal e nao pode simplesmente ignorar uma mudanca enquanto a CPU privada estiver reservada.
+
+Isso identifica uma dependencia estrutural: `CheckedCpuScheduler::step()` executa a chamada nativa de forma sincrona dentro do callback do worker do Core. Esse worker nao pode continuar o solver em paralelo enquanto a CPU calcula um prefixo futuro. Um lote limitado por horizonte analogico, sozinho, ainda faria callback de MMIO futuro antes de o Core aceitar aquele instante. A arquitetura precisa separar a execucao nativa do worker do Core, ou introduzir um executor cooperativo que devolva controle em cada fronteira observavel; entradas e MMIO futuros ficam em staging e so se tornam efeitos aceitos na ordem do Scheduler. A janela de estabilidade deve abranger tambem sinais eletricos, mutacoes/commands, memoria/DMA, clock, IRQ, observadores e Stop. O limite heuristico atual de tensao nao substitui essa prova de dominio.
+
 Revalidacao do checkout em 01/01/2027: o build MSVC Release de
 `scheduler_accepted_commit_test` recompilou o Scheduler atual e suas
 dependencias. O CTest `scheduler_accepted_commit` passou (1/1). Isso atualiza a
