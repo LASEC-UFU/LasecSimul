@@ -4,6 +4,24 @@ O recibo de ciclos foi recompilado no Core atual. Em 28 pares sem profiling, com
 
 O servico multicore nao usa o cache. A liberacao dos leases passa depois da drenagem da owner-task; uma nova tentativa apos falha parcial continua terminal. O lifecycle permanece aberto. O proximo ganho deve vir de reduzir trabalho por IRQ na fronteira CPU/periferico e suas entradas/agendamentos, com trace e equivalencia antes do benchmark.
 
+### Instrumentação de custo por despacho (R17, 2027-01-01)
+
+O caminho checked agora pode medir, somente com o profiling do Scheduler
+habilitado, quantidade e duração acumulada das chamadas nativas `run()`; no
+caminho de admissão discreta também mede o tempo extra de configurar e fechar
+a admissão. O benchmark exporta esses valores como `nativeProfile`, mantendo
+profiling desligado nas janelas de vazão. A instrumentação fica no
+`CheckedCpuScheduler`, portanto pode orientar ARM, Xtensa, AVR e SAM3X que
+usam esse executor. Ela não mede FPGA/PLC nem consumidores de áudio/gráficos,
+e não executa lote futuro ou remove checkpoint.
+
+O host checked e o cliente de benchmark foram compilados depois da mudança.
+A tentativa de executar o teste de scheduler com a DLL nativa disponível foi
+recusada por incompatibilidade da tabela/API, logo ainda não há leitura de
+`nativeProfile` nem evidência nova de throughput. O próximo ensaio requer uma
+DLL v2 compatível com o host atual; profiling deverá ser usado somente na
+janela diagnóstica separada das amostras de desempenho.
+
 [MMIO concluído no domínio](MMIO_DOMINIO_R10.md): **1,692973x** e **5,102399**
 pareado sobre o Core, no fixture fechado. Ganho direto de 19,06% ao retirar a
 saída MMIO intermediária; uma chamada run por IRQ. IRQ/novo deadline, laço

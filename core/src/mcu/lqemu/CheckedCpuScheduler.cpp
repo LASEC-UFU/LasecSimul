@@ -2,6 +2,7 @@
 #include "CheckedCpuScheduler.hpp"
 #include "lqemu/chip_cpu.h"
 #include <algorithm>
+#include <chrono>
 #include <cerrno>
 #include <cstdlib>
 #include <limits>
@@ -310,6 +311,17 @@ uint64_t CheckedCpuScheduler::edgeNs(uint64_t cycles) const
 }
 void CheckedCpuScheduler::arm(uint64_t ns)
 {m_idleWaiting=false;m_armedNs=std::max(ns,m_scheduler.nowNs());m_scheduler.setTimer(m_timer,m_armedNs,LockstepSync::Quiet,++m_version);}
+int CheckedCpuScheduler::runNative(uint64_t budget,LqCpuCheckedRun& run)
+{
+    if(!m_scheduler.profilingEnabled())return m_cpu.run(budget,run);
+    const auto start=std::chrono::steady_clock::now();
+    const int status=m_cpu.run(budget,run);
+    const auto elapsed=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
+    ++m_result.profiledRunCalls;
+    if(elapsed>0 && static_cast<uint64_t>(elapsed)<=UINT64_MAX-m_result.profiledRunNanoseconds)
+        m_result.profiledRunNanoseconds+=static_cast<uint64_t>(elapsed);
+    return status;
+}
 void CheckedCpuScheduler::fail(int status,std::exception_ptr error)
 {
     m_result.status=status;m_result.exception=error;m_terminal=true;
@@ -492,7 +504,18 @@ void CheckedCpuScheduler::step()
     }
     LqCpuCheckedRun run{};LqCpuIoAdmissionState admission{};int status;
     for(;;){
-        m_mmioThisRun=false;status=m_discreteAdmission?runAdmitted(budget,run,admission):m_cpu.run(budget,run);
+        m_mmioThisRun=false;
+        const bool profile=m_scheduler.profilingEnabled();
+        const auto admittedStart=profile?std::chrono::steady_clock::now():std::chrono::steady_clock::time_point{};
+        const auto nativeBefore=m_result.profiledRunNanoseconds;
+        status=m_discreteAdmission?runAdmitted(budget,run,admission):runNative(budget,run);
+        if(profile && m_discreteAdmission){
+            const auto elapsed=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-admittedStart).count();
+            const auto total=elapsed>0?static_cast<uint64_t>(elapsed):0;
+            const auto native=m_result.profiledRunNanoseconds-nativeBefore;
+            if(total>native && total-native<=UINT64_MAX-m_result.profiledAdmissionNanoseconds)
+                m_result.profiledAdmissionNanoseconds+=total-native;
+        }
         if(status<0){fail(status);complete();return;}
         account(run.result.cycles,run.result.instructions,budget);
         // Native bookkeeping can return EXIT without a guest unit or I/O.
@@ -552,7 +575,7 @@ int CheckedCpuScheduler::runAdmitted(uint64_t budget,LqCpuCheckedRun& run,LqCpuI
     LqCpuIoAdmissionConfig config{state.generation,state.revision,allowed,1,0};
     status=m_cpu.configureIoAdmission(config,state);
     if(status)throw std::runtime_error("checked admission configure refused: "+std::to_string(status));
-    status=m_cpu.run(budget,run);
+    status=runNative(budget,run);
     const int receipt=m_cpu.ioAdmission(report);
     // Disable before returning to board callbacks, invalidation or clock
     // transactions. A run never changes generation/revision, even on failure.

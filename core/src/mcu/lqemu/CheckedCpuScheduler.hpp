@@ -45,6 +45,7 @@ public:
         uint64_t cycles=0,instructions=0;
         uint64_t rejoins=0; // completed global time adopted after native sleep
         uint64_t nativeRetries=0; // zero-unit, no-I/O EXITs retained in the same logical turn
+        uint64_t profiledRunCalls=0,profiledRunNanoseconds=0,profiledAdmissionNanoseconds=0;
         std::exception_ptr exception;
     };
     using Stopped=std::function<void(const Result&)>;
@@ -129,6 +130,7 @@ private:
     void sleeping(bool value);
     void wakePeers();
     bool cohortCanSkip() const;
+    int runNative(uint64_t budget,LqCpuCheckedRun& run);
     std::atomic<bool> m_cancel{false};
     std::shared_ptr<std::atomic<uint64_t>> m_position=std::make_shared<std::atomic<uint64_t>>(0);
     Result m_result;

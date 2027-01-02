@@ -454,6 +454,7 @@ public:
     size_t dirtyCount() const;
     size_t pendingEventCount() const;
     void setProfilingEnabled(bool enabled) { m_profilingEnabled.store(enabled, std::memory_order_relaxed); }
+    bool profilingEnabled() const { return m_profilingEnabled.load(std::memory_order_relaxed); }
     void resetMetrics() {
         m_eventsProcessed.store(0, std::memory_order_relaxed);
         m_timeSteps.store(0, std::memory_order_relaxed);

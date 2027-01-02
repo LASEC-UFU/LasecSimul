@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <string_view>
 #include <thread>
 #include <vector>
 using namespace lasecsimul;
@@ -50,7 +51,16 @@ int wmain(int argc,wchar_t** argv){try{
     const double elapsed=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();const uint64_t hostCpu=cpuNs()-cpuBefore,after=word(0);
     CHECK(after-before==duration/(1000000000/hz));const auto metrics=scheduler.metrics();
     if(snapshot)scheduler.submitOwnerTask([&]{endRam.assign(ram,ram+ramSize);}).get();
-    scheduler.submitOwnerTask([&]{CHECK(SetThreadAffinityMask(GetCurrentThread(),affinity));restored=true;}).get();session.stopSimulation();session.shutdown();
+    std::string mcuLogs;scheduler.submitOwnerTask([&]{mcuLogs=session.mcuComponentForTesting(chip)->qemuLogs();CHECK(SetThreadAffinityMask(GetCurrentThread(),affinity));restored=true;}).get();session.stopSimulation();session.shutdown();
+    nlohmann::json nativeProfile=nullptr;
+    if(profile){
+        auto metric=[&](std::string_view name){const auto key=std::string(name)+"=";const auto at=mcuLogs.rfind(key);CHECK(at!=std::string::npos);
+            const auto begin=at+key.size(),end=mcuLogs.find_first_not_of("0123456789",begin);CHECK(end!=begin);
+            return std::stoull(mcuLogs.substr(begin,end==std::string::npos?end:end-begin));};
+        nativeProfile={{"runCalls",metric("profiledRunCalls")},{"runNanoseconds",metric("profiledRunNs")},
+                       {"admissionNanoseconds",metric("profiledAdmissionNs")}};
+        CHECK(nativeProfile["runCalls"].get<uint64_t>()>0 && nativeProfile["runNanoseconds"].get<uint64_t>()>0);
+    }
     if(snapshot){
         auto hex=[](const std::vector<uint8_t>& bytes){const char* digits="0123456789abcdef";std::string text; text.reserve(bytes.size()*2);
             for(auto byte:bytes){text+=digits[byte>>4];text+=digits[byte&15];}return text;};
@@ -61,6 +71,6 @@ int wmain(int argc,wchar_t** argv){try{
     std::cout<<"checkedIrqBench="<<nlohmann::json{{"passed",true},{"backend",service?"checked-service":"checked-exclusive"},{"clockHz",16000000},{"irqHz",hz},
         {"warmupNs",warmup},{"measuredVirtualNs",duration},{"interrupts",after-before},{"wallSeconds",elapsed},{"hostCpuNs",hostCpu},
         {"achievedFactor",double(duration)/1e9/elapsed},{"requestedFactor",factor},{"ownerCpu",cpu},{"affinityRestored",restored},
-        {"profileEnabled",profile},{"stateSnapshot",snapshot},{"shutdownCompleted",true},{"events",metrics.eventsProcessed},{"steps",metrics.timeSteps},{"settleIterations",metrics.settleIterations},
+        {"profileEnabled",profile},{"nativeProfile",nativeProfile},{"mcuLogs",mcuLogs},{"stateSnapshot",snapshot},{"shutdownCompleted",true},{"events",metrics.eventsProcessed},{"steps",metrics.timeSteps},{"settleIterations",metrics.settleIterations},
         {"settleNs",metrics.settleNanoseconds},{"pacingSleepNs",metrics.pacingSleepNanoseconds}}.dump()<<'\n';return 0;
 }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}}

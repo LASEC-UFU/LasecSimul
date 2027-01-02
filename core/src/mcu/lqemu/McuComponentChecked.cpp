@@ -165,7 +165,10 @@ public:
             },[this](const lqemu::CheckedCpuScheduler::Result& result){
                 publishPosition(m_driver->positionNs());m_running.store(false,std::memory_order_release);
                 m_failed.store(bool(m_inputFailure) || result.status!=0 || (result.hasStop && result.stop==LQ_STOP_FAULT),std::memory_order_release);
-                append("checked CPU stopped status="+std::to_string(result.status)+" cycles="+std::to_string(result.cycles));
+                append("checked CPU stopped status="+std::to_string(result.status)+" cycles="+std::to_string(result.cycles)+
+                    " profiledRunCalls="+std::to_string(result.profiledRunCalls)+
+                    " profiledRunNs="+std::to_string(result.profiledRunNanoseconds)+
+                    " profiledAdmissionNs="+std::to_string(result.profiledAdmissionNanoseconds));
                 if(result.exception){try{std::rethrow_exception(result.exception);}catch(const std::exception& e){append(e.what());}catch(...){append("non-standard callback failure");}}
                 const int status=stop();if(status)append("retirement status="+std::to_string(status));
             })) {}
