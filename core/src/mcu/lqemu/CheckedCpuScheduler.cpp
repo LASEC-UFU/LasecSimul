@@ -70,7 +70,10 @@ CheckedCpuSession::Callbacks CheckedCpuScheduler::callbacks()
             // Board adapters decide whether a future read is safe: only an
             // explicit pure preview can return a value ahead of its accepted
             // timestamp. The commit is queued before the CPU may resume.
-            auto read=m_board.read(a,s,ns);if(read.commit)commit(ns,std::move(read.commit));
+            auto read=m_board.read(a,s,ns);
+            if(ns>m_scheduler.nowNs() && !read.commit)
+                throw std::logic_error("future checked MMIO read has no accepted commit receipt");
+            if(read.commit)commit(ns,std::move(read.commit));
             out.exit=true;return read.value;
         },
         [this](uint32_t a,uint32_t v,unsigned s,uint64_t cycle,LqMmioResult& out){

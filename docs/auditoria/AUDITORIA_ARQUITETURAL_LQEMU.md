@@ -501,3 +501,18 @@ O adapter STM32 preview foi validado separadamente em R22. A sessao real ainda
 usa `Inputs::Continuous`, e a janela global continua sem contrato de solver,
 sinais, comandos e observadores. Portanto nao ha ganho de desempenho medido e
 nao foi aberta a promocao global nem para MCU nem para outras plataformas.
+
+### Recibo obrigatorio para leitura futura (R24, 2027-01-02)
+
+Depois de permitir que o adapter avalie uma leitura MMIO futura, o scheduler
+agora exige que essa leitura devolva um commit. Se a leitura ocorrer depois do
+tempo Core aceito e nao houver recibo, a chamada falha antes de o CPU poder
+continuar. Isso impede que uma implementacao de Board entregue apenas o valor
+preview e deixe sem confirmacao a leitura efetiva no timestamp do hardware.
+
+A variante `lookahead` de `checked_cpu_continuous_test` compilou e passou de
+novo em MSVC Release com provider ARM: leitura futura a 125 ns, commit no
+instante aceito e escrita a 188 ns. A variante continua ja tinha passado em
+R23. O recibo obrigatorio ainda nao tem um caso negativo dedicado; a integracao
+concreta do callback MCU e o lease global continuam pendentes. Nenhum aumento
+de throughput foi medido.
