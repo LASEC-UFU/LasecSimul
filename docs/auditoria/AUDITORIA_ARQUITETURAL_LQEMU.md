@@ -351,8 +351,12 @@ pelos respectivos prazos e a janela resultante e recusada se algum produtor
 falhar.
 
 O alvo `checked_cpu_scheduler_test` compilou em MSVC Release apos essa ligacao.
-Isto corrige produtores que antes permaneciam desconhecidos e torna possivel
-uma amostra mais completa do dominio checked. Ainda nao conecta a janela a um
+Os testes hermeticos `scheduler_input_domain` e `scheduler_prepared_inputs`
+tambem compilaram e passaram. O executavel checked exige provider/descritor
+externos e nao esta registrado no CTest; portanto, a compilacao nao e teste de
+runtime do publisher. Isto corrige produtores que antes permaneciam
+desconhecidos e torna possivel uma amostra mais completa do dominio checked.
+Ainda nao conecta a janela a um
 executor normal sem checkpoint: o callback de preparacao continua dentro do
 caminho de especulacao/fence, e a execucao checked regular permanece no
 fallback por unidade. Nao ha ganho de vazao medido nesta etapa, nem promocao
