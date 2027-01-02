@@ -278,6 +278,7 @@ public:
      * whose caller may hold a component lock; protected mutations still use a
      * producer's blocking revoke path. */
     void interruptLeases() noexcept {m_state->interruptLeases();}
+    size_t activeLeaseCount() const noexcept {return m_state->activeLeaseCount.load(std::memory_order_acquire);}
     std::optional<uint64_t> ownerLeaseDeadline() const {
         std::lock_guard lock(m_state->mutex);
         std::optional<uint64_t> result;

@@ -25,20 +25,6 @@ namespace lasecsimul::simulation {
 
 namespace {
 
-class EventIngressGuard {
-public:
-    explicit EventIngressGuard(std::atomic<uint32_t>& pending):m_pending(pending) {
-        auto current=m_pending.load(std::memory_order_relaxed);
-        do {if(current==UINT32_MAX)throw std::overflow_error("Scheduler event ingress exhausted");}
-        while(!m_pending.compare_exchange_weak(current,current+1,std::memory_order_acq_rel,std::memory_order_relaxed));
-    }
-    ~EventIngressGuard(){m_pending.fetch_sub(1,std::memory_order_release);}
-    EventIngressGuard(const EventIngressGuard&)=delete;
-    EventIngressGuard& operator=(const EventIngressGuard&)=delete;
-private:
-    std::atomic<uint32_t>& m_pending;
-};
-
 void hostCpuRelax() {
 #if defined(_MSC_VER) || defined(__x86_64__) || defined(__i386__)
     _mm_pause();

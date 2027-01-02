@@ -346,15 +346,7 @@ public:
      * preserve their FIFO position, even when they cannot affect MCU inputs. */
     uint64_t nextEventSnapshotNs() const { return m_nextEventSnapshotNs.load(std::memory_order_acquire); }
     void setTimer(const std::shared_ptr<Timer>& timer, uint64_t timeNs, LockstepSync sync, uint64_t version) {
-        struct IngressGuard {
-            std::atomic<uint32_t>& pending;
-            explicit IngressGuard(std::atomic<uint32_t>& value):pending(value) {
-                auto current=pending.load(std::memory_order_relaxed);
-                do {if(current==UINT32_MAX)throw std::overflow_error("Scheduler event ingress exhausted");}
-                while(!pending.compare_exchange_weak(current,current+1,std::memory_order_acq_rel,std::memory_order_relaxed));
-            }
-            ~IngressGuard(){pending.fetch_sub(1,std::memory_order_release);}
-        } ingress(m_pendingEventIngress);
+        EventIngressGuard ingress(m_pendingEventIngress);
         m_inputDomain.revokeLeases();
         bool armed;
         bool accepted;
@@ -469,7 +461,10 @@ public:
      * um comando. Usa um contador atômico, não condition_variable: `atomic::wait(valor)` verifica o
      * valor como parte do próprio protocolo de espera, portanto um notify ocorrido entre a última
      * inspeção da fila e o bloqueio de baixo nível não pode ser perdido (ver .spec 32.5.22). */
-    void notifyCommandPending() { signalWorkAvailable(); }
+    void notifyCommandPending() {
+        EventIngressGuard ingress(m_pendingEventIngress);
+        m_inputDomain.interruptLeases();signalWorkAvailable();
+    }
     /** Acorda a worker se ela estiver esperando o `AdvanceLimitFn` avançar (ver ramo "sem espaço pra
      * avançar" em `start()`) -- chamada por quem preenche o hook assim que a posição de referência
      * realmente muda (ex.: `McuComponent::pollStepLocked()`, logo após avançar
@@ -513,6 +508,11 @@ public:
     ~Scheduler() { stop();m_inputDomain.close();m_borrowedAccessBlocked->store(AcceptedAccessView::Retired,std::memory_order_release); }
 
     void markDirty(uint32_t componentIndex) {
+        EventIngressGuard ingress(m_pendingEventIngress);
+        if(m_inputDomain.activeLeaseCount()) {
+            const auto ownerLease=m_inputDomain.ownerLeaseDeadline();
+            if(!ownerLease)m_inputDomain.revokeLeases();
+        }
         // Caminho comum: publica direto sob o mutex do Scheduler, preservando a mesma sincronização
         // do condition_variable que sempre existiu. Se uma iteração elétrica longa já monopoliza
         // esse mutex, não bloqueia a thread produtora (em especial o poll da arena QEMU): desvia a
@@ -528,6 +528,7 @@ public:
             m_hasPendingDirty.store(true, std::memory_order_release);
         }
         signalWorkAvailable();
+        interruptSpeculation();
     }
 
     /** `sync`: ver LockstepSync -- o padrão Soft serve a todo componente do circuito; só o MCU pede Hard. */
@@ -647,6 +648,7 @@ public:
      * wakeup perdido sem reintroduzir o deadlock (ver .spec 32.5.22). */
     void pause() {
         m_paused.store(true, std::memory_order_release);
+        m_inputDomain.interruptLeases();
         signalWorkAvailable();
         m_pacingWake.notify_all();
     }
@@ -721,6 +723,17 @@ public:
     size_t maxNonLinearIterations() const { return m_maxNonLinearIterations.load(std::memory_order_relaxed); }
 
 private:
+    struct EventIngressGuard {
+        std::atomic<uint32_t>& pending;
+        explicit EventIngressGuard(std::atomic<uint32_t>& value):pending(value) {
+            auto current=pending.load(std::memory_order_relaxed);
+            do {if(current==UINT32_MAX)throw std::overflow_error("Scheduler event ingress exhausted");}
+            while(!pending.compare_exchange_weak(current,current+1,std::memory_order_acq_rel,std::memory_order_relaxed));
+        }
+        ~EventIngressGuard(){pending.fetch_sub(1,std::memory_order_release);}
+        EventIngressGuard(const EventIngressGuard&)=delete;
+        EventIngressGuard& operator=(const EventIngressGuard&)=delete;
+    };
     void resetStateLocked();
     static constexpr uint32_t kNoComponent = std::numeric_limits<uint32_t>::max();
     void runBeforeExecution();

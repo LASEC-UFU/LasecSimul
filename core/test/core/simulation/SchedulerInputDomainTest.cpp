@@ -168,6 +168,31 @@ static void scheduleAtLeaseIngress() {
     });
     owner.setTimer(ownerProbe,0,LockstepSync::Soft,1);owner.runUntil(100);
     CHECK(ownerEventRan.load(std::memory_order_acquire) && relativeEventRan.load(std::memory_order_acquire));
+
+    Scheduler dirtyScheduler(1,[]{return false;});
+    auto dirtyCpu=dirtyScheduler.registerInputProducer(K::NativeCpu),dirtyMemory=dirtyScheduler.registerInputProducer(K::BorrowedMemory);
+    auto dirtyAccepted=dirtyScheduler.registerInputProducer(K::AcceptedInputs),dirtyCommands=dirtyScheduler.registerInputProducer(K::Commands),
+         dirtyFlow=dirtyScheduler.registerInputProducer(K::FlowControl);
+    dirtyScheduler.setAcceptedInputsCallback([](uint64_t){});dirtyScheduler.setCommandDrainCallback([]{});
+    dirtyScheduler.setCommandPendingCallback([]{return false;});dirtyScheduler.setFlowControlCallback([]{return true;});
+    dirtyScheduler.setTimeStepCallbacks([](uint64_t,uint64_t){},[](uint64_t,uint64_t,bool){return Scheduler::TimeStepDecision{};});
+    dirtyScheduler.setStableStepCallback([](uint64_t){});
+    dirtyScheduler.setSpeculationInputsCallback([&](uint64_t at){
+        CHECK(dirtyCpu.publish(at,UINT64_MAX) && dirtyMemory.publish(at,UINT64_MAX) && dirtyAccepted.publish(at,UINT64_MAX) &&
+              dirtyCommands.publish(at,UINT64_MAX) && dirtyFlow.publish(at,UINT64_MAX));
+    });
+    std::atomic<unsigned> dirtyInterrupts=0;std::atomic<bool> dirtyFinished=false;
+    auto dirtyProbe=Scheduler::makeSettledTimer([&]{
+        auto window=dirtyScheduler.reserveExecutionWindow(100,[&]{dirtyInterrupts.fetch_add(1,std::memory_order_release);});
+        CHECK(window);
+        std::thread writer([&]{dirtyScheduler.markDirty(0);dirtyFinished.store(true,std::memory_order_release);});
+        while(!window.lease.cancelled())std::this_thread::yield();
+        while(!dirtyInterrupts.load(std::memory_order_acquire))std::this_thread::yield();
+        CHECK(!dirtyFinished.load(std::memory_order_acquire));
+        window.lease.close();writer.join();CHECK(dirtyFinished.load(std::memory_order_acquire) && dirtyScheduler.dirty(0));
+        dirtyScheduler.pause();
+    });
+    dirtyScheduler.setTimer(dirtyProbe,0,LockstepSync::Soft,1);dirtyScheduler.runUntil(100);
     ++scenarios;
 }
 static void schedulerLimitWindow() {
