@@ -986,5 +986,7 @@ os dois eventos. R54 ainda nao conecta essa solicitacao a `requestExit()` do
 LQEMU: falta um protocolo sem corrida entre saida nativa e proximo `run()`, e
 o executor continua limitado a um passo continuo por callback. A mudanca e
 uma primitiva de cancelamento, nao um resultado de desempenho nem uma lease
-global pronta. As verificacoes de R54 serao registradas apos recompilar e
-reexecutar os cinco testes Scheduler.
+global pronta. Em MSVC Release, `scheduler_input_domain`,
+`scheduler_prepared_inputs`, `scheduler_accepted_commit`,
+`scheduler_borrowed_access` e `scheduler_before_event` passaram apos a
+mudanca. Nao houve campanha de throughput nesta etapa.
