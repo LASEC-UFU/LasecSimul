@@ -1327,3 +1327,12 @@ Teste `scheduler_input_domain` passou; instrumentacao e log estao em
 [R68](execucao/r68-staged-timestamp-groups/README.md). A meta arquitetural
 continua ativa; o proximo ganho precisa atuar no custo por evento ou na
 fronteira causal mais ampla, preservando ordem/timestamps aceitos.
+
+R69: callbacks do MCU agora carregam origem sem marcar o componente dirty; o
+teste `scheduler_input_domain` passou no MSVC Release. Na IRQ100k, o perfil
+contou 60.008 fronteiras callback e zero com origem atribuída, apesar de 60.006
+commits staged do componente 0. A igualdade das contagens R60/R68 nao prova
+que esses commits criavam as fronteiras. A causa precisa ser localizada entre
+os demais callbacks ou sua ordem na fila antes de remover eventos. O run
+diagnostico marcou 0,471x com profiling e nao e throughput de produto.
+Evidencia e limites em [R69](execucao/r69-event-source-attribution/README.md).

@@ -39,6 +39,7 @@ public:
         // Optional backend-owned inputs that are not published by the
         // SimulationSession-wide preparation callback.
         std::function<void(uint64_t)> prepareWindow{};
+        uint32_t componentIndex=UINT32_MAX;
     };
     struct Result {
         int status=0;
@@ -64,13 +65,15 @@ public:
         uint64_t windowEventCaps=0,windowRunUntilCaps=0,windowStepCaps=0,windowPacingCaps=0;
         uint64_t windowExactCaps=0,windowConsumerCaps=0,windowProducerCaps=0;
         uint64_t windowQuietEventCaps=0;
-        uint64_t windowEventTimers=0,windowEventCallbacks=0,windowHardEvents=0,windowSoftEvents=0,windowAfterSettledEvents=0;
+        uint64_t windowEventTimers=0,windowEventCallbacks=0,windowAttributedCallbacks=0;
+        uint64_t windowHardEvents=0,windowSoftEvents=0,windowAfterSettledEvents=0;
         uint64_t scheduledCommits=0;
         uint64_t mmioReadCommits=0,mmioWriteCommits=0,afterAdvanceCommits=0,stagedWriteCommits=0;
         uint64_t stagedWritesAtNextTimer=0,stagedWritesWithTimerAtTimestamp=0;
         uint64_t stagedWritesTimerBefore=0,stagedWritesTimerAfter=0;
         uint64_t stagedWritesTimerWithin100Ns=0,stagedWritesTimerWithin1000Ns=0;
         uint64_t stagedWriteTimestampGroups=0,stagedWritesSharingTimestamp=0;
+        uint32_t stagedWriteSourceComponent=UINT32_MAX;
         uint32_t lastWindowEventComponent=UINT32_MAX;
         uint32_t lastWindowCallbackComponent=UINT32_MAX;
     };
@@ -150,6 +153,7 @@ public:
                 m_profiledWindowQuietEventCaps.load(std::memory_order_relaxed),
                 m_profiledWindowEventTimers.load(std::memory_order_relaxed),
                 m_profiledWindowEventCallbacks.load(std::memory_order_relaxed),
+                m_profiledWindowAttributedCallbacks.load(std::memory_order_relaxed),
                 m_profiledWindowHardEvents.load(std::memory_order_relaxed),
                 m_profiledWindowSoftEvents.load(std::memory_order_relaxed),
                 m_profiledWindowAfterSettledEvents.load(std::memory_order_relaxed),
@@ -166,6 +170,7 @@ public:
                 m_profiledStagedWritesTimerWithin1000Ns.load(std::memory_order_relaxed),
                 m_profiledStagedWriteTimestampGroups.load(std::memory_order_relaxed),
                 m_profiledStagedWritesSharingTimestamp.load(std::memory_order_relaxed),
+                m_profiledStagedWriteSourceComponent.load(std::memory_order_relaxed),
                 m_profiledLastWindowEventComponent.load(std::memory_order_relaxed),
                 m_profiledLastWindowCallbackComponent.load(std::memory_order_relaxed)};
     }
@@ -231,10 +236,12 @@ private:
     bool m_profiledHasStagedWriteTimestamp=false;
     uint64_t m_profiledLastStagedWriteTimestamp=0;
     std::atomic<uint64_t> m_profiledWindowEventTimers{0},m_profiledWindowEventCallbacks{0};
+    std::atomic<uint64_t> m_profiledWindowAttributedCallbacks{0};
     std::atomic<uint64_t> m_profiledWindowHardEvents{0},m_profiledWindowSoftEvents{0},m_profiledWindowAfterSettledEvents{0};
     std::atomic<uint64_t> m_profiledScheduledCommits{0};
     std::atomic<uint32_t> m_profiledLastWindowEventComponent{UINT32_MAX};
     std::atomic<uint32_t> m_profiledLastWindowCallbackComponent{UINT32_MAX};
+    std::atomic<uint32_t> m_profiledStagedWriteSourceComponent{UINT32_MAX};
     uint64_t edgeNs(uint64_t cycles) const;
     void arm(uint64_t ns);
     void pump() noexcept;

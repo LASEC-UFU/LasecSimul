@@ -785,10 +785,10 @@ O componente que agenda cada evento ainda precisa ser identificado. Ver
 A decomposicao foi estendida ate o commit: houve 49.999 fronteiras Timer,
 50.001 fronteiras callback (todas Soft), exatamente 50.000 commits staged de
 MMIO e zero commits nas categorias leitura, escrita direta ou `afterAdvance`.
-Isto liga um handoff callback por escrita/IRQ nesta fixture. O callback chega
-sem `componentIndex` (`UINT32_MAX`), logo a periferica de origem ainda precisa
-ser identificada. O caminho seguinte deve baixar o custo do commit staged sem
-mudar o FIFO de callbacks no mesmo timestamp.
+A igualdade de contagens sugeriu um handoff por escrita, mas nao provava que
+eram os mesmos eventos; a atribuicao posterior R69 corrigiu essa inferencia.
+O caminho seguinte deve identificar a origem das fronteiras sem alterar a
+ordem aceita do Scheduler.
 
 ### R61 — tentativa de payload compacto retirada
 
@@ -816,3 +816,21 @@ O trabalho seguinte precisa remover custo de publicacao/dispatch sem depender
 de timestamps coincidentes, ou mudar a arquitetura para executar um prefixo
 causal maior e publicar seus efeitos na fronteira global aceita. Nenhuma
 coalescencia foi implementada a partir desta medicao.
+
+### R69 — callbacks de fronteira sem origem atribuida
+
+O Scheduler agora conserva a origem de callbacks MCU no campo de componente
+sem inserir esse índice em `dirtySet`; eventos tradicionais de componente
+continuam marcando dirty. O teste `scheduler_input_domain` valida os dois
+campos e passou em MSVC Release. Na IRQ100k, o profiling viu 60.008 fronteiras
+callback no total, das quais zero carregavam índice de origem; no trecho
+medido foram 50.001 callbacks de fronteira e 50.000 commits staged. O
+`CheckedCpuScheduler` confirmou origem 0 para seus commits. Portanto, R60/R68
+nao autorizam atribuir as fronteiras aos commits apenas pela igualdade de
+contagens: os callbacks que limitam a janela continuam vindo de outro ponto
+na fila ou precedem os commits no mesmo instante. Fator 0,471x com profiling
+habilitado nao e medida de produto. Evidencia: [R69](execucao/r69-event-source-attribution/README.md).
+
+A proxima investigacao deve rastrear quem agenda os callbacks nao atribuídos
+e comparar timestamp/ordem com os commits staged antes de remover qualquer
+fronteira.

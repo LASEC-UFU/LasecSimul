@@ -287,6 +287,8 @@ public:
         // Diagnostic reasons for a window shorter than requested. Multiple
         // bits may be set when independent frontiers share the same edge.
         uint32_t capReasons=0;
+        // Dirty component for a component event, or origin component for an
+        // attributed callback; callback origin never dirties the component.
         uint32_t loudEventComponent=EventQueue::kNone;
         bool loudEventIsTimer=false,loudEventIsHard=false,loudEventAfterSettled=false;
         explicit operator bool() const noexcept {return static_cast<bool>(lease) && !lease.cancelled();}
@@ -543,6 +545,10 @@ public:
     /** `sync`: ver LockstepSync -- o padrão Soft serve a todo componente do circuito; só o MCU pede Hard. */
     void scheduleAt(uint64_t timeNs, uint32_t componentIndex, LockstepSync sync = LockstepSync::Soft);
     void scheduleAt(uint64_t timeNs, EventCallback callback, LockstepSync sync = LockstepSync::Soft);
+    void scheduleAtFromComponent(uint64_t timeNs,uint32_t sourceComponentIndex,EventCallback callback,
+                                 LockstepSync sync=LockstepSync::Soft);
+    void scheduleAtInWindowFromComponent(const InputDomain::Lease&,uint64_t timeNs,uint32_t sourceComponentIndex,
+                                         EventCallback callback,LockstepSync sync=LockstepSync::Soft);
     void scheduleEvent(uint64_t delayNs, uint32_t componentIndex, LockstepSync sync = LockstepSync::Soft);
     void scheduleEvent(uint64_t delayNs, EventCallback callback, LockstepSync sync = LockstepSync::Soft);
 
@@ -762,7 +768,8 @@ private:
      * (ver o achado de 2026-12-09 em Scheduler::start()). */
     static constexpr uint64_t kLockstepMaxPacingLagNs = 1'000'000'000; // 1s
 
-    void pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, LockstepSync sync);
+    void pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, LockstepSync sync,
+                         bool markComponentDirty=false);
     void publishQueueLocked() {
         if (m_queueRevision != UINT64_MAX) ++m_queueRevision;
         cancelSpeculationPoll();

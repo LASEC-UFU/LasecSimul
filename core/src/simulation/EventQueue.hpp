@@ -35,7 +35,10 @@ public:
 
     struct Event {
         uint64_t timeNs = 0;
+        // For a component event this is dirtied at dispatch; for an attributed
+        // callback it records the origin only. markComponentDirty distinguishes the two.
         uint32_t componentIndex = kNone;
+        bool markComponentDirty = false;
         bool hard = false;
         bool quiet = false;           // nao alcanca entrada de MCU nenhuma (LockstepSync::Quiet)
         Callback callback;            // evento avulso
@@ -66,8 +69,9 @@ public:
     }
     std::shared_ptr<Timer> nextTimer() const { return m_slots[m_all.keys.front().slot].event.timer; }
 
-    void push(uint64_t timeNs, uint32_t componentIndex, Callback callback, bool hard, bool quiet = false) {
-        insert(Event{timeNs, componentIndex, hard, quiet && !hard, std::move(callback), nullptr});
+    void push(uint64_t timeNs, uint32_t componentIndex, Callback callback, bool hard, bool quiet = false,
+              bool markComponentDirty=false) {
+        insert(Event{timeNs, componentIndex, markComponentDirty, hard, quiet && !hard, std::move(callback), nullptr});
     }
 
     /** Arma (ou rearma) o temporizador; `timeNs` UINT64_MAX o tira da fila. */
@@ -79,7 +83,7 @@ public:
             return;
         }
         if (slot == kNone) {
-            timer->m_slot = insert(Event{timeNs, kNone, hard, quiet, {}, timer});
+            timer->m_slot = insert(Event{timeNs, kNone, false, hard, quiet, {}, timer});
             return;
         }
         Slot& entry = m_slots[slot];

@@ -77,8 +77,10 @@ bool hostHasSpareCores() {
 
 } // namespace
 
-void Scheduler::pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, LockstepSync sync) {
-    m_events.push(timeNs, componentIndex, std::move(callback), sync == LockstepSync::Hard, sync == LockstepSync::Quiet);
+void Scheduler::pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, LockstepSync sync,
+                                bool markComponentDirty) {
+    m_events.push(timeNs, componentIndex, std::move(callback), sync == LockstepSync::Hard,
+                  sync == LockstepSync::Quiet,markComponentDirty);
     publishQueueLocked();
 }
 
@@ -89,7 +91,20 @@ void Scheduler::scheduleAt(uint64_t timeNs, EventCallback callback, LockstepSync
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         if(ownerLease && timeNs>*ownerLease)throw std::logic_error("owner event exceeds accepted execution lease");
-        pushEventLocked(timeNs, kNoComponent, std::move(callback), sync);
+        pushEventLocked(timeNs,kNoComponent,std::move(callback),sync);
+    }
+    signalWorkAvailable();
+    interruptSpeculation();
+}
+
+void Scheduler::scheduleAtFromComponent(uint64_t timeNs,uint32_t sourceComponentIndex,EventCallback callback,LockstepSync sync) {
+    EventIngressGuard ingress(m_pendingEventIngress);
+    const auto ownerLease=m_inputDomain.ownerLeaseDeadline();
+    if(!ownerLease)m_inputDomain.revokeLeases();
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if(ownerLease && timeNs>*ownerLease)throw std::logic_error("owner event exceeds accepted execution lease");
+        pushEventLocked(timeNs,sourceComponentIndex,std::move(callback),sync,false);
     }
     signalWorkAvailable();
     interruptSpeculation();
@@ -108,6 +123,20 @@ void Scheduler::scheduleAtInWindow(const InputDomain::Lease& lease,uint64_t time
     interruptSpeculation();
 }
 
+void Scheduler::scheduleAtInWindowFromComponent(const InputDomain::Lease& lease,uint64_t timeNs,
+                                                uint32_t sourceComponentIndex,EventCallback callback,LockstepSync sync) {
+    if((!isCurrentThreadWorker() && m_settledCallbackOwner!=std::this_thread::get_id()) ||
+       !lease.ownedByCurrentThread() || timeNs>lease.deadlineNs())
+        throw std::logic_error("owner event exceeds accepted execution lease");
+    EventIngressGuard ingress(m_pendingEventIngress);
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        pushEventLocked(timeNs,sourceComponentIndex,std::move(callback),sync,false);
+    }
+    signalWorkAvailable();
+    interruptSpeculation();
+}
+
 void Scheduler::scheduleAt(uint64_t timeNs, uint32_t componentIndex, LockstepSync sync) {
     EventIngressGuard ingress(m_pendingEventIngress);
     const auto ownerLease=m_inputDomain.ownerLeaseDeadline();
@@ -115,7 +144,7 @@ void Scheduler::scheduleAt(uint64_t timeNs, uint32_t componentIndex, LockstepSyn
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         if(ownerLease && timeNs>*ownerLease)throw std::logic_error("owner event exceeds accepted execution lease");
-        pushEventLocked(timeNs, componentIndex, {}, sync);
+        pushEventLocked(timeNs, componentIndex, {}, sync,true);
     }
     signalWorkAvailable();
     interruptSpeculation();
@@ -129,7 +158,7 @@ void Scheduler::scheduleEvent(uint64_t delayNs, uint32_t componentIndex, Lockste
         std::lock_guard<std::mutex> lock(m_mutex);
         const uint64_t timeNs=m_nowNs+delayNs;
         if(ownerLease && timeNs>*ownerLease)throw std::logic_error("owner event exceeds accepted execution lease");
-        pushEventLocked(timeNs, componentIndex, {}, sync);
+        pushEventLocked(timeNs, componentIndex, {}, sync,true);
     }
     signalWorkAvailable();
     interruptSpeculation();
@@ -713,7 +742,7 @@ bool Scheduler::processNextEventLocked(std::unique_lock<std::mutex>& lock) {
     // AGORA: o relógio nunca volta (antes m_nowNs recuava para event.timeNs).
     setNowLocked(std::max(event.timeNs, m_nowNs));
 
-    if (event.componentIndex != kNoComponent) m_dirty.insert(event.componentIndex);
+    if (event.markComponentDirty && event.componentIndex != kNoComponent) m_dirty.insert(event.componentIndex);
     const EventCallback& callback = event.timer ? event.timer->m_callback : event.callback;
     if(!callback && !m_beforeEvent)return true;
     m_quietEvent = false;

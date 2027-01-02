@@ -52,6 +52,7 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
     mutable std::mutex m_logMutex;std::string m_log;
     std::unique_ptr<lqemu::CheckedCpuScheduler> m_driver;
     std::unique_ptr<lqemu::CheckedCpuScheduler> makeDriver(lqemu::CheckedCpuScheduler::Board board,lqemu::CheckedCpuScheduler::Stopped stopped) {
+        board.componentIndex=m_owner.m_componentIndex;
         if(m_image.serviceBinding){
             const auto& binding=*m_image.serviceBinding;
             if(!binding.accepts(m_image.library,m_image.model,m_image.descriptor))throw std::invalid_argument("checked service profile does not match firmware");
@@ -416,6 +417,7 @@ public:
         result+=" windowQuietEventCaps="+std::to_string(profile.windowQuietEventCaps);
         result+=" windowEventTimers="+std::to_string(profile.windowEventTimers)+
             " windowEventCallbacks="+std::to_string(profile.windowEventCallbacks)+
+            " windowAttributedCallbacks="+std::to_string(profile.windowAttributedCallbacks)+
             " windowHardEvents="+std::to_string(profile.windowHardEvents)+
             " windowSoftEvents="+std::to_string(profile.windowSoftEvents)+
             " windowAfterSettledEvents="+std::to_string(profile.windowAfterSettledEvents)+
@@ -432,6 +434,7 @@ public:
             " stagedWritesTimerWithin1000Ns="+std::to_string(profile.stagedWritesTimerWithin1000Ns)+
             " stagedWriteTimestampGroups="+std::to_string(profile.stagedWriteTimestampGroups)+
             " stagedWritesSharingTimestamp="+std::to_string(profile.stagedWritesSharingTimestamp)+
+            " stagedWriteSourceComponent="+std::to_string(profile.stagedWriteSourceComponent)+
             " lastWindowEventComponent="+std::to_string(profile.lastWindowEventComponent)+
             " lastWindowCallbackComponent="+std::to_string(profile.lastWindowCallbackComponent);
         return result;

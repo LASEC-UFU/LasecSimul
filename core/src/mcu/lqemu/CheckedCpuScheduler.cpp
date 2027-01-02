@@ -362,6 +362,7 @@ void CheckedCpuScheduler::commit(uint64_t ns,std::function<void()> action,Commit
         case CommitKind::AfterAdvance:m_profiledAfterAdvanceCommits.fetch_add(1,std::memory_order_relaxed);break;
         case CommitKind::StagedWrite:
             m_profiledStagedWriteCommits.fetch_add(1,std::memory_order_relaxed);
+            m_profiledStagedWriteSourceComponent.store(m_board.componentIndex,std::memory_order_relaxed);
             if(m_profiledHasStagedWriteTimestamp && m_profiledLastStagedWriteTimestamp==ns)
                 m_profiledStagedWritesSharingTimestamp.fetch_add(1,std::memory_order_relaxed);
             else m_profiledStagedWriteTimestampGroups.fetch_add(1,std::memory_order_relaxed);
@@ -389,8 +390,8 @@ void CheckedCpuScheduler::commit(uint64_t ns,std::function<void()> action,Commit
         try{action();}catch(...){fail(-ECANCELED,std::current_exception());}
     };
     if(lease && lease->ownedByCurrentThread() && ns<=lease->deadlineNs())
-        m_scheduler.scheduleAtInWindow(*lease,ns,std::move(callback));
-    else m_scheduler.scheduleAt(ns,std::move(callback));
+        m_scheduler.scheduleAtInWindowFromComponent(*lease,ns,m_board.componentIndex,std::move(callback));
+    else m_scheduler.scheduleAtFromComponent(ns,m_board.componentIndex,std::move(callback));
 }
 void CheckedCpuScheduler::account(uint64_t elapsed,uint64_t instructions,uint64_t budget,bool wakeJoin)
 {
@@ -586,6 +587,8 @@ void CheckedCpuScheduler::step()
                 if(executionWindow.loudEventIsTimer)m_profiledWindowEventTimers.fetch_add(1,std::memory_order_relaxed);
                 else {
                     m_profiledWindowEventCallbacks.fetch_add(1,std::memory_order_relaxed);
+                    if(executionWindow.loudEventComponent!=UINT32_MAX)
+                        m_profiledWindowAttributedCallbacks.fetch_add(1,std::memory_order_relaxed);
                     m_profiledLastWindowCallbackComponent.store(executionWindow.loudEventComponent,std::memory_order_relaxed);
                 }
                 if(executionWindow.loudEventIsHard)m_profiledWindowHardEvents.fetch_add(1,std::memory_order_relaxed);

@@ -104,7 +104,9 @@ static void schedulerExecutionWindow() {
         std::atomic<unsigned> interrupts=0;
         auto window=scheduler.reserveExecutionWindow(100,[&]{interrupts.fetch_add(1,std::memory_order_release);});
         CHECK(window && window.openedNs==0 && window.deadlineNs==50 && window.inputs.closed && preparations==1 &&
-              scheduler.nextEventSnapshotNs()==50 && scheduler.nextEventIsTimerSnapshot());
+              scheduler.nextEventSnapshotNs()==50 && scheduler.nextEventIsTimerSnapshot() &&
+              window.loudEventComponent==42 &&
+              !window.loudEventIsTimer);
         auto ingress=Scheduler::makeTimer([]{});std::atomic<bool> finished=false;
         std::thread writer([&]{scheduler.setTimer(ingress,25,LockstepSync::Quiet,1);finished.store(true,std::memory_order_release);});
         while(!window.lease.cancelled())std::this_thread::yield();
@@ -119,6 +121,7 @@ static void schedulerExecutionWindow() {
         auto limited=scheduler.reserveExecutionWindow(100);
         CHECK(limited && limited.deadlineNs==20 && preparations==3);limited.lease.close();
     });
+    scheduler.scheduleAtFromComponent(75,42,[]{});
     scheduler.setTimer(quiet,50,LockstepSync::Quiet,1);scheduler.setTimer(probe,0,LockstepSync::Soft,1);
     scheduler.runUntil(100);++scenarios;
 }
