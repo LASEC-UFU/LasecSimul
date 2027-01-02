@@ -30,6 +30,7 @@ static int service_dispatch(LqTcgArmInstance *instance,void *opaque)
             disable.generation=admissionState.generation;disable.revision=admissionState.revision;disable.enabled=0;
             int disabled=lq_tcg_arm_io_admission_configure(instance,&disable,&admissionState);
             if(receipt || disabled || call->admission.error)return receipt?receipt:disabled?disabled:call->admission.error;
+            call->admission.generation=admissionState.generation;call->admission.revision=admissionState.revision;
         }
         return runStatus;
     }

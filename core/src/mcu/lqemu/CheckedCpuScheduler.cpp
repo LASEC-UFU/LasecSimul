@@ -156,6 +156,8 @@ int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& pre
     if(!m_continuous && !m_stepPlanning && admission && std::string_view(admission)=="1"){
         if(!m_cpu.supportsIoAdmission())return -ENOTSUP;
         m_discreteAdmission=true;
+        m_atomicAdmission=m_cpu.supportsAtomicIoAdmissionRun();
+        m_admissionRevisionValid=false;
         initializeTimer(); // no timer is armed until start completes
     }
     if(m_idlePlanning){LqCpuIdleState sample{};const int query=m_cpu.queryIdle(sample);
@@ -620,10 +622,15 @@ int CheckedCpuScheduler::runAdmitted(uint64_t budget,LqCpuCheckedRun& run,LqCpuI
         throw std::overflow_error("checked admission counter overflow");
     const uint64_t readAllowed=m_result.cycles+accepted-1;
     const uint64_t writeAllowed=m_result.cycles+budget;
-    LqCpuIoAdmissionState state{};int status=m_cpu.ioAdmission(state);
-    if(status)throw std::runtime_error("checked admission query refused: "+std::to_string(status));
+    LqCpuIoAdmissionState state{};int status=0;
+    if(m_atomicAdmission && m_admissionRevisionValid){
+        state.generation=m_admissionGeneration;state.revision=m_admissionRevision;
+    }else{
+        status=m_cpu.ioAdmission(state);
+        if(status)throw std::runtime_error("checked admission query refused: "+std::to_string(status));
+    }
     LqCpuIoAdmissionConfig config{state.generation,state.revision,readAllowed,writeAllowed,1,0};
-    if(m_cpu.supportsAtomicIoAdmissionRun()){
+    if(m_atomicAdmission){
         const bool profile=m_scheduler.profilingEnabled();
         const auto started=profile?std::chrono::steady_clock::now():std::chrono::steady_clock::time_point{};
         status=m_cpu.runAdmitted(config,budget,run,report);
@@ -634,6 +641,7 @@ int CheckedCpuScheduler::runAdmitted(uint64_t budget,LqCpuCheckedRun& run,LqCpuI
             m_profiledRunCalls.store(m_result.profiledRunCalls,std::memory_order_relaxed);
             m_profiledRunNanoseconds.store(m_result.profiledRunNanoseconds,std::memory_order_relaxed);}
         if(status<0 || report.error)throw std::runtime_error("checked atomic admission/run refused: "+std::to_string(status?status:report.error));
+        m_admissionGeneration=report.generation;m_admissionRevision=report.revision;m_admissionRevisionValid=true;
         return status;
     }
     status=m_cpu.configureIoAdmission(config,state);

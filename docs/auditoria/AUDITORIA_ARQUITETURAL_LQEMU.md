@@ -832,8 +832,38 @@ permanece em `0,67593x` a 100 kHz: abaixo de tempo real e de `3,00x`. Ele nao
 implementa reserva de intervalo no Core, execucao sem checkpoint para entradas
 continuas, DMA, nem recibo de leitura futura neste fixture. Nao e autorizada
 promocao para producao ou generalizacao a Xtensa, AVR/SAM3X, FPGA, PLC/CLP,
-audio ou graficos. Proximo gate: eliminar a consulta de generation/revision
-por request por meio de estado/recibo validado sem abrir janela de corrida;
-depois repetir equivalencia sob revogacao/IRQ concorrentes e compor a reserva
-global de entradas, limite de eventos e commit antes de migrar os demais
-adaptadores.
+audio ou graficos. O gate seguinte, consulta de generation/revision, foi
+atacado em R44-R49 abaixo; continuam necessarios equivalencia sob
+revogacao/IRQ concorrentes e reserva global de entradas, limite de eventos e
+commit antes de migrar os demais adaptadores.
+
+### Reutilizacao da revisao final no recibo atomico (R44-R49, 2027-01-02)
+
+O recibo de `run_admitted` agora conserva os campos do run e devolve
+`generation/revision` do estado ja desabilitado ao terminar. O Scheduler faz a
+consulta inicial uma vez, envia essa revisao na configuracao seguinte e
+atualiza o cache somente depois de receber o novo estado desabilitado. A
+configuracao continua protegida pela comparacao nativa de generation/revision;
+uma divergencia falha fechada. O cache vive no driver/handle proprietario e o
+Core nao permite mutacao paralela do handle durante a execucao. A cobertura
+repetida de 128 processos passou em ARM exclusivo e servico, com dois rates e
+oito firmwares; relatorio:
+`execucao/r46-cached-revision-matrix/report.json`.
+
+Nova campanha pareada, sete rodadas, mesma compilacao do Core/provider,
+fixture, clock e afinidade. Em 100 kHz, candidato `0,65217x`, producao
+`0,28362x`, relacao `2,30x`; em 10 kHz, `6,07384x` e `2,90530x`; em 1 kHz,
+`37,41115x` e `24,72457x`. O perfil de 100 kHz manteve 100.000 chamadas de
+run contra 600.000 na producao e mediu 9,1 ms na fase de admissao. Os dois
+resultados processaram a mesma carga virtual, mas o throughput absoluto
+tambem variou no controle entre campanhas; portanto, esta rodada confirma o
+contrato do cache e a reducao de trabalho de admissao, sem atribuir ao cache
+um ganho absoluto isolado. Relatorios:
+`execucao/r48-cached-revision-candidate-full/report.json` e
+`execucao/r49-cached-revision-production-full/report.json`.
+
+O limite de `0,65217x` ainda fica abaixo de tempo real e muito abaixo de
+`3,00x`. O caminho segue experimental e ARM-only. Nao ha reserva global para
+execucao continua sem checkpoint, nem matriz de equivalencia com concorrencia
+de IRQ/revogacao, DMA ou adaptadores Xtensa, AVR/SAM3X, FPGA, PLC/CLP, audio e
+graficos; esses gates continuam abertos.

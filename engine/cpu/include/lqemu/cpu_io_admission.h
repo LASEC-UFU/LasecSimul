@@ -26,7 +26,10 @@ typedef struct LqCpuIoAdmissionApi {
     int (*get)(LqCpu *,LqCpuIoAdmissionState *);
     int (*configure)(LqCpu *,const LqCpuIoAdmissionConfig *,LqCpuIoAdmissionState *);
     /* Optional single-owner transaction. When present, combines configure,
-     * run, receipt collection and disable in one backend dispatch. */
+     * run, receipt collection and disable in one backend dispatch. On success
+     * the receipt retains run fields but generation/revision identify the
+     * final disabled state, so callers can configure the next run without a
+     * separate get(). */
     int (*run_admitted)(LqCpu *,const LqCpuIoAdmissionConfig *,uint64_t,
                         LqCpuCheckedRun *,LqCpuIoAdmissionState *);
 } LqCpuIoAdmissionApi;

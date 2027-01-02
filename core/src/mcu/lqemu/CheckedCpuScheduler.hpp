@@ -143,6 +143,8 @@ private:
     // Opt-in for the existing discrete-input contract only. Continuous boards
     // still need a producer/solver reservation before they can run ahead.
     bool m_discreteAdmission=false;
+    bool m_atomicAdmission=false,m_admissionRevisionValid=false;
+    uint64_t m_admissionGeneration=0,m_admissionRevision=0;
     std::vector<StagedWrite> m_stagedWrites; // future MMIO commits wait for instruction retirement
     bool m_stepPlanning=false,m_planPending=false;
     LqCpuStepPlan m_plan{};
