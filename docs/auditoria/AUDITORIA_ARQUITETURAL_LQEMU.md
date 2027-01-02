@@ -478,3 +478,26 @@ compartilhada de solver/sinais, e nenhum benchmark mediu aumento de vazao.
 Tambem nao ha previews implementados para timers, USART, DMA ou as demais
 familias/plataformas. O gate R21 permanece aberto; este contrato e uma base
 transacional, nao uma promocao de batching ou da remocao de checkpoint.
+
+### Passagem do recibo futuro pelo scheduler checked (R23, 2027-01-01)
+
+O scheduler checked deixou de rejeitar uma leitura futura antes de chamar o
+adapter. A permissao agora depende do callback do Board: ele precisa retornar
+um valor de preview e um commit para o instante MMIO. O commit continua na fila
+do Scheduler, e o stop de MMIO impede que o CPU execute a proxima instrucao ate
+o evento de confirmacao. O caminho de escrita e a politica de grants continuaram
+inalterados.
+
+O fixture `checked_cpu_continuous_test` ganhou a variante `lookahead`, usando
+grant discreto e um recibo MMIO com timestamp futuro. Em MSVC Release, ela
+passou com provider ARM: preview no ciclo 2 (`125 ns`), commit no instante
+aceito e escrita no ciclo 3 (`188 ns`), com tres ciclos/instrucoes e lease
+retirada. A variante continua tambem passou com os mesmos tres ciclos e
+timestamps, cobrindo a nao regressao do caminho continuo.
+
+Esse teste exercita o scheduler com um Board de fixture; nao atravessa o
+callback concreto de `McuComponentChecked` nem demonstra batching na sessao.
+O adapter STM32 preview foi validado separadamente em R22. A sessao real ainda
+usa `Inputs::Continuous`, e a janela global continua sem contrato de solver,
+sinais, comandos e observadores. Portanto nao ha ganho de desempenho medido e
+nao foi aberta a promocao global nem para MCU nem para outras plataformas.

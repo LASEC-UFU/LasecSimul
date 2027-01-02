@@ -22,7 +22,7 @@ static void put32(std::vector<uint8_t>& b,size_t p,uint32_t n)
 int wmain(int argc,wchar_t** argv)
 {
     try{
-        CHECK(argc==4);
+        CHECK(argc==4 || argc==5);const bool lookahead=argc==5 && std::wcscmp(argv[4],L"lookahead")==0;
         std::ifstream file(std::filesystem::path(argv[2]),std::ios::binary);CHECK(file.good());
         std::vector<uint8_t> descriptor{std::istreambuf_iterator<char>(file),{}};
         LqChipCpuConfig config{};CHECK(lq_chip_cpu_config(descriptor.data(),descriptor.size(),&config));
@@ -73,10 +73,11 @@ int wmain(int argc,wchar_t** argv)
         CheckedCpuScheduler driver(scheduler,argv[1],"cortex-m4f",descriptor,{
             [&](uint32_t address,unsigned size,uint64_t at){
                 CHECK(address==0x40000000 && size==4 && at==edge(2));
-                CHECK(scheduler.nowNs()==at && published==at && rejected==1);
-                CHECK(std::abs(sensor-reference)<1e-8 && sensor>0);
-                sample=static_cast<uint32_t>(sensor*1000000);
-                CHECK(sample==static_cast<uint32_t>(reference*1000000));
+                if(lookahead){CHECK(scheduler.nowNs()<at);sample=1234;}
+                else {CHECK(scheduler.nowNs()==at && published==at && rejected==1);
+                    CHECK(std::abs(sensor-reference)<1e-8 && sensor>0);
+                    sample=static_cast<uint32_t>(sensor*1000000);
+                    CHECK(sample==static_cast<uint32_t>(reference*1000000));}
                 return CheckedCpuScheduler::Read{sample,[&,at]{CHECK(scheduler.nowNs()==at && receipt==0);receipt=sample;}};
             },[&](uint32_t address,uint32_t value,unsigned size,uint64_t at){
                 CHECK(address==0x40000004 && size==4 && at==edge(3) && scheduler.nowNs()==at);
@@ -93,14 +94,14 @@ int wmain(int argc,wchar_t** argv)
                     std::this_thread::sleep_for(std::chrono::milliseconds(1));}
                 if(!flashLease.expired() || !ramLease.expired())failure=std::make_exception_ptr(std::runtime_error("continuous leases retained"));
                 scheduler.pause();done.set_value();
-            },4096,CheckedCpuScheduler::Inputs::Continuous);owner=&driver;
+            },4096,lookahead?CheckedCpuScheduler::Inputs::Discrete:CheckedCpuScheduler::Inputs::Continuous);owner=&driver;
         scheduler.scheduleAt(0,[&]{try{CHECK(driver.start([&](CheckedCpuSession& cpu){
             CHECK(cpu.map(0,flash,5)==0 && cpu.map(0x20000000,ram,7)==0 && cpu.mapMmio(0x40000000,8,3)==0);
             flash.reset();ram.reset();return cpu.reset(LQ_RESET_POWER);
         })==0);}catch(...){failure=std::current_exception();scheduler.pause();done.set_value();}});
         scheduler.start();if(future.wait_for(std::chrono::seconds(20))!=std::future_status::ready){std::cerr<<"continuous timeout\n";std::_Exit(2);}
         scheduler.stop();if(failure)std::rethrow_exception(failure);
-        std::cout<<"Core continuous RC: hz="<<config.reset_hz<<" sample="<<sample<<" readNs="<<edge(2)<<" writeNs="<<edge(3)
+        std::cout<<"Core "<<(lookahead?"discrete MMIO lookahead":"continuous RC")<<": hz="<<config.reset_hz<<" sample="<<sample<<" readNs="<<edge(2)<<" writeNs="<<edge(3)
                  <<" cycles=3 instructions=3 rejected="<<rejected<<" closed=1 accepted=";
         for(auto at:acceptedTimes)std::cout<<at<<',';std::cout<<'\n';return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

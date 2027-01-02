@@ -67,7 +67,9 @@ CheckedCpuSession::Callbacks CheckedCpuScheduler::callbacks()
             m_mmioThisRun=true;
             if(cycle<m_result.cycles)throw std::runtime_error("MMIO cycle precedes its grant");
             const uint64_t ns=edgeNs(cycle-m_result.cycles+1);
-            if((m_continuous || m_discreteAdmission) && ns>m_scheduler.nowNs())throw std::logic_error("unsettled checked MMIO read");
+            // Board adapters decide whether a future read is safe: only an
+            // explicit pure preview can return a value ahead of its accepted
+            // timestamp. The commit is queued before the CPU may resume.
             auto read=m_board.read(a,s,ns);if(read.commit)commit(ns,std::move(read.commit));
             out.exit=true;return read.value;
         },
