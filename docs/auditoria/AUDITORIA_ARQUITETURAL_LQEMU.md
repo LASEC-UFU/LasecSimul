@@ -941,3 +941,28 @@ continuam fora da garantia. Faltam consumir essa janela no quantum nativo,
 definir o limite de cancelamento nativo, fechar DMA/MMIO/IRQ e demonstrar traces
 iguais e throughput em composicoes mistas. Portanto nao promove execucao global
 sem checkpoint nem remove os gates de plataforma.
+
+### Limites de passo, coorte e consumidores na janela (R53, 2027-01-02)
+
+A janela do Scheduler agora exige `runUntil()` ativo e estado settled aceito,
+recusa quando `FlowControl` nao permite avancar e intersecta o prazo pedido
+com o alvo corrente de `runUntil`, o proximo evento, o limite do passo
+adaptativo/configurado, `AdvanceLimitFn` com a mesma folga de pacing usada pelo
+loop principal, o limite exato de lockstep e o limite de consumidores. Assim,
+um futuro quantum nao pode usar apenas a fronteira da fila para ultrapassar um
+passo que o solver ainda precisa integrar ou uma posicao que uma coorte/consumer
+nao aceitou.
+
+O teste `scheduler_input_domain` configura passo maximo de `20 ns` com evento
+em `25 ns` e confirma que a segunda lease termina em `20 ns`; a primeira
+continua limitada pelo evento quieto de `50 ns`. Outra fixture limita um
+pedido de `10 ms` a `4 ms` pelo consumer, com teto exato em `5 ms`, teto de
+`AdvanceLimitFn` em `6 ms` depois da folga de pacing e passo maximo de `9 ms`;
+com `FlowControl=false`, nenhuma lease e concedida. Os cinco testes Scheduler
+de R52 passaram em MSVC Release depois desta interseccao.
+Isto verifica a aritmetica e a coordenacao Core do horizonte, nao que um
+executor nativo respeite a lease. `AdvanceLimits` e os demais hooks continuam
+dependentes de produtores declarados; nenhum backend esta habilitado a executar
+um lote por esta mudanca. Falta integrar cancelamento a quantum ARM/Xtensa/AVR,
+completar os produtores de solver/sinais/DMA/PLC/FPGA/audio/graficos e comparar
+traces e velocidade ponta a ponta.

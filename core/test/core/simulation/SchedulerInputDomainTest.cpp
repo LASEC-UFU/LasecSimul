@@ -90,11 +90,35 @@ static void schedulerExecutionWindow() {
         while(!window.lease.cancelled())std::this_thread::yield();
         CHECK(!finished.load(std::memory_order_acquire));
         window.lease.close();writer.join();CHECK(finished.load(std::memory_order_acquire));
+        scheduler.setMaximumTimeStepNs(20);
         auto next=scheduler.reserveExecutionWindow(100);
-        CHECK(next && next.deadlineNs==25);next.lease.close();
+        CHECK(next && next.deadlineNs==20);next.lease.close();
     });
     scheduler.setTimer(quiet,50,LockstepSync::Quiet,1);scheduler.setTimer(probe,0,LockstepSync::Soft,1);
-    scheduler.runUntil(0);++scenarios;
+    scheduler.runUntil(100);++scenarios;
+}
+static void schedulerLimitWindow() {
+    Scheduler scheduler(1,[]{return false;});
+    auto cpu=scheduler.registerInputProducer(K::NativeCpu),memory=scheduler.registerInputProducer(K::BorrowedMemory),
+        settle=scheduler.registerInputProducer(K::Settle),limits=scheduler.registerInputProducer(K::AdvanceLimits),
+        flow=scheduler.registerInputProducer(K::FlowControl);
+    scheduler.setMaximumTimeStepNs(9'000'000);
+    scheduler.setAdvanceLimitCallback([]{return std::optional<uint64_t>{1'000'000};});
+    scheduler.setExactAdvanceLimitCallback([]{return std::optional<uint64_t>{5'000'000};});
+    scheduler.setConsumerAdvanceLimitCallback([]{return std::optional<uint64_t>{4'000'000};});
+    scheduler.setFlowControlCallback([]{return true;});
+    auto probe=Scheduler::makeSettledTimer([&]{
+        CHECK(cpu.publish(0,10'000'000) && memory.publish(0,10'000'000) && settle.publish(0,10'000'000) &&
+              limits.publish(0,10'000'000) && flow.publish(0,10'000'000));
+        auto window=scheduler.reserveExecutionWindow(10'000'000);
+        CHECK(window && window.deadlineNs==4'000'000);window.lease.close();
+    });
+    scheduler.setTimer(probe,0,LockstepSync::Soft,1);scheduler.runUntil(10'000'000);
+
+    Scheduler blocked(1,[]{return false;});blocked.setFlowControlCallback([]{return false;});
+    auto refusedWindow=Scheduler::makeSettledTimer([&]{CHECK(!blocked.reserveExecutionWindow(100));});
+    blocked.setTimer(refusedWindow,0,LockstepSync::Soft,1);blocked.runUntil(0);
+    ++scenarios;
 }
 static void scenario(const std::string& mode) {
     Scheduler scheduler(1,[]{return false;});
@@ -224,6 +248,7 @@ int main(){
     ledger();
     executionLease();
     schedulerExecutionWindow();
+    schedulerLimitWindow();
     for(const auto* mode:{"commit","abort","unknown","missing","stale","future-stamp","expired","invalidate","republish","remove","register","change","no-ticket","no-access","pre-ticket","hook-missing","before-consumed"})scenario(mode);
     hooks();sourceRaces();acceptedPublication();
     std::printf("Scheduler input domain passed: scenarios=%u sourceRaces=200 futureTimeAccepted=0\n",scenarios);

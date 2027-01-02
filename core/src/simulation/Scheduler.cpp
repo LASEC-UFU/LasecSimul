@@ -403,13 +403,24 @@ Scheduler::AcceptedExecutionWindow Scheduler::reserveExecutionWindow(uint64_t re
         throw std::logic_error("accepted execution window requires Scheduler owner");
     AcceptedExecutionWindow result{};
     const uint64_t opened=m_nowNs;
-    if(requestedDeadlineNs<=opened || m_paused.load(std::memory_order_acquire) ||
+    if(requestedDeadlineNs<=opened || !m_runUntilActive || m_paused.load(std::memory_order_acquire) ||
        m_stopRequested.load(std::memory_order_acquire) || m_ownerTaskPending.load(std::memory_order_acquire) ||
        m_beforeExecutionPending.load(std::memory_order_acquire) || m_hasPendingDirty.load(std::memory_order_acquire) ||
        !m_lastSettleConverged || !m_dirty.empty() || m_speculationToken ||
        m_pendingEventIngress.load(std::memory_order_acquire))return result;
+    if(m_flowControl && !m_flowControl())return result;
 
-    const uint64_t deadline=std::min(requestedDeadlineNs,m_events.nextTimeNs());
+    uint64_t deadline=std::min({requestedDeadlineNs,m_runUntilTargetNs,m_events.nextTimeNs()});
+    const uint64_t maximumStep=m_maximumTimeStepNs.load(std::memory_order_relaxed);
+    const uint64_t selectedStep=m_adaptiveTimeStep && m_currentTimeStepNs?std::min(maximumStep,m_currentTimeStepNs):maximumStep;
+    if(selectedStep)deadline=std::min(deadline,opened>UINT64_MAX-selectedStep?UINT64_MAX:opened+selectedStep);
+    if(m_advanceLimit)if(const auto reference=m_advanceLimit()) {
+        const uint64_t quantum=m_pacingQuantumNs.load(std::memory_order_relaxed);
+        const uint64_t lead=std::clamp<uint64_t>(2*quantum,kMinAdvanceLeadNs,kMaxAdvanceLeadNs);
+        deadline=std::min(deadline,*reference>UINT64_MAX-lead?UINT64_MAX:*reference+lead);
+    }
+    if(m_exactAdvanceLimit)if(const auto exact=m_exactAdvanceLimit())deadline=std::min(deadline,*exact);
+    if(m_consumerAdvanceLimit)deadline=std::min(deadline,refreshConsumerAdvanceLimit());
     if(deadline<=opened)return result;
     auto window=m_inputDomain.reserve(opened,deadline,speculationInputKindsLocked());
     result.openedNs=opened;result.deadlineNs=window.inputs.deadlineNs;result.inputs=window.inputs;
