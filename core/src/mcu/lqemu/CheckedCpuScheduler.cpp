@@ -84,8 +84,10 @@ CheckedCpuSession::Callbacks CheckedCpuScheduler::callbacks()
             m_mmioThisRun=true;
             if(cycle<m_result.cycles)throw std::runtime_error("MMIO cycle precedes its grant");
             const uint64_t ns=edgeNs(cycle-m_result.cycles+1);
-            if(m_discreteAdmission && ns>m_scheduler.nowNs())throw std::logic_error("unsettled checked MMIO write");
-            commit(ns,[this,a,v,s,ns]{m_board.write(a,v,s,ns);});out.exit=true;
+            auto action=[this,a,v,s,ns]{m_board.write(a,v,s,ns);};
+            if(m_discreteAdmission && ns>m_scheduler.nowNs())m_stagedWrites.push_back({cycle,ns,std::move(action)});
+            else commit(ns,std::move(action));
+            out.exit=true;
         }};
 }
 void CheckedCpuScheduler::initializeTimer()
@@ -392,7 +394,7 @@ void CheckedCpuScheduler::account(uint64_t elapsed,uint64_t instructions,uint64_
 }
 void CheckedCpuScheduler::complete()
 {
-    m_active=false;
+    m_active=false;m_stagedWrites.clear();
     try{m_stopped(m_result);}catch(...){m_result.status=-ECANCELED;m_result.exception=std::current_exception();m_scheduler.pause();}
 }
 void CheckedCpuScheduler::pump() noexcept
@@ -540,8 +542,12 @@ void CheckedCpuScheduler::step()
                 m_profiledAdmissionNanoseconds.store(m_result.profiledAdmissionNanoseconds,std::memory_order_relaxed);
             }
         }
-        if(status<0){fail(status);complete();return;}
+        if(status<0){settleStagedWrites(admission,true);fail(status);complete();return;}
         account(run.result.cycles,run.result.instructions,budget);
+        const bool serviceFrontier=status==LQ_CPU_RUN_SERVICE && !run.has_stop && !run.result.cycles &&
+            !run.result.instructions && !run.time_status;
+        settleStagedWrites(admission,(status && !serviceFrontier) || (!run.has_stop && !serviceFrontier) ||
+            run.time_status || admission.error);
         if(profile){
             m_profiledGuestCycles.store(m_result.cycles,std::memory_order_relaxed);
             m_profiledGuestInstructions.store(m_result.instructions,std::memory_order_relaxed);
@@ -591,24 +597,39 @@ void CheckedCpuScheduler::step()
        (!m_board.boundaryPending || !m_board.boundaryPending()))arm(edgeNs(1));
     else arm(completedEdge);
 }
+void CheckedCpuScheduler::settleStagedWrites(const LqCpuIoAdmissionState& admission,bool failed)
+{
+    if(failed){m_stagedWrites.clear();return;}
+    auto next=m_stagedWrites.begin();
+    for(auto current=m_stagedWrites.begin();current!=m_stagedWrites.end();++current){
+        // A deferred access restores its complete guest instruction. Discard
+        // every staged write from that same cycle before the instruction retries.
+        if((admission.flags&LQ_CPU_IO_ADMISSION_DEFERRED) && current->cycle==admission.cycle)continue;
+        if(current->cycle<m_result.cycles){commit(current->ns,std::move(current->action));continue;}
+        if(next!=current)*next=std::move(*current);++next;
+    }
+    m_stagedWrites.erase(next,m_stagedWrites.end());
+}
 int CheckedCpuScheduler::runAdmitted(uint64_t budget,LqCpuCheckedRun& run,LqCpuIoAdmissionState& report)
 {
     const auto now=m_scheduler.nowNs();
     if(now>maximumNs)throw std::overflow_error("checked admission timeline exhausted");
     const uint64_t accepted=lq_clock_budget(&m_clock,static_cast<LqTime>(now*1000));
     if(!accepted && !m_result.cycles)throw std::logic_error("checked admission has no accepted first edge");
-    if(accepted>UINT64_MAX-m_result.cycles)throw std::overflow_error("checked admission counter overflow");
+    if(accepted>UINT64_MAX-m_result.cycles || budget>UINT64_MAX-m_result.cycles)
+        throw std::overflow_error("checked admission counter overflow");
     LqCpuIoAdmissionState state{};int status=m_cpu.ioAdmission(state);
     if(status)throw std::runtime_error("checked admission query refused: "+std::to_string(status));
-    const uint64_t allowed=m_result.cycles+accepted-1;
-    LqCpuIoAdmissionConfig config{state.generation,state.revision,allowed,1,0};
+    const uint64_t readAllowed=m_result.cycles+accepted-1;
+    const uint64_t writeAllowed=m_result.cycles+budget;
+    LqCpuIoAdmissionConfig config{state.generation,state.revision,readAllowed,writeAllowed,1,0};
     status=m_cpu.configureIoAdmission(config,state);
     if(status)throw std::runtime_error("checked admission configure refused: "+std::to_string(status));
     status=runNative(budget,run);
     const int receipt=m_cpu.ioAdmission(report);
     // Disable before returning to board callbacks, invalidation or clock
     // transactions. A run never changes generation/revision, even on failure.
-    config={state.generation,state.revision,allowed,0,0};
+    config={state.generation,state.revision,readAllowed,writeAllowed,0,0};
     const int disabled=m_cpu.configureIoAdmission(config,state);
     if(receipt || disabled || report.error)throw std::runtime_error("checked admission receipt/disable refused: "+
         std::to_string(receipt?receipt:disabled?disabled:report.error));

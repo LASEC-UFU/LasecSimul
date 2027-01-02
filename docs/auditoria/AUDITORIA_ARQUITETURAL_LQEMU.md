@@ -690,3 +690,24 @@ timestamp aceito, e somente entao repetir o teste integral de escrita/leitura,
 IRQ e RAM nos timestamps de fronteira. Depois ainda faltam revogacao de grants
 e entradas externas concorrentes. A variante permanece fora da producao e nao
 altera a decisao arquitetural global.
+
+### Fronteiras separadas e staging por instrucao (R31, 2027-01-02)
+
+O contrato experimental foi atualizado para a versao 2: leitura e escrita
+MMIO carregam limites de ciclo independentes. O Scheduler limita leituras ao
+ciclo ja aceito e pode admitir escritas ate o budget da fronteira seguinte.
+Uma escrita futura nao e publicada durante o callback nativo: fica staged ate
+o Scheduler contabilizar a aposentadoria do ciclo da instrucao. Se uma leitura
+for adiada nesse ciclo, todas as escritas staged do mesmo ciclo sao descartadas
+antes da repeticao. Isso preserva o efeito externo da instrucao como unidade e
+evita duplicar a escrita quando o Core autoriza a leitura depois.
+
+O alvo `lasecsimul-core` e `checked_mcu_session_test` recompilou com a nova
+estrutura e o cliente C de admissao compilou com os campos separados. Ainda
+nao ha validacao runtime para este contrato: o provider de receita nativa
+disponivel nesta maquina nao implementa o clock do provider atual, portanto o
+teste para em `set_hz` antes de chegar a MMIO. Nao se deve usar esse resultado
+como aprovacao nem como regressao de tempo do candidato. O proximo gate e
+reconstruir o provider a partir da mesma receita/linhagem do provider usado na
+campanha R15, confirmar o API v2, e entao repetir os traces completos e a
+campanha de desempenho. O caminho continua experimental e nao esta promovido.

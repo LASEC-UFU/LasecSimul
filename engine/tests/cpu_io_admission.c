@@ -27,7 +27,7 @@ static int public_gate(uint64_t boundary,unsigned enabled,uint64_t *stats)
     LqCpuIoAdmissionState current;int status=admission_api->get(cpu,&current);if(status)return status;
     if(current.error)return current.error;
     stats[0]=current.deferrals;stats[1]=current.cycle;stats[2]=current.address;stats[3]=current.size;stats[4]=current.write;
-    LqCpuIoAdmissionConfig config={current.generation,current.revision,boundary,enabled,0};
+    LqCpuIoAdmissionConfig config={current.generation,current.revision,boundary,boundary,enabled,0};
     return admission_api->configure(cpu,&config,&current);
 }
 static DWORD WINAPI foreign_owner(void *opaque)
@@ -43,7 +43,7 @@ static int contract(const LqCpuClockApi *clock)
     LqCpuIoAdmissionState initial,out,sentinel,current;memset(&sentinel,0xa5,sizeof(sentinel));
     VERIFY(!admission_api->get(cpu,&initial) && initial.generation && !initial.flags && !initial.revision && !initial.error);
     VERIFY(admission_api->get(cpu,NULL)==-EINVAL);
-    LqCpuIoAdmissionConfig config={initial.generation,0,0,0,0};out=sentinel;
+    LqCpuIoAdmissionConfig config={initial.generation,0,0,0,0,0};out=sentinel;
     VERIFY(admission_api->configure(cpu,NULL,&out)==-EINVAL && !memcmp(&out,&sentinel,sizeof(out)));
     VERIFY(admission_api->configure(cpu,&config,NULL)==-EINVAL);
     config.enabled=2;VERIFY(admission_api->configure(cpu,&config,&out)==-EINVAL && !memcmp(&out,&sentinel,sizeof(out)));
@@ -52,9 +52,11 @@ static int contract(const LqCpuClockApi *clock)
     config.generation=initial.generation;VERIFY(!admission_api->get(cpu,&current) && !memcmp(&current,&initial,sizeof(current)));
     VERIFY(!admission_api->configure(cpu,&config,&out) && out.revision==1);
     out=sentinel;VERIFY(admission_api->configure(cpu,&config,&out)==-EAGAIN && !memcmp(&out,&sentinel,sizeof(out)));
+    VERIFY(!admission_api->get(cpu,&current));config=(LqCpuIoAdmissionConfig){current.generation,current.revision,3,9,1,0};
+    VERIFY(!admission_api->configure(cpu,&config,&out) && out.allowed_cycle==3 && out.write_allowed_cycle==9);
     unsigned foreign=0;HANDLE thread=CreateThread(NULL,0,foreign_owner,&foreign,0,NULL);VERIFY(thread);
     DWORD wait=WaitForSingleObject(thread,3000);CloseHandle(thread);VERIFY(wait==WAIT_OBJECT_0 && foreign);
-    VERIFY(!admission_api->get(cpu,&current));config=(LqCpuIoAdmissionConfig){current.generation,current.revision,0,1,0};
+    VERIFY(!admission_api->get(cpu,&current));config=(LqCpuIoAdmissionConfig){current.generation,current.revision,0,0,1,0};
     VERIFY(!admission_api->configure(cpu,&config,&out) && out.flags==LQ_CPU_IO_ADMISSION_ENABLED);
     VERIFY(api->set_reg(cpu,0,99)==-EBUSY);uint64_t r0=1;unsigned bits=0;VERIFY(!api->get_reg(cpu,0,&r0,&bits) && !r0);
     VERIFY(api->map(cpu,0x50000000,4,NULL,3)==-EBUSY);
@@ -66,7 +68,7 @@ static int contract(const LqCpuClockApi *clock)
     VERIFY(api->load(cpu,&word,sizeof(word))==(service_api?-ENOTSUP:-EBUSY));
     VERIFY(api->breakpoint(cpu,0x100,true)==-EBUSY && api->watchpoint(cpu,0x20000000,4,3,true)==-EBUSY);
     VERIFY(api->invalidate(cpu,0x20000000,4)==-EBUSY);
-    current=out;config=(LqCpuIoAdmissionConfig){current.generation,current.revision,0,0,0};
+    current=out;config=(LqCpuIoAdmissionConfig){current.generation,current.revision,0,0,0,0};
     VERIFY(!admission_api->configure(cpu,&config,&out) && !out.flags);
     VERIFY(!admission_api->get(cpu,&current) && !memcmp(&current,&out,sizeof(out)));
 #undef VERIFY
@@ -112,9 +114,9 @@ int wmain(int argc,wchar_t **argv)
     typedef const LqCpuIoAdmissionApi *(*AdmissionLookup)(const char*,uint32_t);
     AdmissionLookup lookup_admission=(AdmissionLookup)GetProcAddress(module,"lq_cpu_io_admission_api");
     if(lookup_admission){
-        REQUIRE(!lookup_admission("unknown",1) && !lookup_admission("tcg-arm",2));
+        REQUIRE(!lookup_admission("unknown",LQ_CPU_IO_ADMISSION_API_VERSION) && !lookup_admission("tcg-arm",LQ_CPU_IO_ADMISSION_API_VERSION+1));
         admission_api=lookup_admission(shared?"tcg-arm-service":"tcg-arm",LQ_CPU_IO_ADMISSION_API_VERSION);
-        REQUIRE(admission_api && admission_api->api_version==1 && admission_api->struct_size>=sizeof(*admission_api) && !admission_api->reserved && admission_api->get && admission_api->configure);
+        REQUIRE(admission_api && admission_api->api_version==LQ_CPU_IO_ADMISSION_API_VERSION && admission_api->struct_size>=sizeof(*admission_api) && !admission_api->reserved && admission_api->get && admission_api->configure);
         gate=public_gate;
     }
     REQUIRE(mode==0 || gate);
@@ -186,7 +188,7 @@ int wmain(int argc,wchar_t **argv)
         REQUIRE(contract_checks>=20 && reentry_checks==callbacks);
         LqCpuIoAdmissionState before_reset,after_reset,sentinel,output;memset(&sentinel,0xa5,sizeof(sentinel));
         REQUIRE(!api->reset(cpu,LQ_RESET_POWER) && !admission_api->get(cpu,&before_reset) && !before_reset.flags);
-        LqCpuIoAdmissionConfig config={before_reset.generation,before_reset.revision,0,1,0};
+        LqCpuIoAdmissionConfig config={before_reset.generation,before_reset.revision,0,0,1,0};
         REQUIRE(!admission_api->configure(cpu,&config,&before_reset));LqCpuCheckedRun pending;
         for(unsigned tries=0;tries<8;++tries){
             int status=api->run(cpu,64,&pending);REQUIRE(status>=0 && !pending.time_status && !admission_api->get(cpu,&before_reset));
@@ -195,7 +197,7 @@ int wmain(int argc,wchar_t **argv)
         REQUIRE((before_reset.flags&LQ_CPU_IO_ADMISSION_DEFERRED) && !before_reset.error);
         REQUIRE(!api->reset(cpu,LQ_RESET_POWER) && !admission_api->get(cpu,&after_reset));
         REQUIRE(after_reset.generation>before_reset.generation && !after_reset.flags && !after_reset.revision && !after_reset.deferrals);
-        output=sentinel;config=(LqCpuIoAdmissionConfig){before_reset.generation,before_reset.revision,0,1,0};
+        output=sentinel;config=(LqCpuIoAdmissionConfig){before_reset.generation,before_reset.revision,0,0,1,0};
         REQUIRE(admission_api->configure(cpu,&config,&output)==-EINVAL && !memcmp(&output,&sentinel,sizeof(output)));
         if(shared){
             int status;unsigned tries=0;

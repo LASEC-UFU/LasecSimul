@@ -23,7 +23,7 @@ int lq_tcg_io_admission_configure(LqCpuIoAdmissionState *state,const LqCpuIoAdmi
     if(config->revision!=state->revision)return -EAGAIN;
     if(state->revision==UINT64_MAX)return -ERANGE;
     LqCpuIoAdmissionState next=*state;
-    ++next.revision;next.allowed_cycle=config->allowed_cycle;
+    ++next.revision;next.allowed_cycle=config->allowed_cycle;next.write_allowed_cycle=config->write_allowed_cycle;
     next.flags=config->enabled?LQ_CPU_IO_ADMISSION_ENABLED:0;
     next.cycle=0;next.address=next.size=next.write=0;next.error=0;
     *state=next;*out=next;return 0;
@@ -51,7 +51,8 @@ bool lq_tcg_io_admission_accepts(LqTcgHostRegion *region,hwaddr offset,unsigned 
     uint64_t remaining=cpu->neg.icount_decr.u16.low+(uint64_t)cpu->icount_extra;
     if(io->retracted>io->granted || remaining>=io->granted-io->retracted){state->error=-ERANGE;return false;}
     uint64_t cycle=io->cycles+io->granted-io->retracted-remaining-1;
-    if(cycle<=state->allowed_cycle)return true;
+    const uint64_t allowed=access==LQ_ACCESS_WRITE?state->write_allowed_cycle:state->allowed_cycle;
+    if(cycle<=allowed)return true;
     if(!cpu->mem_io_pc){state->error=-ENOTSUP;return false;}
     if(state->deferrals!=UINT64_MAX)++state->deferrals;
     state->cycle=cycle;state->address=region->base+offset;state->size=size;

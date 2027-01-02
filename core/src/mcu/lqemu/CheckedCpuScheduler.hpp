@@ -5,6 +5,7 @@
 #include "simulation/Scheduler.hpp"
 #include "lqemu/time.h"
 #include <atomic>
+#include <vector>
 
 namespace lasecsimul::mcu::lqemu {
 struct CheckedServiceBinding;
@@ -117,6 +118,7 @@ public:
                 m_committedFutureReadReceipts.load(std::memory_order_relaxed)};
     }
 private:
+    struct StagedWrite { uint64_t cycle,ns; std::function<void()> action; };
     simulation::Scheduler& m_scheduler;
     Board m_board;
     Stopped m_stopped;
@@ -141,6 +143,7 @@ private:
     // Opt-in for the existing discrete-input contract only. Continuous boards
     // still need a producer/solver reservation before they can run ahead.
     bool m_discreteAdmission=false;
+    std::vector<StagedWrite> m_stagedWrites; // future MMIO commits wait for instruction retirement
     bool m_stepPlanning=false,m_planPending=false;
     LqCpuStepPlan m_plan{};
     std::atomic<bool> m_wakeTaskPending{false};
@@ -164,6 +167,7 @@ private:
     void step();
     void stepPlanned();
     int runAdmitted(uint64_t budget,LqCpuCheckedRun&,LqCpuIoAdmissionState&);
+    void settleStagedWrites(const LqCpuIoAdmissionState&,bool failed);
     void account(uint64_t cycles,uint64_t instructions,uint64_t budget,bool wakeJoin=false);
     void complete();
     void fail(int status,std::exception_ptr error={});

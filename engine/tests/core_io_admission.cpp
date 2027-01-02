@@ -56,7 +56,7 @@ int wmain(int argc,wchar_t **argv){try{
     if(two && expected){
         LqCpuIoAdmissionState a,b,snapshot;CHECK(!sessions[0]->ioAdmission(a) && !sessions[1]->ioAdmission(b));
         CHECK(a.generation!=b.generation);
-        LqCpuIoAdmissionConfig config{a.generation,a.revision,0,1,0};CHECK(!sessions[0]->configureIoAdmission(config,a));
+        LqCpuIoAdmissionConfig config{a.generation,a.revision,0,0,1,0};CHECK(!sessions[0]->configureIoAdmission(config,a));
         snapshot=b;CHECK(sessions[1]->configureIoAdmission(config,b)==-EINVAL && !std::memcmp(&b,&snapshot,sizeof(b)));
         CHECK(!sessions[1]->reset(LQ_RESET_POWER) && !sessions[1]->ioAdmission(b) && b.generation>snapshot.generation && !b.flags);
         CHECK(!sessions[0]->ioAdmission(snapshot) && !std::memcmp(&a,&snapshot,sizeof(a)));
@@ -65,7 +65,7 @@ int wmain(int argc,wchar_t **argv){try{
         for(unsigned calls=0;calls<128 && !finished;++calls){
             uint64_t before=0;CHECK(!cpu.cycles(before));
             if(expected){LqCpuIoAdmissionState state;CHECK(!cpu.ioAdmission(state));
-                LqCpuIoAdmissionConfig config{state.generation,state.revision,allowed[0],1,0};CHECK(!cpu.configureIoAdmission(config,state));}
+                LqCpuIoAdmissionConfig config{state.generation,state.revision,allowed[0],allowed[0],1,0};CHECK(!cpu.configureIoAdmission(config,state));}
             else allowed[0]=before;
             LqCpuCheckedRun run{};CHECK(cpu.run(expected?64:1,run)>=0 && !run.time_status);instructions+=run.result.instructions;
             CHECK(!cpu.takeCallbackFailure());
