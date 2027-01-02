@@ -586,11 +586,20 @@ mas o lote precisa provar que essa fila, IRQ e DMA preservam staging e ordem
 ate o commit. Cancelamento e falha entre request,
 collect e prepare precisam impedir publicacao parcial entre plataformas.
 
-Esse e o proximo gate de implementacao: integrar o driver MCU a uma fronteira
-de preparacao/commit que preserve o relogio virtual e forneca lease de entradas
-a todos os produtores participantes. O caminho nao pode depender do contrato
-experimental de checkpoint existente. A prova inicial deve medir chamadas do
-TCG e throughput IRQ100k, manter os traces observaveis identicos e exercitar
-MMIO futuro positivo/negativo, IRQ, DMA, cancelamento e erro; somente depois a
-mesma fronteira pode ser habilitada para Xtensa, AVR/SAM3X e os demais
-consumidores globais.
+Existe um mecanismo candidato documentado em
+[RENDEZVOUS_MMIO_R10.md](RENDEZVOUS_MMIO_R10.md): 164 processos nativos
+passaram e o fixture de 43 instrucoes reduziu chamadas `run` de 44 para 10,
+parando antes do callback MMIO nao admitido e retomando a instrucao sem
+repetir seus efeitos. Essa prova usa DLL diagnostica/host MMIO de teste, nao
+esta integrada ao Scheduler de producao e nao mediu throughput do circuito.
+
+Esse e o proximo gate de implementacao: integrar uma capability por instancia
+ao driver MCU, limitada pela menor fronteira de CPU, entradas aceitas,
+periferico, solver, comando, observador e evento. O rendezvous deve parar antes
+de qualquer MMIO nao admitido; a continuacao precisa preservar contador/clock,
+IRQ e estado TCG sem snapshot por instrucao. Escritas ja usam commits
+agendados, mas a sequencia de commits, IRQ e DMA precisa ficar ordenada ate a
+publicacao aceita. A prova deve repetir traces MMIO/RAM completos e IRQ100k
+com o scheduler real, incluindo negativos, cancelamento e falha. So depois a
+capability pode sair do perfil experimental e ser adotada por Xtensa,
+AVR/SAM3X e os demais consumidores globais.
