@@ -656,3 +656,30 @@ O trace privado de leitura futura continua em zero. A variante ainda usa
 proximo gate e comparar traces completos de RAM/MMIO/IRQ/DMA e eventos aceitos
 sob fronteira global e cancelamento/revogacao, mantendo os timestamps. O alvo
 de 3,00x continua aberto.
+
+### Experimento de escrita MMIO futura (R30, 2027-01-02)
+
+Foi criada uma segunda variante privada do benchmark. Ela conserva o modo
+`Inputs::Discrete`, mas remove a recusa de escrita MMIO cujo timestamp de
+conclusao ainda esta no futuro e permite que o grant nativo avance ate o
+orcamento calculado para a proxima fronteira do Scheduler. As escritas ainda
+passam por `commit(ns, ...)`, portanto sao enfileiradas no timestamp virtual
+calculado pelo ciclo da instrucao. A alteracao existe apenas como fonte
+temporaria gerada pelo benchmark; nenhum codigo de producao foi promovido.
+
+Smoke e campanha de sete rodadas passaram com 50.000 IRQs a 100 kHz e as
+contagens esperadas em 1 kHz e 10 kHz. Na campanha, as medianas foram 35,47x,
+5,745x e 0,6058x, respectivamente. A comparacao com a variante discreta de
+R29 mostra melhoria adicional de aproximadamente 19% em 100 kHz (0,5083x para
+0,6058x). O diagnostico contabilizou 120.007 chamadas nativas contra 150.000
+em R29. A verificacao do harness confirma contagem de IRQ e encerramento, mas
+nao verifica a ordem integral de RAM/MMIO nem a coincidencia de todos os
+timestamps com a variante de producao. Logo, este resultado e evidencia de
+desempenho experimental, nao prova de equivalencia temporal ou de seguranca
+para produtores assincronos.
+
+O proximo gate e executar o teste de sessao/traces com o mesmo Scheduler e
+componente candidatos, incluindo escrita e leitura MMIO, IRQ e RAM em
+timestamps de fronteira; depois, estender a prova a revogacao de grants e a
+entradas externas concorrentes. Ate esses gates passarem, a variante permanece
+fora da producao e nao altera a decisao arquitetural global.

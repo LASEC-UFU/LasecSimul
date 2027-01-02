@@ -21,6 +21,8 @@ def main():
     p.add_argument('--empty-pump',choices=('0','1'),default='0')
     p.add_argument('--discrete-admission-candidate',action='store_true',
                    help='Private same-time MMIO admission experiment; not production promotion')
+    p.add_argument('--future-write-admission-candidate',action='store_true',
+                   help='Private bounded future-write staging experiment; not production promotion')
     for name in ('descriptor','library','output'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--smoke',action='store_true');p.add_argument('--duration-ms',type=int,default=500)
     a=p.parse_args();a.output=a.output.resolve();a.output.mkdir(parents=True,exist_ok=False)
@@ -58,7 +60,8 @@ def main():
     for key in list(env):
         if key.startswith(('LQEMU_TEST_','LASECSIMUL_TEST_','LASECSIMUL_LQEMU_')):env.pop(key)
     env.update(LASECSIMUL_LQEMU_CLOCK='rational',LASECSIMUL_LQEMU_IDLE_HORIZON=a.idle_horizon,LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP=a.empty_pump)
-    if a.discrete_admission_candidate:env['LASECSIMUL_LQEMU_DISCRETE_ADMISSION']='1'
+    if a.discrete_admission_candidate or a.future_write_admission_candidate:
+        env['LASECSIMUL_LQEMU_DISCRETE_ADMISSION']='1'
     settings={key:value for key,value in env.items() if key.startswith('LASECSIMUL_LQEMU_')}
     cc=Path(shutil.which('cl',path=env['PATH']));arm=Path('C:/SourceCode/tools/msys64/ucrt64/bin/arm-none-eabi-gcc.exe')
     for path in (cc,arm):inputs[str(path.resolve())]=sha(path)
@@ -74,7 +77,7 @@ def main():
     run([str(cc),'/nologo','/std:c++20','/EHsc','/O2','/MD','/DNOMINMAX',*['/I'+str(path) for path in inc],str(source),
          '/Fo'+str(a.output)+'/', '/Fe'+str(exe),*map(str,objects),str(checked_lib),*link_libs],'build-host')
     candidate_object=None
-    if a.discrete_admission_candidate:
+    if a.discrete_admission_candidate or a.future_write_admission_candidate:
         component=ROOT/'core/src/mcu/lqemu/McuComponentChecked.cpp'
         body=component.read_text(encoding='utf-8')
         old='4096,lqemu::CheckedCpuScheduler::Inputs::Continuous,true'
@@ -93,11 +96,39 @@ def main():
         inputs[str(component.resolve())]=sha(component)
         artifacts[str(candidate_source.resolve())]=sha(candidate_source)
         artifacts[str(candidate_object.resolve())]=sha(candidate_object)
+        candidate_scheduler_object=None
+        if a.future_write_admission_candidate:
+            scheduler=ROOT/'core/src/mcu/lqemu/CheckedCpuScheduler.cpp'
+            scheduler_body=scheduler.read_text(encoding='utf-8')
+            write_guard='if(m_discreteAdmission && ns>m_scheduler.nowNs())throw std::logic_error("unsettled checked MMIO write");'
+            budget_guard='if(accepted>UINT64_MAX-m_result.cycles)throw std::overflow_error("checked admission counter overflow");'
+            admitted_units='const uint64_t allowed=m_result.cycles+accepted-1;'
+            assert scheduler_body.count(write_guard)==1 and scheduler_body.count(budget_guard)==1 and scheduler_body.count(admitted_units)==1
+            scheduler_body=scheduler_body.replace(write_guard,'')
+            scheduler_body=scheduler_body.replace(budget_guard,'if(budget>UINT64_MAX-m_result.cycles)throw std::overflow_error("checked admission counter overflow");')
+            scheduler_body=scheduler_body.replace(admitted_units,'const uint64_t allowed=m_result.cycles+budget;')
+            scheduler_source=a.output/'CheckedCpuScheduler.future-mmio.cpp'
+            scheduler_source.write_text(scheduler_body,encoding='utf-8')
+            scheduler_rows=json.loads((build/'compile_commands.json').read_text(encoding='utf-8'))
+            scheduler_row=next(row for row in scheduler_rows if Path(row['file']).resolve()==scheduler.resolve() and 'CMAKE_INTDIR=\\"Release\\"' in row['command'])
+            scheduler_cmd=tokens(scheduler_row['command']);candidate_scheduler_object=a.output/'CheckedCpuScheduler.future-mmio.obj'
+            scheduler_cmd[-1]=str(scheduler_source)
+            scheduler_cmd=['/Fo'+str(candidate_scheduler_object) if value.startswith('/Fo') else
+                           '/Fd'+str(a.output/'CheckedCpuScheduler.future-mmio.pdb') if value.startswith('/Fd') else value
+                           for value in scheduler_cmd]
+            scheduler_cmd.insert(1,'/I'+str(scheduler.parent))
+            run(scheduler_cmd,'build-future-mmio-scheduler-candidate')
+            inputs[str(scheduler.resolve())]=sha(scheduler)
+            artifacts[str(scheduler_source.resolve())]=sha(scheduler_source)
+            artifacts[str(candidate_scheduler_object.resolve())]=sha(candidate_scheduler_object)
         exe=a.output/'benchmark-discrete-admission.exe'
+        candidate_objects=[str(candidate_object)]
+        if candidate_scheduler_object:candidate_objects.append(str(candidate_scheduler_object))
         run([str(cc),'/nologo','/std:c++20','/EHsc','/O2','/MD','/DNOMINMAX',*['/I'+str(path) for path in inc],str(source),
-             '/Fo'+str(a.output)+'/', '/Fe'+str(exe),*map(str,objects),str(candidate_object),str(checked_lib),*link_libs],
-            'link-discrete-admission-candidate')
+             '/Fo'+str(a.output)+'/', '/Fe'+str(exe),*map(str,objects),*candidate_objects,str(checked_lib),*link_libs],
+            'link-future-mmio-candidate' if a.future_write_admission_candidate else 'link-discrete-admission-candidate')
         artifacts[str(exe.resolve())]=sha(exe)
+        save(a.output/'inputs.json',inputs)
     env['PATH']=str(arm.parent)+';'+env['PATH']
     for rate in (1000,10000,100000):
         for broken in (False,True) if rate==100000 else (False,):
@@ -133,6 +164,7 @@ def main():
     rates={str(rate):[row['achievedFactor'] for row in rows if row['irqHz']==rate] for rate in (1000,10000,100000)}
     save(a.output/'report.json',dict(passed=True,smoke=a.smoke,coreObjectsReused=True,coreEpochSha256=sha(manifest),
          inputs=inputs,artifacts=artifacts,commands=commands,environment=settings,linkedCoreTarget=target,nativeClosureVerified=native is not None,
+         experimentalCandidateMode='future-write-admission' if a.future_write_admission_candidate else 'discrete-admission' if a.discrete_admission_candidate else 'production',
          historicalRegressionResolved=False,historicalComparison='different backend/clock/firmware; no causal comparison',
          rates=rates,medianFactors={rate:statistics.median(values) for rate,values in rates.items()},
          rows=rows,diagnostic=diagnostic,binarySha256=sha(exe),providerSha256=sha(a.library),
