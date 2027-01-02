@@ -747,3 +747,24 @@ batching de chamadas ao pump de artefato como solucao isolada e reforca a
 proxima mudanca estrutural: desacoplar o avanco do solver do tempo de parede,
 com reservas causais e efeitos staged no Core compartilhado. O teste e uma
 carga MCU/PLC/FPGA, nao valida audio/graficos nem as outras plataformas.
+
+### R59 — ganho de 58% na IRQ100k, com o gate de 3x ainda aberto
+
+O Core atual foi medido no mesmo fixture F411/100 kHz de R49 em sete pares
+alternados, com 50.000 IRQs por janela, 500 ms virtuais, mesma DLL R45,
+descriptor, firmware, afinidade e variaveis `rational`, `idle_horizon=1` e
+`skip_empty_pump=1`. Baseline: mediana `0,29568x`; atual: `0,46064x`; razao
+pareada mediana `1,58395x`, bootstrap 95% `1,50271x..1,59459x`. Tres pares
+extras preservaram byte a byte os 128 KiB de RAM nas fronteiras de
+aquecimento e fim medido. Ver [artefato, resultados e verificador R59](execucao/r59-current-core-irq100k/README.md).
+
+Com profiling isolado, 100.000 de 100.000 tentativas abriram janela, nenhuma
+foi recusada e 550.000 ciclos virtuais foram executados em lote no intervalo
+medido. Tres runs sem profiling por fator resultaram em medianas entre
+`0,4509x` e `0,4693x`; o modo Livre nao elimina o limite computacional, e
+`3,00x` continua sem aceite. O ganho e do conjunto Core R49->R59 e nao pode ser
+atribuido somente a leases. O proximo corte precisa reduzir travessias e
+despachos por IRQ restantes: o lote diagnostico tem media de cerca de 5,5
+ciclos, e ainda falta aproximadamente `6,5x` para a meta de 3x a partir da
+taxa atual. Equivalencia completa de MMIO/IRQ/DMA, concorrencia, mais
+plataformas, soak/RSS e build/distribuicao continuam como gates separados.

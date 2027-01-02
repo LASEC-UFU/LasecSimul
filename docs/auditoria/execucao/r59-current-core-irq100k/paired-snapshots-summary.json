@@ -1,0 +1,56 @@
+﻿[
+    {
+        "round":  1,
+        "variant":  "old",
+        "factor":  0.28877915665974696,
+        "wallSeconds":  1.7314269,
+        "interrupts":  50000,
+        "ramBytes":  131072,
+        "snapshot":  "docs\\auditoria\\execucao\\r59-current-core-irq100k\\snapshot-1-old.json"
+    },
+    {
+        "round":  1,
+        "variant":  "current",
+        "factor":  0.46969662952274405,
+        "wallSeconds":  1.0645169,
+        "interrupts":  50000,
+        "ramBytes":  131072,
+        "snapshot":  "docs\\auditoria\\execucao\\r59-current-core-irq100k\\snapshot-2-current.json"
+    },
+    {
+        "round":  2,
+        "variant":  "current",
+        "factor":  0.456370355130981,
+        "wallSeconds":  1.0956014,
+        "interrupts":  50000,
+        "ramBytes":  131072,
+        "snapshot":  "docs\\auditoria\\execucao\\r59-current-core-irq100k\\snapshot-3-current.json"
+    },
+    {
+        "round":  2,
+        "variant":  "old",
+        "factor":  0.29349753855354316,
+        "wallSeconds":  1.7035918,
+        "interrupts":  50000,
+        "ramBytes":  131072,
+        "snapshot":  "docs\\auditoria\\execucao\\r59-current-core-irq100k\\snapshot-4-old.json"
+    },
+    {
+        "round":  3,
+        "variant":  "old",
+        "factor":  0.29499024555755016,
+        "wallSeconds":  1.6949713,
+        "interrupts":  50000,
+        "ramBytes":  131072,
+        "snapshot":  "docs\\auditoria\\execucao\\r59-current-core-irq100k\\snapshot-5-old.json"
+    },
+    {
+        "round":  3,
+        "variant":  "current",
+        "factor":  0.4697262379118301,
+        "wallSeconds":  1.0644498,
+        "interrupts":  50000,
+        "ramBytes":  131072,
+        "snapshot":  "docs\\auditoria\\execucao\\r59-current-core-irq100k\\snapshot-6-current.json"
+    }
+]

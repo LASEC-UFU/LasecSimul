@@ -1,0 +1,29 @@
+﻿[
+    {
+        "round":  1,
+        "warmRamEqual":  true,
+        "endRamEqual":  true,
+        "irqCountEqual":  true,
+        "oldFactor":  0.28877915665974696,
+        "currentFactor":  0.46969662952274405,
+        "ratio":  1.6264907583900263102233239005
+    },
+    {
+        "round":  2,
+        "warmRamEqual":  true,
+        "endRamEqual":  true,
+        "irqCountEqual":  true,
+        "oldFactor":  0.29349753855354316,
+        "currentFactor":  0.456370355130981,
+        "ratio":  1.554937589528454351428448672
+    },
+    {
+        "round":  3,
+        "warmRamEqual":  true,
+        "endRamEqual":  true,
+        "irqCountEqual":  true,
+        "oldFactor":  0.29499024555755016,
+        "currentFactor":  0.4697262379118301,
+        "ratio":  1.5923449842350478378176593616
+    }
+]

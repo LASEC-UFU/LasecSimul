@@ -1,0 +1,50 @@
+﻿[
+    {
+        "round":  1,
+        "variant":  "old",
+        "achievedFactor":  0.3149776337532048,
+        "wallSeconds":  1.5874143,
+        "interrupts":  50000,
+        "runLogs":  "checked CPU started on Scheduler worker\nchecked CPU profile runCalls=0 runNs=0 admissionNs=0 zeroUnitRuns=0 nativeRetries=0 guestCycles=0 guestInstructions=0 futureReadReceipts=0 committedFutureReadReceipts=0"
+    },
+    {
+        "round":  1,
+        "variant":  "current",
+        "achievedFactor":  0.49926009653693226,
+        "wallSeconds":  1.001482,
+        "interrupts":  50000,
+        "runLogs":  "checked CPU started on Scheduler worker\nchecked CPU profile runCalls=0 runNs=0 admissionNs=0 zeroUnitRuns=0 nativeRetries=0 guestCycles=0 guestInstructions=0 futureReadReceipts=0 committedFutureReadReceipts=0"
+    },
+    {
+        "round":  2,
+        "variant":  "current",
+        "achievedFactor":  0.5002344598913511,
+        "wallSeconds":  0.9995313,
+        "interrupts":  50000,
+        "runLogs":  "checked CPU started on Scheduler worker\nchecked CPU profile runCalls=0 runNs=0 admissionNs=0 zeroUnitRuns=0 nativeRetries=0 guestCycles=0 guestInstructions=0 futureReadReceipts=0 committedFutureReadReceipts=0"
+    },
+    {
+        "round":  2,
+        "variant":  "old",
+        "achievedFactor":  0.31469424495976256,
+        "wallSeconds":  1.5888438,
+        "interrupts":  50000,
+        "runLogs":  "checked CPU started on Scheduler worker\nchecked CPU profile runCalls=0 runNs=0 admissionNs=0 zeroUnitRuns=0 nativeRetries=0 guestCycles=0 guestInstructions=0 futureReadReceipts=0 committedFutureReadReceipts=0"
+    },
+    {
+        "round":  3,
+        "variant":  "old",
+        "achievedFactor":  0.31229530994278937,
+        "wallSeconds":  1.6010487,
+        "interrupts":  50000,
+        "runLogs":  "checked CPU started on Scheduler worker\nchecked CPU profile runCalls=0 runNs=0 admissionNs=0 zeroUnitRuns=0 nativeRetries=0 guestCycles=0 guestInstructions=0 futureReadReceipts=0 committedFutureReadReceipts=0"
+    },
+    {
+        "round":  3,
+        "variant":  "current",
+        "achievedFactor":  0.4913541809671206,
+        "wallSeconds":  1.0175959,
+        "interrupts":  50000,
+        "runLogs":  "checked CPU started on Scheduler worker\nchecked CPU profile runCalls=0 runNs=0 admissionNs=0 zeroUnitRuns=0 nativeRetries=0 guestCycles=0 guestInstructions=0 futureReadReceipts=0 committedFutureReadReceipts=0"
+    }
+]

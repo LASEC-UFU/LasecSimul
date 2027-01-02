@@ -1,0 +1,100 @@
+﻿[
+    {
+        "round":  1,
+        "variant":  "old",
+        "factor":  0.29705021414052885,
+        "wallSeconds":  1.6832171,
+        "interrupts":  50000
+    },
+    {
+        "round":  1,
+        "variant":  "current",
+        "factor":  0.45924225028702637,
+        "wallSeconds":  1.08875,
+        "interrupts":  50000
+    },
+    {
+        "round":  2,
+        "variant":  "current",
+        "factor":  0.46834463308429575,
+        "wallSeconds":  1.0675899,
+        "interrupts":  50000
+    },
+    {
+        "round":  2,
+        "variant":  "old",
+        "factor":  0.29568150654695036,
+        "wallSeconds":  1.6910087,
+        "interrupts":  50000
+    },
+    {
+        "round":  3,
+        "variant":  "old",
+        "factor":  0.2784292093178451,
+        "wallSeconds":  1.7957886,
+        "interrupts":  50000
+    },
+    {
+        "round":  3,
+        "variant":  "current",
+        "factor":  0.4699309953326453,
+        "wallSeconds":  1.063986,
+        "interrupts":  50000
+    },
+    {
+        "round":  4,
+        "variant":  "current",
+        "factor":  0.46064459841234234,
+        "wallSeconds":  1.0854355,
+        "interrupts":  50000
+    },
+    {
+        "round":  4,
+        "variant":  "old",
+        "factor":  0.2891757357960927,
+        "wallSeconds":  1.7290524,
+        "interrupts":  50000
+    },
+    {
+        "round":  5,
+        "variant":  "old",
+        "factor":  0.2980996445757938,
+        "wallSeconds":  1.6772915,
+        "interrupts":  50000
+    },
+    {
+        "round":  5,
+        "variant":  "current",
+        "factor":  0.44086547889277167,
+        "wallSeconds":  1.1341328,
+        "interrupts":  50000
+    },
+    {
+        "round":  6,
+        "variant":  "current",
+        "factor":  0.470624467841383,
+        "wallSeconds":  1.0624182,
+        "interrupts":  50000
+    },
+    {
+        "round":  6,
+        "variant":  "old",
+        "factor":  0.29513799117749906,
+        "wallSeconds":  1.6941228,
+        "interrupts":  50000
+    },
+    {
+        "round":  7,
+        "variant":  "old",
+        "factor":  0.2979026402932268,
+        "wallSeconds":  1.6784007,
+        "interrupts":  50000
+    },
+    {
+        "round":  7,
+        "variant":  "current",
+        "factor":  0.44766228071039343,
+        "wallSeconds":  1.1169134,
+        "interrupts":  50000
+    }
+]

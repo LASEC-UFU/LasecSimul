@@ -401,7 +401,11 @@ public:
             " guestCycles="+std::to_string(profile.guestCycles)+
             " guestInstructions="+std::to_string(profile.guestInstructions)+
             " futureReadReceipts="+std::to_string(profile.futureReadReceipts)+
-            " committedFutureReadReceipts="+std::to_string(profile.committedFutureReadReceipts);
+            " committedFutureReadReceipts="+std::to_string(profile.committedFutureReadReceipts)+
+            " windowedBatches="+std::to_string(profile.windowedBatches)+
+            " windowedCycles="+std::to_string(profile.windowedCycles)+
+            " windowAttempts="+std::to_string(profile.windowAttempts)+
+            " windowRefusals="+std::to_string(profile.windowRefusals);
         return result;
     }
 };

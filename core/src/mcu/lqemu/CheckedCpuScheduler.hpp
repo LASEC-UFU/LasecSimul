@@ -60,6 +60,7 @@ public:
         uint64_t runCalls=0,runNanoseconds=0,admissionNanoseconds=0;
         uint64_t zeroUnitRuns=0,nativeRetries=0,guestCycles=0,guestInstructions=0;
         uint64_t futureReadReceipts=0,committedFutureReadReceipts=0;
+        uint64_t windowedBatches=0,windowedCycles=0,windowAttempts=0,windowRefusals=0;
     };
     using Stopped=std::function<void(const Result&)>;
     class ServiceEpoch {
@@ -122,7 +123,11 @@ public:
                 m_profiledGuestCycles.load(std::memory_order_relaxed),
                 m_profiledGuestInstructions.load(std::memory_order_relaxed),
                 m_futureReadReceipts.load(std::memory_order_relaxed),
-                m_committedFutureReadReceipts.load(std::memory_order_relaxed)};
+                m_committedFutureReadReceipts.load(std::memory_order_relaxed),
+                m_profiledWindowedBatches.load(std::memory_order_relaxed),
+                m_profiledWindowedCycles.load(std::memory_order_relaxed),
+                m_profiledWindowAttempts.load(std::memory_order_relaxed),
+                m_profiledWindowRefusals.load(std::memory_order_relaxed)};
     }
 private:
     struct StagedWrite { uint64_t cycle,ns; std::function<void()> action; };
@@ -171,6 +176,7 @@ private:
     std::atomic<uint64_t> m_profiledRunCalls{0},m_profiledRunNanoseconds{0},m_profiledAdmissionNanoseconds{0};
     std::atomic<uint64_t> m_profiledZeroUnitRuns{0},m_profiledNativeRetries{0},m_profiledGuestCycles{0},m_profiledGuestInstructions{0};
     std::atomic<uint64_t> m_futureReadReceipts{0},m_committedFutureReadReceipts{0};
+    std::atomic<uint64_t> m_profiledWindowedBatches{0},m_profiledWindowedCycles{0},m_profiledWindowAttempts{0},m_profiledWindowRefusals{0};
     uint64_t edgeNs(uint64_t cycles) const;
     void arm(uint64_t ns);
     void pump() noexcept;

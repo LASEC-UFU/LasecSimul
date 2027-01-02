@@ -1,0 +1,56 @@
+﻿[
+    {
+        "factor":  "1",
+        "requestedFactor":  1.0,
+        "achievedFactor":  0.31342648870059897,
+        "wallSeconds":  1.5952704,
+        "interrupts":  50000,
+        "steps":  0,
+        "pacingSleepNs":  0
+    },
+    {
+        "factor":  "1.5",
+        "requestedFactor":  1.5,
+        "achievedFactor":  0.4691796806162544,
+        "wallSeconds":  1.0656898,
+        "interrupts":  50000,
+        "steps":  0,
+        "pacingSleepNs":  0
+    },
+    {
+        "factor":  "2",
+        "requestedFactor":  2.0,
+        "achievedFactor":  0.47096815699516287,
+        "wallSeconds":  1.0616429,
+        "interrupts":  50000,
+        "steps":  0,
+        "pacingSleepNs":  0
+    },
+    {
+        "factor":  "2.5",
+        "requestedFactor":  2.5,
+        "achievedFactor":  0.4709502797067901,
+        "wallSeconds":  1.0616832,
+        "interrupts":  50000,
+        "steps":  0,
+        "pacingSleepNs":  0
+    },
+    {
+        "factor":  "3",
+        "requestedFactor":  3.0,
+        "achievedFactor":  0.4682422205769231,
+        "wallSeconds":  1.0678234,
+        "interrupts":  50000,
+        "steps":  0,
+        "pacingSleepNs":  0
+    },
+    {
+        "factor":  "0",
+        "requestedFactor":  0.0,
+        "achievedFactor":  0.46793923677987426,
+        "wallSeconds":  1.0685148,
+        "interrupts":  50000,
+        "steps":  0,
+        "pacingSleepNs":  0
+    }
+]

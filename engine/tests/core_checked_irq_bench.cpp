@@ -52,7 +52,14 @@ int wmain(int argc,wchar_t** argv){try{
     const double elapsed=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();const uint64_t hostCpu=cpuNs()-cpuBefore,after=word(0);
     CHECK(after-before==duration/(1000000000/hz));const auto metrics=scheduler.metrics();
     if(snapshot)scheduler.submitOwnerTask([&]{endRam.assign(ram,ram+ramSize);}).get();
-    std::string mcuLogs;scheduler.submitOwnerTask([&]{mcuLogs=session.mcuComponentForTesting(chip)->qemuLogs();CHECK(SetThreadAffinityMask(GetCurrentThread(),affinity));restored=true;}).get();session.stopSimulation();session.shutdown();
+    scheduler.submitOwnerTask([&]{CHECK(SetThreadAffinityMask(GetCurrentThread(),affinity));restored=true;}).get();
+    session.stopSimulation();
+    // CheckedCpuScheduler publishes its final batch/refusal counters from the
+    // completion callback while stopFirmware drains the owner. Capture logs
+    // after that drain so the benchmark can tell whether the measured run used
+    // accepted windows instead of silently reporting only its startup profile.
+    const std::string mcuLogs=session.mcuComponentForTesting(chip)->qemuLogs();
+    session.shutdown();
     nlohmann::json nativeProfile=nullptr;
     if(profile){
         auto metric=[&](const std::string& logs,std::string_view name){const auto key=std::string(name)+"=";const auto at=logs.rfind(key);CHECK(at!=std::string::npos);
@@ -62,7 +69,9 @@ int wmain(int argc,wchar_t** argv){try{
         nativeProfile={{"runCalls",delta("runCalls")},{"runNanoseconds",delta("runNs")},
                        {"admissionNanoseconds",delta("admissionNs")},{"zeroUnitRuns",delta("zeroUnitRuns")},
                        {"nativeRetries",delta("nativeRetries")},{"guestCycles",delta("guestCycles")},
-                       {"guestInstructions",delta("guestInstructions")}};
+                       {"guestInstructions",delta("guestInstructions")},
+                       {"windowedBatches",delta("windowedBatches")},{"windowedCycles",delta("windowedCycles")},
+                       {"windowAttempts",delta("windowAttempts")},{"windowRefusals",delta("windowRefusals")}};
         CHECK(nativeProfile["runCalls"].get<uint64_t>()>0 && nativeProfile["runNanoseconds"].get<uint64_t>()>0);
     }
     if(snapshot){

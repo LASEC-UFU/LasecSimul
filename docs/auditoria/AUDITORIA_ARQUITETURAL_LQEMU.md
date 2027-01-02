@@ -1121,3 +1121,33 @@ tambem passaram depois da migracao. Esses casos exercitam ACK/retirada em
 fluxos de series e captura de audio sob todos os fatores de pacing presentes
 na bateria; nao medem throughput de CPU nem provam o quantum global sem
 checkpoint.
+
+### IRQ100k com janelas aceitas no Core atual (R59, 2027-01-02)
+
+Foi recompilado o harness de IRQ com o Core atual e comparado ao executavel
+de producao arquivado em R49. Ambos usaram DLL ARM R45, descriptor F411,
+firmware a 100 kHz, clock racional, idle horizon 1, empty pump ignorado,
+afinidade CPU 4, aquecimento de 100 ms e 500 ms virtuais medidos; profiling
+ficou desligado nos runs de velocidade. Sete pares alternados processaram
+50.000 IRQs cada. A mediana baseline foi `0,29568x`, a atual `0,46064x`, e a
+mediana das razoes pareadas `1,58395x` (+58,4%; bootstrap 95% `1,50271x` a
+`1,59459x`). Tres pares adicionais compararam os 128 KiB inteiros de RAM no
+fim do aquecimento e no fim da medicao; todas as seis comparacoes foram
+byte-a-byte iguais entre baseline e atual. O verificador reproduz estas
+assertivas em [R59 IRQ100k](execucao/r59-current-core-irq100k/README.md).
+
+O profiling diagnostico, separado dos runs de desempenho, confirma que na
+janela medida o executor fez 100.000 tentativas, abriu 100.000 lotes, recusou
+zero e executou 550.000 ciclos em lote. A bateria de tres runs por fator
+mediu medianas `0,4693x` (1,00x), `0,4576x` (1,50x), `0,4660x` (2,00x),
+`0,4684x` (2,50x), `0,4534x` (3,00x) e `0,4509x` (Livre). Assim, o ganho
+pareado do Core atual e material nesta carga; o fator pedido ainda nao chega
+a 3,00x e os fatores fixos continuam limitados a aproximadamente 0,45x.
+
+R59 compara o conjunto desde R49 e nao isola o efeito causal de cada commit
+nem da lease. RAM e contador de IRQ sao os oraculos cobertos, nao todos os
+MMIOs, DMA, concorrencia de cancelamento, periféricos ou plataformas. O proximo
+gargalo e o trabalho restante por IRQ: o lote medio diagnosticado tem cerca
+de 5,5 ciclos e a taxa atual ainda precisa de aproximadamente 6,5x de ganho
+adicional para atingir o aceite de 3,00x. Fator Livre, outras plataformas,
+equivalencia completa, soak/RSS e gates de distribuicao continuam abertos.

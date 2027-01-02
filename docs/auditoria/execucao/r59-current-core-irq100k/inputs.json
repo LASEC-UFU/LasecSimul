@@ -1,0 +1,78 @@
+﻿{
+    "environment":  {
+                        "clock":  "rational",
+                        "idleHorizon":  "1",
+                        "skipEmptyPump":  "1",
+                        "durationMs":  500,
+                        "warmupMs":  100,
+                        "irqHz":  100000,
+                        "ownerCpu":  4,
+                        "factorForAB":  "Livre",
+                        "profileMeasuredRuns":  false,
+                        "currentBuildBase":  "c402eb75c plus the R59 diagnostics-only profile counters and harness log-capture fix"
+                    },
+    "files":  [
+                  {
+                      "path":  "engine/tests/core_checked_irq_bench.cpp",
+                      "sha256":  "50fe7da67c12fef29ecfeba2e2a283f1743f47e9e95ba98ad33acd0105dde223"
+                  },
+                  {
+                      "path":  "core/src/mcu/lqemu/CheckedCpuScheduler.cpp",
+                      "sha256":  "0f75a74bfbf4be717b32ddfbded717a661b834f1eb8c9664d4bc44116ccfb034"
+                  },
+                  {
+                      "path":  "core/src/mcu/lqemu/CheckedCpuScheduler.hpp",
+                      "sha256":  "476dca1648cc771adc3bfec7d28f4be5acc95dcf5af806326245316ce9c5d72e"
+                  },
+                  {
+                      "path":  "core/src/mcu/lqemu/McuComponentChecked.cpp",
+                      "sha256":  "1366fe95aad92d1cb45eb6a30cd0ecfac9fc905bafe11cedc81627fc98ec7ba8"
+                  },
+                  {
+                      "path":  "core/src/simulation/Scheduler.cpp",
+                      "sha256":  "0a46de8410fc42ff8973052fa8db148a8d418d6455b0ae9d71f8b744aa2868df"
+                  },
+                  {
+                      "path":  "core/src/simulation/Scheduler.hpp",
+                      "sha256":  "4e8d709e47b9639f3bb70f1b019470549e8adc2e79023bdc14e071840f538a39"
+                  },
+                  {
+                      "path":  "core/src/session/SimulationSession.cpp",
+                      "sha256":  "545fb0a910a55338cdf5a8867aa09b57709189e71982618a31af235d2f8eca94"
+                  },
+                  {
+                      "path":  "core/src/session/SimulationSession.hpp",
+                      "sha256":  "e77dc7eb963e9816b4a09530d8ae90381c1ac45e33adc7708cbb04b9737dc2c9"
+                  },
+                  {
+                      "path":  "docs/auditoria/execucao/r59-current-core-irq100k/f411.lqchip",
+                      "sha256":  "248ec5a1dca470dc1a3a734b2039058d013d440504b601ba650814a091823217"
+                  },
+                  {
+                      "path":  "docs/auditoria/execucao/r59-current-core-irq100k/firmware-100k.elf",
+                      "sha256":  "662b9a2c8c014e639336f0a282d87b00eef58a125866cc96e3ab82f97c6067bb"
+                  }
+              ],
+    "externalFiles":  [
+                          {
+                              "path":  "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r49-cached-revision-production-full\\benchmark.exe",
+                              "sha256":  "9c0989095ea7df773dba5ab85a2a6accb4e122209663f7f1b1f012786113aa93"
+                          },
+                          {
+                              "path":  "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r59-current-core-irq100k\\benchmark-current4.exe",
+                              "sha256":  "9168743db1d27c73ac3c65a39c41316a1697f7d8290defb11c3ef4a3593669e6"
+                          },
+                          {
+                              "path":  "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r45-atomic-mmio-run\\lqemu-cpu-arm.dll",
+                              "sha256":  "df2cf2b7e7d46a8e12b12e10be3a9d8aad447b6b77fbe57a8d4c103175c49c29"
+                          },
+                          {
+                              "path":  "C:\\SourceCode\\LasecSimul\\build\\global-position\\lasecsimul_test_common.dir\\Release\\lasecsimul_test_common.lib",
+                              "sha256":  "1bb7cbd8077c3dcd7515fa8ab1344129ab4f31bbb042b58bad577bbb3bdc3a61"
+                          },
+                          {
+                              "path":  "C:\\SourceCode\\LasecSimul\\build\\global-position-ninja\\Release\\lqemu_checked_host.lib",
+                              "sha256":  "de35396bde839e720aef4e2ce28d7b0c9ff9778543c397677604d411c41f6ba9"
+                          }
+                      ]
+}

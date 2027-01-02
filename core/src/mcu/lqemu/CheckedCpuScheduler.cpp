@@ -533,13 +533,18 @@ void CheckedCpuScheduler::step()
         if(!budget){arm(std::min(horizon,edgeNs(1)));return;}
     }
     if(!plannedIdle && m_continuous && m_cpu.supportsIoAdmission()){
+        const bool collectWindowProfile=m_scheduler.profilingEnabled();
         if(m_board.prepareWindow)m_board.prepareWindow(now);
         if(horizon>now && m_inputProducer)(void)m_inputProducer->publish(now,horizon);
         executionWindow=m_scheduler.reserveExecutionWindow(horizon,[this]{(void)m_cpu.requestExit();});
         if(m_result.windowAttempts!=UINT64_MAX)++m_result.windowAttempts;
+        if(collectWindowProfile)m_profiledWindowAttempts.store(m_result.windowAttempts,std::memory_order_relaxed);
         m_result.windowRequiredKinds|=executionWindow.inputs.requiredKinds;
         m_result.windowMissingKinds|=executionWindow.inputs.missingKinds;
-        if(!executionWindow && m_result.windowRefusals!=UINT64_MAX)++m_result.windowRefusals;
+        if(!executionWindow && m_result.windowRefusals!=UINT64_MAX){
+            ++m_result.windowRefusals;
+            if(collectWindowProfile)m_profiledWindowRefusals.store(m_result.windowRefusals,std::memory_order_relaxed);
+        }
         if(executionWindow && executionWindow.deadlineNs>now){
             const uint64_t exclusiveNs=executionWindow.deadlineNs-1;
             if(exclusiveNs<=maximumNs){
@@ -573,6 +578,10 @@ void CheckedCpuScheduler::step()
             if(m_result.windowedBatches!=UINT64_MAX)++m_result.windowedBatches;
             m_result.windowedCycles=run.result.cycles>UINT64_MAX-m_result.windowedCycles?
                 UINT64_MAX:m_result.windowedCycles+run.result.cycles;
+            if(m_scheduler.profilingEnabled()){
+                m_profiledWindowedBatches.store(m_result.windowedBatches,std::memory_order_relaxed);
+                m_profiledWindowedCycles.store(m_result.windowedCycles,std::memory_order_relaxed);
+            }
         }
         const bool serviceFrontier=status==LQ_CPU_RUN_SERVICE && !run.has_stop && !run.result.cycles &&
             !run.result.instructions && !run.time_status;
