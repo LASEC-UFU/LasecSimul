@@ -247,6 +247,7 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
     : m_globalCache(globalCache), m_resourceGovernor(std::move(resourceGovernor)),
       m_pluginRuntime(globalCache), m_mnaSolver(m_resourceGovernor),
       m_scheduler(componentCapacity, [this] { return settleStep(); }),
+      m_flowControlInput(m_scheduler.registerInputProducer(simulation::InputDomain::Kind::FlowControl)),
       m_pythonRuntime(m_resourceGovernor.budget()),
       m_instrumentCaptures(m_resourceGovernor.budget().scopeHistoryBytes),
       m_commandQueue(m_resourceGovernor.budget().commandQueueCapacity,
@@ -342,6 +343,9 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
     m_scheduler.setSpeculationInputsCallback([this](uint64_t timestampNs){
         for(uint32_t index:m_mcuComponentIndices)
             static_cast<mcu::McuComponent*>(m_componentInstances[index].get())->publishCheckedInputWindow(timestampNs);
+        (void)m_flowControlInput.invalidate();
+        if(m_signalRecorder.flowControlUnconditionallyReady())
+            (void)m_flowControlInput.publishUnchangedSince(timestampNs,UINT64_MAX);
     });
     m_seriesResolver = [this](const simulation::SeriesChannelRequest& channel) -> std::optional<simulation::SignalSlotHandle> {
         try {
@@ -1970,6 +1974,7 @@ void SimulationSession::notePropertyAppliedUnlocked(uint32_t component, const st
 }
 
 uint32_t SimulationSession::subscribeSeries(simulation::SeriesSubscriptionRequest request) {
+    (void)m_flowControlInput.invalidate();
     runViaCommandQueue([&request](SimulationSession& self) {
         for (const simulation::SeriesChannelRequest& channel : request.channels) {
             if (channel.componentIndex >= self.m_componentInstances.size() || !self.m_componentInstances[channel.componentIndex])
@@ -1978,7 +1983,9 @@ uint32_t SimulationSession::subscribeSeries(simulation::SeriesSubscriptionReques
                 throw std::invalid_argument("subscribeSeries: porta de sinal inexistente " + channel.port);
         }
     });
-    return m_signalRecorder.subscribe(std::move(request));
+    const uint32_t subscriptionId=m_signalRecorder.subscribe(std::move(request));
+    (void)m_flowControlInput.invalidate();
+    return subscriptionId;
 }
 
 std::optional<SignalPortDescriptor> SimulationSession::findSignalPortUnlocked(

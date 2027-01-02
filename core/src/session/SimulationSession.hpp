@@ -490,7 +490,9 @@ public:
      * existir no plano quando a simulação roda (antes disso a coluna sai NaN e `resolved` = 0). */
     uint32_t subscribeSeries(simulation::SeriesSubscriptionRequest request);
     bool unsubscribeSeries(uint32_t subscriptionId) {
+        (void)m_flowControlInput.invalidate();
         const bool removed=m_signalRecorder.unsubscribe(subscriptionId);
+        (void)m_flowControlInput.invalidate();
         if(removed) m_scheduler.notifyAdvanceLimitChanged();
         return removed;
     }
@@ -936,6 +938,7 @@ private:
     std::vector<SignalWireDefinition> m_signalWires;
     simulation::MnaSolver m_mnaSolver;
     simulation::Scheduler m_scheduler;
+    simulation::InputDomain::Producer m_flowControlInput;
     python::PythonRuntime m_pythonRuntime;
     std::function<void(uint64_t, const std::string&)> m_pythonFaultCallback;
 

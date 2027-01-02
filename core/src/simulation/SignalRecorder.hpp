@@ -120,6 +120,11 @@ public:
     }
 
     bool hasSubscriptions() const noexcept { return m_active.load(std::memory_order_acquire); }
+    /** A non-lossless recorder can never hold Scheduler advancement, regardless
+     * of rows produced during the interval. This becomes false before a
+     * lossless subscription is installed and stays false until the last one is
+     * removed, so callers may publish it as an unchanged flow-control input. */
+    bool flowControlUnconditionallyReady() const noexcept { return !m_losslessActive.load(std::memory_order_acquire); }
     void beginExecution(uint64_t executionId,uint64_t timestampNs) {
         if(!hasSubscriptions()) return;
         std::lock_guard<std::mutex> lock(m_mutex);

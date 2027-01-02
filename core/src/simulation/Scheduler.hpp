@@ -350,7 +350,11 @@ public:
     void setCommandDrainCallback(CommandDrainFn callback) { m_inputDomain.invalidateKind(InputDomain::Kind::Commands);m_commandDrain = std::move(callback); }
     void setCommandPendingCallback(CommandPendingFn callback) { m_inputDomain.invalidateKind(InputDomain::Kind::Commands);m_commandPending = std::move(callback); }
     void setAdvanceLimitCallback(AdvanceLimitFn callback) { m_inputDomain.invalidateKind(InputDomain::Kind::AdvanceLimits);m_advanceLimit = std::move(callback); }
-    void setBeforeExecutionCallback(BeforeExecutionFn callback) { m_inputDomain.invalidateKind(InputDomain::Kind::BeforeExecution);m_beforeExecution = std::move(callback); }
+    void setBeforeExecutionCallback(BeforeExecutionFn callback) {
+        m_inputDomain.invalidateKind(InputDomain::Kind::BeforeExecution);
+        m_beforeExecution = std::move(callback);
+        m_beforeExecutionPending.store(static_cast<bool>(m_beforeExecution),std::memory_order_release);
+    }
     void setExactAdvanceLimitCallback(ExactAdvanceLimitFn callback) { m_inputDomain.invalidateKind(InputDomain::Kind::AdvanceLimits);m_exactAdvanceLimit = std::move(callback); }
     /** Owner-thread consumer deadline, with no pacing lead. Install before start;
      * changed credits wake the worker through notifyAdvanceLimitChanged(). A
@@ -637,6 +641,7 @@ public:
 private:
     void resetStateLocked();
     static constexpr uint32_t kNoComponent = std::numeric_limits<uint32_t>::max();
+    void runBeforeExecution();
     /** Faixa permitida pra folga derivada de `pacingQuantumNs()` acima da posição de
      * `AdvanceLimitFn` (ver `leadNs = clamp(2*pacingQuantumNs(), kMinAdvanceLeadNs, kMaxAdvanceLeadNs)`
      * em `start()`) -- piso evita que hosts com granularidade minúscula fiquem "piscando" o teto a
@@ -774,6 +779,7 @@ private:
     uint32_t m_spinSkipped = 0;
     static constexpr int kSpinTrust = 16;
     BeforeExecutionFn m_beforeExecution;
+    std::atomic<bool> m_beforeExecutionPending{false};
     BeforeEventFn m_beforeEvent;
     BeforeEventFailureFn m_beforeEventFailure;
 

@@ -55,6 +55,8 @@ static void scenario(const std::string& mode) {
     auto native=scheduler.registerInputProducer(K::NativeCpu),memory=scheduler.registerInputProducer(K::BorrowedMemory),
          settle=scheduler.registerInputProducer(K::Settle);
     InputDomain::Producer extra;
+    unsigned beforeExecution=0;
+    if(mode=="before-consumed")scheduler.setBeforeExecutionCallback([&]{++beforeExecution;});
     if(mode=="hook-missing")scheduler.setStableStepCallback([](uint64_t){});
     auto quiet=Scheduler::makeTimer([]{});scheduler.setTimer(quiet,70,LockstepSync::Quiet,1);
     unsigned rollbacks=0,commits=0;int value=7;uint64_t tokenValue=0;
@@ -79,6 +81,8 @@ static void scenario(const std::string& mode) {
         refused([&]{scheduler.speculationInputWindow(token,9);});
         std::thread foreign([&]{refused([&]{scheduler.speculationInputWindow(token,100);});});foreign.join();
         const auto window=scheduler.speculationInputWindow(token,100);
+        if(mode=="before-consumed")CHECK(beforeExecution==1 &&
+            !(window.inputs.requiredKinds&InputDomain::bit(K::BeforeExecution)));
         const bool unavailable=mode=="unknown" || mode=="missing" || mode=="stale" || mode=="future-stamp" || mode=="expired" || mode=="hook-missing";
         CHECK(window.inputs.closed==!unavailable);
         if(unavailable){CHECK(window.inputs.deadlineNs==10);CHECK(!scheduler.commitSpeculationAt(token,10,[&]{++commits;return true;}));return;}
@@ -90,7 +94,7 @@ static void scenario(const std::string& mode) {
         if(mode=="remove")memory.close();
         if(mode=="register")extra=scheduler.registerInputProducer(K::OtherInput);
         if(mode=="change") {std::thread writer([&]{CHECK(memory.invalidate());});writer.join();}
-        const bool changed=mode!="commit" && mode!="abort";
+        const bool changed=mode!="commit" && mode!="abort" && mode!="before-consumed";
         CHECK(poll.cancelled()==changed);
         if(changed){const auto next=scheduler.speculationInputWindow(token,100);CHECK(!next.inputs.closed);
             CHECK(next.frontier.changes&Scheduler::SpeculationInputsChanged);}
@@ -99,6 +103,7 @@ static void scenario(const std::string& mode) {
         CHECK(scheduler.nowNs()==10);
     });
     scheduler.setTimer(probe,10,LockstepSync::Soft,1);scheduler.runUntil(10);
+    if(mode=="before-consumed")CHECK(beforeExecution==1);
     CHECK(value==(mode=="commit"?99:7));CHECK(rollbacks==(mode=="commit"?0u:1u));CHECK(commits==(mode=="commit"?1u:0u));
     refused([&]{scheduler.speculationInputWindow(tokenValue,100);});++scenarios;
 }
@@ -116,7 +121,8 @@ static void hooks() {
         for(unsigned bit=0;bit<14;++bit){sources.push_back(s.registerInputProducer(static_cast<K>(1u<<bit)));CHECK(sources.back().publish(0,100));}
         auto probe=Scheduler::makeSettledTimer([&]{
             const auto token=s.guardSpeculation([]{});auto poll=s.speculationPoll(token);s.reserveSpeculationAccess(token);
-            const auto window=s.speculationInputWindow(token,100);CHECK(window.inputs.closed && window.inputs.requiredKinds==(1u<<14)-1);
+            const auto window=s.speculationInputWindow(token,100);
+            CHECK(window.inputs.closed && window.inputs.requiredKinds==(((1u<<14)-1)&~InputDomain::bit(InputDomain::Kind::BeforeExecution)));
             switch(replace){
             case 0:s.setTimeStepCallbacks({},{});break;
             case 1:s.setStableStepCallback([](uint64_t){});break;
@@ -168,7 +174,7 @@ static void acceptedPublication() {
 }
 int main(){
     ledger();
-    for(const auto* mode:{"commit","abort","unknown","missing","stale","future-stamp","expired","invalidate","republish","remove","register","change","no-ticket","no-access","pre-ticket","hook-missing"})scenario(mode);
+    for(const auto* mode:{"commit","abort","unknown","missing","stale","future-stamp","expired","invalidate","republish","remove","register","change","no-ticket","no-access","pre-ticket","hook-missing","before-consumed"})scenario(mode);
     hooks();sourceRaces();acceptedPublication();
     std::printf("Scheduler input domain passed: scenarios=%u sourceRaces=200 futureTimeAccepted=0\n",scenarios);
 }

@@ -382,3 +382,29 @@ no avanco aceito; marca-los como inalterados seria uma promessa incorreta. A
 proxima promocao precisa dar a esses trabalhos uma fase compartilhada de
 participacao/execucao por intervalo e manter os produtores de entrada como
 limites de estabilidade separados.
+
+### Integracao dos hooks consumidos e FlowControl sem perda (R19, 2027-01-01)
+
+O callback `BeforeExecution` agora e tratado como pendente ate sua execucao
+bem-sucedida. Apos consumir a preparacao do ciclo, ele deixa de ser uma entrada
+necessaria para fechar a janela daquele ciclo; se o callback falhar, a
+declaracao continua pendente. O teste hermetico cobre a execucao unica e a
+retirada do bit correspondente, sem remover os outros requisitos do Scheduler.
+
+O Core publica `FlowControl` como incondicionalmente pronto somente enquanto
+nao houver assinatura lossless do gravador. A entrada e invalidada antes e
+depois da mutacao efetiva de adicionar/remover assinatura, e permanece
+desconhecida durante a vida de uma assinatura lossless. Isso fecha essa fonte
+no caso sem consumidores lossless, mas nao atesta a capacidade de uma assinatura lossless de aceitar dados durante
+uma janela futura.
+
+Evidencia em MSVC Release: `scheduler_input_domain_test` compilou e passou
+(CTest 1/1). O fixture `checked_peripheral_inputs_test`, com provider ARM real,
+passou no modo `runtime-owned`, mantendo recusas de memoria e perifericos e sem
+falha latched. A auditoria do caso limpo mudou de cinco para seis produtores;
+`requiredKinds=15871`, `coveredKinds=8355`, `missingKinds=7516` e
+`unknown=0`. A reducao inclui `BeforeExecution` consumido e `FlowControl`
+declarado. A janela global continua fechada: ainda faltam `Settle`, `StepBegin`,
+`StepCommit`, `StableStep`, `AdvanceLimits`, `TimeSettled`, `Rest` e `Artifact`.
+Nao foi implementado ou medido lote de execucao, portanto esta integracao nao
+representa ganho de throughput nem promocao sem checkpoint.

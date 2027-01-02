@@ -363,7 +363,7 @@ uint32_t Scheduler::speculationInputKindsLocked() const {
     if(m_stableStep)kinds|=InputDomain::bit(K::StableStep);
     if(m_commandDrain || m_commandPending)kinds|=InputDomain::bit(K::Commands);
     if(m_advanceLimit || m_exactAdvanceLimit || m_consumerAdvanceLimit)kinds|=InputDomain::bit(K::AdvanceLimits);
-    if(m_beforeExecution)kinds|=InputDomain::bit(K::BeforeExecution);
+    if(m_beforeExecutionPending.load(std::memory_order_acquire))kinds|=InputDomain::bit(K::BeforeExecution);
     if(m_beforeEvent)kinds|=InputDomain::bit(K::OtherInput);
     if(m_timeSettled)kinds|=InputDomain::bit(K::TimeSettled);
     if(m_rest)kinds|=InputDomain::bit(K::Rest);
@@ -702,7 +702,7 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
     }
     // O callback só roda no caminho síncrono. A worker de start() já o executou antes de publicar
     // m_running=true, garantindo que um novo plano nunca seja publicado durante RUN.
-    if (!isRunning() && m_beforeExecution) m_beforeExecution();
+    if (!isRunning()) runBeforeExecution();
     if (m_artifact.service) m_artifact.service();
     std::unique_lock<std::mutex> lock(m_mutex);
     if(m_runUntilActive)throw std::logic_error("recursive Scheduler runUntil");
@@ -913,6 +913,15 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
     if(m_speculationDeferredCommit)rollbackSpeculationLocked(lock);
 }
 
+void Scheduler::runBeforeExecution() {
+    if (!m_beforeExecution) {
+        m_beforeExecutionPending.store(false,std::memory_order_release);
+        return;
+    }
+    m_beforeExecution();
+    m_beforeExecutionPending.store(false,std::memory_order_release);
+}
+
 void Scheduler::step(uint64_t deltaNs) {
     uint64_t targetTimeNs = 0;
     {
@@ -974,14 +983,14 @@ void Scheduler::start() {
     if(hasOwnerWorker() && m_ownerParked.load(std::memory_order_acquire)) {
         auto restart=[this]{
             if(!m_ownerParked.load(std::memory_order_acquire))return;
-            if(m_beforeExecution)m_beforeExecution();
+            runBeforeExecution();
             m_stopRequested.store(false,std::memory_order_release);
             m_ownerParked.store(false,std::memory_order_release);
         };
         if(isCurrentThreadWorker())restart();else submitOwnerTask(std::move(restart)).get();
         signalWorkAvailable();return;
     }
-    if (!m_running.load(std::memory_order_acquire) && m_beforeExecution) m_beforeExecution();
+    if (!m_running.load(std::memory_order_acquire)) runBeforeExecution();
     if (m_running.exchange(true)) return;
     m_stopRequested.store(false);
 
