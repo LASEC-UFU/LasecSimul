@@ -122,7 +122,9 @@ static void hooks() {
         auto probe=Scheduler::makeSettledTimer([&]{
             const auto token=s.guardSpeculation([]{});auto poll=s.speculationPoll(token);s.reserveSpeculationAccess(token);
             const auto window=s.speculationInputWindow(token,100);
-            CHECK(window.inputs.closed && window.inputs.requiredKinds==(((1u<<14)-1)&~InputDomain::bit(InputDomain::Kind::BeforeExecution)));
+            const uint32_t lifecycle=InputDomain::bit(InputDomain::Kind::BeforeExecution)|
+                InputDomain::bit(InputDomain::Kind::Rest);
+            CHECK(window.inputs.closed && window.inputs.requiredKinds==(((1u<<14)-1)&~lifecycle));
             switch(replace){
             case 0:s.setTimeStepCallbacks({},{});break;
             case 1:s.setStableStepCallback([](uint64_t){});break;

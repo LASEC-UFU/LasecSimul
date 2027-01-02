@@ -408,3 +408,23 @@ declarado. A janela global continua fechada: ainda faltam `Settle`, `StepBegin`,
 `StepCommit`, `StableStep`, `AdvanceLimits`, `TimeSettled`, `Rest` e `Artifact`.
 Nao foi implementado ou medido lote de execucao, portanto esta integracao nao
 representa ganho de throughput nem promocao sem checkpoint.
+
+### Retirada de Rest da mascara de entradas futuras (R20, 2027-01-01)
+
+`Rest` nao participa do intervalo que `runUntil` esta processando. O Scheduler
+chama esse callback depois do retorno do avanco ou durante a pausa, quando o
+tempo virtual nao progride; na sessao, ele publica o snapshot da UI. A mascara
+de estabilidade deixou de exigir `Rest`, sem remover o callback nem pular sua
+publicacao. Alterar o callback ainda invalida a revisao ativa do dominio e
+cancela uma janela em andamento.
+
+O teste `scheduler_input_domain` agora instala o callback e verifica que
+`BeforeExecution` consumido e `Rest` ausente nao sao requisitos para fechar a
+janela. Isso reduz mais um hook de ciclo de vida, sem declarar estaveis sinais,
+limites, eventos QEMU ou participantes de passo aceito. A integracao global
+continua sem lote de execucao e sem ganho de vazao medido. Em MSVC Release,
+`scheduler_input_domain` passou (CTest 1/1) e o fixture F405 ARM integrado
+passou em `runtime-owned`, mantendo as recusas de memoria/perifericos. O
+diagnostico agora registra `requiredKinds=13823`, `coveredKinds=8355`,
+`missingKinds=5468`, seis produtores e `unknown=0`; a janela ainda esta
+fechada.

@@ -366,7 +366,10 @@ uint32_t Scheduler::speculationInputKindsLocked() const {
     if(m_beforeExecutionPending.load(std::memory_order_acquire))kinds|=InputDomain::bit(K::BeforeExecution);
     if(m_beforeEvent)kinds|=InputDomain::bit(K::OtherInput);
     if(m_timeSettled)kinds|=InputDomain::bit(K::TimeSettled);
-    if(m_rest)kinds|=InputDomain::bit(K::Rest);
+    // Rest runs only after runUntil has returned or while the worker is
+    // paused. It publishes a stopped/paused snapshot and cannot alter an
+    // interval while the Scheduler is advancing it, so it is not an input
+    // producer for a future-time execution window.
     if(m_artifact.service || m_artifact.news || m_artifact.watch || m_artifact.urgent || m_artifact.drive)
         kinds|=InputDomain::bit(K::Artifact);
     if(m_flowControl)kinds|=InputDomain::bit(K::FlowControl);
