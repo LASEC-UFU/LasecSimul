@@ -242,3 +242,16 @@ Isto amplia o mecanismo comum, mas nao promove a execucao continua global.
 MCU ainda nao e participante; PLC possui protocolo equivalente proprio; audio,
 graficos e DMA ainda precisam de contratos/adaptadores e verificacao. Nenhum
 ganho de vazao foi atribuido a esta mudanca.
+
+### Adocao PLC da barreira compartilhada (R14, 2027-01-01)
+
+Os scans de PLC foram migrados para `executeAcceptedStepParticipants()` do
+Core, alinhando request/coleta/publicacao staged com FPGA. As saidas PLC ainda
+sao aplicadas pelo `SimulationSession` depois da barreira. As falhas esperadas
+continuam isoladas por instancia; falhas inesperadas escapam para cancelamento
+comum. CTest `plc_session_integration`, `accepted_step_participant` e o fixture
+FPGA/GHDL com composicoes PLC passaram. Evidencia: [R14 - barreira PLC
+compartilhada](execucao/r14-plc-shared-barrier/README.md).
+
+A adocao e parcial e funcional: nao ha ganho de vazao medido; MCU checked ainda
+nao e participante em lote seguro e audio/graficos/DMA permanecem sem migracao.

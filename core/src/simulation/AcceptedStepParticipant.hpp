@@ -29,16 +29,16 @@ public:
 /** Run one accepted timestamp through the shared prepare/collect/publish barrier.
  * `participantOf` maps each range entry to its AcceptedStepParticipant pointer. */
 template<class Range,class ParticipantOf>
-void executeAcceptedStepParticipants(const Range& entries,ParticipantOf&& participantOf,
+void executeAcceptedStepParticipants(Range& entries,ParticipantOf&& participantOf,
                                      uint64_t previousNs,uint64_t nextNs) {
     try {
-        for(const auto& entry:entries) std::invoke(participantOf,entry)->requestAcceptedStep(previousNs,nextNs);
-        for(const auto& entry:entries) std::invoke(participantOf,entry)->finishAcceptedStep();
+        for(auto& entry:entries) std::invoke(participantOf,entry)->requestAcceptedStep(previousNs,nextNs);
+        for(auto& entry:entries) std::invoke(participantOf,entry)->finishAcceptedStep();
     } catch(...) {
-        for(const auto& entry:entries) std::invoke(participantOf,entry)->cancelAcceptedStep();
+        for(auto& entry:entries) std::invoke(participantOf,entry)->cancelAcceptedStep();
         throw;
     }
-    for(const auto& entry:entries) std::invoke(participantOf,entry)->publishAcceptedStep();
+    for(auto& entry:entries) std::invoke(participantOf,entry)->publishAcceptedStep();
 }
 
 } // namespace lasecsimul::simulation

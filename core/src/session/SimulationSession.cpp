@@ -3336,6 +3336,29 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
         std::optional<plc::PlcScanResult> result;
         bool ready = false;
         bool requested = false;
+        bool published = false;
+    };
+    struct PendingScanParticipant final : simulation::AcceptedStepParticipant {
+        PendingScan& scan;
+        explicit PendingScanParticipant(PendingScan& value):scan(value) {}
+        void requestAcceptedStep(uint64_t,uint64_t) override {
+            if(!scan.ready) return;
+            try { scan.runtime->requestScan(scan.request);scan.requested=true; }
+            catch(const plc::PlcRuntimeError&) { /* this worker faults independently */ }
+        }
+        void finishAcceptedStep() override {
+            if(!scan.requested) return;
+            try { scan.result=scan.runtime->finishScan(); }
+            catch(const plc::PlcRuntimeError&) {
+                // Keep per-instance failure isolation; other PLC scans still publish.
+            }
+        }
+        void publishAcceptedStep() override { scan.published=true; }
+        void cancelAcceptedStep() noexcept override {
+            if(!scan.requested || !scan.runtime) return;
+            try { scan.runtime->forceKill(); } catch(...) {}
+            scan.requested=false;
+        }
     };
 
     std::vector<PendingScan> pending;
@@ -3382,21 +3405,14 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
         try { scan.runtime->ensureStarted(); scan.ready = true; }
         catch (const plc::PlcRuntimeError&) { /* this worker faults independently */ }
     }
-    for (PendingScan& scan : pending) {
-        if (!scan.ready) continue;
-        try { scan.runtime->requestScan(scan.request); scan.requested = true; }
-        catch (const plc::PlcRuntimeError&) { /* other workers still receive their scan request */ }
-    }
-    for (PendingScan& scan : pending) {
-        if (!scan.requested) continue;
-        try { scan.result = scan.runtime->finishScan(); }
-        catch (const plc::PlcRuntimeError&) {
-            // This PLC remains faulted and is not rescheduled; other workers continue independently.
-        }
-    }
+    std::vector<PendingScanParticipant> participants;
+    participants.reserve(pending.size());
+    for(PendingScan& scan:pending) participants.emplace_back(scan);
+    simulation::executeAcceptedStepParticipants(participants,
+        [](PendingScanParticipant& participant) { return &participant; },scanTimeNs,scanTimeNs);
 
     for (PendingScan& scan : pending) {
-        if (!scan.result) continue;
+        if (!scan.published || !scan.result) continue;
         bool anyOutputChanged = false;
         for (const simulation::PlcIoBinding& binding : scan.plan->ioBindings) {
             if (binding.direction != "output" || binding.signalBlockId.empty()) continue;

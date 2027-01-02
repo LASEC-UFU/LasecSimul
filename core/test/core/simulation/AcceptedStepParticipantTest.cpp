@@ -31,7 +31,7 @@ struct Participant final : AcceptedStepParticipant {
 bool verifiesGlobalPublishBarrier() {
     std::vector<std::string> events;
     Participant a{"A",events},b{"B",events};
-    const std::array participants{&a,&b};
+    std::array participants{&a,&b};
     executeAcceptedStepParticipants(participants,[](auto* item){return item;},10,20);
     const std::vector<std::string> expected{"A.request","B.request","A.collect","B.collect","A.publish","B.publish"};
     if(events!=expected) { std::cerr<<"publish barrier order mismatch\n";return false; }
@@ -41,7 +41,7 @@ bool verifiesGlobalPublishBarrier() {
 bool verifiesFailureCancelsWithoutPublishing() {
     std::vector<std::string> events;
     Participant a{"A",events},b{"B",events};b.failOnFinish=true;
-    const std::array participants{&a,&b};
+    std::array participants{&a,&b};
     bool threw=false;
     try { executeAcceptedStepParticipants(participants,[](auto* item){return item;},10,20); }
     catch(const std::runtime_error& error) { threw=std::string(error.what())=="injected collection failure"; }
