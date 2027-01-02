@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "mcu/lqemu/CheckedStm32RccAdapter.hpp"
+#include "mcu/lqemu/CheckedStm32ClockAdapter.hpp"
 #include "mcu/lqemu/CheckedIrqSource.hpp"
+#include "mcu/lqemu/CheckedTimedModule.hpp"
+#include "mcu/lqemu/CheckedSubwordModule.hpp"
 #include "mcu/McuComponent.hpp"
 #include "session/SimulationSession.hpp"
 #include "plugins/GlobalPluginCache.hpp"
@@ -16,14 +19,15 @@ using namespace lasecsimul::registry;
 #define CHECK(x) do{if(!(x))throw std::runtime_error("line "+std::to_string(__LINE__)+": " #x);}while(0)
 int wmain(int argc,wchar_t** argv){
     try{
-        CHECK(argc==6 || argc==7);const bool badClock=argc==7;const uint64_t hz=std::stoull(argv[5]);CHECK(hz==16000000);
+        CHECK(argc==6 || argc==7);const bool previewOnly=argc==7 && std::wcscmp(argv[6],L"preview-only")==0;const bool badClock=argc==7 && !previewOnly;const uint64_t hz=std::stoull(argv[5]);CHECK(hz==16000000);
         mcu::CheckedFirmwareFile options;options.library=argv[1];options.descriptor=argv[2];options.firmware=argv[3];
-        auto image=mcu::loadCheckedFirmwareFile(options);auto adapter=mcu::lqemu::makeCheckedStm32RccAdapter(image.descriptor);CHECK(adapter->memoryRegions().size()==12 && adapter->pinMap().size()==51);
+        auto image=mcu::loadCheckedFirmwareFile(options);auto adapter=previewOnly?mcu::lqemu::makeCheckedStm32ClockAdapter(image.descriptor):mcu::lqemu::makeCheckedStm32RccAdapter(image.descriptor);if(!previewOnly)CHECK(adapter->memoryRegions().size()==12 && adapter->pinMap().size()==51);
         LqChipView view{};CHECK(lq_chip_open(&view,image.descriptor.data(),image.descriptor.size()));
         auto altered=image.descriptor;const auto* cpu=lq_chip_record(&view,LQ_CHIP_CPU,0);const size_t hzAt=static_cast<size_t>(cpu-view.image)+8;
         const uint32_t otherHz=168000000;for(unsigned i=0;i<4;++i)altered.at(hzAt+i)=static_cast<uint8_t>(otherHz>>(i*8));
-        bool refused=false;try{mcu::lqemu::makeCheckedStm32RccAdapter(altered);}catch(const std::runtime_error&){refused=true;}CHECK(refused);
-        auto probe=mcu::lqemu::makeCheckedStm32RccAdapter(image.descriptor);auto modules=probe->createModules();
+        bool refused=false;try{(previewOnly?mcu::lqemu::makeCheckedStm32ClockAdapter(altered):mcu::lqemu::makeCheckedStm32RccAdapter(altered));}catch(const std::runtime_error&){refused=true;}CHECK(refused);
+        auto probe=previewOnly?mcu::lqemu::makeCheckedStm32ClockAdapter(image.descriptor):mcu::lqemu::makeCheckedStm32RccAdapter(image.descriptor);auto modules=probe->createModules();
+        if(previewOnly){bool verified=false;for(auto& module:modules){auto* subword=dynamic_cast<mcu::lqemu::CheckedSubwordModule*>(module.get());auto* timed=dynamic_cast<mcu::lqemu::CheckedTimedModule*>(module.get());if(!subword || !timed)continue;const auto preview=subword->previewCheckedReadWidth(module->memStart(),4,100);if(!preview)continue;CHECK(module->readRegister(module->memStart())==*preview);CHECK(subword->readCheckedWidth(module->memStart(),4,100)==*preview);verified=true;}CHECK(verified);std::cout<<"Checked STM32 MMIO preview: pure=verified replay=stable\n";return 0;}
         auto* b=modules[1].get();auto* sys=modules[9].get();auto* exti=modules[10].get();auto* rcc=modules[11].get();
         auto* irqs=dynamic_cast<mcu::lqemu::CheckedIrqSource*>(probe.get());CHECK(irqs);
         sys->writeRegister(sys->memStart()+8,0x10);CHECK(sys->readRegister(sys->memStart()+8)==0);

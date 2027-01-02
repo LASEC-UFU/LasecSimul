@@ -231,8 +231,10 @@ public:
         if(!lq_st_clock_control_clock(&next,c.hclk_num,c.hclk_den,c.pwr_gate,c.pwr_reset,c.pll_on))throw std::logic_error("unsafe FLASH/PWR reset");c=next;}
     uint64_t readRegister(uint64_t a) override {uint32_t v;if(!owns(a) || !lq_st_clock_control_read(&m_signals->controls,m_power,static_cast<uint32_t>(a-memStart()),&v))throw std::runtime_error("unsupported checked FLASH/PWR clock read");return v;}
     uint64_t readCheckedAt(uint64_t a,uint64_t) override {return readRegister(a);}
+    std::optional<uint64_t> previewCheckedReadAt(uint64_t a,uint64_t) override {return readRegister(a);}
     bool supportsCheckedWidth(uint64_t a,unsigned size,bool) const override {return !m_power && (size==1 || size==2 || size==4) && a>=memStart() && a+size<=memStart()+4 && a%size==0;}
     uint32_t readCheckedWidth(uint64_t a,unsigned size,uint64_t) override {if(!supportsCheckedWidth(a,size,false))throw std::runtime_error("invalid FLASH subword read");const uint32_t mask=size==4?UINT32_MAX:(1u<<(8*size))-1;return static_cast<uint32_t>(readRegister(memStart())>>((a-memStart())*8))&mask;}
+    std::optional<uint32_t> previewCheckedReadWidth(uint64_t a,unsigned size,uint64_t) override {if(!supportsCheckedWidth(a,size,false))return std::nullopt;return readCheckedWidth(a,size,0);}
     void writeCheckedWidth(uint64_t a,uint32_t value,unsigned size,uint64_t at) override {if(!supportsCheckedWidth(a,size,true))throw std::runtime_error("invalid FLASH subword write");const unsigned shift=static_cast<unsigned>((a-memStart())*8);const uint32_t mask=(size==4?UINT32_MAX:(1u<<(8*size))-1)<<shift;
         const uint32_t current=static_cast<uint32_t>(readRegister(memStart()));writeRegisterAt(memStart(),(current&~mask)|((value<<shift)&mask),at);}
     void writeRegister(uint64_t,uint64_t) override {throw std::logic_error("FLASH/PWR write requires accepted time");}

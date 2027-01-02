@@ -114,8 +114,44 @@ public:
              owner.m_scheduler.registerInputProducer(simulation::InputDomain::Kind::BorrowedMemory))),
          m_driver(makeDriver({
             [this](uint32_t address,unsigned size,uint64_t at){
-                if((size!=1 && size!=2 && size!=4) || m_owner.m_scheduler.nowNs()!=at)throw std::runtime_error("checked MCU requires settled 32-bit module reads");
-                uint32_t value;
+                if(size!=1 && size!=2 && size!=4)throw std::runtime_error("checked MCU requires 8/16/32-bit module reads");
+                const uint64_t acceptedNow=m_owner.m_scheduler.nowNs();
+                if(at<acceptedNow)throw std::runtime_error("checked MCU read precedes accepted Core time");
+                uint32_t value=0;auto commitRead=[this,address,size,at](uint32_t expected){
+                    uint32_t actual=0;
+                    {
+                        std::lock_guard lock(m_owner.m_callbackState->mutex);auto* module=m_owner.findModule(address);
+                        if(!module || !module->owns(static_cast<uint64_t>(address)+size-1))throw std::runtime_error("checked MCU read commit has no module");
+                        auto* subword=size!=4?dynamic_cast<lqemu::CheckedSubwordModule*>(module):nullptr;
+                        m_reading=true;
+                        try{
+                            if(size!=4){
+                                if(!subword || !subword->supportsCheckedWidth(address,size,false))throw std::runtime_error("checked MCU read commit lost subword capability");
+                                actual=subword->readCheckedWidth(address,size,at);
+                            }else if(auto* timed=dynamic_cast<lqemu::CheckedTimedModule*>(module))actual=static_cast<uint32_t>(timed->readCheckedAt(address,at));
+                            else actual=static_cast<uint32_t>(module->readRegister(address));
+                        }catch(...){m_reading=false;throw;}
+                        m_reading=false;
+                    }
+                    if(actual!=expected)throw std::runtime_error("checked MCU read preview changed before accepted commit");
+                    afterIo(at);
+                };
+                if(at>acceptedNow){
+                    std::lock_guard lock(m_owner.m_callbackState->mutex);auto* module=m_owner.findModule(address);
+                    if(!module || !module->owns(static_cast<uint64_t>(address)+size-1))throw std::runtime_error("checked MCU lookahead read has no module");
+                    auto* subword=size!=4?dynamic_cast<lqemu::CheckedSubwordModule*>(module):nullptr;
+                    if(size!=4){
+                        if(!subword || !subword->supportsCheckedWidth(address,size,false))throw std::runtime_error("checked MCU lookahead read has no subword capability");
+                        const auto preview=subword->previewCheckedReadWidth(address,size,at);
+                        if(!preview)throw std::runtime_error("checked MCU module refused pure lookahead read");
+                        value=*preview;
+                    }else if(auto* timed=dynamic_cast<lqemu::CheckedTimedModule*>(module)){
+                        const auto preview=timed->previewCheckedReadAt(address,at);
+                        if(!preview)throw std::runtime_error("checked MCU module refused pure lookahead read");
+                        value=static_cast<uint32_t>(*preview);
+                    }else throw std::runtime_error("checked MCU module has no pure lookahead read");
+                    return lqemu::CheckedCpuScheduler::Read{value,[commitRead,value]{commitRead(value);}};
+                }
                 {
                     std::lock_guard lock(m_owner.m_callbackState->mutex);auto* module=m_owner.findModule(address);
                     if(!module || !module->owns(static_cast<uint64_t>(address)+size-1))throw std::runtime_error("checked MCU read has no module");

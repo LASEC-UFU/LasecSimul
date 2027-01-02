@@ -455,3 +455,26 @@ reconstruida em MSVC Release: `checked_cpu_continuous_test` passou com o
 provider ARM real a 16 MHz, confirmando read em 125 ns, write em 188 ns,
 settle/rollback adaptativo e tres ciclos contabilizados. O alvo nao e CTest e
 foi executado diretamente com o descritor F405 de fixture.
+
+### Contrato inicial de preview puro para leitura MMIO (R22, 2027-01-01)
+
+As interfaces privadas `CheckedTimedModule` e `CheckedSubwordModule` agora
+oferecem preview opt-in para leitura futura. O default retorna `nullopt`, entao
+modulos legados continuam sem permissao para lookahead. O contrato exige que o
+preview nao altere o estado e que o Core repita uma unica leitura no timestamp
+aceito, conferindo o valor antes de liberar o CPU. O modulo de controle de
+clock FLASH/PWR do STM32 implementa esse preview para o registrador suportado.
+
+O callback checked do MCU agora aceita uma leitura futura somente quando o
+modulo oferece preview. Ele devolve ao scheduler uma leitura com commit que
+executa no timestamp aceito e verifica a igualdade. Larguras ou enderecos sem
+capacidade continuam recusados. O teste `checked_stm32_rcc_test` ganhou um modo
+isolado `preview-only`; em MSVC Release, compilou e passou com provider ARM real
+e descriptor F411, imprimindo `pure=verified replay=stable`.
+
+Isto prova a propriedade local do preview e do replay, mas ainda nao prova uma
+janela de execucao: a sessao continua em `Inputs::Continuous`, nao ha lease
+compartilhada de solver/sinais, e nenhum benchmark mediu aumento de vazao.
+Tambem nao ha previews implementados para timers, USART, DMA ou as demais
+familias/plataformas. O gate R21 permanece aberto; este contrato e uma base
+transacional, nao uma promocao de batching ou da remocao de checkpoint.
