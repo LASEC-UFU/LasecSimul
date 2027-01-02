@@ -64,6 +64,9 @@ public:
     bool supportsIoAdmission() const;
     int ioAdmission(LqCpuIoAdmissionState&,const simulation::AcceptedAccessPermit* permit=nullptr);
     int configureIoAdmission(const LqCpuIoAdmissionConfig&,LqCpuIoAdmissionState&,const simulation::AcceptedAccessPermit* permit=nullptr);
+    bool supportsAtomicIoAdmissionRun() const;
+    int runAdmitted(const LqCpuIoAdmissionConfig&,uint64_t,LqCpuCheckedRun&,LqCpuIoAdmissionState&,
+                    const simulation::AcceptedAccessPermit* permit=nullptr);
     bool supportsCheckpoint() const;
     int checkpoint(LqCpuCheckpointState&,const simulation::AcceptedAccessPermit* permit=nullptr);
     int beginCheckpoint(const LqCpuCheckpointConfig&,LqCpuCheckpointState&,const simulation::AcceptedAccessPermit* permit=nullptr);

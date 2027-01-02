@@ -42,7 +42,7 @@ def main():
         inputs[str(firmware.resolve())]=sha(firmware)
         for backend in ('exclusive','service'):
           group=[]
-          for kind,provider,mode in [('reference',base['provider'],0),('disabled',native['provider'],0),('enabled',native['provider'],1)]:
+          for kind,provider,mode in [('reference',base['provider'],0),('disabled',native['provider'],0),('enabled',native['provider'],1),('atomic',native['provider'],2)]:
             name=f'{hz}-v{variant}-{backend}-{kind}';body=run(name,[client,provider,descriptor,firmware,backend,mode,variant,hz]);lines=body.splitlines()
             record=dict(name=name,hz=hz,variant=variant,backend=backend,kind=kind,
                 events=[json.loads(line.split('=',1)[1]) for line in lines if line.startswith('io=')],
@@ -52,22 +52,22 @@ def main():
             assert record['result']['passed'] and record['result']['handlesCleared']
             assert (len(record['lifecycle'])==0 if kind=='reference' else len(record['lifecycle'])==1)
             runs.append(record);group.append(record);save(out/'runs.json',runs)
-          reference,disabled,enabled=group
-          assert reference['events']==disabled['events']==enabled['events']
+          reference,disabled,enabled,atomic=group
+          assert reference['events']==disabled['events']==enabled['events']==atomic['events']
           assert reference['states']==disabled['states']
           position=0
           for state in enabled['states']:
               while position<len(reference['states']) and reference['states'][position]!=state:position+=1
               assert position<len(reference['states']),(name,state)
-          assert reference['result']['ramHex']==disabled['result']['ramHex']==enabled['result']['ramHex']
+          assert reference['result']['ramHex']==disabled['result']['ramHex']==enabled['result']['ramHex']==atomic['result']['ramHex']
     verify(native);verify(base)
     for file,digest in inputs.items():assert sha(file)==digest,file
     artifacts={str(file):sha(file) for file in out.iterdir() if file.is_file()}
-    save(out/'report.json',dict(passed=True,inputs=inputs,artifacts=artifacts,commands=commands,runs=runs,processes=96,
-        lifecycleProcesses=64,oldProviderProcesses=32,frequenciesHz=[16000000,12000000],patterns=8,
+    save(out/'report.json',dict(passed=True,inputs=inputs,artifacts=artifacts,commands=commands,runs=runs,processes=128,
+        lifecycleProcesses=96,oldProviderProcesses=32,atomicAdmissionProcesses=32,frequenciesHz=[16000000,12000000],patterns=8,
         nativeReport=str(args.native.resolve()),referenceReport=str(args.reference.resolve()),
         coreSchedulerIntegrated=False,throughputMeasured=False,fullAuditComplete=False))
-    print(json.dumps(dict(passed=True,processes=96,output=str(out))))
+    print(json.dumps(dict(passed=True,processes=128,output=str(out))))
 
 
 if __name__=='__main__':main()

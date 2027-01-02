@@ -130,7 +130,7 @@ int CheckedCpuSession::start()
     using IoLookup=const LqCpuIoAdmissionApi*(*)(const char*,uint32_t);
     const auto ioLookup=reinterpret_cast<IoLookup>(GetProcAddress(module,"lq_cpu_io_admission_api"));
     if(ioLookup){const auto* io=ioLookup(engine,LQ_CPU_IO_ADMISSION_API_VERSION);
-        if(io && (io->api_version!=LQ_CPU_IO_ADMISSION_API_VERSION || io->struct_size<sizeof(LqCpuIoAdmissionApi) ||
+        if(io && (io->api_version!=LQ_CPU_IO_ADMISSION_API_VERSION || io->struct_size<offsetof(LqCpuIoAdmissionApi,run_admitted) ||
             (io->flags&~LQ_CPU_IO_ADMISSION_EXPERIMENTAL) || io->reserved || !io->get || !io->configure))
             throw std::runtime_error("checked IO admission capability is incompatible");
         m_state->ioApi=io;}
@@ -320,6 +320,20 @@ int CheckedCpuSession::ioAdmission(LqCpuIoAdmissionState& out,const simulation::
 {if(const int status=accessStatus(false,permit))return status;return m_state->ioApi?m_state->ioApi->get(m_state->cpu,&out):-ENOTSUP;}
 int CheckedCpuSession::configureIoAdmission(const LqCpuIoAdmissionConfig& config,LqCpuIoAdmissionState& out,const simulation::AcceptedAccessPermit* permit)
 {if(const int status=accessStatus(false,permit))return status;return m_state->ioApi?m_state->ioApi->configure(m_state->cpu,&config,&out):-ENOTSUP;}
+bool CheckedCpuSession::supportsAtomicIoAdmissionRun() const
+{return !ownerStatus() && m_state->ioApi && m_state->ioApi->struct_size>=offsetof(LqCpuIoAdmissionApi,run_admitted)+sizeof(m_state->ioApi->run_admitted) && m_state->ioApi->run_admitted;}
+int CheckedCpuSession::runAdmitted(const LqCpuIoAdmissionConfig& config,uint64_t budget,LqCpuCheckedRun& run,
+                                   LqCpuIoAdmissionState& report,const simulation::AcceptedAccessPermit* permit)
+{
+    if(const int status=accessStatus(false,permit))return status;
+    if(!supportsAtomicIoAdmissionRun())return -ENOTSUP;
+    LqCpuCheckedRun nextRun{};LqCpuIoAdmissionState nextReport{};
+    NativeRunScope scope(m_state->nativeRunActive);
+    const int status=m_state->ioApi->run_admitted(m_state->cpu,&config,budget,&nextRun,&nextReport);
+    if(status>=0){m_state->addCycles(nextRun.result.cycles);run=nextRun;report=nextReport;}
+    else m_state->invalidateCycles();
+    return status;
+}
 bool CheckedCpuSession::supportsStepPlanning() const
 {return !ownerStatus() && m_state->stepApi;}
 bool CheckedCpuSession::supportsCheckpoint() const

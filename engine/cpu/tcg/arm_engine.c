@@ -15,7 +15,7 @@ struct LqCpu {
     int accepts_exit;
 };
 typedef enum Operation {
-    HOLD,RELEASE,RESET,MAP,RUN,IRQ,CYCLES,GET,SET,DEBUG,BREAK,WATCH,INVALIDATE,SAVE,LOAD,IDLE,CLOCK_GET,CLOCK_SET,IDLE_QUERY,IO_ADMISSION_GET,IO_ADMISSION_CONFIG
+    HOLD,RELEASE,RESET,MAP,RUN,IRQ,CYCLES,GET,SET,DEBUG,BREAK,WATCH,INVALIDATE,SAVE,LOAD,IDLE,CLOCK_GET,CLOCK_SET,IDLE_QUERY,IO_ADMISSION_GET,IO_ADMISSION_CONFIG,IO_ADMISSION_RUN
 } Operation;
 typedef struct Call {
     Operation op;
@@ -32,6 +32,7 @@ typedef struct Call {
     LqCpuCheckedRun run;
     LqCpuIdleResult idle;
     LqCpuIdleState idle_state;
+    LqCpuIoAdmissionState admission;
     LqClock clock;
     uint64_t physical_hz;
 } Call;
@@ -66,6 +67,24 @@ static int dispatch(LqTcgArmInstance *in,void *opaque)
     case IDLE_QUERY:return lq_tcg_arm_instance_idle_query(in,&c->idle_state);
     case IO_ADMISSION_GET:return lq_tcg_arm_io_admission_get(in,c->buffer);
     case IO_ADMISSION_CONFIG:return lq_tcg_arm_io_admission_configure(in,c->input,c->buffer);
+    case IO_ADMISSION_RUN: {
+        if(!c->input)return -EINVAL;
+        LqCpuIoAdmissionState state;int status=lq_tcg_arm_io_admission_configure(in,c->input,&state);
+        if(status)return status;
+        int runStatus=lq_tcg_arm_instance_native_sync(in);
+        if(!runStatus){LqTcgArmRunResult answer;
+            runStatus=lq_tcg_arm_instance_run(in,c->value,tcg_cpu_exec,&answer);
+            if(runStatus>=0)c->run=(LqCpuCheckedRun){.result=answer.result,.has_stop=answer.has_stop,
+                .native_service=runStatus==LQ_CPU_RUN_SERVICE?answer.native.exception:0,
+                .time_status=lq_tcg_arm_instance_native_sync(in)};
+        }
+        int receipt=lq_tcg_arm_io_admission_get(in,&c->admission);
+        LqCpuIoAdmissionConfig disable=*(const LqCpuIoAdmissionConfig *)c->input;
+        disable.generation=state.generation;disable.revision=state.revision;disable.enabled=0;
+        int disabled=lq_tcg_arm_io_admission_configure(in,&disable,&state);
+        if(receipt || disabled || c->admission.error)return receipt?receipt:disabled?disabled:c->admission.error;
+        return runStatus;
+    }
     case RUN: {
         int status=lq_tcg_arm_instance_native_sync(in);if(status)return status;
         LqTcgArmRunResult answer;
@@ -211,12 +230,18 @@ static int io_admission_get(LqCpu *cpu,LqCpuIoAdmissionState *out)
 {if(!out)return -EINVAL;Call call={.op=IO_ADMISSION_GET,.buffer=out};return invoke(cpu,&call);}
 static int io_admission_configure(LqCpu *cpu,const LqCpuIoAdmissionConfig *config,LqCpuIoAdmissionState *out)
 {if(!config || !out)return -EINVAL;Call call={.op=IO_ADMISSION_CONFIG,.input=config,.buffer=out};return invoke(cpu,&call);}
+static int io_admission_run(LqCpu *cpu,const LqCpuIoAdmissionConfig *config,uint64_t budget,LqCpuCheckedRun *run,LqCpuIoAdmissionState *receipt)
+{
+    if(!config || !run || !receipt)return -EINVAL;
+    Call call={.op=IO_ADMISSION_RUN,.value=budget,.input=config};int status=invoke(cpu,&call);
+    if(status>=0){*run=call.run;*receipt=call.admission;}return status;
+}
 static const LqCpuIoAdmissionApi service_io_admission_api;
 /* The opt-in definition pins this export after all historical ordinals.
  * Legacy definitions keep their exact old export surface. */
 const LqCpuIoAdmissionApi *lq_cpu_io_admission_api(const char *name,uint32_t version)
 {
-    static const LqCpuIoAdmissionApi api={LQ_CPU_IO_ADMISSION_API_VERSION,sizeof(LqCpuIoAdmissionApi),LQ_CPU_IO_ADMISSION_EXPERIMENTAL,0,io_admission_get,io_admission_configure};
+    static const LqCpuIoAdmissionApi api={LQ_CPU_IO_ADMISSION_API_VERSION,sizeof(LqCpuIoAdmissionApi),LQ_CPU_IO_ADMISSION_EXPERIMENTAL,0,io_admission_get,io_admission_configure,io_admission_run};
     if(!name || version!=LQ_CPU_IO_ADMISSION_API_VERSION)return NULL;
     if(!strcmp(name,"tcg-arm-service"))return &service_io_admission_api;
     return !strcmp(name,"tcg-arm")?&api:NULL;

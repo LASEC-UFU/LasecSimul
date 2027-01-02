@@ -10,14 +10,28 @@ static int service_dispatch(LqTcgArmInstance *instance,void *opaque)
     Call *call=opaque;
     if(call->op==SAVE || call->op==LOAD || call->op==HOLD || call->op==RELEASE)return -ENOTSUP;
     if(call->op==IDLE)return lq_tcg_arm_instance_service_idle(instance,call->value,&call->idle.cycles,&call->idle.wakeup);
-    if(call->op==RUN) {
-        LqTcgArmRunResult answer;int status=lq_tcg_arm_instance_run(instance,call->value,tcg_cpu_exec,&answer);
-        if(status<0)return status;
-        call->run=(LqCpuCheckedRun){.result=answer.result,.has_stop=answer.has_stop,.native_service=status?answer.native.exception:0};
-        if(call->value && !answer.native.granted && !answer.result.cycles && !answer.result.instructions) {
-            call->run.has_stop=false;call->run.native_service=LQ_CPU_SERVICE_FRONTIER;return LQ_CPU_RUN_SERVICE;
+    if(call->op==RUN || call->op==IO_ADMISSION_RUN) {
+        LqCpuIoAdmissionState admissionState;
+        if(call->op==IO_ADMISSION_RUN){
+            if(!call->input)return -EINVAL;
+            int configured=lq_tcg_arm_io_admission_configure(instance,call->input,&admissionState);
+            if(configured)return configured;
         }
-        return status;
+        LqTcgArmRunResult answer;int status=lq_tcg_arm_instance_run(instance,call->value,tcg_cpu_exec,&answer);
+        if(status>=0)call->run=(LqCpuCheckedRun){.result=answer.result,.has_stop=answer.has_stop,.native_service=status?answer.native.exception:0};
+        int runStatus=status;
+        const bool frontier=status>=0 && call->value && !answer.native.granted && !answer.result.cycles && !answer.result.instructions;
+        if(frontier) {
+            call->run.has_stop=false;call->run.native_service=LQ_CPU_SERVICE_FRONTIER;runStatus=LQ_CPU_RUN_SERVICE;
+        }
+        if(call->op==IO_ADMISSION_RUN){
+            int receipt=lq_tcg_arm_io_admission_get(instance,&call->admission);
+            LqCpuIoAdmissionConfig disable=*(const LqCpuIoAdmissionConfig *)call->input;
+            disable.generation=admissionState.generation;disable.revision=admissionState.revision;disable.enabled=0;
+            int disabled=lq_tcg_arm_io_admission_configure(instance,&disable,&admissionState);
+            if(receipt || disabled || call->admission.error)return receipt?receipt:disabled?disabled:call->admission.error;
+        }
+        return runStatus;
     }
     return dispatch(instance,opaque);
 }
@@ -121,4 +135,7 @@ static int service_io_admission_get(LqCpu *cpu,LqCpuIoAdmissionState *out)
 {if(!out)return -EINVAL;Call call={.op=IO_ADMISSION_GET,.buffer=out};return service_invoke(cpu,&call);}
 static int service_io_admission_configure(LqCpu *cpu,const LqCpuIoAdmissionConfig *config,LqCpuIoAdmissionState *out)
 {if(!config || !out)return -EINVAL;Call call={.op=IO_ADMISSION_CONFIG,.input=config,.buffer=out};return service_invoke(cpu,&call);}
-static const LqCpuIoAdmissionApi service_io_admission_api={LQ_CPU_IO_ADMISSION_API_VERSION,sizeof(LqCpuIoAdmissionApi),LQ_CPU_IO_ADMISSION_EXPERIMENTAL,0,service_io_admission_get,service_io_admission_configure};
+static int service_io_admission_run(LqCpu *cpu,const LqCpuIoAdmissionConfig *config,uint64_t budget,LqCpuCheckedRun *run,LqCpuIoAdmissionState *receipt)
+{if(!config || !run || !receipt)return -EINVAL;Call call={.op=IO_ADMISSION_RUN,.value=budget,.input=config};int status=service_invoke(cpu,&call);
+    if(status>=0){*run=call.run;*receipt=call.admission;}return status;}
+static const LqCpuIoAdmissionApi service_io_admission_api={LQ_CPU_IO_ADMISSION_API_VERSION,sizeof(LqCpuIoAdmissionApi),LQ_CPU_IO_ADMISSION_EXPERIMENTAL,0,service_io_admission_get,service_io_admission_configure,service_io_admission_run};

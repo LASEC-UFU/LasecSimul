@@ -793,3 +793,47 @@ combinado de configuracao/admissao/execucao/recibo, mantendo limite de leitura,
 staging atomico de escrita, IRQ e timestamp aceito. Isso ainda precisa ser
 provado contra os mesmos traces e contra revogacao concorrente antes de ser
 generalizado a Xtensa, AVR/SAM3X, FPGA, PLC/CLP, audio e graficos.
+
+### Request nativo combinado de admissao e execucao (R35-R43, 2027-01-02)
+
+Foi acrescentado ao fim da tabela opcional `LqCpuIoAdmissionApi` um ponteiro
+opcional `run_admitted`. O caminho ARM exclusivo e o servico ARM executam
+configuracao, uma chamada `run`, captura do recibo e desativacao dentro de um
+unico despacho do proprietario. Consumers antigos continuam aceitos pelo
+prefixo de `struct_size`; providers sem o campo usam o fluxo v2 anterior.
+O Scheduler ainda consulta generation/revision antes do request, de modo que
+resta uma travessia para consulta; a configuracao/run/recibo/desativacao deixa
+de fazer quatro despachos independentes. A admissao segue opt-in, desabilitada
+fora do request e limitada ao backend ARM que implementa a capability.
+
+O provider candidato preservou os 205 exports, reutilizou 716 dos 722 objetos
+da receita e recompilou seis unidades. SHA-256:
+`c950477f4d3ae78a788c6f003524d64b4d9deb419e744cb91246a1407b89d654`.
+A matriz funcional passou em 128 processos, incluindo 32 requests atomicos,
+32 controles com provider legado, ARM exclusivo/servico, duas frequencias e
+oito firmwares. Eventos, estados e RAM coincidiram com os controles; o teste
+tambem verificou que a admissao estava desabilitada ao sair do request. Os
+relatorios estao em `execucao/r35-atomic-mmio-run/native-report.json` e
+`execucao/r37-atomic-mmio-run-matrix/report.json`.
+
+Campanha pareada de sete rodadas, mesma compilacao do Core e mesmo provider,
+clock, fixture e afinidade. As medianas candidato/producao foram `37,0066x` /
+`26,0652x` em 1 kHz, `6,5025x` / `3,1594x` em 10 kHz e `0,67593x` / `0,31460x`
+em 100 kHz. Em 100 kHz, o ganho relativo foi `2,15x`. Ambos processaram
+50.000 IRQs, 8.000.000 ciclos medidos e 600.000 instrucoes no intervalo de
+500 ms virtuais. No perfil diagnostico, as chamadas de run cairam de 600.000
+para 100.000 e o tempo nativo medido caiu de 644,6 ms para 252,0 ms; admissao
+combinada custou 16,1 ms. Os dados estao em
+`execucao/r42-atomic-mmio-candidate-full/report.json` e
+`execucao/r43-atomic-mmio-production-full/report.json`.
+
+Este ganho reduz o custo de travessia para a carga IRQ ARM, mas o candidato
+permanece em `0,67593x` a 100 kHz: abaixo de tempo real e de `3,00x`. Ele nao
+implementa reserva de intervalo no Core, execucao sem checkpoint para entradas
+continuas, DMA, nem recibo de leitura futura neste fixture. Nao e autorizada
+promocao para producao ou generalizacao a Xtensa, AVR/SAM3X, FPGA, PLC/CLP,
+audio ou graficos. Proximo gate: eliminar a consulta de generation/revision
+por request por meio de estado/recibo validado sem abrir janela de corrida;
+depois repetir equivalencia sob revogacao/IRQ concorrentes e compor a reserva
+global de entradas, limite de eventos e commit antes de migrar os demais
+adaptadores.

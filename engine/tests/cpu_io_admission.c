@@ -102,7 +102,7 @@ int wmain(int argc,wchar_t **argv)
     typedef int (*Gate)(uint64_t,unsigned,uint64_t *);Gate gate=NULL;
     REQUIRE(argc==8);
     bool shared=!wcscmp(argv[4],L"service");REQUIRE(shared || !wcscmp(argv[4],L"exclusive"));
-    unsigned mode=(unsigned)wcstoul(argv[5],NULL,10);REQUIRE(mode<=1);
+    unsigned mode=(unsigned)wcstoul(argv[5],NULL,10);REQUIRE(mode<=2);
     unsigned variant=(unsigned)wcstoul(argv[6],NULL,10);REQUIRE(variant<8);
     uint64_t hz=_wcstoui64(argv[7],NULL,10);REQUIRE(hz==12000000 || hz==16000000);
     const unsigned expected_instructions=variant>=6?49:variant==3?45:variant==4?41:43;
@@ -119,7 +119,9 @@ int wmain(int argc,wchar_t **argv)
         // Legacy providers may export this symbol but return an older ABI.
         // Keep them usable as the no-admission reference control.
         if(admission_api && admission_api->api_version!=LQ_CPU_IO_ADMISSION_API_VERSION)admission_api=NULL;
-        if(admission_api){REQUIRE(admission_api->struct_size>=sizeof(*admission_api) && !admission_api->reserved && admission_api->get && admission_api->configure);gate=public_gate;}
+        if(admission_api){REQUIRE(admission_api->struct_size>=offsetof(LqCpuIoAdmissionApi,run_admitted) && !admission_api->reserved && admission_api->get && admission_api->configure);
+            if(mode==2)REQUIRE(admission_api->struct_size>=offsetof(LqCpuIoAdmissionApi,run_admitted)+sizeof(admission_api->run_admitted) && admission_api->run_admitted);
+            gate=public_gate;}
     }
     REQUIRE(mode==0 || gate);
     LqCpuHost host={NULL,read_mmio,write_mmio};LqCpuCreateInfo info={LQ_CPU_CHECKED_API_VERSION,"cortex-m4f",descriptor,(size_t)length};
@@ -149,11 +151,18 @@ int wmain(int argc,wchar_t **argv)
         if(variant>=6 && !irq_injected && before==input_cycle && allowed==input_cycle){
             REQUIRE(!api->set_irq(cpu,0,true) && !api->set_irq(cpu,0,false));irq_injected=1;
         }
-        if(gate)REQUIRE(!gate(allowed,mode==1 || mode==4?1:mode==2?2:0,stats));
-        unsigned before_callbacks=callbacks;LqCpuCheckedRun result;
+        if(gate && mode!=2)REQUIRE(!gate(allowed,mode==1?1:0,stats));
+        unsigned before_callbacks=callbacks;LqCpuCheckedRun result;LqCpuIoAdmissionState admissionReceipt={0};
         uint64_t grant=mode?64:1;
         if(variant==7 && mode!=4 && !irq_injected && before<input_cycle && grant>input_cycle-before)grant=input_cycle-before;
-        int run_status=api->run(cpu,grant,&result);
+        int run_status;
+        if(mode==2){LqCpuIoAdmissionState state;REQUIRE(!admission_api->get(cpu,&state));
+            LqCpuIoAdmissionConfig config={state.generation,state.revision,allowed,allowed,1,0};
+            run_status=admission_api->run_admitted(cpu,&config,grant,&result,&admissionReceipt);REQUIRE(run_status>=0 && !admissionReceipt.error);
+            stats[0]=admissionReceipt.deferrals;stats[1]=admissionReceipt.cycle;stats[2]=admissionReceipt.address;
+            stats[3]=admissionReceipt.size;stats[4]=admissionReceipt.write;
+            LqCpuIoAdmissionState disabled;REQUIRE(!admission_api->get(cpu,&disabled) && !disabled.flags);
+        }else run_status=api->run(cpu,grant,&result);
         REQUIRE(((!run_status && result.has_stop) || (run_status==LQ_CPU_RUN_SERVICE && !result.has_stop)) && !result.time_status);
         ++calls;REQUIRE(!violation);total+=result.result.instructions;
         uint64_t cycles=0;REQUIRE(!api->cycles(cpu,&cycles) && cycles==before+result.result.cycles && total==cycles);
@@ -169,7 +178,7 @@ int wmain(int argc,wchar_t **argv)
         printf("state={\"cycles\":%" PRIu64 ",\"ps\":%" PRId64 ",\"phase\":%" PRIu64 ",\"denominator\":%" PRIu64 ",\"memoryHash\":%" PRIu64 ",\"registers\":[",cycles,now.now_ps,now.phase,now.denominator,memory_hash);
         for(unsigned i=0;i<17;++i)printf("%s%" PRIu64,i?",":"",registers[i]);printf("]}\n");
         if(mode && (!result.has_stop || result.result.stop!=LQ_STOP_SLEEP)){
-            REQUIRE(gate && !gate(allowed,mode==2?2:1,stats));
+            if(mode!=2)REQUIRE(gate && !gate(allowed,1,stats));
             if(stats[0]==last_denials){
                 REQUIRE(run_status==LQ_CPU_RUN_SERVICE || (variant==7 && cycles==input_cycle && result.result.cycles==grant && callbacks==before_callbacks) ||
                     (!result.result.cycles && !result.result.instructions && callbacks==before_callbacks));

@@ -25,6 +25,10 @@ typedef struct LqCpuIoAdmissionApi {
     uint32_t api_version, struct_size, flags, reserved;
     int (*get)(LqCpu *,LqCpuIoAdmissionState *);
     int (*configure)(LqCpu *,const LqCpuIoAdmissionConfig *,LqCpuIoAdmissionState *);
+    /* Optional single-owner transaction. When present, combines configure,
+     * run, receipt collection and disable in one backend dispatch. */
+    int (*run_admitted)(LqCpu *,const LqCpuIoAdmissionConfig *,uint64_t,
+                        LqCpuCheckedRun *,LqCpuIoAdmissionState *);
 } LqCpuIoAdmissionApi;
 /* Same serialized owner/lifetime/reentry rules as checked v2. Negative calls
  * preserve output. Handles and callbacks must remain alive through completion.

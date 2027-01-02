@@ -618,11 +618,24 @@ int CheckedCpuScheduler::runAdmitted(uint64_t budget,LqCpuCheckedRun& run,LqCpuI
     if(!accepted && !m_result.cycles)throw std::logic_error("checked admission has no accepted first edge");
     if(accepted>UINT64_MAX-m_result.cycles || budget>UINT64_MAX-m_result.cycles)
         throw std::overflow_error("checked admission counter overflow");
-    LqCpuIoAdmissionState state{};int status=m_cpu.ioAdmission(state);
-    if(status)throw std::runtime_error("checked admission query refused: "+std::to_string(status));
     const uint64_t readAllowed=m_result.cycles+accepted-1;
     const uint64_t writeAllowed=m_result.cycles+budget;
+    LqCpuIoAdmissionState state{};int status=m_cpu.ioAdmission(state);
+    if(status)throw std::runtime_error("checked admission query refused: "+std::to_string(status));
     LqCpuIoAdmissionConfig config{state.generation,state.revision,readAllowed,writeAllowed,1,0};
+    if(m_cpu.supportsAtomicIoAdmissionRun()){
+        const bool profile=m_scheduler.profilingEnabled();
+        const auto started=profile?std::chrono::steady_clock::now():std::chrono::steady_clock::time_point{};
+        status=m_cpu.runAdmitted(config,budget,run,report);
+        if(profile){const auto elapsed=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-started).count();
+            ++m_result.profiledRunCalls;
+            if(elapsed>0 && static_cast<uint64_t>(elapsed)<=UINT64_MAX-m_result.profiledRunNanoseconds)
+                m_result.profiledRunNanoseconds+=static_cast<uint64_t>(elapsed);
+            m_profiledRunCalls.store(m_result.profiledRunCalls,std::memory_order_relaxed);
+            m_profiledRunNanoseconds.store(m_result.profiledRunNanoseconds,std::memory_order_relaxed);}
+        if(status<0 || report.error)throw std::runtime_error("checked atomic admission/run refused: "+std::to_string(status?status:report.error));
+        return status;
+    }
     status=m_cpu.configureIoAdmission(config,state);
     if(status)throw std::runtime_error("checked admission configure refused: "+std::to_string(status));
     status=runNative(budget,run);
