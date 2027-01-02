@@ -428,3 +428,30 @@ passou em `runtime-owned`, mantendo as recusas de memoria/perifericos. O
 diagnostico agora registra `requiredKinds=13823`, `coveredKinds=8355`,
 `missingKinds=5468`, seis produtores e `unknown=0`; a janela ainda esta
 fechada.
+
+### Gate do caminho MMIO para batching normal (R21, 2027-01-01)
+
+A sessao ainda cria todo MCU checked com `Inputs::Continuous` em
+`McuComponentChecked.cpp`. Nesse modo, `CheckedCpuScheduler::step()` limita o
+grant a uma unidade e rejeita leitura MMIO cujo ciclo caia depois do instante
+Core aceito. O callback da placa tambem exige `Scheduler::nowNs()==at` antes
+de ler ou escrever o modulo. Os testes `CheckedCpuContinuousTest` e
+`CheckedAvrSchedulerTest` validam essa ordem entre settle, leitura, escrita,
+IRQ e ciclo.
+
+Portanto, trocar a sessao para `Inputs::Discrete` ou elevar `m_maximum` nao e
+uma promocao valida: o modo discreto pode executar ate um evento futuro e o
+callback da placa atual nao tem staging geral de leitura/escrita para esse
+tempo. A proxima etapa de throughput precisa acrescentar um recibo transacional
+de MMIO no Core: leitura antecipada pura quando o dispositivo a declarar,
+mutacao side-effectful staged no timestamp exato, e interrupcao/retorno antes
+de qualquer evento ou observador concorrente. Dispositivos que nao implementem
+essa capacidade devem continuar no caminho unitario. A mesma interface deve
+servir a ARM, Xtensa, AVR e SAM3X no adapter checked comum; a session so pode
+selecionar batching quando solver/sinais/consumidores tambem declararem a
+fronteira. Essa promocao ainda nao esta implementada e precisa provar traco e
+throughput em campanhas pareadas antes de retirar o fallback. Evidencia
+reconstruida em MSVC Release: `checked_cpu_continuous_test` passou com o
+provider ARM real a 16 MHz, confirmando read em 125 ns, write em 188 ns,
+settle/rollback adaptativo e tres ciclos contabilizados. O alvo nao e CTest e
+foi executado diretamente com o descritor F405 de fixture.
