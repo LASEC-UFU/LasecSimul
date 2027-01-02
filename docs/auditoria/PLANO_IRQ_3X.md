@@ -800,3 +800,19 @@ mudanca foi revertida. Proximo: reduzir o trabalho real de cada evento de
 publicacao ou encontrar agrupamento que prove FIFO/timestamp, sem promover um
 payload menor como substituto de throughput. Evidencia e patch avaliado em
 [R61](execucao/r61-staged-write-payload/README.md).
+
+### R68 — sem timestamp compartilhado para coalescer writes
+
+A medicao R68 contou 50.000 staged writes no trecho IRQ100k medido e zero
+escritas compartilhando timestamp. No acumulado desde o aquecimento, 60.006
+commits formaram 60.006 grupos. Coalescer callbacks por timestamp nao reduz
+eventos nesta carga; a hipotese fica descartada para esta fixture. R67 ja
+mostrara zero timers enfileirados a ate 1.000 ns dessas escritas, entao os dois
+fluxos observados nao oferecem uma fusao local. O fator de 0,472x foi medido
+com profiling e nao e throughput de producao. Evidencia: [R68 staged timestamp
+groups](execucao/r68-staged-timestamp-groups/README.md).
+
+O trabalho seguinte precisa remover custo de publicacao/dispatch sem depender
+de timestamps coincidentes, ou mudar a arquitetura para executar um prefixo
+causal maior e publicar seus efeitos na fronteira global aceita. Nenhuma
+coalescencia foi implementada a partir desta medicao.

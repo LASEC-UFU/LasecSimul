@@ -1208,7 +1208,6 @@ IRQ100k 3x, velocidades globais, FPGA/CLP/?udio/gr?ficos, sete plataformas/
 fidelidade, lifecycle/soak/RSS e SDK/fontes/notices/CI/distribui??o seguem
 abertos. Meta integral ativa.
 
-
 ## Resultado futuro retido sem replay
 
 O [resultado nativo retido](RESULTADO_NATIVO_RETIDO_R10.md) passou 45 processos
@@ -1317,3 +1316,14 @@ nem limpa token nativo automaticamente. Solver, comandos fora da fila, debug,
 reset/coortes e lease assíncrona exigem integração própria. IRQ100k 3x, fatores
 globais, sete plataformas/fidelidade, lifecycle/soak/RSS e distribuição permanecem
 abertos. Meta integral ativa.
+
+R68: profiling da IRQ100k F411 contou 50.000 staged writes no trecho medido;
+nenhuma compartilhou timestamp. No acumulado do aquecimento e trecho medido,
+60.006 commits produziram 60.006 grupos. Coalescencia por timestamp nao reduz
+callbacks nesta carga. R67 tambem nao encontrou timer enfileirado a ate 1.000 ns
+das escritas; nao ha fusao local sustentada por esses dados. O fator 0,472x
+observado tinha profiling habilitado e nao vale como throughput de produto.
+Teste `scheduler_input_domain` passou; instrumentacao e log estao em
+[R68](execucao/r68-staged-timestamp-groups/README.md). A meta arquitetural
+continua ativa; o proximo ganho precisa atuar no custo por evento ou na
+fronteira causal mais ampla, preservando ordem/timestamps aceitos.

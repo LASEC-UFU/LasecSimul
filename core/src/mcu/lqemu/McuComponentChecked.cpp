@@ -430,6 +430,8 @@ public:
             " stagedWritesTimerAfter="+std::to_string(profile.stagedWritesTimerAfter)+
             " stagedWritesTimerWithin100Ns="+std::to_string(profile.stagedWritesTimerWithin100Ns)+
             " stagedWritesTimerWithin1000Ns="+std::to_string(profile.stagedWritesTimerWithin1000Ns)+
+            " stagedWriteTimestampGroups="+std::to_string(profile.stagedWriteTimestampGroups)+
+            " stagedWritesSharingTimestamp="+std::to_string(profile.stagedWritesSharingTimestamp)+
             " lastWindowEventComponent="+std::to_string(profile.lastWindowEventComponent)+
             " lastWindowCallbackComponent="+std::to_string(profile.lastWindowCallbackComponent);
         return result;

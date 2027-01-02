@@ -362,6 +362,11 @@ void CheckedCpuScheduler::commit(uint64_t ns,std::function<void()> action,Commit
         case CommitKind::AfterAdvance:m_profiledAfterAdvanceCommits.fetch_add(1,std::memory_order_relaxed);break;
         case CommitKind::StagedWrite:
             m_profiledStagedWriteCommits.fetch_add(1,std::memory_order_relaxed);
+            if(m_profiledHasStagedWriteTimestamp && m_profiledLastStagedWriteTimestamp==ns)
+                m_profiledStagedWritesSharingTimestamp.fetch_add(1,std::memory_order_relaxed);
+            else m_profiledStagedWriteTimestampGroups.fetch_add(1,std::memory_order_relaxed);
+            m_profiledHasStagedWriteTimestamp=true;
+            m_profiledLastStagedWriteTimestamp=ns;
             if(m_scheduler.nextEventIsTimerSnapshot() && m_scheduler.nextEventSnapshotNs()==ns)
                 m_profiledStagedWritesAtNextTimer.fetch_add(1,std::memory_order_relaxed);
             {
