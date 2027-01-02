@@ -287,6 +287,8 @@ public:
         // Diagnostic reasons for a window shorter than requested. Multiple
         // bits may be set when independent frontiers share the same edge.
         uint32_t capReasons=0;
+        uint32_t loudEventComponent=EventQueue::kNone;
+        bool loudEventIsTimer=false,loudEventIsHard=false,loudEventAfterSettled=false;
         explicit operator bool() const noexcept {return static_cast<bool>(lease) && !lease.cancelled();}
     };
     enum AcceptedExecutionWindowCap : uint32_t {

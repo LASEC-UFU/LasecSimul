@@ -76,7 +76,7 @@ CheckedCpuSession::Callbacks CheckedCpuScheduler::callbacks()
                 throw std::logic_error("future checked MMIO read has no accepted commit receipt");
             if(read.commit){
                 if(futureRead)m_futureReadReceipts.fetch_add(1,std::memory_order_relaxed);
-                commit(ns,[this,action=std::move(read.commit),futureRead]{action();if(futureRead)m_committedFutureReadReceipts.fetch_add(1,std::memory_order_relaxed);});
+                commit(ns,[this,action=std::move(read.commit),futureRead]{action();if(futureRead)m_committedFutureReadReceipts.fetch_add(1,std::memory_order_relaxed);},CommitKind::MmioRead);
             }
             out.exit=true;return read.value;
         },
@@ -86,7 +86,7 @@ CheckedCpuSession::Callbacks CheckedCpuScheduler::callbacks()
             const uint64_t ns=edgeNs(cycle-m_result.cycles+1);
             auto action=[this,a,v,s,ns]{m_board.write(a,v,s,ns);};
             if((m_discreteAdmission || m_windowedBatch) && ns>m_scheduler.nowNs())m_stagedWrites.push_back({cycle,ns,std::move(action)});
-            else commit(ns,std::move(action));
+            else commit(ns,std::move(action),CommitKind::MmioWrite);
             out.exit=true;
         }};
 }
@@ -351,8 +351,17 @@ void CheckedCpuScheduler::fail(int status,std::exception_ptr error)
 {
     m_result.status=status;m_result.exception=error;m_terminal=true;
 }
-void CheckedCpuScheduler::commit(uint64_t ns,std::function<void()> action)
+void CheckedCpuScheduler::commit(uint64_t ns,std::function<void()> action,CommitKind kind)
 {
+    if(m_scheduler.profilingEnabled()){
+        m_profiledScheduledCommits.fetch_add(1,std::memory_order_relaxed);
+        switch(kind){
+        case CommitKind::MmioRead:m_profiledMmioReadCommits.fetch_add(1,std::memory_order_relaxed);break;
+        case CommitKind::MmioWrite:m_profiledMmioWriteCommits.fetch_add(1,std::memory_order_relaxed);break;
+        case CommitKind::AfterAdvance:m_profiledAfterAdvanceCommits.fetch_add(1,std::memory_order_relaxed);break;
+        case CommitKind::StagedWrite:m_profiledStagedWriteCommits.fetch_add(1,std::memory_order_relaxed);break;
+        }
+    }
     const std::weak_ptr<std::atomic<bool>> live=m_live;
     m_scheduler.scheduleAt(ns,[this,live,action=std::move(action)]{
         const auto state=live.lock();if(!state || !state->load(std::memory_order_acquire))return;
@@ -392,7 +401,7 @@ void CheckedCpuScheduler::account(uint64_t elapsed,uint64_t instructions,uint64_
     m_stalls=elapsed?0:m_stalls+1;
     if(m_stalls>16)throw std::runtime_error("checked CPU made no progress");
     if(elapsed && edgeNs(0)>=m_scheduler.nowNs() && m_board.afterAdvance && (!m_board.boundaryPending || m_board.boundaryPending())){
-        const auto at=edgeNs(0);commit(at,[this,at]{m_board.afterAdvance(at);});
+        const auto at=edgeNs(0);commit(at,[this,at]{m_board.afterAdvance(at);},CommitKind::AfterAdvance);
     }
 }
 void CheckedCpuScheduler::complete()
@@ -549,6 +558,17 @@ void CheckedCpuScheduler::step()
             if(reasons&simulation::Scheduler::WindowCapConsumer)m_profiledWindowConsumerCaps.fetch_add(1,std::memory_order_relaxed);
             if(reasons&simulation::Scheduler::WindowCapProducer)m_profiledWindowProducerCaps.fetch_add(1,std::memory_order_relaxed);
             if(reasons&simulation::Scheduler::WindowCapQuietEvent)m_profiledWindowQuietEventCaps.fetch_add(1,std::memory_order_relaxed);
+            if(executionWindow.deadlineNs!=UINT64_MAX){
+                if(executionWindow.loudEventIsTimer)m_profiledWindowEventTimers.fetch_add(1,std::memory_order_relaxed);
+                else {
+                    m_profiledWindowEventCallbacks.fetch_add(1,std::memory_order_relaxed);
+                    m_profiledLastWindowCallbackComponent.store(executionWindow.loudEventComponent,std::memory_order_relaxed);
+                }
+                if(executionWindow.loudEventIsHard)m_profiledWindowHardEvents.fetch_add(1,std::memory_order_relaxed);
+                else m_profiledWindowSoftEvents.fetch_add(1,std::memory_order_relaxed);
+                if(executionWindow.loudEventAfterSettled)m_profiledWindowAfterSettledEvents.fetch_add(1,std::memory_order_relaxed);
+                m_profiledLastWindowEventComponent.store(executionWindow.loudEventComponent,std::memory_order_relaxed);
+            }
         }
         m_result.windowRequiredKinds|=executionWindow.inputs.requiredKinds;
         m_result.windowMissingKinds|=executionWindow.inputs.missingKinds;
@@ -658,7 +678,7 @@ void CheckedCpuScheduler::settleStagedWrites(const LqCpuIoAdmissionState& admiss
         // A deferred access restores its complete guest instruction. Discard
         // every staged write from that same cycle before the instruction retries.
         if((admission.flags&LQ_CPU_IO_ADMISSION_DEFERRED) && current->cycle==admission.cycle)continue;
-        if(current->cycle<m_result.cycles){commit(current->ns,std::move(current->action));continue;}
+        if(current->cycle<m_result.cycles){commit(current->ns,std::move(current->action),CommitKind::StagedWrite);continue;}
         if(next!=current)*next=std::move(*current);++next;
     }
     m_stagedWrites.erase(next,m_stagedWrites.end());

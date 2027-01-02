@@ -781,3 +781,11 @@ cancelamento/replay e commit causal atraves da fronteira loud, preservando a
 ordem aceita do Core; aumentar o quantum sozinho nao atravessa essa barreira.
 O componente que agenda cada evento ainda precisa ser identificado. Ver
 [R60 e seus logs](execucao/r60-window-cap-profile/README.md).
+
+A decomposicao foi estendida ate o commit: houve 49.999 fronteiras Timer,
+50.001 fronteiras callback (todas Soft), exatamente 50.000 commits staged de
+MMIO e zero commits nas categorias leitura, escrita direta ou `afterAdvance`.
+Isto liga um handoff callback por escrita/IRQ nesta fixture. O callback chega
+sem `componentIndex` (`UINT32_MAX`), logo a periferica de origem ainda precisa
+ser identificada. O caminho seguinte deve baixar o custo do commit staged sem
+mudar o FIFO de callbacks no mesmo timestamp.

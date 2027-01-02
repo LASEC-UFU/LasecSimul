@@ -22,3 +22,18 @@ fronteira e testar preparacao privada com commit/replay causal no Core.
 Reexecucao: use os argumentos em `build-command.txt` para reconstruir o harness
 a partir do checkout; execute `benchmark.exe` com os caminhos externos e
 parametros registrados em `inputs.json`.
+
+## Decomposicao da publicacao staged
+
+O profiling da janela mediu 49.999 eventos Timer, 50.001 callbacks, todos Soft.
+Na mesma janela o Core agendou 50.000 commits, e os 50.000 eram staged writes;
+leitura MMIO, escrita direta e `afterAdvance` ficaram em zero. Cada `commit()`
+staged agenda um callback no Scheduler, por isso ha um custo de publicacao de
+escrita por IRQ nesta carga. O componente de callback aparece como
+`UINT32_MAX` porque esse overload do Scheduler nao recebe indice de componente.
+
+Esse dado ajuda a priorizar o hot path: `settleStagedWrites()` chama `commit()`
+para cada escrita futura aposentada. Uma otimizacao precisa manter a ordenacao
+FIFO entre callbacks que compartilham timestamp, revogacao/cancelamento, e a
+fronteira de tempo aceito. O throughput deste processo tem profiling ativo e
+nao deve servir de comparacao.

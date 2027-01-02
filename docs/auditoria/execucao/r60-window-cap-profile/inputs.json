@@ -12,28 +12,32 @@
                     },
     "files":  [
                   {
+                      "path":  "core/src/simulation/EventQueue.hpp",
+                      "sha256":  "e8d22f53d1a3359294700705f30393319c3155f6c25732c892d7eb426c28dea5"
+                  },
+                  {
                       "path":  "core/src/simulation/Scheduler.cpp",
-                      "sha256":  "0e10d814c140cfdce77995e727c390f86efa7d492cf164ce78e26a93aac4cb22"
+                      "sha256":  "843b5ad63b9a2c4d61d5d93cb70220df1502da81038d72362bd59bcb1dae87da"
                   },
                   {
                       "path":  "core/src/simulation/Scheduler.hpp",
-                      "sha256":  "b11d54a4043e012c869e1789647d331a52ae58deda0dd25aa9923dde43693ffc"
+                      "sha256":  "540b6610dd240796e91cae860277a4af4d6b5c5db3c7b756cba9775946ac528c"
                   },
                   {
                       "path":  "core/src/mcu/lqemu/CheckedCpuScheduler.cpp",
-                      "sha256":  "d29c033ee202d584c12cac9df8b641ca6430be656001986b8b684a98a83f0056"
+                      "sha256":  "8436e5d4db71d899325f542829ba4a28c268b4caac6ca096708c3706e46c3efd"
                   },
                   {
                       "path":  "core/src/mcu/lqemu/CheckedCpuScheduler.hpp",
-                      "sha256":  "e9767235f5ae5ee1e4ce9bed172233155198cf938f5d6cee5c8e0c0d2cf568a2"
+                      "sha256":  "e40a93c163e2e839786a745c52e660d254290085122583489a658e31ffe3ecb5"
                   },
                   {
                       "path":  "core/src/mcu/lqemu/McuComponentChecked.cpp",
-                      "sha256":  "6d118696a1f26ec95b2a2209326d4547a9e1634b1b5ef3b257d290edbedb319c"
+                      "sha256":  "1764d9209edcc35d5b12f795b08e9c087682ec3204f311aaaa17a5bf8ea120eb"
                   },
                   {
                       "path":  "engine/tests/core_checked_irq_bench.cpp",
-                      "sha256":  "d1781a0d74c05a5de4ab4385a630ebd77643bcee8c18bf66e49406b375165823"
+                      "sha256":  "00c8d3c4fac4dc41ce0e002c10b80290e354ffc2cd1530a132bfec7c08c06aa1"
                   },
                   {
                       "path":  "docs/auditoria/execucao/r59-current-core-irq100k/f411.lqchip",
@@ -47,7 +51,7 @@
     "externalFiles":  [
                           {
                               "path":  "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r60-window-cap-profile\\benchmark.exe",
-                              "sha256":  "eb0ab70d5df1d1cc92c0c17b2283aab175eb898e853149591031274adbdfa4c4"
+                              "sha256":  "0ec702353e08920908a2d57011e9d509fee338cd047ee6354de596473b1176d4"
                           },
                           {
                               "path":  "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r45-atomic-mmio-run\\lqemu-cpu-arm.dll",

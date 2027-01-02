@@ -64,6 +64,11 @@ public:
         uint64_t windowEventCaps=0,windowRunUntilCaps=0,windowStepCaps=0,windowPacingCaps=0;
         uint64_t windowExactCaps=0,windowConsumerCaps=0,windowProducerCaps=0;
         uint64_t windowQuietEventCaps=0;
+        uint64_t windowEventTimers=0,windowEventCallbacks=0,windowHardEvents=0,windowSoftEvents=0,windowAfterSettledEvents=0;
+        uint64_t scheduledCommits=0;
+        uint64_t mmioReadCommits=0,mmioWriteCommits=0,afterAdvanceCommits=0,stagedWriteCommits=0;
+        uint32_t lastWindowEventComponent=UINT32_MAX;
+        uint32_t lastWindowCallbackComponent=UINT32_MAX;
     };
     using Stopped=std::function<void(const Result&)>;
     class ServiceEpoch {
@@ -138,9 +143,22 @@ public:
                 m_profiledWindowExactCaps.load(std::memory_order_relaxed),
                 m_profiledWindowConsumerCaps.load(std::memory_order_relaxed),
                 m_profiledWindowProducerCaps.load(std::memory_order_relaxed),
-                m_profiledWindowQuietEventCaps.load(std::memory_order_relaxed)};
+                m_profiledWindowQuietEventCaps.load(std::memory_order_relaxed),
+                m_profiledWindowEventTimers.load(std::memory_order_relaxed),
+                m_profiledWindowEventCallbacks.load(std::memory_order_relaxed),
+                m_profiledWindowHardEvents.load(std::memory_order_relaxed),
+                m_profiledWindowSoftEvents.load(std::memory_order_relaxed),
+                m_profiledWindowAfterSettledEvents.load(std::memory_order_relaxed),
+                m_profiledScheduledCommits.load(std::memory_order_relaxed),
+                m_profiledMmioReadCommits.load(std::memory_order_relaxed),
+                m_profiledMmioWriteCommits.load(std::memory_order_relaxed),
+                m_profiledAfterAdvanceCommits.load(std::memory_order_relaxed),
+                m_profiledStagedWriteCommits.load(std::memory_order_relaxed),
+                m_profiledLastWindowEventComponent.load(std::memory_order_relaxed),
+                m_profiledLastWindowCallbackComponent.load(std::memory_order_relaxed)};
     }
 private:
+    enum class CommitKind : uint8_t { MmioRead, MmioWrite, AfterAdvance, StagedWrite };
     struct StagedWrite { uint64_t cycle,ns; std::function<void()> action; };
     simulation::Scheduler& m_scheduler;
     Board m_board;
@@ -191,6 +209,13 @@ private:
     std::atomic<uint64_t> m_profiledWindowEventCaps{0},m_profiledWindowRunUntilCaps{0},m_profiledWindowStepCaps{0},m_profiledWindowPacingCaps{0};
     std::atomic<uint64_t> m_profiledWindowExactCaps{0},m_profiledWindowConsumerCaps{0},m_profiledWindowProducerCaps{0};
     std::atomic<uint64_t> m_profiledWindowQuietEventCaps{0};
+    std::atomic<uint64_t> m_profiledMmioReadCommits{0},m_profiledMmioWriteCommits{0};
+    std::atomic<uint64_t> m_profiledAfterAdvanceCommits{0},m_profiledStagedWriteCommits{0};
+    std::atomic<uint64_t> m_profiledWindowEventTimers{0},m_profiledWindowEventCallbacks{0};
+    std::atomic<uint64_t> m_profiledWindowHardEvents{0},m_profiledWindowSoftEvents{0},m_profiledWindowAfterSettledEvents{0};
+    std::atomic<uint64_t> m_profiledScheduledCommits{0};
+    std::atomic<uint32_t> m_profiledLastWindowEventComponent{UINT32_MAX};
+    std::atomic<uint32_t> m_profiledLastWindowCallbackComponent{UINT32_MAX};
     uint64_t edgeNs(uint64_t cycles) const;
     void arm(uint64_t ns);
     void pump() noexcept;
@@ -201,7 +226,7 @@ private:
     void account(uint64_t cycles,uint64_t instructions,uint64_t budget,bool wakeJoin=false);
     void complete();
     void fail(int status,std::exception_ptr error={});
-    void commit(uint64_t ns,std::function<void()> action);
+    void commit(uint64_t ns,std::function<void()> action,CommitKind kind);
     CheckedCpuSession::Callbacks callbacks();
     void initializeTimer();
     LqClock serviceClock(const LqCpuClockState&) const;

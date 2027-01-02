@@ -414,6 +414,18 @@ public:
             " windowConsumerCaps="+std::to_string(profile.windowConsumerCaps)+
             " windowProducerCaps="+std::to_string(profile.windowProducerCaps);
         result+=" windowQuietEventCaps="+std::to_string(profile.windowQuietEventCaps);
+        result+=" windowEventTimers="+std::to_string(profile.windowEventTimers)+
+            " windowEventCallbacks="+std::to_string(profile.windowEventCallbacks)+
+            " windowHardEvents="+std::to_string(profile.windowHardEvents)+
+            " windowSoftEvents="+std::to_string(profile.windowSoftEvents)+
+            " windowAfterSettledEvents="+std::to_string(profile.windowAfterSettledEvents)+
+            " scheduledCommits="+std::to_string(profile.scheduledCommits)+
+            " mmioReadCommits="+std::to_string(profile.mmioReadCommits)+
+            " mmioWriteCommits="+std::to_string(profile.mmioWriteCommits)+
+            " afterAdvanceCommits="+std::to_string(profile.afterAdvanceCommits)+
+            " stagedWriteCommits="+std::to_string(profile.stagedWriteCommits)+
+            " lastWindowEventComponent="+std::to_string(profile.lastWindowEventComponent)+
+            " lastWindowCallbackComponent="+std::to_string(profile.lastWindowCallbackComponent);
         return result;
     }
 };

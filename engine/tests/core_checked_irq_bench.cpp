@@ -76,6 +76,18 @@ int wmain(int argc,wchar_t** argv){try{
                        {"windowStepCaps",delta("windowStepCaps")},{"windowPacingCaps",delta("windowPacingCaps")},
                        {"windowExactCaps",delta("windowExactCaps")},{"windowConsumerCaps",delta("windowConsumerCaps")},
                        {"windowProducerCaps",delta("windowProducerCaps")},{"windowQuietEventCaps",delta("windowQuietEventCaps")}};
+        nativeProfile["windowEventTimers"]=delta("windowEventTimers");
+        nativeProfile["windowEventCallbacks"]=delta("windowEventCallbacks");
+        nativeProfile["windowHardEvents"]=delta("windowHardEvents");
+        nativeProfile["windowSoftEvents"]=delta("windowSoftEvents");
+        nativeProfile["windowAfterSettledEvents"]=delta("windowAfterSettledEvents");
+        nativeProfile["scheduledCommits"]=delta("scheduledCommits");
+        nativeProfile["mmioReadCommits"]=delta("mmioReadCommits");
+        nativeProfile["mmioWriteCommits"]=delta("mmioWriteCommits");
+        nativeProfile["afterAdvanceCommits"]=delta("afterAdvanceCommits");
+        nativeProfile["stagedWriteCommits"]=delta("stagedWriteCommits");
+        nativeProfile["lastWindowEventComponent"]=metric(mcuLogs,"lastWindowEventComponent");
+        nativeProfile["lastWindowCallbackComponent"]=metric(mcuLogs,"lastWindowCallbackComponent");
         CHECK(nativeProfile["runCalls"].get<uint64_t>()>0 && nativeProfile["runNanoseconds"].get<uint64_t>()>0);
     }
     if(snapshot){

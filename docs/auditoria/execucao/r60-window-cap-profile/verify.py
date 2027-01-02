@@ -17,6 +17,11 @@ assert profile["windowAttempts"] == profile["windowedBatches"] == 100_000
 assert profile["windowedCycles"] == 550_000 and profile["windowRefusals"] == 0
 assert profile["windowEventCaps"] == 100_000
 assert profile["windowQuietEventCaps"] == 0
+assert profile["windowEventTimers"] == 49_999
+assert profile["windowEventCallbacks"] == 50_001
+assert profile["windowSoftEvents"] == 100_000 and profile["windowHardEvents"] == 0
+assert profile["scheduledCommits"] == profile["stagedWriteCommits"] == 50_000
+assert profile["mmioReadCommits"] == profile["mmioWriteCommits"] == profile["afterAdvanceCommits"] == 0
 assert profile["windowRunUntilCaps"] == 49_990
 for name in ("windowStepCaps", "windowPacingCaps", "windowExactCaps", "windowConsumerCaps", "windowProducerCaps"):
     assert profile[name] == 0, name
@@ -31,4 +36,5 @@ for item in inputs["externalFiles"]:
         assert digest == item["sha256"], str(path)
 assert report["windowAttempts"] == profile["windowAttempts"]
 assert report["meanCyclesPerBatch"] == 5.5
+assert report["stagedWriteCommits"] == report["interrupts"]
 print("R60 verified: event caps=100000, quiet=0, runUntil=49990, mean batch=5.5 cycles")

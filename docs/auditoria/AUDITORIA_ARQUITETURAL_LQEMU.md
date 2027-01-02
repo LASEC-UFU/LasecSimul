@@ -1173,3 +1173,19 @@ continua como fallback. O perfil foi medido com instrumentacao ligada e nao e
 comparavel a throughput: seu `0,47x` serve apenas de contexto, nao como nova
 medida de desempenho. A amostra identifica a classe da fronteira, mas ainda
 nao identifica o produtor/componente que agenda cada evento loud.
+
+### R60 — correlacao com commits de escrita MCU
+
+A instrumentacao de origem foi refinada no mesmo fixture. Das 100.000 fronteiras
+loud, 49.999 foram timers e 50.001 callbacks; todas eram Soft. O executor
+agendou exatamente 50.000 commits, todos classificados como escrita staged de
+MMIO; nao houve commit de leitura, escrita direta nem `afterAdvance`. Assim,
+50.000 callbacks de fronteira correspondem a 50.000 publicacoes de escrita do
+MCU, uma por IRQ medida. O timer e o commit sao dois handoffs observaveis em
+volta de cada IRQ. O `componentIndex` da API de callback e `UINT32_MAX`, entao a
+origem periferica individual da escrita ainda nao esta etiquetada.
+
+O proximo corte lucrativo e reduzir custo por commit staged no Core mantendo o
+instante e a ordem de cada escrita; nao e seguro juntar callbacks apenas por
+terem timestamps iguais, pois sua posicao FIFO perante outros eventos faz parte
+da semantica. O detalhamento e os contadores estao no `report.json` de R60.

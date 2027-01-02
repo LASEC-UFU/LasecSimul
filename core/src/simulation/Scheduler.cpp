@@ -428,6 +428,12 @@ Scheduler::AcceptedExecutionWindow Scheduler::reserveExecutionWindow(uint64_t re
     uint32_t capReasons=0;
     uint64_t deadline=requestedDeadlineNs;
     const uint64_t queuedEvent=m_events.nextTimeNs();
+    if(m_events.nextLoudTimeNs()<=requestedDeadlineNs){
+        result.loudEventComponent=m_events.nextLoudComponentIndex();
+        result.loudEventIsTimer=m_events.nextLoudIsTimer();
+        result.loudEventIsHard=m_events.nextLoudIsHard();
+        result.loudEventAfterSettled=m_events.nextLoudAfterSettled();
+    }
     if(queuedEvent<=deadline){
         if(queuedEvent<deadline)deadline=queuedEvent;
         capReasons|=WindowCapQueuedEvent;

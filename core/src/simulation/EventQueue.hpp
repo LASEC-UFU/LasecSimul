@@ -48,6 +48,12 @@ public:
     uint64_t nextHardTimeNs() const { return m_hard.keys.empty() ? UINT64_MAX : m_hard.keys.front().timeNs; }
     /** O proximo evento que pode chegar a uma entrada de MCU (todos menos os LockstepSync::Quiet). */
     uint64_t nextLoudTimeNs() const { return m_loud.keys.empty() ? UINT64_MAX : m_loud.keys.front().timeNs; }
+    uint32_t nextLoudComponentIndex() const { return m_loud.keys.empty() ? kNone : m_slots[m_loud.keys.front().slot].event.componentIndex; }
+    bool nextLoudIsTimer() const { return !m_loud.keys.empty() && m_slots[m_loud.keys.front().slot].event.timer != nullptr; }
+    bool nextLoudIsHard() const { return !m_loud.keys.empty() && m_slots[m_loud.keys.front().slot].event.hard; }
+    bool nextLoudAfterSettled() const {
+        return nextLoudIsTimer() && m_slots[m_loud.keys.front().slot].event.timer->m_afterSettled;
+    }
     uint32_t nextComponentIndex() const { return m_slots[m_all.keys.front().slot].event.componentIndex; }
     bool nextIsTimer() const { return !m_all.keys.empty() && m_slots[m_all.keys.front().slot].event.timer != nullptr; }
     bool nextAfterSettled() const {

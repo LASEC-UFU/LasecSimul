@@ -1,6 +1,6 @@
 ﻿benchmark.exe : [LQEMU] clock=rational-ps
-At line:2 char:124
-+ ... Y_PUMP='1'; & 'docs/auditoria/execucao/r60-window-cap-profile/benchma ...
+At line:2 char:857
++ ... Y_PUMP='1'; & "$out/benchmark.exe" 'docs/auditoria/execucao/r45-atomi ...
 +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: ([LQEMU] clock=rational-ps:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
