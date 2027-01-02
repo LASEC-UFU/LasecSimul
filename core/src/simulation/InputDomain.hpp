@@ -69,7 +69,7 @@ private:
             for(auto it=leases.begin();it!=leases.end();) {
                 if(const auto flag=it->second.cancelled.lock()) {
                     flag->store(true,std::memory_order_release);
-                    if(it->second.interrupt)interrupts.push_back(it->second.interrupt);
+                    if(it->second.interrupt)try{interrupts.push_back(it->second.interrupt);}catch(...){/* cancelled flag remains authoritative */}
                     ++it;
                 } else {it=leases.erase(it);activeLeaseCount.fetch_sub(1,std::memory_order_release);}
             }
@@ -81,6 +81,25 @@ private:
             leasesChanged.wait(lock,[this]{return leases.empty();});
             --revocationWaiters;
             if(!revocationWaiters){ownerRevocationPending=false;revoking=false;}
+        }
+        void interruptLeases() noexcept {
+            try {
+                std::vector<std::function<void()>> interrupts;
+                {
+                    std::lock_guard lock(mutex);
+                    if(leases.empty())return;
+                    revoking=true;
+                    for(auto it=leases.begin();it!=leases.end();) {
+                        if(const auto flag=it->second.cancelled.lock()) {
+                            flag->store(true,std::memory_order_release);
+                            if(it->second.interrupt)try{interrupts.push_back(it->second.interrupt);}catch(...){/* cancelled flag remains authoritative */}
+                            ++it;
+                        } else {it=leases.erase(it);activeLeaseCount.fetch_sub(1,std::memory_order_release);}
+                    }
+                    if(leases.empty() && !revocationWaiters)revoking=false;
+                }
+                for(auto& interrupt:interrupts)try{interrupt();}catch(...){/* cancellation is best effort */}
+            } catch(...) {/* the cancelled flag remains authoritative */}
         }
         bool ownsLease() const noexcept {
             for(const auto& [id,lease]:leases)if(lease.owner==std::this_thread::get_id())return true;
@@ -250,6 +269,10 @@ public:
         std::unique_lock lock(m_state->mutex);
         if(!m_state->leases.empty())m_state->revokeAndWait(lock);
     }
+    /** Request live quanta to stop without waiting. Use this for notifications
+     * whose caller may hold a component lock; protected mutations still use a
+     * producer's blocking revoke path. */
+    void interruptLeases() noexcept {m_state->interruptLeases();}
     std::optional<uint64_t> ownerLeaseDeadline() const {
         std::lock_guard lock(m_state->mutex);
         std::optional<uint64_t> result;

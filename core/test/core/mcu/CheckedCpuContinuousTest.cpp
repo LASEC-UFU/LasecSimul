@@ -30,7 +30,7 @@ int wmain(int argc,wchar_t** argv)
         CircuitGroup group({0});
         const std::unordered_map<std::string,uint32_t> pins{{"p",0},{"n",kReferenceLocalIndex}};
         components::Capacitor capacitor({Pin{"p"},Pin{"n"}},1e-10);
-        bool integrating=false;uint64_t published=0,accepted=0,rejected=0;
+        bool integrating=false;uint64_t published=0,accepted=0,rejected=0,windowedBatches=0;
         double sensor=0,reference=0;uint32_t sample=0,receipt=0;
         std::vector<uint64_t> acceptedTimes;
         Scheduler* self=nullptr;
@@ -48,6 +48,7 @@ int wmain(int argc,wchar_t** argv)
             }
             self->dirtySet().clear();return false;
         });self=&scheduler;
+        auto memoryInput=scheduler.registerInputProducer(InputDomain::Kind::BorrowedMemory);
         scheduler.setRealTimeRate(std::stod(argv[3]));scheduler.setMaximumTimeStepNs(47);
         scheduler.configureAdaptiveTimeStep(2,1,true);
         scheduler.setTimeStepCallbacks([&](uint64_t from,uint64_t to){
@@ -70,7 +71,7 @@ int wmain(int argc,wchar_t** argv)
         const uint8_t code[]={3,0x49,8,0x68,0x48,0x60,0x30,0xbf};
         std::copy(std::begin(code),std::end(code),flash->begin()+0x100);put32(*flash,0x110,0x40000000);
         CheckedCpuScheduler* owner=nullptr;
-        CheckedCpuScheduler driver(scheduler,argv[1],"cortex-m4f",descriptor,{
+        CheckedCpuScheduler::Board board{
             [&](uint32_t address,unsigned size,uint64_t at){
                 CHECK(address==0x40000000 && size==4 && at==edge(2));
                 if(lookahead){CHECK(scheduler.nowNs()<at);sample=1234;}
@@ -82,8 +83,10 @@ int wmain(int argc,wchar_t** argv)
             },[&](uint32_t address,uint32_t value,unsigned size,uint64_t at){
                 CHECK(address==0x40000004 && size==4 && at==edge(3) && scheduler.nowNs()==at);
                 CHECK(value==sample && receipt==sample && sample>0);CHECK(owner->requestStop());
-            }},[&](const CheckedCpuScheduler::Result& result){
-                try{CHECK(result.status==0 && result.cancelled && result.cycles==3 && result.instructions==3 && rejected==1);
+            },{},{},{},{},[&](uint64_t at){CHECK(memoryInput.publish(at,at+1'000'000));}};
+        CheckedCpuScheduler driver(scheduler,argv[1],"cortex-m4f",descriptor,std::move(board),[&](const CheckedCpuScheduler::Result& result){
+                try{windowedBatches=result.windowedBatches;
+                    CHECK(result.status==0 && result.cancelled && result.cycles==3 && result.instructions==3 && rejected==1);
                     CHECK(scheduler.nowNs()==edge(3) && sample>0 && receipt==sample);
                     uint64_t value=0;unsigned bits=0;CHECK(owner->session().getReg(0,value,bits)==0 && value==sample);
                 }catch(...){failure=std::current_exception();}
@@ -102,7 +105,7 @@ int wmain(int argc,wchar_t** argv)
         scheduler.start();if(future.wait_for(std::chrono::seconds(20))!=std::future_status::ready){std::cerr<<"continuous timeout\n";std::_Exit(2);}
         scheduler.stop();if(failure)std::rethrow_exception(failure);
         std::cout<<"Core "<<(lookahead?"discrete MMIO lookahead":"continuous RC")<<": hz="<<config.reset_hz<<" sample="<<sample<<" readNs="<<edge(2)<<" writeNs="<<edge(3)
-                 <<" cycles=3 instructions=3 rejected="<<rejected<<" closed=1 accepted=";
+                 <<" cycles=3 instructions=3 windowedBatches="<<windowedBatches<<" rejected="<<rejected<<" closed=1 accepted=";
         for(auto at:acceptedTimes)std::cout<<at<<',';std::cout<<'\n';return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

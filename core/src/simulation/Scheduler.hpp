@@ -412,6 +412,11 @@ public:
      * real, em lockstep -- o QEMU pode estar parado só esperando uma resposta que não depende do relógio
      * (LASEC_AT_I2C_EARLY). */
     void notifyArtifactNews(bool urgent = false) {
+        // Artifact producers are external to the accepted-step ledger. Stop a
+        // live CPU quantum before publishing their new work; Scheduler events
+        // remain the timestamp boundary after the quantum exits.
+        m_artifactIngressGeneration.fetch_add(1,std::memory_order_acq_rel);
+        m_inputDomain.interruptLeases();
         if (urgent) m_artifactNewsGeneration.fetch_add(1, std::memory_order_seq_cst);
         signalWorkAvailable();
     }
@@ -437,7 +442,10 @@ public:
      * conferido pelo predicado -- agora um notify de verdade acorda a espera quase imediatamente, e o
      * timeout de 5ms volta a ser só uma rede de segurança, não o caminho comum. */
     void notifyAdvanceLimitChanged() {
+        // The limit value is sampled while reserving a window. A change
+        // revokes that snapshot before another guest quantum may use it.
         m_advanceLimitGeneration.fetch_add(1, std::memory_order_release);
+        m_inputDomain.interruptLeases();
         cancelSpeculationPoll();
         if (isCurrentThreadWorker()) return; // só ela espera, e não está esperando
         // Passar pelo mutex fecha a janela entre o predicado da worker (avaliado com ele travado)
@@ -718,6 +726,7 @@ private:
     bool admitSpeculationAccessLocked(std::unique_lock<std::mutex>& lock,bool blocking);
     void refreshSpeculationChangesLocked();
     uint32_t speculationInputKindsLocked() const;
+    uint32_t executionInputKindsLocked() const;
     void cancelSpeculationPoll() noexcept {
         if (!m_speculationPollArmed.load(std::memory_order_acquire)) return;
         cancelPublishedSpeculationPoll();
@@ -817,6 +826,7 @@ private:
      * não perde um sinal que chegue antes de a worker efetivamente bloquear. */
     std::atomic<uint64_t> m_workGeneration{0};
     std::atomic<uint64_t> m_artifactNewsGeneration{0}; // ver notifyArtifactNews()
+    std::atomic<uint64_t> m_artifactIngressGeneration{0};
     std::mutex m_pacingMutex;
     std::condition_variable m_pacingWake;
     std::atomic<bool> m_running{false};

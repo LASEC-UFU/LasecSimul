@@ -376,6 +376,18 @@ uint32_t Scheduler::speculationInputKindsLocked() const {
     return kinds;
 }
 
+uint32_t Scheduler::executionInputKindsLocked() const {
+    using K=InputDomain::Kind;
+    // Lifecycle hooks execute only at Scheduler boundaries. The reservation is
+    // already capped before the next step/event; requiring them to publish a
+    // second interval made ordinary execution windows impossible to open.
+    uint32_t kinds=InputDomain::bit(K::NativeCpu)|InputDomain::bit(K::BorrowedMemory);
+    if(m_acceptedInputs)kinds|=InputDomain::bit(K::AcceptedInputs);
+    if(m_commandDrain || m_commandPending)kinds|=InputDomain::bit(K::Commands);
+    if(m_flowControl)kinds|=InputDomain::bit(K::FlowControl);
+    return kinds;
+}
+
 Scheduler::SpeculationInputWindow Scheduler::speculationInputWindow(uint64_t token,uint64_t requestedDeadlineNs) {
     std::lock_guard lock(m_mutex);
     if(!token || token!=m_speculationToken || m_speculationDraining ||
@@ -408,6 +420,9 @@ Scheduler::AcceptedExecutionWindow Scheduler::reserveExecutionWindow(uint64_t re
        m_beforeExecutionPending.load(std::memory_order_acquire) || m_hasPendingDirty.load(std::memory_order_acquire) ||
        !m_lastSettleConverged || !m_dirty.empty() || m_speculationToken ||
        m_pendingEventIngress.load(std::memory_order_acquire))return result;
+    if(m_prepareSpeculationInputs)m_prepareSpeculationInputs(opened);
+    const auto observedAdvance=m_advanceLimitGeneration.load(std::memory_order_acquire);
+    const auto observedArtifact=m_artifactIngressGeneration.load(std::memory_order_acquire);
     if(m_flowControl && !m_flowControl())return result;
 
     uint64_t deadline=std::min({requestedDeadlineNs,m_runUntilTargetNs,m_events.nextTimeNs()});
@@ -422,12 +437,14 @@ Scheduler::AcceptedExecutionWindow Scheduler::reserveExecutionWindow(uint64_t re
     if(m_exactAdvanceLimit)if(const auto exact=m_exactAdvanceLimit())deadline=std::min(deadline,*exact);
     if(m_consumerAdvanceLimit)deadline=std::min(deadline,refreshConsumerAdvanceLimit());
     if(deadline<=opened)return result;
-    auto window=m_inputDomain.reserve(opened,deadline,speculationInputKindsLocked(),std::move(interrupt));
+    auto window=m_inputDomain.reserve(opened,deadline,executionInputKindsLocked(),std::move(interrupt));
     result.openedNs=opened;result.deadlineNs=window.inputs.deadlineNs;result.inputs=window.inputs;
     result.lease=std::move(window.lease);
     if(!result.lease || m_pendingEventIngress.load(std::memory_order_acquire) ||
        m_paused.load(std::memory_order_acquire) || m_stopRequested.load(std::memory_order_acquire) ||
-       m_ownerTaskPending.load(std::memory_order_acquire) || m_hasPendingDirty.load(std::memory_order_acquire)) {
+       m_ownerTaskPending.load(std::memory_order_acquire) || m_hasPendingDirty.load(std::memory_order_acquire) ||
+       observedAdvance!=m_advanceLimitGeneration.load(std::memory_order_acquire) ||
+       observedArtifact!=m_artifactIngressGeneration.load(std::memory_order_acquire)) {
         result.lease.close();result.inputs.closed=false;result.deadlineNs=opened;
     }
     return result;

@@ -990,3 +990,41 @@ global pronta. Em MSVC Release, `scheduler_input_domain`,
 `scheduler_prepared_inputs`, `scheduler_accepted_commit`,
 `scheduler_borrowed_access` e `scheduler_before_event` passaram apos a
 mudanca. Nao houve campanha de throughput nesta etapa.
+
+### Primeiro consumidor da janela no executor continuo ARM (R55, 2027-01-02)
+
+`reserveExecutionWindow()` agora prepara as entradas pela callback global da
+sessao e exige apenas fontes que precisam declarar estabilidade durante o
+quantum: NativeCpu, BorrowedMemory, AcceptedInputs quando ativo, Commands
+quando ativo e FlowControl quando ativo. Os callbacks internos de settle e
+ciclo de passo ficam protegidos pelo limite do proximo evento/passo ja
+intersectado na janela; exigir que esses callbacks tambem publicassem leases
+duplicava a mesma barreira e tornava a reserva normal impossivel.
+
+O executor `CheckedCpuScheduler` tenta reservar a janela no caminho continuo
+quando o provider oferece admissao MMIO. O horizonte e convertido em orcamento
+de ciclos ate estritamente antes do deadline. Leituras futuras continuam
+adiadas pela admissao, escritas futuras ficam staged e so sao commitadas em
+timestamps aceitos; a lease fecha antes de armar o proximo timer. Se a janela
+nao fecha ou nao comporta ao menos dois ciclos, o caminho antigo de uma
+instrucao permanece. Revogacao por evento espera a saida do lote; avisos de
+limite/artifact apenas marcam cancelamento e solicitam saida sem esperar,
+pois podem vir com locks de componente segurados. A reserva compara geracoes
+monotonicas de limite e artifact antes/depois de instalar a lease; um teste
+injeta ambos os avisos durante a avaliacao do limite e confirma recusa, fechando
+a corrida entre calcular o prazo e registrar a lease. A sessao registra `windowedBatches` e
+`windowedCycles` no diagnostico para a campanha medir se o lote realmente
+abriu.
+
+O teste hermetico do Scheduler agora combina callbacks de passo, entradas
+aceitas, comandos e flow control, sem cadastrar produtores artificiais para
+settle/StepBegin/StepCommit/StableStep; confirma preparacao, limite de evento,
+limite de passo e cancelamento concorrente. Em MSVC Release passaram os cinco
+testes Scheduler listados em R54, e o executavel `checked_cpu_continuous_test`
+compilou. Nao foi executado end-to-end porque este workspace nao tem a DLL do
+provider ARM usada pelo teste, portanto ainda nao ha evidencia de que o caminho
+continuo abriu lote no MCU real ou de qualquer ganho de throughput. As
+notificacoes de AdvanceLimit existentes podem ocorrer apos a atualizacao da
+fonte; precisam ser migradas para invalidacao antes da mutacao antes de
+considerar a revogacao globalmente linearizavel. Xtensa, AVR/SAM3X, FPGA, PLC,
+audio e graficos nao consomem esta janela.

@@ -77,18 +77,33 @@ static void executionLease() {
     next.lease.close();publisher.join();
     const auto current=domain.sample(5,90,InputDomain::bit(K::NativeCpu));
     CHECK(current.closed && current.deadlineNs==80);
+    CHECK(source.publish(5,100));std::atomic<unsigned> asyncInterrupts=0;
+    auto asynchronous=domain.reserve(5,90,InputDomain::bit(K::NativeCpu),[&]{asyncInterrupts.fetch_add(1,std::memory_order_release);});
+    domain.interruptLeases();
+    CHECK(asynchronous.lease.cancelled() && asyncInterrupts.load(std::memory_order_acquire)==1);
+    CHECK(!domain.reserve(5,90,InputDomain::bit(K::NativeCpu)).lease);
+    asynchronous.lease.close();
     ++scenarios;
 }
 static void schedulerExecutionWindow() {
     Scheduler scheduler(1,[]{return false;});
     auto cpu=scheduler.registerInputProducer(K::NativeCpu),memory=scheduler.registerInputProducer(K::BorrowedMemory),
-        settle=scheduler.registerInputProducer(K::Settle);
+        accepted=scheduler.registerInputProducer(K::AcceptedInputs),commands=scheduler.registerInputProducer(K::Commands),
+        flow=scheduler.registerInputProducer(K::FlowControl);
+    unsigned preparations=0;
+    scheduler.setAcceptedInputsCallback([](uint64_t){});
+    scheduler.setCommandDrainCallback([]{});scheduler.setCommandPendingCallback([]{return false;});
+    scheduler.setFlowControlCallback([]{return true;});
+    scheduler.setTimeStepCallbacks([](uint64_t,uint64_t){},[](uint64_t,uint64_t,bool){return Scheduler::TimeStepDecision{};});
+    scheduler.setStableStepCallback([](uint64_t){});
+    scheduler.setSpeculationInputsCallback([&](uint64_t at){
+        ++preparations;CHECK(cpu.publish(at,UINT64_MAX) && memory.publish(at,UINT64_MAX) &&
+            accepted.publish(at,UINT64_MAX) && commands.publish(at,UINT64_MAX) && flow.publish(at,UINT64_MAX));
+    });
     auto quiet=Scheduler::makeTimer([]{}),probe=Scheduler::makeSettledTimer([&]{
-        CHECK(!scheduler.reserveExecutionWindow(100));
-        CHECK(cpu.publish(0,100) && memory.publish(0,100) && settle.publish(0,100));
         std::atomic<unsigned> interrupts=0;
         auto window=scheduler.reserveExecutionWindow(100,[&]{interrupts.fetch_add(1,std::memory_order_release);});
-        CHECK(window && window.openedNs==0 && window.deadlineNs==50 && window.inputs.closed);
+        CHECK(window && window.openedNs==0 && window.deadlineNs==50 && window.inputs.closed && preparations==1);
         auto ingress=Scheduler::makeTimer([]{});std::atomic<bool> finished=false;
         std::thread writer([&]{scheduler.setTimer(ingress,25,LockstepSync::Quiet,1);finished.store(true,std::memory_order_release);});
         while(!window.lease.cancelled())std::this_thread::yield();
@@ -97,7 +112,7 @@ static void schedulerExecutionWindow() {
         window.lease.close();writer.join();CHECK(finished.load(std::memory_order_acquire));
         scheduler.setMaximumTimeStepNs(20);
         auto next=scheduler.reserveExecutionWindow(100);
-        CHECK(next && next.deadlineNs==20);next.lease.close();
+        CHECK(next && next.deadlineNs==20 && preparations==2);next.lease.close();
     });
     scheduler.setTimer(quiet,50,LockstepSync::Quiet,1);scheduler.setTimer(probe,0,LockstepSync::Soft,1);
     scheduler.runUntil(100);++scenarios;
@@ -123,6 +138,16 @@ static void schedulerLimitWindow() {
     Scheduler blocked(1,[]{return false;});blocked.setFlowControlCallback([]{return false;});
     auto refusedWindow=Scheduler::makeSettledTimer([&]{CHECK(!blocked.reserveExecutionWindow(100));});
     blocked.setTimer(refusedWindow,0,LockstepSync::Soft,1);blocked.runUntil(0);
+
+    Scheduler ingressRace(1,[]{return false;});
+    auto raceCpu=ingressRace.registerInputProducer(K::NativeCpu),raceMemory=ingressRace.registerInputProducer(K::BorrowedMemory);
+    ingressRace.setExactAdvanceLimitCallback([&]{ingressRace.notifyAdvanceLimitChanged();ingressRace.notifyArtifactNews();return std::optional<uint64_t>{};});
+    auto raceProbe=Scheduler::makeSettledTimer([&]{
+        CHECK(raceCpu.publish(0,100) && raceMemory.publish(0,100));
+        const auto raced=ingressRace.reserveExecutionWindow(100);
+        CHECK(!raced && !raced.inputs.closed && raced.deadlineNs==0);
+    });
+    ingressRace.setTimer(raceProbe,0,LockstepSync::Soft,1);ingressRace.runUntil(0);
     ++scenarios;
 }
 static void scenario(const std::string& mode) {

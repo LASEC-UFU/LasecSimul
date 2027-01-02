@@ -36,6 +36,9 @@ public:
         std::function<void(uint64_t)> afterAdvance;
         std::function<bool()> boundaryPending;
         std::function<void(uint32_t,uint64_t)> acceptedInterrupt{};
+        // Optional backend-owned inputs that are not published by the
+        // SimulationSession-wide preparation callback.
+        std::function<void(uint64_t)> prepareWindow{};
     };
     struct Result {
         int status=0;
@@ -44,6 +47,7 @@ public:
         LqStop stop=LQ_STOP_BUDGET;
         int nativeService=0;
         uint64_t cycles=0,instructions=0;
+        uint64_t windowedBatches=0,windowedCycles=0;
         uint64_t rejoins=0; // completed global time adopted after native sleep
         uint64_t nativeRetries=0; // zero-unit, no-I/O EXITs retained in the same logical turn
         uint64_t profiledRunCalls=0,profiledRunNanoseconds=0,profiledAdmissionNanoseconds=0;
@@ -143,6 +147,7 @@ private:
     // Opt-in for the existing discrete-input contract only. Continuous boards
     // still need a producer/solver reservation before they can run ahead.
     bool m_discreteAdmission=false;
+    bool m_windowedBatch=false; // live only while a globally reserved CPU quantum is executing
     bool m_atomicAdmission=false,m_admissionRevisionValid=false;
     uint64_t m_admissionGeneration=0,m_admissionRevision=0;
     std::vector<StagedWrite> m_stagedWrites; // future MMIO commits wait for instruction retirement

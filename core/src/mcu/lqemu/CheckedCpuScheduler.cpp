@@ -85,7 +85,7 @@ CheckedCpuSession::Callbacks CheckedCpuScheduler::callbacks()
             if(cycle<m_result.cycles)throw std::runtime_error("MMIO cycle precedes its grant");
             const uint64_t ns=edgeNs(cycle-m_result.cycles+1);
             auto action=[this,a,v,s,ns]{m_board.write(a,v,s,ns);};
-            if(m_discreteAdmission && ns>m_scheduler.nowNs())m_stagedWrites.push_back({cycle,ns,std::move(action)});
+            if((m_discreteAdmission || m_windowedBatch) && ns>m_scheduler.nowNs())m_stagedWrites.push_back({cycle,ns,std::move(action)});
             else commit(ns,std::move(action));
             out.exit=true;
         }};
@@ -151,12 +151,12 @@ int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& pre
     status=prepare(m_cpu);if(status)return status;
     uint64_t cycles=1;status=m_cpu.cycles(cycles);if(status)return status;
     if(cycles)return -EINVAL;
+    m_atomicAdmission=m_cpu.supportsAtomicIoAdmissionRun();
     m_stepPlanning=m_cpu.supportsStepPlanning();
     const char* admission=std::getenv("LASECSIMUL_LQEMU_DISCRETE_ADMISSION");
     if(!m_continuous && !m_stepPlanning && admission && std::string_view(admission)=="1"){
         if(!m_cpu.supportsIoAdmission())return -ENOTSUP;
         m_discreteAdmission=true;
-        m_atomicAdmission=m_cpu.supportsAtomicIoAdmissionRun();
         m_admissionRevisionValid=false;
         initializeTimer(); // no timer is armed until start completes
     }
@@ -489,9 +489,10 @@ void CheckedCpuScheduler::step()
     // early at e.g. 12 MHz. Discrete admission excludes the entire event ns.
     const LqTime deadline=horizon>maximumNs?LQ_TIME_NEVER-1:static_cast<LqTime>((horizon-(m_discreteAdmission?1:0))*1000);
     if(m_continuous && now>maximumNs)throw std::overflow_error("checked CPU timeline exhausted");
-    // Continuous sources may change at every accepted solver step. Execute
-    // at most one instruction after its completion edge has been published;
-    // idle likewise never dispatches native time beyond accepted Core time.
+    // Continuous sources may change at every accepted solver step. The
+    // one-instruction path remains the fallback unless every active producer
+    // publishes a closed Scheduler window and the provider supports admitted
+    // MMIO; then the native quantum is bounded by that window.
     uint64_t budget=m_continuous?std::min<uint64_t>(1,lq_clock_budget(&m_clock,static_cast<LqTime>(now*1000))):
         std::min(m_maximum,(m_sleeping || m_discreteAdmission)?lq_clock_budget(&m_clock,deadline):lq_clock_budget_before(&m_clock,deadline));
     if(!budget){
@@ -499,7 +500,11 @@ void CheckedCpuScheduler::step()
         if(horizon>maximumNs)throw std::overflow_error("checked CPU timeline exhausted");
         arm(horizon);return;
     }
-    if(!plannedIdle){if(m_board.beforeRun)m_board.beforeRun(now);m_inputWakePending.store(false,std::memory_order_release);}
+    simulation::Scheduler::AcceptedExecutionWindow executionWindow{};
+    if(!plannedIdle){
+        if(m_board.beforeRun)m_board.beforeRun(now);
+        m_inputWakePending.store(false,std::memory_order_release);
+    }
     if(m_sleeping){
         LqCpuIdleResult idle{};const int status=m_cpu.idle(budget,idle);
         if(!status){account(idle.cycles,0,budget,m_epoch && idle.wakeup);sleeping(!idle.wakeup);m_wakeJoin=m_epoch && idle.wakeup;arm(edgeNs(0));return;}
@@ -526,16 +531,29 @@ void CheckedCpuScheduler::step()
         budget=std::min<uint64_t>(1,lq_clock_budget(&m_clock,static_cast<LqTime>(now*1000)));
         if(!budget){arm(std::min(horizon,edgeNs(1)));return;}
     }
+    if(!plannedIdle && m_continuous && m_cpu.supportsIoAdmission()){
+        if(m_board.prepareWindow)m_board.prepareWindow(now);
+        if(horizon>now && m_inputProducer)(void)m_inputProducer->publish(now,horizon);
+        executionWindow=m_scheduler.reserveExecutionWindow(horizon,[this]{(void)m_cpu.requestExit();});
+        if(executionWindow && executionWindow.deadlineNs>now){
+            const uint64_t exclusiveNs=executionWindow.deadlineNs-1;
+            if(exclusiveNs<=maximumNs){
+                const uint64_t admitted=std::min(m_maximum,lq_clock_budget(&m_clock,static_cast<LqTime>(exclusiveNs*1000)));
+                if(admitted>1){budget=admitted;m_windowedBatch=true;}
+            }
+        }
+        if(!m_windowedBatch)executionWindow.lease.close();
+    }
     LqCpuCheckedRun run{};LqCpuIoAdmissionState admission{};int status;
     for(;;){
         m_mmioThisRun=false;
         const bool profile=m_scheduler.profilingEnabled();
         const auto admittedStart=profile?std::chrono::steady_clock::now():std::chrono::steady_clock::time_point{};
         const auto nativeBefore=m_result.profiledRunNanoseconds;
-        status=m_discreteAdmission?runAdmitted(budget,run,admission):runNative(budget,run);
+        status=(m_discreteAdmission || m_windowedBatch)?runAdmitted(budget,run,admission):runNative(budget,run);
         if(profile && !run.result.cycles && !run.result.instructions)
             m_profiledZeroUnitRuns.fetch_add(1,std::memory_order_relaxed);
-        if(profile && m_discreteAdmission){
+        if(profile && (m_discreteAdmission || m_windowedBatch)){
             const auto elapsed=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-admittedStart).count();
             const auto total=elapsed>0?static_cast<uint64_t>(elapsed):0;
             const auto native=m_result.profiledRunNanoseconds-nativeBefore;
@@ -544,8 +562,13 @@ void CheckedCpuScheduler::step()
                 m_profiledAdmissionNanoseconds.store(m_result.profiledAdmissionNanoseconds,std::memory_order_relaxed);
             }
         }
-        if(status<0){settleStagedWrites(admission,true);fail(status);complete();return;}
+        if(status<0){settleStagedWrites(admission,true);m_windowedBatch=false;executionWindow.lease.close();fail(status);complete();return;}
         account(run.result.cycles,run.result.instructions,budget);
+        if(m_windowedBatch && run.result.cycles){
+            if(m_result.windowedBatches!=UINT64_MAX)++m_result.windowedBatches;
+            m_result.windowedCycles=run.result.cycles>UINT64_MAX-m_result.windowedCycles?
+                UINT64_MAX:m_result.windowedCycles+run.result.cycles;
+        }
         const bool serviceFrontier=status==LQ_CPU_RUN_SERVICE && !run.has_stop && !run.result.cycles &&
             !run.result.instructions && !run.time_status;
         settleStagedWrites(admission,(status && !serviceFrontier) || (!run.has_stop && !serviceFrontier) ||
@@ -574,16 +597,18 @@ void CheckedCpuScheduler::step()
     if(run.has_stop)m_result.stop=run.result.stop;
     if(auto error=m_cpu.takeCallbackFailure())fail(-ECANCELED,error);
     else if(m_epoch && status==LQ_CPU_RUN_SERVICE && run.native_service==LQ_CPU_SERVICE_FRONTIER && !run.has_stop &&
-            !run.result.cycles && !run.result.instructions && !run.time_status){arm(now);return;}
+            !run.result.cycles && !run.result.instructions && !run.time_status){
+        m_windowedBatch=false;executionWindow.lease.close();arm(now);return;
+    }
     else if(status || !run.has_stop || run.time_status)fail(run.time_status?run.time_status:status?status:-EPROTO);
     else if(run.result.stop==LQ_STOP_SLEEP)sleeping(true);
     else if(run.result.stop!=LQ_STOP_EXIT && run.result.stop!=LQ_STOP_BUDGET)m_terminal=true;
-    if(m_discreteAdmission && (admission.flags&LQ_CPU_IO_ADMISSION_DEFERRED) && !m_terminal){
+    if((m_discreteAdmission || m_windowedBatch) && (admission.flags&LQ_CPU_IO_ADMISSION_DEFERRED) && !m_terminal){
         if(!run.has_stop || run.result.stop!=LQ_STOP_EXIT || m_mmioThisRun || admission.cycle!=m_result.cycles)
             throw std::runtime_error("checked deferred MMIO receipt diverged");
         // The denied instruction has not executed. Settle its completion
         // edge before allowing its read-to-clear/write effects to happen.
-        arm(edgeNs(1));return;
+        m_windowedBatch=false;executionWindow.lease.close();arm(edgeNs(1));return;
     }
     // The retained same-time pump normally observes no available cycle and
     // rearms at the next edge. Do not elide it when it can drain a commit,
@@ -596,8 +621,9 @@ void CheckedCpuScheduler::step()
     if(m_skipEmptyPump && m_continuous && (!m_epoch || m_epoch->participants.size()==1) && !m_terminal && !m_result.status &&
        !status && run.has_stop && run.result.cycles && run.result.stop==LQ_STOP_BUDGET &&
        completedEdge==now && m_scheduler.nextEventSnapshotNs()>now &&
-       (!m_board.boundaryPending || !m_board.boundaryPending()))arm(edgeNs(1));
-    else arm(completedEdge);
+       (!m_board.boundaryPending || !m_board.boundaryPending())){
+        m_windowedBatch=false;executionWindow.lease.close();arm(edgeNs(1));
+    } else {m_windowedBatch=false;executionWindow.lease.close();arm(completedEdge);}
 }
 void CheckedCpuScheduler::settleStagedWrites(const LqCpuIoAdmissionState& admission,bool failed)
 {
