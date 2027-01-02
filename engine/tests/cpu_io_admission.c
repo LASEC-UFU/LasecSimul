@@ -116,8 +116,10 @@ int wmain(int argc,wchar_t **argv)
     if(lookup_admission){
         REQUIRE(!lookup_admission("unknown",LQ_CPU_IO_ADMISSION_API_VERSION) && !lookup_admission("tcg-arm",LQ_CPU_IO_ADMISSION_API_VERSION+1));
         admission_api=lookup_admission(shared?"tcg-arm-service":"tcg-arm",LQ_CPU_IO_ADMISSION_API_VERSION);
-        REQUIRE(admission_api && admission_api->api_version==LQ_CPU_IO_ADMISSION_API_VERSION && admission_api->struct_size>=sizeof(*admission_api) && !admission_api->reserved && admission_api->get && admission_api->configure);
-        gate=public_gate;
+        // Legacy providers may export this symbol but return an older ABI.
+        // Keep them usable as the no-admission reference control.
+        if(admission_api && admission_api->api_version!=LQ_CPU_IO_ADMISSION_API_VERSION)admission_api=NULL;
+        if(admission_api){REQUIRE(admission_api->struct_size>=sizeof(*admission_api) && !admission_api->reserved && admission_api->get && admission_api->configure);gate=public_gate;}
     }
     REQUIRE(mode==0 || gate);
     LqCpuHost host={NULL,read_mmio,write_mmio};LqCpuCreateInfo info={LQ_CPU_CHECKED_API_VERSION,"cortex-m4f",descriptor,(size_t)length};

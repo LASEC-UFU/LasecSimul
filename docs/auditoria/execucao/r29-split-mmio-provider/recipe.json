@@ -1,0 +1,33 @@
+{
+  "kind": "per-instance-io-admission-v2-checkpoint-composed",
+  "parentNativeReportSha256": "0648e7e818d3b92e9305e646921b44a195a4eef9df0b311932138888e128f0b7",
+  "sourceHashes": {
+    "engine/cpu/tcg/host_io.c": "e63d6e587d3b0a46b2d471c1d73a1cb110a7ca383289a1edde75964707e6f062",
+    "engine/cpu/tcg/arm_instance.c": "d356f9645b1b57339518351528cd5071218550f5c3334c58eda22aeac2afc622",
+    "engine/cpu/tcg/arm_engine.c": "a932821c7dbcb20af2faae0ef3a49497d6d752a5094a4b7ba4f0639341ddbf98",
+    "engine/cpu/tcg/arm_snapshot.c": "e057dbef9ddd687e82f481c18cccf0adfcaca03c44d37fc16b3bfb04335d0984",
+    "engine/cpu/tcg/arm_service_cpu.inc": "03f001b3853c9e0bdb3be31a94f031f598fe098ebd27d0128344be047be5a59b",
+    "engine/cpu/tcg/io_admission.h": "9eef97fdcf7dc6f8620e8236587ab09483c44db2718782f2707e02b40da59a4f",
+    "engine/cpu/tcg/io_admission.inc": "8d21825c1b2154d08de0f9298449d12bc40eafe78707b157067ea640a132b907",
+    "engine/cpu/tcg/arm_io_admission.h": "31a6ba099b1dca44c31d0185814b2c85fdb344dbb6983fca3c1dbf9c6f987538",
+    "engine/cpu/tcg/arm_checkpoint.inc": "80becc857d15380eb9675d73c9c24755bd43eb1257878f01de863d58486502e2",
+    "engine/cpu/tcg/arm_checkpoint_api.inc": "9fb38a72a75a03d78a82f6b030b00aa95e76406b48ff6acaef47f4847b19a175",
+    "engine/cpu/tcg/arm_checkpoint_api.h": "d22a4fd3f87e4aec54c573b5211ac318e1a35fb4f3053e23a3694fc091a5b8b5",
+    "engine/cpu/tcg/arm_checkpoint_engine.inc": "f2f106639a036f82ddc177a57518c4ea6126580b765c80cb5d7f429610d70e6c",
+    "engine/cpu/tcg/arm_checkpoint.h": "b72f7de4e69111a74ef84bb390f77f5bb7a0a45ada5965ed135643a93e2c3880",
+    "engine/cpu/tcg/arm_checkpoint_memory.inc": "6d28952341fb75c101ac89ca25ee7f31d210de295b6ae2eb545e9e3fb6514726",
+    "engine/cpu/tcg/arm_checkpoint_ptimer.inc": "4330237b0cf8a1b18e0a11d70d49ea1e7294229af95fbdc419e693c84fbb1c86",
+    "engine/cpu/tcg/arm_snapshot_irq.inc": "1880f9ca4d41b41ef694cf19d358e6b2d80061b4eab33f2190f0b05f08bdd3e9",
+    "engine/cpu/tcg/arm_snapshot_internal.h": "1c72c2490affbd2ea831caa423f30221b0264fd43661e9196f131f6823b0ee19",
+    "engine/cpu/tcg/arm_snapshot_state.h": "f780ef41dca05dd532e9d4bb82393af9505a40f2ab6ce266bf955f888be23aaf",
+    "engine/cpu/tcg/direct_checkpoint_capture.h": "63cd4de07c2a170923b5fbc4aa3824e1e58e3292a59653f2ba6394cef56bc1da",
+    "engine/cpu/tcg/direct_checkpoint_capture.inc": "589103f11c19c85bec35a1071521498098780174601a9e886b21598f3ad99f2b",
+    "engine/cpu/tcg/direct_checkpoint_irq.inc": "d8aab43570a657b187f4fd93412a9103881f079e2ed986610ca89d4a434cb37c",
+    "engine/cpu/tcg/direct_checkpoint_ptimer.inc": "d9eb5c04e4c0150081b5e9e5e4c21198bff1046bcafda94498dea9ba5f89048e",
+    "engine/cpu/tcg/clock_reservation.h": "6ceb13f5dd651a34cc70449de22aab3bb64b94e62058dc999990e15d7283d780",
+    "engine/cpu/include/lqemu/cpu_checkpoint.h": "b0f07b72ff08076f625da0f55a7162c75055127d302ca77033af2718c6dea17c",
+    "engine/cpu/include/lqemu/cpu_io_admission.h": "1510a7e8de38dae0274ac8704587d13eb8a5efaafacd803dedba13a884c0d7e9",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r29-split-mmio-provider\\overlay\\native\\ptimer-composed.c": "2bdfeb13dc67a88d4a92bdfcbf1ac21f3aee7a8060b45552093ef0cae2f032a1",
+    "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r29-split-mmio-provider\\overlay\\native\\nvic-composed.c": "d5e08348b6fa8ea70b3d876ef210c868c5b0c3715be836864a7bc944229bee7d"
+  }
+}

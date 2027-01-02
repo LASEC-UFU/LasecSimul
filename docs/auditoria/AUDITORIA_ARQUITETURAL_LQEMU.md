@@ -737,3 +737,59 @@ Como ajuste de ferramenta, `pin_io_admission_exports.py` e
 admissao ja existe no provider pai, em vez de assumir que ela sempre sera um
 export novo. Isso corrige uma premissa antiga da ferramenta, mas nao contorna
 o bloqueio de link descrito acima.
+
+### Correcao do gate R32 e composicao completa do provider (R33, 2027-01-02)
+
+A conclusao R32 de que `direct_checkpoint_capture.h` nao estava no checkout
+estava errada. O header e as fontes de checkpoint estao versionados. O erro
+real era o overlay R31 recompilar unidades base sem recompor os includes e
+owners experimentais de checkpoint que a receita congelada usava. O R32
+continua valido quanto ao link quebrado daquele overlay, mas nao quanto a
+ausencia da fonte.
+
+`build_io_admission.py` agora recompõe os owners de instancia, engine,
+snapshot, NVIC e ptimer e registra os fechamentos e hashes. O provider foi
+linkado preservando 716 dos 722 objetos da receita R15 e todos os 205 exports
+do pai. O provider v2 resultante tem SHA-256
+`026773e7cdc4c3369d3a953a17f27d6907f484cad1170dbf10aac642694657ab`.
+O relatorio verificavel fica em
+`execucao/r29-split-mmio-provider/report.json` e
+`execucao/r29-split-mmio-provider/native-report.json`.
+
+A matriz `execucao/r31-io-admission-v2-matrix/report.json` passou 96 processos:
+duas frequencias, oito variantes de firmware, backends exclusive/service e
+referencia legada, admissao desabilitada e habilitada. A referencia v1 e
+tratada como controle sem a capability v2. A sessao checked com staging v2
+passou no firmware sintetico a 16 MHz: escrita em 188 ns, leitura em 250 ns e
+eco em 313 ns, com IRQ diferida, encerramento e leases retirados. O firmware
+externo que falhou antes usa escrita byte num fixture sem capability subword;
+esse caso nao valida staging e nao foi contado como falha do contrato v2.
+
+### Campanha pareada do staging MMIO v2 (R34, 2027-01-02)
+
+Foram executadas sete rodadas de 500 ms virtuais em cada frequencia com o
+mesmo Core, provider, clock, fixture e afinidade. Em 100 kHz, a configuracao
+de producao mediu mediana `0,25338x` (faixa `0,23358x–0,25949x`) e a variante
+com limites separados e staging por instrucao mediu `0,60156x`
+(`0,58232x–0,61244x`), ganho relativo de `2,37x`. Em 10 kHz, as medianas
+foram `2,56328x` e `5,76367x` (`2,25x` relativo); em 1 kHz, `21,58988x` e
+`36,79555x` (`1,70x` relativo). Cada rodada de 100 kHz processou 50.000 IRQs
+no intervalo virtual de 500 ms.
+
+No perfil de diagnostico de 100 kHz, as chamadas nativas cairam de 600.000
+para 100.000 e o tempo nativo de 702,4 ms para 250,1 ms; o custo medido de
+admissao foi 41,3 ms, contra 98,1 ms de settle na producao. O ganho de
+chamadas Core/native foi preservado pela versao v2, sem read receipts futuros
+nesse fixture. A mediana de `0,60156x` ainda fica abaixo do tempo real e muito
+abaixo de `3,00x`; a variante segue experimental e o aceite global nao esta
+fechado. Dados completos: `execucao/r33-split-mmio-full/report.json` e
+`execucao/r34-split-mmio-production-full/report.json`.
+
+O gargalo restante a atacar e a propria passagem nativa por janela curta:
+mesmo com seis instrucoes medias por `run`, o caminho v2 fez 100.000 chamadas
+e consumiu cerca de 250 ms de CPU nativa para 500 ms virtuais. Uma proxima
+otimizacao precisa reduzir trabalho por fronteira com um request nativo
+combinado de configuracao/admissao/execucao/recibo, mantendo limite de leitura,
+staging atomico de escrita, IRQ e timestamp aceito. Isso ainda precisa ser
+provado contra os mesmos traces e contra revogacao concorrente antes de ser
+generalizado a Xtensa, AVR/SAM3X, FPGA, PLC/CLP, audio e graficos.
