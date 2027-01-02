@@ -433,10 +433,10 @@ fechada.
 
 A sessao ainda cria todo MCU checked com `Inputs::Continuous` em
 `McuComponentChecked.cpp`. Nesse modo, `CheckedCpuScheduler::step()` limita o
-grant a uma unidade. O callback checked de `McuComponentChecked` agora permite
-leitura futura apenas com preview puro e recibo de commit; escrita futura
-continua recusada pelo callback da placa, que exige
-`Scheduler::nowNs()==at`. Os testes `CheckedCpuContinuousTest` e
+grant a uma unidade. O callback checked de `McuComponentChecked` permite
+leitura futura apenas com preview puro e recibo de commit. Escritas futuras
+sao enfileiradas pelo `CheckedCpuScheduler` e chegam ao callback da placa no
+instante aceito (`Scheduler::nowNs()==at`). Os testes `CheckedCpuContinuousTest` e
 `CheckedAvrSchedulerTest` validam essa ordem entre settle, leitura, escrita,
 IRQ e ciclo.
 
@@ -561,7 +561,36 @@ modo de sessao atual. O firmware chama `HAL_GPIO_ReadPin`, mas o grant de uma
 unidade evita que seu timestamp fique a frente de `now`; o callback concreto
 ainda nao foi exercitado end-to-end com lookahead. O recibo resolve a
 seguranca daquela leitura quando usado, mas nao abre batching. Escritas
-futuras seguem recusadas, e GPIO/FLASH/PWR sao os unicos previews STM32
-exercitados aqui. O proximo trabalho deve habilitar o lote ao horizonte global
+futuras ja tem staging por acesso no scheduler; ainda falta prova end-to-end
+de que o commit futuro foi exercitado, e GPIO/FLASH/PWR sao os unicos previews
+STM32 exercitados aqui. O proximo trabalho deve habilitar o lote ao horizonte global
 reservado e provar um recibo concreto positivo, sem inferir seguranca de
 preview MMIO como estabilidade de solver/sinais.
+
+### MCU ainda fora da barreira AcceptedStepParticipant (R27, 2027-01-02)
+
+A fronteira comum do Core nao inclui o MCU checked. Em
+`SimulationSession.cpp`, `m_acceptedStepParticipants` e populado por
+`dynamic_cast<simulation::AcceptedStepParticipant*>`; `FpgaComponent` declara
+e implementa essa interface. Os scans PLC fazem uma rodada propria de
+request/collect/publication. `McuComponent` nao implementa o contrato e seu
+`CheckedCpuScheduler` continua sendo armado como timer settled, com grant de
+uma unidade no modo `Inputs::Continuous`.
+
+A barreira FPGA/PLC prepara e publica respostas de processos externos em um
+passo aceito, mas nao constitui por si uma reserva de entradas para a CPU MCU.
+Para incluir MCU, a preparacao precisa limitar ciclos ao horizonte compartilhado
+de `AcceptedInputs`, solver, comandos, observadores e eventos; MMIO de leitura
+futura precisa de preview e recibo. Escritas ja sao enfileiradas por acesso,
+mas o lote precisa provar que essa fila, IRQ e DMA preservam staging e ordem
+ate o commit. Cancelamento e falha entre request,
+collect e prepare precisam impedir publicacao parcial entre plataformas.
+
+Esse e o proximo gate de implementacao: integrar o driver MCU a uma fronteira
+de preparacao/commit que preserve o relogio virtual e forneca lease de entradas
+a todos os produtores participantes. O caminho nao pode depender do contrato
+experimental de checkpoint existente. A prova inicial deve medir chamadas do
+TCG e throughput IRQ100k, manter os traces observaveis identicos e exercitar
+MMIO futuro positivo/negativo, IRQ, DMA, cancelamento e erro; somente depois a
+mesma fronteira pode ser habilitada para Xtensa, AVR/SAM3X e os demais
+consumidores globais.
