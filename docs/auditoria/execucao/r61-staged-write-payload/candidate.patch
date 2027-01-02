@@ -1,0 +1,65 @@
+diff --git a/core/src/mcu/lqemu/CheckedCpuScheduler.cpp b/core/src/mcu/lqemu/CheckedCpuScheduler.cpp
+index a3716252a..a5d6455f4 100644
+--- a/core/src/mcu/lqemu/CheckedCpuScheduler.cpp
++++ b/core/src/mcu/lqemu/CheckedCpuScheduler.cpp
+@@ -84,9 +84,8 @@ CheckedCpuSession::Callbacks CheckedCpuScheduler::callbacks()
+             m_mmioThisRun=true;
+             if(cycle<m_result.cycles)throw std::runtime_error("MMIO cycle precedes its grant");
+             const uint64_t ns=edgeNs(cycle-m_result.cycles+1);
+-            auto action=[this,a,v,s,ns]{m_board.write(a,v,s,ns);};
+-            if((m_discreteAdmission || m_windowedBatch) && ns>m_scheduler.nowNs())m_stagedWrites.push_back({cycle,ns,std::move(action)});
+-            else commit(ns,std::move(action),CommitKind::MmioWrite);
++            if((m_discreteAdmission || m_windowedBatch) && ns>m_scheduler.nowNs())m_stagedWrites.push_back({cycle,ns,a,v,s});
++            else commit(ns,[this,a,v,s,ns]{m_board.write(a,v,s,ns);},CommitKind::MmioWrite);
+             out.exit=true;
+         }};
+ }
+@@ -678,11 +677,26 @@ void CheckedCpuScheduler::settleStagedWrites(const LqCpuIoAdmissionState& admiss
+         // A deferred access restores its complete guest instruction. Discard
+         // every staged write from that same cycle before the instruction retries.
+         if((admission.flags&LQ_CPU_IO_ADMISSION_DEFERRED) && current->cycle==admission.cycle)continue;
+-        if(current->cycle<m_result.cycles){commit(current->ns,std::move(current->action),CommitKind::StagedWrite);continue;}
++        if(current->cycle<m_result.cycles){commitStagedWrite(*current);continue;}
+         if(next!=current)*next=std::move(*current);++next;
+     }
+     m_stagedWrites.erase(next,m_stagedWrites.end());
+ }
++void CheckedCpuScheduler::commitStagedWrite(const StagedWrite& write)
++{
++    if(m_scheduler.profilingEnabled()){
++        m_profiledScheduledCommits.fetch_add(1,std::memory_order_relaxed);
++        m_profiledStagedWriteCommits.fetch_add(1,std::memory_order_relaxed);
++    }
++    const auto live=std::weak_ptr<std::atomic<bool>>(m_live);
++    const uint64_t ns=write.ns;
++    const auto address=write.address,value=write.value;
++    const auto size=write.size;
++    m_scheduler.scheduleAt(ns,[this,live,address,value,size,ns]{
++        const auto state=live.lock();if(!state || !state->load(std::memory_order_acquire))return;
++        try{m_board.write(address,value,size,ns);}catch(...){fail(-ECANCELED,std::current_exception());}
++    });
++}
+ int CheckedCpuScheduler::runAdmitted(uint64_t budget,LqCpuCheckedRun& run,LqCpuIoAdmissionState& report)
+ {
+     const auto now=m_scheduler.nowNs();
+diff --git a/core/src/mcu/lqemu/CheckedCpuScheduler.hpp b/core/src/mcu/lqemu/CheckedCpuScheduler.hpp
+index 95c4c4a1d..de4b77a7d 100644
+--- a/core/src/mcu/lqemu/CheckedCpuScheduler.hpp
++++ b/core/src/mcu/lqemu/CheckedCpuScheduler.hpp
+@@ -159,7 +159,7 @@ public:
+     }
+ private:
+     enum class CommitKind : uint8_t { MmioRead, MmioWrite, AfterAdvance, StagedWrite };
+-    struct StagedWrite { uint64_t cycle,ns; std::function<void()> action; };
++    struct StagedWrite { uint64_t cycle,ns; uint32_t address,value; unsigned size; };
+     simulation::Scheduler& m_scheduler;
+     Board m_board;
+     Stopped m_stopped;
+@@ -223,6 +223,7 @@ private:
+     void stepPlanned();
+     int runAdmitted(uint64_t budget,LqCpuCheckedRun&,LqCpuIoAdmissionState&);
+     void settleStagedWrites(const LqCpuIoAdmissionState&,bool failed);
++    void commitStagedWrite(const StagedWrite&);
+     void account(uint64_t cycles,uint64_t instructions,uint64_t budget,bool wakeJoin=false);
+     void complete();
+     void fail(int status,std::exception_ptr error={});

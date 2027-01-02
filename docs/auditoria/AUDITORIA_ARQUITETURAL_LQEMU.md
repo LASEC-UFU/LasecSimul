@@ -1189,3 +1189,18 @@ O proximo corte lucrativo e reduzir custo por commit staged no Core mantendo o
 instante e a ordem de cada escrita; nao e seguro juntar callbacks apenas por
 terem timestamps iguais, pois sua posicao FIFO perante outros eventos faz parte
 da semantica. O detalhamento e os contadores estao no `report.json` de R60.
+
+### R61 — payload compacto de escrita staged sem ganho confirmado
+
+Foi comparada por 21 pares alternados uma variante que guardava campos de
+escrita no lugar de `std::function` ate o commit, preservando o callback FIFO
+no Scheduler. Sem profiling, baseline mediano `0,37494x`, candidato `0,33856x`,
+razao pareada mediana `0,97688x` (-2,31%), bootstrap 95%
+`0,96665x..1,01267x`. A alteracao foi retirada; nao demonstrou ganho e nao foi
+promovida. Logs, patch exato e verificador: [R61 staged-write payload](execucao/r61-staged-write-payload/README.md).
+
+Isso descarta reduzir apenas o payload C++ como proximo corte de throughput.
+A medicao R60 continua apontando um handoff de escrita staged por IRQ. A proxima
+hipotese precisa reduzir o custo real do evento no Core ou a quantidade de
+handoffs mantendo FIFO e timestamps; a campanha anterior nao justifica coalescer
+callbacks com timestamps iguais.

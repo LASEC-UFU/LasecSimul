@@ -1,0 +1,67 @@
+{
+  "environment": {
+    "clock": "rational",
+    "idleHorizon": "1",
+    "skipEmptyPump": "1",
+    "durationMs": 500,
+    "warmupMs": 100,
+    "irqHz": 100000,
+    "ownerCpu": 4,
+    "requestedFactor": "Livre",
+    "profiling": false,
+    "pairs": 21
+  },
+  "baselineCommit": "5995fe53e",
+  "files": [
+    {
+      "path": "engine/tests/core_checked_irq_bench.cpp",
+      "sha256": "00c8d3c4fac4dc41ce0e002c10b80290e354ffc2cd1530a132bfec7c08c06aa1"
+    },
+    {
+      "path": "docs/auditoria/execucao/r60-window-cap-profile/README.md",
+      "sha256": "22d49dd5f90551aabba5de2b190f08d15a9e506d167eddd8abdbe7289ae9f644"
+    },
+    {
+      "path": "docs/auditoria/execucao/r60-window-cap-profile/verify.py",
+      "sha256": "68b38b41c13b70baf1304edb988f3bf25e7600be6169f65914f2a34e40b80701"
+    },
+    {
+      "path": "docs/auditoria/execucao/r61-staged-write-payload/candidate.patch",
+      "sha256": "6e11049a00b2507184d2129135930409879f867e659c2ec3cacac482a516df9e"
+    },
+    {
+      "path": "docs/auditoria/execucao/r61-staged-write-payload/build-command.txt",
+      "sha256": "f99cdd394b6531cfc95bf0a18bbc272d3bf74c3cce4a2c4cae5ef899078373fd"
+    },
+    {
+      "path": "docs/auditoria/execucao/r61-staged-write-payload/campaign.py",
+      "sha256": "752a60297b8e4ad5ffb480d14e4a9851c17a14d95ac1d4cb63da3ea94fbc2838"
+    },
+    {
+      "path": "docs/auditoria/execucao/r61-staged-write-payload/campaign-more.py",
+      "sha256": "f8fcb6355d95bda73ecd470981c0f168ae915045a4054b0dc041532cdc24d064"
+    }
+  ],
+  "externalFiles": [
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r60-window-cap-profile\\benchmark.exe",
+      "sha256": "0ec702353e08920908a2d57011e9d509fee338cd047ee6354de596473b1176d4"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r61-staged-write-payload\\benchmark.exe",
+      "sha256": "54df03a8dc38e9e046013451d3f493c15729901bd6bf91e4e314bac32c4e9e59"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r45-atomic-mmio-run\\lqemu-cpu-arm.dll",
+      "sha256": "df2cf2b7e7d46a8e12b12e10be3a9d8aad447b6b77fbe57a8d4c103175c49c29"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r59-current-core-irq100k\\f411.lqchip",
+      "sha256": "248ec5a1dca470dc1a3a734b2039058d013d440504b601ba650814a091823217"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r59-current-core-irq100k\\firmware-100k.elf",
+      "sha256": "662b9a2c8c014e639336f0a282d87b00eef58a125866cc96e3ab82f97c6067bb"
+    }
+  ]
+}

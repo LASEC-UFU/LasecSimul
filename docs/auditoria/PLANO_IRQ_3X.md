@@ -789,3 +789,14 @@ Isto liga um handoff callback por escrita/IRQ nesta fixture. O callback chega
 sem `componentIndex` (`UINT32_MAX`), logo a periferica de origem ainda precisa
 ser identificada. O caminho seguinte deve baixar o custo do commit staged sem
 mudar o FIFO de callbacks no mesmo timestamp.
+
+### R61 — tentativa de payload compacto retirada
+
+A variante R61 guardou dados de escrita staged ate o commit em vez de uma
+`std::function`, mas manteve um callback por escrita no Core. Em 21 pares
+alternados sem profiling, a razao pareada mediana foi `0,97688x` (-2,31%), com
+bootstrap 95% `0,96665x..1,01267x`; portanto nao houve ganho confirmado. A
+mudanca foi revertida. Proximo: reduzir o trabalho real de cada evento de
+publicacao ou encontrar agrupamento que prove FIFO/timestamp, sem promover um
+payload menor como substituto de throughput. Evidencia e patch avaliado em
+[R61](execucao/r61-staged-write-payload/README.md).
