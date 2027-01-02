@@ -497,7 +497,11 @@ public:
         { std::lock_guard<std::mutex> pacingLock(m_pacingMutex); }
         m_pacingWake.notify_all();
     }
-    void setMaximumTimeStepNs(uint64_t ns) { m_maximumTimeStepNs.store(ns, std::memory_order_relaxed); }
+    void setMaximumTimeStepNs(uint64_t ns) {
+        EventIngressGuard ingress(m_pendingEventIngress);
+        m_maximumTimeStepNs.store(ns,std::memory_order_relaxed);
+        m_inputDomain.interruptLeases();
+    }
     uint64_t maximumTimeStepNs() const { return m_maximumTimeStepNs.load(std::memory_order_relaxed); }
     void configureAdaptiveTimeStep(uint64_t initialNs, uint64_t minimumNs, bool adaptive) {
         m_currentTimeStepNs = initialNs;

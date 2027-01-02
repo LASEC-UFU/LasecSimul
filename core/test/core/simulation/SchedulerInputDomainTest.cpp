@@ -110,9 +110,13 @@ static void schedulerExecutionWindow() {
         while(!interrupts.load(std::memory_order_acquire))std::this_thread::yield();
         CHECK(interrupts.load(std::memory_order_acquire)==1 && !finished.load(std::memory_order_acquire));
         window.lease.close();writer.join();CHECK(finished.load(std::memory_order_acquire));
-        scheduler.setMaximumTimeStepNs(20);
-        auto next=scheduler.reserveExecutionWindow(100);
-        CHECK(next && next.deadlineNs==20 && preparations==2);next.lease.close();
+        auto next=scheduler.reserveExecutionWindow(100);CHECK(next && next.deadlineNs==25);
+        std::atomic<bool> limitFinished=false;
+        std::thread limitWriter([&]{scheduler.setMaximumTimeStepNs(20);limitFinished.store(true,std::memory_order_release);});
+        while(!next.lease.cancelled())std::this_thread::yield();
+        limitWriter.join();CHECK(limitFinished.load(std::memory_order_acquire));next.lease.close();
+        auto limited=scheduler.reserveExecutionWindow(100);
+        CHECK(limited && limited.deadlineNs==20 && preparations==3);limited.lease.close();
     });
     scheduler.setTimer(quiet,50,LockstepSync::Quiet,1);scheduler.setTimer(probe,0,LockstepSync::Soft,1);
     scheduler.runUntil(100);++scenarios;

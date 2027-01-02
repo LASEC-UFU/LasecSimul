@@ -3,9 +3,10 @@
 ## Alteracao
 
 O contador RAII de ingresso do Scheduler foi centralizado e agora cobre
-`setTimer`, as quatro APIs de agendamento, `markDirty` e `notifyCommandPending`.
-Com isso, uma reserva em andamento nao pode atravessar a publicacao de dirty ou
-a chegada de comando, e uma nova reserva nao pode abrir no meio do ingresso.
+`setTimer`, as quatro APIs de agendamento, `markDirty`, `notifyCommandPending`
+e a mudanca de `setMaximumTimeStepNs`. Com isso, uma reserva em andamento nao
+pode atravessar a publicacao de dirty, a chegada de comando ou um novo teto de
+passo, e uma nova reserva nao pode abrir no meio do ingresso.
 `markDirty` mantem seu caminho normal sem mutex do InputDomain quando nao ha
 lease ativa; com lease concorrente, o produtor interrompe/aguarda o executor
 antes de publicar a sujeira. O aviso de comando interrompe a lease sem bloquear
@@ -20,10 +21,10 @@ aceita antes da promocao global do executor futuro.
 ## Verificacao
 
 Em MSVC Release, `scheduler_input_domain_test` reconstruiu e passou (1/1).
-O caso novo tenta publicar dirty de uma thread externa durante lease ativa,
-verifica cancelamento/interrupcao e confirma que a publicacao aguarda o owner
-liberar o lease. A mesma suite preserva os casos de agendamento externo e
-eventos do owner dentro do horizonte.
+Os casos exercitam publicacao de dirty por thread externa, alteracao do teto de
+passo e agendamento de evento durante lease ativa; verificam cancelamento,
+interrupcao e que o ingresso que exige drain aguarda o owner. A mesma suite
+preserva eventos do owner dentro do horizonte.
 
 Nao foi executada campanha A/B nesta etapa. O caminho de dirty recebe duas
 operacoes atomicas para marcar ingresso/saida, uma leitura atomica de leases e
