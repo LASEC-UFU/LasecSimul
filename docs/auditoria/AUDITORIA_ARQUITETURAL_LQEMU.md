@@ -678,8 +678,15 @@ timestamps com a variante de producao. Logo, este resultado e evidencia de
 desempenho experimental, nao prova de equivalencia temporal ou de seguranca
 para produtores assincronos.
 
-O proximo gate e executar o teste de sessao/traces com o mesmo Scheduler e
-componente candidatos, incluindo escrita e leitura MMIO, IRQ e RAM em
-timestamps de fronteira; depois, estender a prova a revogacao de grants e a
-entradas externas concorrentes. Ate esses gates passarem, a variante permanece
-fora da producao e nao altera a decisao arquitetural global.
+O teste de sessao foi entao linkado contra os mesmos objetos candidatos e
+executado a 16 MHz. Ele nao alcancou a pausa esperada em 20 segundos e falhou
+no limite de espera do teste. A variante permite escrita MMIO futura, mas o
+contrato atual de admissao aplica um unico `allowed_cycle` a leituras e
+escritas. Assim, ela tambem admite uma leitura futura, embora o callback de
+leitura ainda nao tenha recibo de commit futuro. Isso impede aprovar esta
+variante e identifica o proximo trabalho: separar a fronteira de admissao de
+leitura e escrita no contrato experimental, manter leituras limitadas ao
+timestamp aceito, e somente entao repetir o teste integral de escrita/leitura,
+IRQ e RAM nos timestamps de fronteira. Depois ainda faltam revogacao de grants
+e entradas externas concorrentes. A variante permanece fora da producao e nao
+altera a decisao arquitetural global.
