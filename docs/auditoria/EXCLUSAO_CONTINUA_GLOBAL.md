@@ -221,3 +221,16 @@ fila de eventos e empates preservados. IRQ/MMIO/DMA/entradas devem interromper
 ou encerrar o lote no ciclo exato, e o handoff tem de ocorrer antes de qualquer
 mutacao externa. Sem essa primitiva de tempo aceito, aumentar `maximumCycles`
 ou trocar o modo continuo por discreto nao e uma otimizacao global correta.
+
+## Revalidacao da barreira comum (2027-01-01)
+
+Na arvore atual, os alvos `accepted_step_participant_test`,
+`plc_session_integration_test` e `fpga_component_real_ghdl_test` foram
+reconstruidos em Release; `ctest` passou 3/3, incluindo a integracao PLC e a
+fixture GHDL real. Isso revalida o contrato comum de preparo/coleta/publicacao
+ja adotado por FPGA e PLC. Nao e uma nova prova de throughput nem de execucao
+continua sem checkpoint: MCU ainda nao participa da barreira, e as plataformas
+de audio/graficos nao foram exercitadas por esta rodada. O proximo trabalho
+continua sendo implementar uma fronteira temporal futura comum que inclua
+produtores, eventos quiet, DMA/MMIO e efeitos staged, preservando o caminho
+por unidade quando algum participante nao concede uma janela segura.
