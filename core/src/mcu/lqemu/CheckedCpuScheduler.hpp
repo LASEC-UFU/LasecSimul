@@ -66,6 +66,8 @@ public:
         uint64_t windowExactCaps=0,windowConsumerCaps=0,windowProducerCaps=0;
         uint64_t windowQuietEventCaps=0;
         uint64_t windowEventTimers=0,windowEventCallbacks=0,windowAttributedCallbacks=0;
+        uint64_t windowScheduleAtCallbacks=0,windowScheduleAtInWindowCallbacks=0,windowScheduleEventCallbacks=0;
+        uint64_t windowUnlockedCallbacks=0,windowComponentCallbacks=0;
         uint64_t windowHardEvents=0,windowSoftEvents=0,windowAfterSettledEvents=0;
         uint64_t scheduledCommits=0;
         uint64_t mmioReadCommits=0,mmioWriteCommits=0,afterAdvanceCommits=0,stagedWriteCommits=0;
@@ -154,6 +156,11 @@ public:
                 m_profiledWindowEventTimers.load(std::memory_order_relaxed),
                 m_profiledWindowEventCallbacks.load(std::memory_order_relaxed),
                 m_profiledWindowAttributedCallbacks.load(std::memory_order_relaxed),
+                m_profiledWindowScheduleAtCallbacks.load(std::memory_order_relaxed),
+                m_profiledWindowScheduleAtInWindowCallbacks.load(std::memory_order_relaxed),
+                m_profiledWindowScheduleEventCallbacks.load(std::memory_order_relaxed),
+                m_profiledWindowUnlockedCallbacks.load(std::memory_order_relaxed),
+                m_profiledWindowComponentCallbacks.load(std::memory_order_relaxed),
                 m_profiledWindowHardEvents.load(std::memory_order_relaxed),
                 m_profiledWindowSoftEvents.load(std::memory_order_relaxed),
                 m_profiledWindowAfterSettledEvents.load(std::memory_order_relaxed),
@@ -236,6 +243,9 @@ private:
     bool m_profiledHasStagedWriteTimestamp=false;
     uint64_t m_profiledLastStagedWriteTimestamp=0;
     std::atomic<uint64_t> m_profiledWindowEventTimers{0},m_profiledWindowEventCallbacks{0};
+    std::atomic<uint64_t> m_profiledWindowScheduleAtCallbacks{0},m_profiledWindowScheduleAtInWindowCallbacks{0};
+    std::atomic<uint64_t> m_profiledWindowScheduleEventCallbacks{0},m_profiledWindowUnlockedCallbacks{0};
+    std::atomic<uint64_t> m_profiledWindowComponentCallbacks{0};
     std::atomic<uint64_t> m_profiledWindowAttributedCallbacks{0};
     std::atomic<uint64_t> m_profiledWindowHardEvents{0},m_profiledWindowSoftEvents{0},m_profiledWindowAfterSettledEvents{0};
     std::atomic<uint64_t> m_profiledScheduledCommits{0};

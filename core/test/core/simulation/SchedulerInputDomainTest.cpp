@@ -106,6 +106,7 @@ static void schedulerExecutionWindow() {
         CHECK(window && window.openedNs==0 && window.deadlineNs==50 && window.inputs.closed && preparations==1 &&
               scheduler.nextEventSnapshotNs()==50 && scheduler.nextEventIsTimerSnapshot() &&
               window.loudEventComponent==42 &&
+              window.loudEventOrigin==lasecsimul::simulation::EventQueue::Origin::ComponentCallback &&
               !window.loudEventIsTimer);
         auto ingress=Scheduler::makeTimer([]{});std::atomic<bool> finished=false;
         std::thread writer([&]{scheduler.setTimer(ingress,25,LockstepSync::Quiet,1);finished.store(true,std::memory_order_release);});

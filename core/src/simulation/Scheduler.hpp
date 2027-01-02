@@ -290,6 +290,7 @@ public:
         // Dirty component for a component event, or origin component for an
         // attributed callback; callback origin never dirties the component.
         uint32_t loudEventComponent=EventQueue::kNone;
+        EventQueue::Origin loudEventOrigin=EventQueue::Origin::ScheduleAt;
         bool loudEventIsTimer=false,loudEventIsHard=false,loudEventAfterSettled=false;
         explicit operator bool() const noexcept {return static_cast<bool>(lease) && !lease.cancelled();}
     };
@@ -630,7 +631,8 @@ public:
      * processNextEventLocked: unlock -> callback() -> lock), então ele pode chamar
      * `scheduleEvent`/`markDirty` normais sem medo -- só a ENFILEIRADA aqui precisa ser unlocked. */
     void scheduleEventUnlocked(uint64_t delayNs, EventCallback callback, LockstepSync sync = LockstepSync::Soft) {
-        pushEventLocked(m_nowNs + delayNs, kNoComponent, std::move(callback), sync);
+        pushEventLocked(m_nowNs + delayNs, kNoComponent, std::move(callback), sync,false,
+                        EventQueue::Origin::ScheduleEventUnlocked);
     }
 
     void start();
@@ -769,7 +771,7 @@ private:
     static constexpr uint64_t kLockstepMaxPacingLagNs = 1'000'000'000; // 1s
 
     void pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, LockstepSync sync,
-                         bool markComponentDirty=false);
+                         bool markComponentDirty=false,EventQueue::Origin origin=EventQueue::Origin::ScheduleAt);
     void publishQueueLocked() {
         if (m_queueRevision != UINT64_MAX) ++m_queueRevision;
         cancelSpeculationPoll();

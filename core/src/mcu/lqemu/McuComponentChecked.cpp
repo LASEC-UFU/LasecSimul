@@ -418,6 +418,11 @@ public:
         result+=" windowEventTimers="+std::to_string(profile.windowEventTimers)+
             " windowEventCallbacks="+std::to_string(profile.windowEventCallbacks)+
             " windowAttributedCallbacks="+std::to_string(profile.windowAttributedCallbacks)+
+            " windowScheduleAtCallbacks="+std::to_string(profile.windowScheduleAtCallbacks)+
+            " windowScheduleAtInWindowCallbacks="+std::to_string(profile.windowScheduleAtInWindowCallbacks)+
+            " windowScheduleEventCallbacks="+std::to_string(profile.windowScheduleEventCallbacks)+
+            " windowUnlockedCallbacks="+std::to_string(profile.windowUnlockedCallbacks)+
+            " windowComponentCallbacks="+std::to_string(profile.windowComponentCallbacks)+
             " windowHardEvents="+std::to_string(profile.windowHardEvents)+
             " windowSoftEvents="+std::to_string(profile.windowSoftEvents)+
             " windowAfterSettledEvents="+std::to_string(profile.windowAfterSettledEvents)+

@@ -78,9 +78,9 @@ bool hostHasSpareCores() {
 } // namespace
 
 void Scheduler::pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, LockstepSync sync,
-                                bool markComponentDirty) {
+                                bool markComponentDirty,EventQueue::Origin origin) {
     m_events.push(timeNs, componentIndex, std::move(callback), sync == LockstepSync::Hard,
-                  sync == LockstepSync::Quiet,markComponentDirty);
+                  sync == LockstepSync::Quiet,markComponentDirty,origin);
     publishQueueLocked();
 }
 
@@ -91,7 +91,7 @@ void Scheduler::scheduleAt(uint64_t timeNs, EventCallback callback, LockstepSync
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         if(ownerLease && timeNs>*ownerLease)throw std::logic_error("owner event exceeds accepted execution lease");
-        pushEventLocked(timeNs,kNoComponent,std::move(callback),sync);
+        pushEventLocked(timeNs,kNoComponent,std::move(callback),sync,false,EventQueue::Origin::ScheduleAt);
     }
     signalWorkAvailable();
     interruptSpeculation();
@@ -104,7 +104,7 @@ void Scheduler::scheduleAtFromComponent(uint64_t timeNs,uint32_t sourceComponent
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         if(ownerLease && timeNs>*ownerLease)throw std::logic_error("owner event exceeds accepted execution lease");
-        pushEventLocked(timeNs,sourceComponentIndex,std::move(callback),sync,false);
+        pushEventLocked(timeNs,sourceComponentIndex,std::move(callback),sync,false,EventQueue::Origin::ComponentCallback);
     }
     signalWorkAvailable();
     interruptSpeculation();
@@ -117,7 +117,7 @@ void Scheduler::scheduleAtInWindow(const InputDomain::Lease& lease,uint64_t time
     EventIngressGuard ingress(m_pendingEventIngress);
     {
         std::lock_guard<std::mutex> lock(m_mutex);
-        pushEventLocked(timeNs,kNoComponent,std::move(callback),sync);
+        pushEventLocked(timeNs,kNoComponent,std::move(callback),sync,false,EventQueue::Origin::ScheduleAtInWindow);
     }
     signalWorkAvailable();
     interruptSpeculation();
@@ -131,7 +131,7 @@ void Scheduler::scheduleAtInWindowFromComponent(const InputDomain::Lease& lease,
     EventIngressGuard ingress(m_pendingEventIngress);
     {
         std::lock_guard<std::mutex> lock(m_mutex);
-        pushEventLocked(timeNs,sourceComponentIndex,std::move(callback),sync,false);
+        pushEventLocked(timeNs,sourceComponentIndex,std::move(callback),sync,false,EventQueue::Origin::ComponentCallback);
     }
     signalWorkAvailable();
     interruptSpeculation();
@@ -144,7 +144,7 @@ void Scheduler::scheduleAt(uint64_t timeNs, uint32_t componentIndex, LockstepSyn
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         if(ownerLease && timeNs>*ownerLease)throw std::logic_error("owner event exceeds accepted execution lease");
-        pushEventLocked(timeNs, componentIndex, {}, sync,true);
+        pushEventLocked(timeNs, componentIndex, {}, sync,true,EventQueue::Origin::Component);
     }
     signalWorkAvailable();
     interruptSpeculation();
@@ -158,7 +158,7 @@ void Scheduler::scheduleEvent(uint64_t delayNs, uint32_t componentIndex, Lockste
         std::lock_guard<std::mutex> lock(m_mutex);
         const uint64_t timeNs=m_nowNs+delayNs;
         if(ownerLease && timeNs>*ownerLease)throw std::logic_error("owner event exceeds accepted execution lease");
-        pushEventLocked(timeNs, componentIndex, {}, sync,true);
+        pushEventLocked(timeNs, componentIndex, {}, sync,true,EventQueue::Origin::Component);
     }
     signalWorkAvailable();
     interruptSpeculation();
@@ -172,7 +172,7 @@ void Scheduler::scheduleEvent(uint64_t delayNs, EventCallback callback, Lockstep
         std::lock_guard<std::mutex> lock(m_mutex);
         const uint64_t timeNs=m_nowNs+delayNs;
         if(ownerLease && timeNs>*ownerLease)throw std::logic_error("owner event exceeds accepted execution lease");
-        pushEventLocked(timeNs, kNoComponent, std::move(callback), sync);
+        pushEventLocked(timeNs, kNoComponent, std::move(callback), sync,false,EventQueue::Origin::ScheduleEvent);
     }
     signalWorkAvailable();
     interruptSpeculation();
@@ -490,6 +490,7 @@ Scheduler::AcceptedExecutionWindow Scheduler::reserveExecutionWindow(uint64_t re
     const uint64_t queuedEvent=m_events.nextTimeNs();
     if(m_events.nextLoudTimeNs()<=requestedDeadlineNs){
         result.loudEventComponent=m_events.nextLoudComponentIndex();
+        result.loudEventOrigin=m_events.nextLoudOrigin();
         result.loudEventIsTimer=m_events.nextLoudIsTimer();
         result.loudEventIsHard=m_events.nextLoudIsHard();
         result.loudEventAfterSettled=m_events.nextLoudAfterSettled();

@@ -16,6 +16,10 @@ class EventQueue {
 public:
     using Callback = std::function<void()>;
     static constexpr uint32_t kNone = UINT32_MAX;
+    enum class Origin : uint8_t {
+        Timer, Component, ScheduleAt, ScheduleAtInWindow, ScheduleEvent,
+        ScheduleEventUnlocked, ComponentCallback
+    };
 
     /** Um despertar reutilizavel: o callback e' alocado uma vez e o dono so' troca o instante. Cabe no maximo uma
      * vez na fila. Quem o armou por ultimo e' quem tem a maior `version` (ver Scheduler::setTimer). */
@@ -39,6 +43,7 @@ public:
         // callback it records the origin only. markComponentDirty distinguishes the two.
         uint32_t componentIndex = kNone;
         bool markComponentDirty = false;
+        Origin origin = Origin::ScheduleAt;
         bool hard = false;
         bool quiet = false;           // nao alcanca entrada de MCU nenhuma (LockstepSync::Quiet)
         Callback callback;            // evento avulso
@@ -52,6 +57,7 @@ public:
     /** O proximo evento que pode chegar a uma entrada de MCU (todos menos os LockstepSync::Quiet). */
     uint64_t nextLoudTimeNs() const { return m_loud.keys.empty() ? UINT64_MAX : m_loud.keys.front().timeNs; }
     uint32_t nextLoudComponentIndex() const { return m_loud.keys.empty() ? kNone : m_slots[m_loud.keys.front().slot].event.componentIndex; }
+    Origin nextLoudOrigin() const { return m_loud.keys.empty() ? Origin::ScheduleAt : m_slots[m_loud.keys.front().slot].event.origin; }
     bool nextLoudIsTimer() const { return !m_loud.keys.empty() && m_slots[m_loud.keys.front().slot].event.timer != nullptr; }
     bool nextLoudIsHard() const { return !m_loud.keys.empty() && m_slots[m_loud.keys.front().slot].event.hard; }
     bool nextLoudAfterSettled() const {
@@ -70,8 +76,8 @@ public:
     std::shared_ptr<Timer> nextTimer() const { return m_slots[m_all.keys.front().slot].event.timer; }
 
     void push(uint64_t timeNs, uint32_t componentIndex, Callback callback, bool hard, bool quiet = false,
-              bool markComponentDirty=false) {
-        insert(Event{timeNs, componentIndex, markComponentDirty, hard, quiet && !hard, std::move(callback), nullptr});
+              bool markComponentDirty=false,Origin origin=Origin::ScheduleAt) {
+        insert(Event{timeNs, componentIndex, markComponentDirty, origin, hard, quiet && !hard, std::move(callback), nullptr});
     }
 
     /** Arma (ou rearma) o temporizador; `timeNs` UINT64_MAX o tira da fila. */
@@ -83,7 +89,7 @@ public:
             return;
         }
         if (slot == kNone) {
-            timer->m_slot = insert(Event{timeNs, kNone, false, hard, quiet, {}, timer});
+            timer->m_slot = insert(Event{timeNs, kNone, false, Origin::Timer, hard, quiet, {}, timer});
             return;
         }
         Slot& entry = m_slots[slot];

@@ -587,6 +587,14 @@ void CheckedCpuScheduler::step()
                 if(executionWindow.loudEventIsTimer)m_profiledWindowEventTimers.fetch_add(1,std::memory_order_relaxed);
                 else {
                     m_profiledWindowEventCallbacks.fetch_add(1,std::memory_order_relaxed);
+                    switch(executionWindow.loudEventOrigin){
+                    case simulation::EventQueue::Origin::ScheduleAt:m_profiledWindowScheduleAtCallbacks.fetch_add(1,std::memory_order_relaxed);break;
+                    case simulation::EventQueue::Origin::ScheduleAtInWindow:m_profiledWindowScheduleAtInWindowCallbacks.fetch_add(1,std::memory_order_relaxed);break;
+                    case simulation::EventQueue::Origin::ScheduleEvent:m_profiledWindowScheduleEventCallbacks.fetch_add(1,std::memory_order_relaxed);break;
+                    case simulation::EventQueue::Origin::ScheduleEventUnlocked:m_profiledWindowUnlockedCallbacks.fetch_add(1,std::memory_order_relaxed);break;
+                    case simulation::EventQueue::Origin::ComponentCallback:m_profiledWindowComponentCallbacks.fetch_add(1,std::memory_order_relaxed);break;
+                    default:break;
+                    }
                     if(executionWindow.loudEventComponent!=UINT32_MAX)
                         m_profiledWindowAttributedCallbacks.fetch_add(1,std::memory_order_relaxed);
                     m_profiledLastWindowCallbackComponent.store(executionWindow.loudEventComponent,std::memory_order_relaxed);

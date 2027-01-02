@@ -834,3 +834,7 @@ habilitado nao e medida de produto. Evidencia: [R69](execucao/r69-event-source-a
 A proxima investigacao deve rastrear quem agenda os callbacks nao atribuídos
 e comparar timestamp/ordem com os commits staged antes de remover qualquer
 fronteira.
+
+### R70 — rota de enfileiramento das fronteiras
+
+O profiling agora registra qual API originou o próximo callback da fila. Na IRQ100k F411, as 50.001 fronteiras callback medidas passaram por `scheduleAt` genérico; `scheduleAtInWindow`, `scheduleEvent`, `scheduleEventUnlocked` e callback atribuído a componente ficaram em zero. Isso localiza a rota, mas ainda não identifica o chamador concreto nem a causalidade temporal com staged writes. Não coalescer nem remover antes de rastrear caller, timestamp e sequência. Os sete testes do Scheduler passaram em MSVC Release; fator diagnóstico 0,440x com profiling, sem valor como throughput de produto. Evidência: [R70](execucao/r70-callback-origin/README.md).
