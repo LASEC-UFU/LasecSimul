@@ -1053,3 +1053,37 @@ nao o consumo da lease. A DLL R11 de distribuicao falha com tabela v2
 incompleta/incompativel. A infraestrutura de batch esta ligada ao consumidor,
 mas a campanha ARM com admissao v2 continua sem provider executavel neste
 workspace e sem medicao de throughput.
+
+### Janela ARM confirmada com provider v2 e equivalencia do trace (R57, 2027-01-02)
+
+A campanha R57 usou a DLL ARM compatível com admissão v2 arquivada em
+`r45-atomic-mmio-run` e o harness `checked_cpu_continuous_test` recém-reconstruído.
+Para tornar o lote de 3 instruções visível no fixture, o harness alterou somente
+uma cópia em memória do descriptor LQCHIP: `reset_hz=168 MHz`; o descriptor no
+repositório não foi modificado. Portanto, este valor não representa uma
+configuração validada de placa F411. O teste tem apenas 3 ciclos/instruções e
+não mede throughput sustentado.
+
+Em 1,00x, o caminho de passo unitário e o lote produziram exatamente
+`sample=110931`, leitura em `12 ns`, escrita em `18 ns` e trace aceito
+`1,3,6,12,18 ns`. O lote abriu 2 janelas em 3 tentativas, com 0 recusas e
+0 fontes ausentes; o caminho de passo unitário abriu 0 lotes e teve 3 recusas
+por falta de cobertura BorrowedMemory. Ambos encerraram com o mesmo estado e
+fechamento MMIO. A fixture exige essas propriedades por asserção.
+
+Também foram executadas as entradas `1,00x`, `1,50x`, `2,00x`, `2,50x`,
+`3,00x` e `0` (entrada usada para representar Livre no harness). Todas
+terminaram com os mesmos ciclos, valor e timestamps virtuais, e abriram 2
+janelas sem recusa. Isso confirma determinismo temporal deste fixture nos
+fatores exercitados; como a duração é de nanossegundos, não demonstra que
+3 segundos virtuais sejam processados em 1 segundo real, nem valida o modo
+Livre como máximo da máquina.
+
+Registros reproduzíveis: `execucao/r57-accepted-window-arm/rates.json`, os
+logs por fator e `fast-1p00.log`/`batch-1p00.log`. Os cinco testes focados do
+Scheduler passaram em MSVC Release. R57 supera a limitação de provider descrita
+historicamente em R55/R56 apenas para este ensaio: o provider R45 é compatível
+com v2; a DLL de distribuição R11 continua incompatível. Permanecem sem prova
+a revogação linearizável de todos os produtores, o ganho sustentado no caso
+IRQ de 100 kHz, a aceleração global de IRQ/DMA/solver/FPGA/PLC/áudio/gráficos,
+e a validação em mais plataformas.
