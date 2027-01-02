@@ -15,6 +15,7 @@ struct Participant final : AcceptedStepParticipant {
     std::string name;
     std::vector<std::string>& events;
     bool failOnFinish = false;
+    bool failOnPrepare = false;
     Participant(std::string value,std::vector<std::string>& output):name(std::move(value)),events(output) {}
     void requestAcceptedStep(uint64_t previous,uint64_t next) override {
         if(previous!=10 || next!=20) throw std::runtime_error("wrong accepted interval");
@@ -24,22 +25,29 @@ struct Participant final : AcceptedStepParticipant {
         events.push_back(name+".collect");
         if(failOnFinish) throw std::runtime_error("injected collection failure");
     }
-    void publishAcceptedStep() override { events.push_back(name+".publish"); }
+    void prepareAcceptedStepPublication() override {
+        events.push_back(name+".prepare");
+        if(failOnPrepare) throw std::runtime_error("injected publication preparation failure");
+    }
+    void publishAcceptedStep() noexcept override { events.push_back(name+".publish"); }
     void cancelAcceptedStep() noexcept override { events.push_back(name+".cancel"); }
 };
 
 bool verifiesGlobalPublishBarrier() {
     std::vector<std::string> events;
+    events.reserve(16);
     Participant a{"A",events},b{"B",events};
     std::array participants{&a,&b};
     executeAcceptedStepParticipants(participants,[](auto* item){return item;},10,20);
-    const std::vector<std::string> expected{"A.request","B.request","A.collect","B.collect","A.publish","B.publish"};
+    const std::vector<std::string> expected{"A.request","B.request","A.collect","B.collect",
+        "A.prepare","B.prepare","A.publish","B.publish"};
     if(events!=expected) { std::cerr<<"publish barrier order mismatch\n";return false; }
     return true;
 }
 
 bool verifiesFailureCancelsWithoutPublishing() {
     std::vector<std::string> events;
+    events.reserve(16);
     Participant a{"A",events},b{"B",events};b.failOnFinish=true;
     std::array participants{&a,&b};
     bool threw=false;
@@ -49,10 +57,23 @@ bool verifiesFailureCancelsWithoutPublishing() {
     if(!threw || events!=expected) { std::cerr<<"failure cancellation order mismatch\n";return false; }
     return true;
 }
+
+bool verifiesPreparationFailureCancelsWithoutPublishing() {
+    std::vector<std::string> events;events.reserve(16);
+    Participant a{"A",events},b{"B",events};b.failOnPrepare=true;
+    std::array participants{&a,&b};bool threw=false;
+    try { executeAcceptedStepParticipants(participants,[](auto* item){return item;},10,20); }
+    catch(const std::runtime_error& error) { threw=std::string(error.what())=="injected publication preparation failure"; }
+    const std::vector<std::string> expected{"A.request","B.request","A.collect","B.collect",
+        "A.prepare","B.prepare","A.cancel","B.cancel"};
+    if(!threw || events!=expected) { std::cerr<<"preparation cancellation order mismatch\n";return false; }
+    return true;
+}
 }
 
 int main() {
-    if(!verifiesGlobalPublishBarrier() || !verifiesFailureCancelsWithoutPublishing()) return 1;
+    if(!verifiesGlobalPublishBarrier() || !verifiesFailureCancelsWithoutPublishing() ||
+       !verifiesPreparationFailureCancelsWithoutPublishing()) return 1;
     std::cout<<"AcceptedStepParticipant global publish barrier passed\n";
     return 0;
 }

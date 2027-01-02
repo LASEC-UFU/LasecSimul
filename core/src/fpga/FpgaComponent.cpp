@@ -169,18 +169,31 @@ void FpgaComponent::finishAcceptedStep() {
     m_stagedReady = true;
 }
 
-void FpgaComponent::publishAcceptedStep() {
+void FpgaComponent::prepareAcceptedStepPublication() {
     if (!m_stagedReady || m_health == PluginHealthStatus::Faulted) return;
     const bool outputsChanged = std::any_of(m_stagedOutputChanges.begin(),m_stagedOutputChanges.end(),[this](const auto& change) {
         const uint64_t key=(static_cast<uint64_t>(change.portIndex)<<32)|change.bitIndex;
         const auto found=m_outputLocalIndex.find(key);
-        return found!=m_outputLocalIndex.end() && m_currentValue[found->second]!=change.value;
+        if(found==m_outputLocalIndex.end())throw std::runtime_error("GHDL staged an unknown FPGA output");
+        return m_currentValue[found->second]!=change.value;
     });
-    // Reserve the only potentially allocating Core-side publication before mutating pin state.
+    // Reserve the only potentially allocating Core-side publication before any participant mutates.
     if (outputsChanged && m_componentIndex != kNoIndex) m_scheduler.dirtySet().insert(m_componentIndex);
-    (void)applyOutputChanges(m_stagedOutputChanges);
-    m_stagedOutputChanges.clear();
-    m_stagedReady = false;
+}
+
+void FpgaComponent::publishAcceptedStep() noexcept {
+    if (!m_stagedReady || m_health == PluginHealthStatus::Faulted) return;
+    try {
+        (void)applyOutputChanges(m_stagedOutputChanges);
+        m_stagedOutputChanges.clear();
+        m_stagedReady = false;
+    } catch (...) {
+        // Publication is the no-throw tail of the global barrier. GHDL cannot
+        // rewind its accepted time, so contain the backend in Faulted state.
+        try { transitionToFaulted(); }
+        catch (...) { m_health=PluginHealthStatus::Faulted;m_advancePending=false;m_stagedReady=false; }
+        m_stagedOutputChanges.clear();
+    }
     // Achado real: `advanceLockstep` roda de DENTRO de `TimeStepCommitFn`, um callback do
     // Scheduler já invocado com `m_mutex` retido pela MESMA thread -- `markDirty()`'s `try_lock`
     // falha nesse caso (mutex não-recursivo) e cai no caminho `m_pendingDirty`, que só é mesclado
@@ -201,6 +214,7 @@ void FpgaComponent::cancelAcceptedStep() noexcept {
 void FpgaComponent::advanceLockstep(uint64_t previousNs, uint64_t nextNs) {
     requestAcceptedStep(previousNs, nextNs);
     finishAcceptedStep();
+    prepareAcceptedStepPublication();
     publishAcceptedStep();
 }
 

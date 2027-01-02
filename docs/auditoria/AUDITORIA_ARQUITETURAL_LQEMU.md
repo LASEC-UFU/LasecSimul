@@ -229,10 +229,11 @@ Os dez documentos complementares fazem parte desta auditoria. Dados reproduzíve
 
 ### Atualizacao da barreira global de passo aceito (R13, 2027-01-01)
 
-`AcceptedStepParticipant` agora separa request, coleta e publicacao staged.
-`executeAcceptedStepParticipants()` percorre todos os participantes em cada
-fase e cancela todos quando request ou coleta falha. FPGA/GHDL foi migrado para
-publicar apenas depois da coleta global; cancelamento de uma rodada nativa
+`AcceptedStepParticipant` agora separa request, coleta, preparacao da
+publicacao e publicacao staged. `executeAcceptedStepParticipants()` percorre
+todos os participantes em cada fase e cancela todos quando request, coleta ou
+preparacao falha. A publicacao final e `noexcept`; FPGA/GHDL valida as saidas e
+reserva o dirty-set antes da primeira publicacao. Cancelar uma rodada nativa
 iniciada encerra a FPGA em estado Faulted, pois GHDL nao pode retroceder.
 Teste hermetico de ordem/falha passou e o fixture GHDL real passou nos fatores,
 pausa, troca dinamica e mistura FPGA+PLC. Evidencia e limites: [R13 - barreira
@@ -255,6 +256,23 @@ compartilhada](execucao/r14-plc-shared-barrier/README.md).
 
 A adocao e parcial e funcional: nao ha ganho de vazao medido; MCU checked ainda
 nao e participante em lote seguro e audio/graficos/DMA permanecem sem migracao.
+
+### Preparacao global antes de publicar efeitos (R16, 2027-01-01)
+
+A barreira comum ganhou uma fase que valida e reserva recursos de publicacao
+para todos os participantes antes de liberar a primeira mutacao. Request,
+coleta e preparacao podem falhar: qualquer falha cancela toda a rodada sem
+publicacao. O metodo final de publicacao e `noexcept`; FPGA/GHDL verifica que
+cada saida staged existe e reserva o dirty-set antes do commit, contendo uma
+falha local como estado Faulted. PLC usa o mesmo contrato compartilhado. O teste
+injeta falha de preparacao e comprova cancelamento de todos sem publicar.
+Build MSVC Release e CTest passaram para o contrato, PLC e GHDL real. Evidencia
+e limites: [R16 - preparacao global de efeitos](execucao/r16-global-publish-prepare/README.md).
+
+Isso fortalece a ordenacao e o tratamento de falha entre participantes; nao
+prova rollback atomico depois de uma falha inesperada dentro de uma publicacao
+`noexcept`, nem acelera throughput. MCU, DMA, graficos e a exclusao continua
+global seguem gates separados.
 
 ### Matriz global de pacing de áudio (R15, 2027-01-01)
 

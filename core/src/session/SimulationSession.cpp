@@ -3358,7 +3358,11 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
                 // Keep per-instance failure isolation; other PLC scans still publish.
             }
         }
-        void publishAcceptedStep() override { published=true; }
+        void prepareAcceptedStepPublication() override {
+            // PLC signal/electrical effects are still applied by the session
+            // after this barrier; output conversion preflight is a remaining gate.
+        }
+        void publishAcceptedStep() noexcept override { published=true; }
         void cancelAcceptedStep() noexcept override {
             if(!requested || !runtime) return;
             try { runtime->forceKill(); } catch(...) {}

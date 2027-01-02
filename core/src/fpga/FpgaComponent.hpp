@@ -52,7 +52,8 @@ struct FpgaComponentConfig {
  *   1. requestAcceptedStep(previousNs, nextNs) le m_currentValue das entradas, calcula o diff
  *      e publica ADVANCE_TO(nextNs) sem esperar pela resposta.
  *   2. finishAcceptedStep() aguarda TIME_REACHED com timeout e guarda OUTPUT_CHANGE em staging.
- *   3. publishAcceptedStep() aplica a resposta depois que todos os participantes coletaram.
+ *   3. prepareAcceptedStepPublication() valida as saidas e reserva o dirty-set;
+ *   4. publishAcceptedStep() aplica a resposta depois da preparacao global.
  *   3. stamp() le as entradas para o proximo passo e estampa eletricamente as saidas conhecidas.
  */
 class FpgaComponent final : public IComponentModel, public simulation::AcceptedStepParticipant {
@@ -100,8 +101,10 @@ public:
     void requestAcceptedStep(uint64_t previousNs, uint64_t nextNs) override;
     /** Aguarda e prepara a resposta previamente enfileirada sem publicar saidas. */
     void finishAcceptedStep() override;
+    /** Valida mudancas e reserva o dirty-set antes da fase global de publicacao. */
+    void prepareAcceptedStepPublication() override;
     /** Publica a resposta preparada depois que todos os participantes terminaram a coleta. */
-    void publishAcceptedStep() override;
+    void publishAcceptedStep() noexcept override;
     /** A rodada GHDL avancou e nao pode ser revertida; falha o backend para impedir descompasso. */
     void cancelAcceptedStep() noexcept override;
 
