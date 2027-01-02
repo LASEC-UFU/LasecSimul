@@ -351,7 +351,8 @@ void CheckedCpuScheduler::fail(int status,std::exception_ptr error)
 {
     m_result.status=status;m_result.exception=error;m_terminal=true;
 }
-void CheckedCpuScheduler::commit(uint64_t ns,std::function<void()> action,CommitKind kind)
+void CheckedCpuScheduler::commit(uint64_t ns,std::function<void()> action,CommitKind kind,
+    const simulation::InputDomain::Lease* lease)
 {
     if(m_scheduler.profilingEnabled()){
         m_profiledScheduledCommits.fetch_add(1,std::memory_order_relaxed);
@@ -363,10 +364,13 @@ void CheckedCpuScheduler::commit(uint64_t ns,std::function<void()> action,Commit
         }
     }
     const std::weak_ptr<std::atomic<bool>> live=m_live;
-    m_scheduler.scheduleAt(ns,[this,live,action=std::move(action)]{
+    auto callback=[this,live,action=std::move(action)]{
         const auto state=live.lock();if(!state || !state->load(std::memory_order_acquire))return;
         try{action();}catch(...){fail(-ECANCELED,std::current_exception());}
-    });
+    };
+    if(lease && lease->ownedByCurrentThread() && ns<=lease->deadlineNs())
+        m_scheduler.scheduleAtInWindow(*lease,ns,std::move(callback));
+    else m_scheduler.scheduleAt(ns,std::move(callback));
 }
 void CheckedCpuScheduler::account(uint64_t elapsed,uint64_t instructions,uint64_t budget,bool wakeJoin)
 {
@@ -617,7 +621,7 @@ void CheckedCpuScheduler::step()
         const bool serviceFrontier=status==LQ_CPU_RUN_SERVICE && !run.has_stop && !run.result.cycles &&
             !run.result.instructions && !run.time_status;
         settleStagedWrites(admission,(status && !serviceFrontier) || (!run.has_stop && !serviceFrontier) ||
-            run.time_status || admission.error);
+            run.time_status || admission.error,&executionWindow.lease);
         if(profile){
             m_profiledGuestCycles.store(m_result.cycles,std::memory_order_relaxed);
             m_profiledGuestInstructions.store(m_result.instructions,std::memory_order_relaxed);
@@ -670,7 +674,8 @@ void CheckedCpuScheduler::step()
         m_windowedBatch=false;executionWindow.lease.close();arm(edgeNs(1));
     } else {m_windowedBatch=false;executionWindow.lease.close();arm(completedEdge);}
 }
-void CheckedCpuScheduler::settleStagedWrites(const LqCpuIoAdmissionState& admission,bool failed)
+void CheckedCpuScheduler::settleStagedWrites(const LqCpuIoAdmissionState& admission,bool failed,
+    const simulation::InputDomain::Lease* lease)
 {
     if(failed){m_stagedWrites.clear();return;}
     auto next=m_stagedWrites.begin();
@@ -678,7 +683,7 @@ void CheckedCpuScheduler::settleStagedWrites(const LqCpuIoAdmissionState& admiss
         // A deferred access restores its complete guest instruction. Discard
         // every staged write from that same cycle before the instruction retries.
         if((admission.flags&LQ_CPU_IO_ADMISSION_DEFERRED) && current->cycle==admission.cycle)continue;
-        if(current->cycle<m_result.cycles){commit(current->ns,std::move(current->action),CommitKind::StagedWrite);continue;}
+        if(current->cycle<m_result.cycles){commit(current->ns,std::move(current->action),CommitKind::StagedWrite,lease);continue;}
         if(next!=current)*next=std::move(*current);++next;
     }
     m_stagedWrites.erase(next,m_stagedWrites.end());

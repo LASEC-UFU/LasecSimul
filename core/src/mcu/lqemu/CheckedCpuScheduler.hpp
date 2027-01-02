@@ -222,11 +222,13 @@ private:
     void step();
     void stepPlanned();
     int runAdmitted(uint64_t budget,LqCpuCheckedRun&,LqCpuIoAdmissionState&);
-    void settleStagedWrites(const LqCpuIoAdmissionState&,bool failed);
+    void settleStagedWrites(const LqCpuIoAdmissionState&,bool failed,
+        const simulation::InputDomain::Lease* lease=nullptr);
     void account(uint64_t cycles,uint64_t instructions,uint64_t budget,bool wakeJoin=false);
     void complete();
     void fail(int status,std::exception_ptr error={});
-    void commit(uint64_t ns,std::function<void()> action,CommitKind kind);
+    void commit(uint64_t ns,std::function<void()> action,CommitKind kind,
+        const simulation::InputDomain::Lease* lease=nullptr);
     CheckedCpuSession::Callbacks callbacks();
     void initializeTimer();
     LqClock serviceClock(const LqCpuClockState&) const;

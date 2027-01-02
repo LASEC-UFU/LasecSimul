@@ -302,6 +302,11 @@ public:
         WindowCapQuietEvent=1u<<7,
     };
     AcceptedExecutionWindow reserveExecutionWindow(uint64_t requestedDeadlineNs,std::function<void()> interrupt={});
+    /** Publish an event produced by the owner while it holds a validated
+     * execution lease. This avoids re-locking the InputDomain on the hot path;
+     * the event must stay within the lease's already-reserved horizon. */
+    void scheduleAtInWindow(const InputDomain::Lease&,uint64_t timeNs,EventCallback callback,
+                            LockstepSync sync=LockstepSync::Soft);
     /** Inspect the declared domain of a reserved private probe. Requires its
      * owner, poll ticket and accepted-state access gate. Native CPU/memory
      * coverage is mandatory; active Scheduler hooks add required kinds.

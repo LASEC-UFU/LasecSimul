@@ -25,6 +25,20 @@ namespace lasecsimul::simulation {
 
 namespace {
 
+class EventIngressGuard {
+public:
+    explicit EventIngressGuard(std::atomic<uint32_t>& pending):m_pending(pending) {
+        auto current=m_pending.load(std::memory_order_relaxed);
+        do {if(current==UINT32_MAX)throw std::overflow_error("Scheduler event ingress exhausted");}
+        while(!m_pending.compare_exchange_weak(current,current+1,std::memory_order_acq_rel,std::memory_order_relaxed));
+    }
+    ~EventIngressGuard(){m_pending.fetch_sub(1,std::memory_order_release);}
+    EventIngressGuard(const EventIngressGuard&)=delete;
+    EventIngressGuard& operator=(const EventIngressGuard&)=delete;
+private:
+    std::atomic<uint32_t>& m_pending;
+};
+
 void hostCpuRelax() {
 #if defined(_MSC_VER) || defined(__x86_64__) || defined(__i386__)
     _mm_pause();
@@ -83,17 +97,38 @@ void Scheduler::pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventC
 }
 
 void Scheduler::scheduleAt(uint64_t timeNs, EventCallback callback, LockstepSync sync) {
+    EventIngressGuard ingress(m_pendingEventIngress);
+    const auto ownerLease=m_inputDomain.ownerLeaseDeadline();
+    if(!ownerLease)m_inputDomain.revokeLeases();
     {
         std::lock_guard<std::mutex> lock(m_mutex);
+        if(ownerLease && timeNs>*ownerLease)throw std::logic_error("owner event exceeds accepted execution lease");
         pushEventLocked(timeNs, kNoComponent, std::move(callback), sync);
     }
     signalWorkAvailable();
     interruptSpeculation();
 }
 
-void Scheduler::scheduleAt(uint64_t timeNs, uint32_t componentIndex, LockstepSync sync) {
+void Scheduler::scheduleAtInWindow(const InputDomain::Lease& lease,uint64_t timeNs,EventCallback callback,LockstepSync sync) {
+    if((!isCurrentThreadWorker() && m_settledCallbackOwner!=std::this_thread::get_id()) ||
+       !lease.ownedByCurrentThread() || timeNs>lease.deadlineNs())
+        throw std::logic_error("owner event exceeds accepted execution lease");
+    EventIngressGuard ingress(m_pendingEventIngress);
     {
         std::lock_guard<std::mutex> lock(m_mutex);
+        pushEventLocked(timeNs,kNoComponent,std::move(callback),sync);
+    }
+    signalWorkAvailable();
+    interruptSpeculation();
+}
+
+void Scheduler::scheduleAt(uint64_t timeNs, uint32_t componentIndex, LockstepSync sync) {
+    EventIngressGuard ingress(m_pendingEventIngress);
+    const auto ownerLease=m_inputDomain.ownerLeaseDeadline();
+    if(!ownerLease)m_inputDomain.revokeLeases();
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if(ownerLease && timeNs>*ownerLease)throw std::logic_error("owner event exceeds accepted execution lease");
         pushEventLocked(timeNs, componentIndex, {}, sync);
     }
     signalWorkAvailable();
@@ -101,18 +136,28 @@ void Scheduler::scheduleAt(uint64_t timeNs, uint32_t componentIndex, LockstepSyn
 }
 
 void Scheduler::scheduleEvent(uint64_t delayNs, uint32_t componentIndex, LockstepSync sync) {
+    EventIngressGuard ingress(m_pendingEventIngress);
+    const auto ownerLease=m_inputDomain.ownerLeaseDeadline();
+    if(!ownerLease)m_inputDomain.revokeLeases();
     {
         std::lock_guard<std::mutex> lock(m_mutex);
-        pushEventLocked(m_nowNs + delayNs, componentIndex, {}, sync);
+        const uint64_t timeNs=m_nowNs+delayNs;
+        if(ownerLease && timeNs>*ownerLease)throw std::logic_error("owner event exceeds accepted execution lease");
+        pushEventLocked(timeNs, componentIndex, {}, sync);
     }
     signalWorkAvailable();
     interruptSpeculation();
 }
 
 void Scheduler::scheduleEvent(uint64_t delayNs, EventCallback callback, LockstepSync sync) {
+    EventIngressGuard ingress(m_pendingEventIngress);
+    const auto ownerLease=m_inputDomain.ownerLeaseDeadline();
+    if(!ownerLease)m_inputDomain.revokeLeases();
     {
         std::lock_guard<std::mutex> lock(m_mutex);
-        pushEventLocked(m_nowNs + delayNs, kNoComponent, std::move(callback), sync);
+        const uint64_t timeNs=m_nowNs+delayNs;
+        if(ownerLease && timeNs>*ownerLease)throw std::logic_error("owner event exceeds accepted execution lease");
+        pushEventLocked(timeNs, kNoComponent, std::move(callback), sync);
     }
     signalWorkAvailable();
     interruptSpeculation();

@@ -149,18 +149,23 @@ public:
         std::shared_ptr<State> m_state;
         std::shared_ptr<std::atomic<bool>> m_cancelled;
         uint64_t m_id=0;
-        Lease(std::shared_ptr<State> state,std::shared_ptr<std::atomic<bool>> cancelled,uint64_t id)
-            :m_state(std::move(state)),m_cancelled(std::move(cancelled)),m_id(id) {}
+        std::thread::id m_owner{};
+        uint64_t m_deadlineNs=0;
+        Lease(std::shared_ptr<State> state,std::shared_ptr<std::atomic<bool>> cancelled,uint64_t id,
+              std::thread::id owner,uint64_t deadlineNs)
+            :m_state(std::move(state)),m_cancelled(std::move(cancelled)),m_id(id),m_owner(owner),m_deadlineNs(deadlineNs) {}
     public:
         Lease()=default;
         Lease(const Lease&)=delete;
         Lease& operator=(const Lease&)=delete;
-        Lease(Lease&& other) noexcept:m_state(std::move(other.m_state)),m_cancelled(std::move(other.m_cancelled)),m_id(std::exchange(other.m_id,0)) {}
-        Lease& operator=(Lease&& other) noexcept {if(this!=&other){close();m_state=std::move(other.m_state);m_cancelled=std::move(other.m_cancelled);m_id=std::exchange(other.m_id,0);}return *this;}
+        Lease(Lease&& other) noexcept:m_state(std::move(other.m_state)),m_cancelled(std::move(other.m_cancelled)),m_id(std::exchange(other.m_id,0)),m_owner(std::exchange(other.m_owner,std::thread::id{})),m_deadlineNs(std::exchange(other.m_deadlineNs,0)) {}
+        Lease& operator=(Lease&& other) noexcept {if(this!=&other){close();m_state=std::move(other.m_state);m_cancelled=std::move(other.m_cancelled);m_id=std::exchange(other.m_id,0);m_owner=std::exchange(other.m_owner,std::thread::id{});m_deadlineNs=std::exchange(other.m_deadlineNs,0);}return *this;}
         ~Lease(){close();}
         explicit operator bool() const noexcept {return m_id!=0;}
         bool cancelled() const noexcept {return !m_cancelled || m_cancelled->load(std::memory_order_acquire);}
-        void close() noexcept {const auto id=std::exchange(m_id,0);if(m_state && id)m_state->releaseLease(id);m_state.reset();m_cancelled.reset();}
+        bool ownedByCurrentThread() const noexcept {return m_id && m_owner==std::this_thread::get_id();}
+        uint64_t deadlineNs() const noexcept {return m_deadlineNs;}
+        void close() noexcept {const auto id=std::exchange(m_id,0);if(m_state && id)m_state->releaseLease(id);m_state.reset();m_cancelled.reset();m_owner={};m_deadlineNs=0;}
     };
     struct Window { Snapshot inputs;Lease lease; };
     InputDomain()=default;
@@ -259,7 +264,7 @@ public:
         auto cancelled=std::make_shared<std::atomic<bool>>(false);
         m_state->leases.emplace(id,State::ActiveLease{cancelled,std::this_thread::get_id(),inputs.deadlineNs,std::move(interrupt)});
         m_state->activeLeaseCount.fetch_add(1,std::memory_order_release);
-        return {inputs,Lease(m_state,std::move(cancelled),id)};
+        return {inputs,Lease(m_state,std::move(cancelled),id,std::this_thread::get_id(),inputs.deadlineNs)};
     }
     /** Cancel active execution windows before an external event ingress and
      * wait until their owners leave the bounded quantum. Fast path is atomic

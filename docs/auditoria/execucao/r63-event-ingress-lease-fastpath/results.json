@@ -1,0 +1,372 @@
+{
+  "pairs": 21,
+  "baselineMedian": 0.49728368731478045,
+  "candidateMedian": 0.4953178102712865,
+  "pairedRatioMedian": 0.9983149547936316,
+  "gainPercent": -0.1685045206368363,
+  "bootstrap95": [
+    0.9842057237433949,
+    1.0027456839545625
+  ],
+  "pairedRatios": [
+    0.9891818232326842,
+    1.2327010259843552,
+    1.001864677226571,
+    1.0285036577734334,
+    1.013858642673105,
+    1.0160291334575227,
+    0.9910234097632399,
+    1.003181620934865,
+    0.9652813456189488,
+    0.9113975711188402,
+    0.9931497237452155,
+    0.9470786669749819,
+    1.0662921216609333,
+    0.8893025130163402,
+    0.9984477720326643,
+    0.9636292078045902,
+    0.9698346659648741,
+    0.9983149547936316,
+    1.0027456839545625,
+    1.0019045369891515,
+    0.9842057237433949
+  ],
+  "rows": [
+    {
+      "pair": 1,
+      "variant": "base",
+      "factor": 0.5032899054539716,
+      "wallSeconds": 0.9934632,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 1,
+      "variant": "candidate",
+      "factor": 0.49784522629156486,
+      "wallSeconds": 1.0043282,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 2,
+      "variant": "candidate",
+      "factor": 0.4978379891805865,
+      "wallSeconds": 1.0043428,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 2,
+      "variant": "base",
+      "factor": 0.403859474995606,
+      "wallSeconds": 1.2380544,
+      "hostCpuNs": 1187500000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 3,
+      "variant": "base",
+      "factor": 0.4965601293598725,
+      "wallSeconds": 1.0069274,
+      "hostCpuNs": 1015625000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 3,
+      "variant": "candidate",
+      "factor": 0.49748605372471294,
+      "wallSeconds": 1.0050533,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 4,
+      "variant": "candidate",
+      "factor": 0.4953178102712865,
+      "wallSeconds": 1.0094529,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 4,
+      "variant": "base",
+      "factor": 0.4815907133899555,
+      "wallSeconds": 1.038226,
+      "hostCpuNs": 1046875000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 5,
+      "variant": "base",
+      "factor": 0.48633784586767004,
+      "wallSeconds": 1.0280919,
+      "hostCpuNs": 1015625000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 5,
+      "variant": "candidate",
+      "factor": 0.49307782829195773,
+      "wallSeconds": 1.0140387,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 6,
+      "variant": "candidate",
+      "factor": 0.4941224138868163,
+      "wallSeconds": 1.011895,
+      "hostCpuNs": 1046875000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 6,
+      "variant": "base",
+      "factor": 0.4863270132868431,
+      "wallSeconds": 1.0281148,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 7,
+      "variant": "base",
+      "factor": 0.5011840473117741,
+      "wallSeconds": 0.9976375,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 7,
+      "variant": "candidate",
+      "factor": 0.49668512348585536,
+      "wallSeconds": 1.006674,
+      "hostCpuNs": 1015625000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 8,
+      "variant": "candidate",
+      "factor": 0.49729921767870877,
+      "wallSeconds": 1.0054309,
+      "hostCpuNs": 1015625000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 8,
+      "variant": "base",
+      "factor": 0.49572201812795935,
+      "wallSeconds": 1.0086298,
+      "hostCpuNs": 1015625000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 9,
+      "variant": "base",
+      "factor": 0.5006095421785566,
+      "wallSeconds": 0.9987824,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 9,
+      "variant": "candidate",
+      "factor": 0.48322905250380305,
+      "wallSeconds": 1.034706,
+      "hostCpuNs": 1031250000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 10,
+      "variant": "candidate",
+      "factor": 0.4577370888159174,
+      "wallSeconds": 1.0923301,
+      "hostCpuNs": 1015625000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 10,
+      "variant": "base",
+      "factor": 0.502236458951712,
+      "wallSeconds": 0.995547,
+      "hostCpuNs": 984375000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 11,
+      "variant": "base",
+      "factor": 0.5024934226123448,
+      "wallSeconds": 0.9950379,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 11,
+      "variant": "candidate",
+      "factor": 0.499051203851238,
+      "wallSeconds": 1.0019012,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 12,
+      "variant": "candidate",
+      "factor": 0.47579488672751136,
+      "wallSeconds": 1.050873,
+      "hostCpuNs": 1046875000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 12,
+      "variant": "base",
+      "factor": 0.5023815901663425,
+      "wallSeconds": 0.9952594,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 13,
+      "variant": "base",
+      "factor": 0.46189154564800244,
+      "wallSeconds": 1.0825052,
+      "hostCpuNs": 1062500000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 13,
+      "variant": "candidate",
+      "factor": 0.4925113161862564,
+      "wallSeconds": 1.0152051,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 14,
+      "variant": "candidate",
+      "factor": 0.44206354911074053,
+      "wallSeconds": 1.1310591,
+      "hostCpuNs": 1140625000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 14,
+      "variant": "base",
+      "factor": 0.49709018319463355,
+      "wallSeconds": 1.0058537,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 15,
+      "variant": "base",
+      "factor": 0.49953123988449244,
+      "wallSeconds": 1.0009384,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 15,
+      "variant": "candidate",
+      "factor": 0.49875585352338586,
+      "wallSeconds": 1.0024945,
+      "hostCpuNs": 1015625000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 16,
+      "variant": "candidate",
+      "factor": 0.4778663763277995,
+      "wallSeconds": 1.0463176,
+      "hostCpuNs": 1046875000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 16,
+      "variant": "base",
+      "factor": 0.4959027522801112,
+      "wallSeconds": 1.0082622,
+      "hostCpuNs": 1015625000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 17,
+      "variant": "base",
+      "factor": 0.498819394257671,
+      "wallSeconds": 1.0023668,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 17,
+      "variant": "candidate",
+      "factor": 0.4837723406066892,
+      "wallSeconds": 1.033544,
+      "hostCpuNs": 1031250000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 18,
+      "variant": "candidate",
+      "factor": 0.4978565285021867,
+      "wallSeconds": 1.0043054,
+      "hostCpuNs": 984375000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 18,
+      "variant": "base",
+      "factor": 0.4986968552475526,
+      "wallSeconds": 1.0026131,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 19,
+      "variant": "base",
+      "factor": 0.4996288257453537,
+      "wallSeconds": 1.0007429,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 19,
+      "variant": "candidate",
+      "factor": 0.5010006485954397,
+      "wallSeconds": 0.9980027,
+      "hostCpuNs": 1015625000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 20,
+      "variant": "candidate",
+      "factor": 0.4982307824913731,
+      "wallSeconds": 1.003551,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 20,
+      "variant": "base",
+      "factor": 0.49728368731478045,
+      "wallSeconds": 1.0054623,
+      "hostCpuNs": 1000000000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 21,
+      "variant": "base",
+      "factor": 0.4960047806924782,
+      "wallSeconds": 1.0080548,
+      "hostCpuNs": 1015625000,
+      "interrupts": 50000
+    },
+    {
+      "pair": 21,
+      "variant": "candidate",
+      "factor": 0.48817074416162437,
+      "wallSeconds": 1.0242318,
+      "hostCpuNs": 1031250000,
+      "interrupts": 50000
+    }
+  ]
+}

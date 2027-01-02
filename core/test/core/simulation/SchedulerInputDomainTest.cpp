@@ -117,6 +117,59 @@ static void schedulerExecutionWindow() {
     scheduler.setTimer(quiet,50,LockstepSync::Quiet,1);scheduler.setTimer(probe,0,LockstepSync::Soft,1);
     scheduler.runUntil(100);++scenarios;
 }
+static void scheduleAtLeaseIngress() {
+    Scheduler external(1,[]{return false;});
+    auto cpu=external.registerInputProducer(K::NativeCpu),memory=external.registerInputProducer(K::BorrowedMemory);
+    auto accepted=external.registerInputProducer(K::AcceptedInputs),commands=external.registerInputProducer(K::Commands),
+         flow=external.registerInputProducer(K::FlowControl);
+    external.setAcceptedInputsCallback([](uint64_t){});external.setCommandDrainCallback([]{});
+    external.setCommandPendingCallback([]{return false;});external.setFlowControlCallback([]{return true;});
+    external.setTimeStepCallbacks([](uint64_t,uint64_t){},[](uint64_t,uint64_t,bool){return Scheduler::TimeStepDecision{};});
+    external.setStableStepCallback([](uint64_t){});
+    external.setSpeculationInputsCallback([&](uint64_t at){
+        CHECK(cpu.publish(at,UINT64_MAX) && memory.publish(at,UINT64_MAX) && accepted.publish(at,UINT64_MAX) &&
+              commands.publish(at,UINT64_MAX) && flow.publish(at,UINT64_MAX));
+    });
+    std::atomic<unsigned> interrupts=0;std::atomic<bool> finished=false,ran=false;
+    auto probe=Scheduler::makeSettledTimer([&]{
+        auto window=external.reserveExecutionWindow(100,[&]{interrupts.fetch_add(1,std::memory_order_release);});
+        CHECK(window);
+        std::thread writer([&]{external.scheduleAt(25,[&]{ran.store(true,std::memory_order_release);});finished.store(true,std::memory_order_release);});
+        while(!window.lease.cancelled())std::this_thread::yield();
+        while(!interrupts.load(std::memory_order_acquire))std::this_thread::yield();
+        CHECK(interrupts.load(std::memory_order_acquire)==1 && !finished.load(std::memory_order_acquire));
+        window.lease.close();writer.join();CHECK(finished.load(std::memory_order_acquire));
+    });
+    external.setTimer(probe,0,LockstepSync::Soft,1);external.runUntil(100);
+    CHECK(ran.load(std::memory_order_acquire));
+
+    Scheduler owner(1,[]{return false;});
+    auto ownerCpu=owner.registerInputProducer(K::NativeCpu),ownerMemory=owner.registerInputProducer(K::BorrowedMemory);
+    auto ownerAccepted=owner.registerInputProducer(K::AcceptedInputs),ownerCommands=owner.registerInputProducer(K::Commands),
+         ownerFlow=owner.registerInputProducer(K::FlowControl);
+    owner.setAcceptedInputsCallback([](uint64_t){});owner.setCommandDrainCallback([]{});
+    owner.setCommandPendingCallback([]{return false;});owner.setFlowControlCallback([]{return true;});
+    owner.setTimeStepCallbacks([](uint64_t,uint64_t){},[](uint64_t,uint64_t,bool){return Scheduler::TimeStepDecision{};});
+    owner.setStableStepCallback([](uint64_t){});
+    owner.setSpeculationInputsCallback([&](uint64_t at){
+        CHECK(ownerCpu.publish(at,UINT64_MAX) && ownerMemory.publish(at,UINT64_MAX) && ownerAccepted.publish(at,UINT64_MAX) &&
+              ownerCommands.publish(at,UINT64_MAX) && ownerFlow.publish(at,UINT64_MAX));
+    });
+    std::atomic<bool> ownerEventRan=false,relativeEventRan=false;
+    auto ownerProbe=Scheduler::makeSettledTimer([&]{
+        auto window=owner.reserveExecutionWindow(100);CHECK(window);
+        owner.scheduleAt(25,[&]{ownerEventRan.store(true,std::memory_order_release);});
+        owner.scheduleEvent(30,[&]{relativeEventRan.store(true,std::memory_order_release);});
+        CHECK(!window.lease.cancelled());
+        bool refusedBeyondLease=false;
+        try{owner.scheduleAt(101,[]{});}catch(const std::logic_error&){refusedBeyondLease=true;}
+        CHECK(refusedBeyondLease);
+        window.lease.close();
+    });
+    owner.setTimer(ownerProbe,0,LockstepSync::Soft,1);owner.runUntil(100);
+    CHECK(ownerEventRan.load(std::memory_order_acquire) && relativeEventRan.load(std::memory_order_acquire));
+    ++scenarios;
+}
 static void schedulerLimitWindow() {
     Scheduler scheduler(1,[]{return false;});
     auto cpu=scheduler.registerInputProducer(K::NativeCpu),memory=scheduler.registerInputProducer(K::BorrowedMemory),
@@ -293,6 +346,7 @@ int main(){
     ledger();
     executionLease();
     schedulerExecutionWindow();
+    scheduleAtLeaseIngress();
     schedulerLimitWindow();
     for(const auto* mode:{"commit","abort","unknown","missing","stale","future-stamp","expired","invalidate","republish","remove","register","change","no-ticket","no-access","pre-ticket","hook-missing","before-consumed"})scenario(mode);
     hooks();sourceRaces();acceptedPublication();
