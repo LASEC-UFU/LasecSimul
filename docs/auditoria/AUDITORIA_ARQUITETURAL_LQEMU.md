@@ -603,3 +603,26 @@ publicacao aceita. A prova deve repetir traces MMIO/RAM completos e IRQ100k
 com o scheduler real, incluindo negativos, cancelamento e falha. So depois a
 capability pode sair do perfil experimental e ser adotada por Xtensa,
 AVR/SAM3X e os demais consumidores globais.
+
+### Reconstrucao do host e limite da janela de entradas (R28, 2027-01-02)
+
+O alvo `checked_mcu_group_test` foi recompilado no build MSVC
+`build/global-position` contra o Core atual. O executavel nao esta registrado
+no CTest desse build (`ctest -R checked_mcu_group_test` encontrou zero testes),
+entao a fixture precisa ser chamada diretamente com provider, descritor,
+firmware, fator e clock. A variante `--clock-refused` passou, confirmando
+recusa terminal e liberacao de leases; a rota normal de dois cores ainda
+termina com `checked service is terminal after execution shutdown`, ja
+registrado no resultado R10 para retry apos recusa parcial. Nenhum desses
+resultados e uma medida de throughput.
+
+A leitura do caminho atual tambem fecha uma ambiguidade do gate R27:
+`publishAcceptedInputWindow()` publica uma promessa por produtor, mas o pump
+continuo usa grant de uma instrucao e nao observa uma revogacao durante uma
+chamada nativa. `speculationInputWindow()` oferece validacao e poll somente
+sob fence privado do Scheduler; nao e seguro reaproveita-lo como lease no
+caminho normal sem rollback/retomada da CPU. A proxima alteracao de lote deve
+adicionar uma revogacao efetiva observavel pelo native run, preservar efeitos
+MMIO/IRQ/DMA em diario ordenado e limitar o grant pela menor fronteira aceita.
+Subir `maximumCycles` ou trocar `Inputs::Continuous` isoladamente nao atende
+essas condicoes e pode adiantar efeitos sobre o Core.
