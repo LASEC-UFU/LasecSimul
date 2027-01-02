@@ -768,3 +768,16 @@ despachos por IRQ restantes: o lote diagnostico tem media de cerca de 5,5
 ciclos, e ainda falta aproximadamente `6,5x` para a meta de 3x a partir da
 taxa atual. Equivalencia completa de MMIO/IRQ/DMA, concorrencia, mais
 plataformas, soak/RSS e build/distribuicao continuam como gates separados.
+
+### R60 — o lote para na fronteira loud do Scheduler
+
+Uma compilacao diagnostica do Core contou os motivos de corte da reserva, sem
+usar o resultado para comparar velocidade. Em 100.000 tentativas medidas, as
+100.000 coincidiram com uma fronteira da fila de eventos e 49.990 tambem
+coincidiram com `runUntil`; nao houve corte por evento quiet, passo maximo,
+pacing, consumidor ou prazo de produtor. A media do lote foi 5,5 ciclos. O
+perfil indica que a proxima etapa deve conectar preparacao privada,
+cancelamento/replay e commit causal atraves da fronteira loud, preservando a
+ordem aceita do Core; aumentar o quantum sozinho nao atravessa essa barreira.
+O componente que agenda cada evento ainda precisa ser identificado. Ver
+[R60 e seus logs](execucao/r60-window-cap-profile/README.md).

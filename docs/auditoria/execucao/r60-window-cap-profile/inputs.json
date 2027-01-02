@@ -1,0 +1,57 @@
+﻿{
+    "environment":  {
+                        "clock":  "rational",
+                        "idleHorizon":  "1",
+                        "skipEmptyPump":  "1",
+                        "durationMs":  500,
+                        "warmupMs":  100,
+                        "irqHz":  100000,
+                        "ownerCpu":  4,
+                        "requestedFactor":  "Livre",
+                        "profiling":  true
+                    },
+    "files":  [
+                  {
+                      "path":  "core/src/simulation/Scheduler.cpp",
+                      "sha256":  "0e10d814c140cfdce77995e727c390f86efa7d492cf164ce78e26a93aac4cb22"
+                  },
+                  {
+                      "path":  "core/src/simulation/Scheduler.hpp",
+                      "sha256":  "b11d54a4043e012c869e1789647d331a52ae58deda0dd25aa9923dde43693ffc"
+                  },
+                  {
+                      "path":  "core/src/mcu/lqemu/CheckedCpuScheduler.cpp",
+                      "sha256":  "d29c033ee202d584c12cac9df8b641ca6430be656001986b8b684a98a83f0056"
+                  },
+                  {
+                      "path":  "core/src/mcu/lqemu/CheckedCpuScheduler.hpp",
+                      "sha256":  "e9767235f5ae5ee1e4ce9bed172233155198cf938f5d6cee5c8e0c0d2cf568a2"
+                  },
+                  {
+                      "path":  "core/src/mcu/lqemu/McuComponentChecked.cpp",
+                      "sha256":  "6d118696a1f26ec95b2a2209326d4547a9e1634b1b5ef3b257d290edbedb319c"
+                  },
+                  {
+                      "path":  "engine/tests/core_checked_irq_bench.cpp",
+                      "sha256":  "d1781a0d74c05a5de4ab4385a630ebd77643bcee8c18bf66e49406b375165823"
+                  },
+                  {
+                      "path":  "docs/auditoria/execucao/r59-current-core-irq100k/f411.lqchip",
+                      "sha256":  "248ec5a1dca470dc1a3a734b2039058d013d440504b601ba650814a091823217"
+                  },
+                  {
+                      "path":  "docs/auditoria/execucao/r59-current-core-irq100k/firmware-100k.elf",
+                      "sha256":  "662b9a2c8c014e639336f0a282d87b00eef58a125866cc96e3ab82f97c6067bb"
+                  }
+              ],
+    "externalFiles":  [
+                          {
+                              "path":  "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r60-window-cap-profile\\benchmark.exe",
+                              "sha256":  "eb0ab70d5df1d1cc92c0c17b2283aab175eb898e853149591031274adbdfa4c4"
+                          },
+                          {
+                              "path":  "C:\\SourceCode\\LasecSimul\\docs\\auditoria\\execucao\\r45-atomic-mmio-run\\lqemu-cpu-arm.dll",
+                              "sha256":  "df2cf2b7e7d46a8e12b12e10be3a9d8aad447b6b77fbe57a8d4c103175c49c29"
+                          }
+                      ]
+}

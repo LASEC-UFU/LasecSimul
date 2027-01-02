@@ -61,6 +61,9 @@ public:
         uint64_t zeroUnitRuns=0,nativeRetries=0,guestCycles=0,guestInstructions=0;
         uint64_t futureReadReceipts=0,committedFutureReadReceipts=0;
         uint64_t windowedBatches=0,windowedCycles=0,windowAttempts=0,windowRefusals=0;
+        uint64_t windowEventCaps=0,windowRunUntilCaps=0,windowStepCaps=0,windowPacingCaps=0;
+        uint64_t windowExactCaps=0,windowConsumerCaps=0,windowProducerCaps=0;
+        uint64_t windowQuietEventCaps=0;
     };
     using Stopped=std::function<void(const Result&)>;
     class ServiceEpoch {
@@ -127,7 +130,15 @@ public:
                 m_profiledWindowedBatches.load(std::memory_order_relaxed),
                 m_profiledWindowedCycles.load(std::memory_order_relaxed),
                 m_profiledWindowAttempts.load(std::memory_order_relaxed),
-                m_profiledWindowRefusals.load(std::memory_order_relaxed)};
+                m_profiledWindowRefusals.load(std::memory_order_relaxed),
+                m_profiledWindowEventCaps.load(std::memory_order_relaxed),
+                m_profiledWindowRunUntilCaps.load(std::memory_order_relaxed),
+                m_profiledWindowStepCaps.load(std::memory_order_relaxed),
+                m_profiledWindowPacingCaps.load(std::memory_order_relaxed),
+                m_profiledWindowExactCaps.load(std::memory_order_relaxed),
+                m_profiledWindowConsumerCaps.load(std::memory_order_relaxed),
+                m_profiledWindowProducerCaps.load(std::memory_order_relaxed),
+                m_profiledWindowQuietEventCaps.load(std::memory_order_relaxed)};
     }
 private:
     struct StagedWrite { uint64_t cycle,ns; std::function<void()> action; };
@@ -177,6 +188,9 @@ private:
     std::atomic<uint64_t> m_profiledZeroUnitRuns{0},m_profiledNativeRetries{0},m_profiledGuestCycles{0},m_profiledGuestInstructions{0};
     std::atomic<uint64_t> m_futureReadReceipts{0},m_committedFutureReadReceipts{0};
     std::atomic<uint64_t> m_profiledWindowedBatches{0},m_profiledWindowedCycles{0},m_profiledWindowAttempts{0},m_profiledWindowRefusals{0};
+    std::atomic<uint64_t> m_profiledWindowEventCaps{0},m_profiledWindowRunUntilCaps{0},m_profiledWindowStepCaps{0},m_profiledWindowPacingCaps{0};
+    std::atomic<uint64_t> m_profiledWindowExactCaps{0},m_profiledWindowConsumerCaps{0},m_profiledWindowProducerCaps{0};
+    std::atomic<uint64_t> m_profiledWindowQuietEventCaps{0};
     uint64_t edgeNs(uint64_t cycles) const;
     void arm(uint64_t ns);
     void pump() noexcept;

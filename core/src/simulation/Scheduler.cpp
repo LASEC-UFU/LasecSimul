@@ -425,21 +425,42 @@ Scheduler::AcceptedExecutionWindow Scheduler::reserveExecutionWindow(uint64_t re
     const auto observedArtifact=m_artifactIngressGeneration.load(std::memory_order_acquire);
     if(m_flowControl && !m_flowControl())return result;
 
-    uint64_t deadline=std::min(requestedDeadlineNs,m_events.nextTimeNs());
-    if(m_runUntilActive)deadline=std::min(deadline,m_runUntilTargetNs);
+    uint32_t capReasons=0;
+    uint64_t deadline=requestedDeadlineNs;
+    const uint64_t queuedEvent=m_events.nextTimeNs();
+    if(queuedEvent<=deadline){
+        if(queuedEvent<deadline)deadline=queuedEvent;
+        capReasons|=WindowCapQueuedEvent;
+        if(queuedEvent<m_events.nextLoudTimeNs())capReasons|=WindowCapQuietEvent;
+    }
+    if(m_runUntilActive && m_runUntilTargetNs<=deadline){
+        if(m_runUntilTargetNs<deadline)deadline=m_runUntilTargetNs;
+        capReasons|=WindowCapRunUntil;
+    }
     const uint64_t maximumStep=m_maximumTimeStepNs.load(std::memory_order_relaxed);
     const uint64_t selectedStep=m_adaptiveTimeStep && m_currentTimeStepNs?std::min(maximumStep,m_currentTimeStepNs):maximumStep;
-    if(selectedStep)deadline=std::min(deadline,opened>UINT64_MAX-selectedStep?UINT64_MAX:opened+selectedStep);
+    if(selectedStep){
+        const uint64_t stepDeadline=opened>UINT64_MAX-selectedStep?UINT64_MAX:opened+selectedStep;
+        if(stepDeadline<=deadline){if(stepDeadline<deadline)deadline=stepDeadline;capReasons|=WindowCapMaximumStep;}
+    }
     if(m_advanceLimit)if(const auto reference=m_advanceLimit()) {
         const uint64_t quantum=m_pacingQuantumNs.load(std::memory_order_relaxed);
         const uint64_t lead=std::clamp<uint64_t>(2*quantum,kMinAdvanceLeadNs,kMaxAdvanceLeadNs);
-        deadline=std::min(deadline,*reference>UINT64_MAX-lead?UINT64_MAX:*reference+lead);
+        const uint64_t limit=*reference>UINT64_MAX-lead?UINT64_MAX:*reference+lead;
+        if(limit<=deadline){if(limit<deadline)deadline=limit;capReasons|=WindowCapPacingLimit;}
     }
-    if(m_exactAdvanceLimit)if(const auto exact=m_exactAdvanceLimit())deadline=std::min(deadline,*exact);
-    if(m_consumerAdvanceLimit)deadline=std::min(deadline,refreshConsumerAdvanceLimit());
+    if(m_exactAdvanceLimit)if(const auto exact=m_exactAdvanceLimit()){
+        if(*exact<=deadline){if(*exact<deadline)deadline=*exact;capReasons|=WindowCapExactLimit;}
+    }
+    if(m_consumerAdvanceLimit){
+        const uint64_t limit=refreshConsumerAdvanceLimit();
+        if(limit<=deadline){if(limit<deadline)deadline=limit;capReasons|=WindowCapConsumer;}
+    }
     if(deadline<=opened)return result;
     auto window=m_inputDomain.reserve(opened,deadline,executionInputKindsLocked(),std::move(interrupt));
     result.openedNs=opened;result.deadlineNs=window.inputs.deadlineNs;result.inputs=window.inputs;
+    result.capReasons=capReasons;
+    if(window.inputs.deadlineNs<deadline)result.capReasons|=WindowCapProducer;
     result.lease=std::move(window.lease);
     if(!result.lease || m_pendingEventIngress.load(std::memory_order_acquire) ||
        m_paused.load(std::memory_order_acquire) || m_stopRequested.load(std::memory_order_acquire) ||

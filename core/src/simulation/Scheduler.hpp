@@ -284,7 +284,20 @@ public:
         uint64_t openedNs=0,deadlineNs=0;
         InputDomain::Snapshot inputs;
         InputDomain::Lease lease;
+        // Diagnostic reasons for a window shorter than requested. Multiple
+        // bits may be set when independent frontiers share the same edge.
+        uint32_t capReasons=0;
         explicit operator bool() const noexcept {return static_cast<bool>(lease) && !lease.cancelled();}
+    };
+    enum AcceptedExecutionWindowCap : uint32_t {
+        WindowCapQueuedEvent=1u<<0,
+        WindowCapRunUntil=1u<<1,
+        WindowCapMaximumStep=1u<<2,
+        WindowCapPacingLimit=1u<<3,
+        WindowCapExactLimit=1u<<4,
+        WindowCapConsumer=1u<<5,
+        WindowCapProducer=1u<<6,
+        WindowCapQuietEvent=1u<<7,
     };
     AcceptedExecutionWindow reserveExecutionWindow(uint64_t requestedDeadlineNs,std::function<void()> interrupt={});
     /** Inspect the declared domain of a reserved private probe. Requires its

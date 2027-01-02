@@ -1151,3 +1151,25 @@ gargalo e o trabalho restante por IRQ: o lote medio diagnosticado tem cerca
 de 5,5 ciclos e a taxa atual ainda precisa de aproximadamente 6,5x de ganho
 adicional para atingir o aceite de 3,00x. Fator Livre, outras plataformas,
 equivalencia completa, soak/RSS e gates de distribuicao continuam abertos.
+
+### Decomposicao das fronteiras de janela (R60, 2027-01-02)
+
+O profiling temporario do Core agora conta quais fronteiras limitam as reservas
+de execucao: evento enfileirado, `runUntil`, passo maximo, limites de pacing,
+consumidor e prazo dos produtores; tambem distingue evento `quiet`. Uma amostra
+diagnostica com o mesmo fixture de 100 kHz cobriu 100.000 tentativas medidas:
+100.000 foram limitadas por evento, 49.990 tambem encontraram o alvo de
+`runUntil`, e zero tiveram limite quieto, de passo, pacing, consumidor ou
+produtor. O lote continuou com media de 5,5 ciclos. Resultado e comando em
+[R60 window-cap profile](execucao/r60-window-cap-profile/README.md).
+
+Isso refina o proximo alvo: nesta carga, remover o teto de passo ou acelerar
+apenas o pump vazio nao aumenta o lote, e eventos quiet nao explicam a
+fronteira observada. A CPU para na fronteira loud do Scheduler e precisa
+entregar entradas/efeitos no tempo aceito. A mudanca arquitetural deve permitir
+preparar estado privado para alem dessa fronteira e fazer commit/replay causal
+antes de publicar a proxima entrada; manter a barreira atual e a exclusao
+continua como fallback. O perfil foi medido com instrumentacao ligada e nao e
+comparavel a throughput: seu `0,47x` serve apenas de contexto, nao como nova
+medida de desempenho. A amostra identifica a classe da fronteira, mas ainda
+nao identifica o produtor/componente que agenda cada evento loud.

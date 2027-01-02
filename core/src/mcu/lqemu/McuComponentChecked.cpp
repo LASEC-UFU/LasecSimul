@@ -405,7 +405,15 @@ public:
             " windowedBatches="+std::to_string(profile.windowedBatches)+
             " windowedCycles="+std::to_string(profile.windowedCycles)+
             " windowAttempts="+std::to_string(profile.windowAttempts)+
-            " windowRefusals="+std::to_string(profile.windowRefusals);
+            " windowRefusals="+std::to_string(profile.windowRefusals)+
+            " windowEventCaps="+std::to_string(profile.windowEventCaps)+
+            " windowRunUntilCaps="+std::to_string(profile.windowRunUntilCaps)+
+            " windowStepCaps="+std::to_string(profile.windowStepCaps)+
+            " windowPacingCaps="+std::to_string(profile.windowPacingCaps)+
+            " windowExactCaps="+std::to_string(profile.windowExactCaps)+
+            " windowConsumerCaps="+std::to_string(profile.windowConsumerCaps)+
+            " windowProducerCaps="+std::to_string(profile.windowProducerCaps);
+        result+=" windowQuietEventCaps="+std::to_string(profile.windowQuietEventCaps);
         return result;
     }
 };

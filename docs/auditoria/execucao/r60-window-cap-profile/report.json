@@ -1,0 +1,23 @@
+﻿{
+    "passed":  true,
+    "profileOnly":  true,
+    "requestedFactor":  0.0,
+    "achievedFactor":  0.47409762864899907,
+    "interrupts":  50000,
+    "virtualNs":  500000000,
+    "windowAttempts":  100000,
+    "windowedBatches":  100000,
+    "windowedCycles":  550000,
+    "meanCyclesPerBatch":  5.5,
+    "windowRefusals":  0,
+    "eventCaps":  100000,
+    "quietEventCaps":  0,
+    "runUntilCaps":  49990,
+    "stepCaps":  0,
+    "pacingCaps":  0,
+    "exactCaps":  0,
+    "consumerCaps":  0,
+    "producerCaps":  0,
+    "runCalls":  150000,
+    "guestCycles":  8000000
+}

@@ -71,7 +71,11 @@ int wmain(int argc,wchar_t** argv){try{
                        {"nativeRetries",delta("nativeRetries")},{"guestCycles",delta("guestCycles")},
                        {"guestInstructions",delta("guestInstructions")},
                        {"windowedBatches",delta("windowedBatches")},{"windowedCycles",delta("windowedCycles")},
-                       {"windowAttempts",delta("windowAttempts")},{"windowRefusals",delta("windowRefusals")}};
+                       {"windowAttempts",delta("windowAttempts")},{"windowRefusals",delta("windowRefusals")},
+                       {"windowEventCaps",delta("windowEventCaps")},{"windowRunUntilCaps",delta("windowRunUntilCaps")},
+                       {"windowStepCaps",delta("windowStepCaps")},{"windowPacingCaps",delta("windowPacingCaps")},
+                       {"windowExactCaps",delta("windowExactCaps")},{"windowConsumerCaps",delta("windowConsumerCaps")},
+                       {"windowProducerCaps",delta("windowProducerCaps")},{"windowQuietEventCaps",delta("windowQuietEventCaps")}};
         CHECK(nativeProfile["runCalls"].get<uint64_t>()>0 && nativeProfile["runNanoseconds"].get<uint64_t>()>0);
     }
     if(snapshot){

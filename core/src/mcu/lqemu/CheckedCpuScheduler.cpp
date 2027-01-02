@@ -538,7 +538,18 @@ void CheckedCpuScheduler::step()
         if(horizon>now && m_inputProducer)(void)m_inputProducer->publish(now,horizon);
         executionWindow=m_scheduler.reserveExecutionWindow(horizon,[this]{(void)m_cpu.requestExit();});
         if(m_result.windowAttempts!=UINT64_MAX)++m_result.windowAttempts;
-        if(collectWindowProfile)m_profiledWindowAttempts.store(m_result.windowAttempts,std::memory_order_relaxed);
+        if(collectWindowProfile){
+            m_profiledWindowAttempts.store(m_result.windowAttempts,std::memory_order_relaxed);
+            const auto reasons=executionWindow.capReasons;
+            if(reasons&simulation::Scheduler::WindowCapQueuedEvent)m_profiledWindowEventCaps.fetch_add(1,std::memory_order_relaxed);
+            if(reasons&simulation::Scheduler::WindowCapRunUntil)m_profiledWindowRunUntilCaps.fetch_add(1,std::memory_order_relaxed);
+            if(reasons&simulation::Scheduler::WindowCapMaximumStep)m_profiledWindowStepCaps.fetch_add(1,std::memory_order_relaxed);
+            if(reasons&simulation::Scheduler::WindowCapPacingLimit)m_profiledWindowPacingCaps.fetch_add(1,std::memory_order_relaxed);
+            if(reasons&simulation::Scheduler::WindowCapExactLimit)m_profiledWindowExactCaps.fetch_add(1,std::memory_order_relaxed);
+            if(reasons&simulation::Scheduler::WindowCapConsumer)m_profiledWindowConsumerCaps.fetch_add(1,std::memory_order_relaxed);
+            if(reasons&simulation::Scheduler::WindowCapProducer)m_profiledWindowProducerCaps.fetch_add(1,std::memory_order_relaxed);
+            if(reasons&simulation::Scheduler::WindowCapQuietEvent)m_profiledWindowQuietEventCaps.fetch_add(1,std::memory_order_relaxed);
+        }
         m_result.windowRequiredKinds|=executionWindow.inputs.requiredKinds;
         m_result.windowMissingKinds|=executionWindow.inputs.missingKinds;
         if(!executionWindow && m_result.windowRefusals!=UINT64_MAX){
