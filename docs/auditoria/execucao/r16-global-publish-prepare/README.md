@@ -17,11 +17,11 @@ somente as mudancas ja validadas; se ainda ocorrer falha, encerra o backend como
 Faulted, pois GHDL nao suporta rollback do tempo aceito. O wrapper sincrono
 `advanceLockstep()` tambem executa a nova fase.
 
-PLC participa das quatro fases do mesmo contrato. Nesta rodada, sua fase de
-preparacao nao valida ainda todas as conversoes/operacoes de saida; os efeitos
-de sinais e saídas eletricas continuam sendo aplicados pela sessao apos a
-barreira. A promocao completa de PLC para staging de efeitos ainda requer
-prevalidar esse lote. MCU, DMA e graficos nao foram adicionados a esta barreira.
+PLC participa das quatro fases do mesmo contrato. A fase de preparacao agora
+valida todos os destinos externos e converte previamente os valores de saida
+BOOL/REAL ligados ao Signal Engine. Depois da barreira, a sessao aplica os
+valores preparados e atualiza as saidas eletricas. MCU, DMA e graficos nao
+foram adicionados a esta barreira.
 
 ## Verificacao
 
@@ -51,5 +51,6 @@ sequenciais, fatores fixos, Livre, troca dinamica, pausa e mistura FPGA+PLC.
 
 A fase final impede excecao de escapar de um adaptador, mas nao oferece
 rollback entre efeitos ja aplicados se um adaptador encontrar falha inesperada
-dentro do metodo `noexcept`. PLC ainda aplica efeitos apos a barreira. Nao foi
+dentro do metodo `noexcept`. Os valores PLC ligados ao Signal Engine ja passam
+por preflight; a aplicacao deles segue na sessao logo apos a barreira. Nao foi
 medido ganho de throughput e isto nao fecha o gate de exclusao continua global.

@@ -3332,16 +3332,23 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
         const simulation::PlcInstancePlan* plan;
         plc::PlcComponent* component;
         plc::PlcRuntime* runtime;
+        simulation::SignalRuntime* signals;
         plc::PlcScanRequest request;
         std::optional<plc::PlcScanResult> result;
+        struct StagedSignalOutput {
+            const simulation::PlcIoBinding* binding = nullptr;
+            bool boolean = false;
+            double real = 0.0;
+        };
+        std::vector<StagedSignalOutput> stagedSignalOutputs;
         bool ready = false;
         bool requested = false;
         bool published = false;
         PendingScan(uint32_t index,const simulation::PlcInstancePlan* instancePlan,
                     plc::PlcComponent* plcComponent,plc::PlcRuntime* plcRuntime,
-                    plc::PlcScanRequest scanRequest)
+                    simulation::SignalRuntime* signalRuntime,plc::PlcScanRequest scanRequest)
             :componentIndex(index),plan(instancePlan),component(plcComponent),runtime(plcRuntime),
-             request(std::move(scanRequest)) {}
+             signals(signalRuntime),request(std::move(scanRequest)) {}
         PendingScan(PendingScan&&)=default;
         PendingScan& operator=(PendingScan&&)=default;
         PendingScan(const PendingScan&)=delete;
@@ -3359,8 +3366,26 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
             }
         }
         void prepareAcceptedStepPublication() override {
-            // PLC signal/electrical effects are still applied by the session
-            // after this barrier; output conversion preflight is a remaining gate.
+            stagedSignalOutputs.clear();
+            if(!result || !plan || !signals) return;
+            stagedSignalOutputs.reserve(plan->ioBindings.size());
+            for(const simulation::PlcIoBinding& binding:plan->ioBindings) {
+                if(binding.direction!="output" || binding.signalBlockId.empty()) continue;
+                const auto found=result->outputs.find(toUpperAscii(binding.name));
+                if(found==result->outputs.end()) continue;
+                if(!simulation::SignalCompiler::isExternalInput(signals->graph(),binding.signalBlockId))
+                    throw std::logic_error("PLC staged output no longer targets an ExternalInput");
+                const auto slot=signals->output(binding.signalBlockId);
+                if(binding.iecType=="BOOL") {
+                    if(slot.scalar!=simulation::SignalScalarType::Bool)
+                        throw std::logic_error("PLC staged BOOL output type changed");
+                    stagedSignalOutputs.push_back({&binding,found->second=="TRUE",0.0});
+                } else {
+                    if(slot.scalar!=simulation::SignalScalarType::Real)
+                        throw std::logic_error("PLC staged REAL output type changed");
+                    stagedSignalOutputs.push_back({&binding,false,std::stod(found->second)});
+                }
+            }
         }
         void publishAcceptedStep() noexcept override { published=true; }
         void cancelAcceptedStep() noexcept override {
@@ -3400,7 +3425,7 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
             if (binding.direction != "input" || binding.signalBlockId.empty()) continue;
             request.inputs[toUpperAscii(binding.name)] = plcSignalValueToText(binding, m_runtimeState.signals);
         }
-        pending.emplace_back(componentIndex,plan,component,runtime,std::move(request));
+        pending.emplace_back(componentIndex,plan,component,runtime,&m_runtimeState.signals,std::move(request));
     }
 
     std::sort(pending.begin(), pending.end(), [](const PendingScan& a, const PendingScan& b) {
@@ -3420,15 +3445,10 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
     for (PendingScan& scan : pending) {
         if (!scan.published || !scan.result) continue;
         bool anyOutputChanged = false;
-        for (const simulation::PlcIoBinding& binding : scan.plan->ioBindings) {
-            if (binding.direction != "output" || binding.signalBlockId.empty()) continue;
-            const auto found = scan.result->outputs.find(toUpperAscii(binding.name));
-            if (found == scan.result->outputs.end()) continue;
-            if (binding.iecType == "BOOL") {
-                m_runtimeState.signals.setExternalBool(binding.signalBlockId, found->second == "TRUE");
-            } else {
-                m_runtimeState.signals.setExternalReal(binding.signalBlockId, std::stod(found->second));
-            }
+        for (const auto& output : scan.stagedSignalOutputs) {
+            const auto& binding=*output.binding;
+            if(binding.iecType=="BOOL")m_runtimeState.signals.setExternalBool(binding.signalBlockId,output.boolean);
+            else m_runtimeState.signals.setExternalReal(binding.signalBlockId,output.real);
             anyOutputChanged = true;
         }
         anyOutputChanged = scan.component->commitElectricalOutputs(scan.result->outputs) || anyOutputChanged;
