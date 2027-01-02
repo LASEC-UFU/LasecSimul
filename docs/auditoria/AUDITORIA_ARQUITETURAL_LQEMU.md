@@ -626,3 +626,33 @@ adicionar uma revogacao efetiva observavel pelo native run, preservar efeitos
 MMIO/IRQ/DMA em diario ordenado e limitar o grant pela menor fronteira aceita.
 Subir `maximumCycles` ou trocar `Inputs::Continuous` isoladamente nao atende
 essas condicoes e pode adiantar efeitos sobre o Core.
+
+### Admissao de MMIO em lote: ganho e gate de tempo (R29, 2027-01-02)
+
+Foi reproduzido um defeito que impedia sequer exercitar o opt-in
+`LASECSIMUL_LQEMU_DISCRETE_ADMISSION=1`: `initializeTimer()` instalava outra
+vez o mesmo accepted-access guard quando o Scheduler substituia o timer.
+Agora o produtor e o guard sao instalados uma vez; a segunda inicializacao
+troca somente o timer. `checked_mcu_session_test` passou no caminho normal e
+com o opt-in, ambos a 16 MHz e origem zero, preservando exatamente escrita em
+188 ns, leitura em 250 ns e eco em 313 ns.
+
+Uma campanha privada comparou a configuracao continua de producao com uma
+variante de benchmark que construiu `McuComponentChecked` em `Inputs::Discrete`
+e ativou o guard de MMIO. Cada caso rodou 500 ms virtuais, 100 ms de warmup e
+50.000 interrupcoes a 100 kHz; foram sete rodadas por frequencia. Em 100 kHz,
+a mediana mudou de 0,2891x para 0,5083x (1,76x sobre a base). Em 10 kHz,
+2,878x para 4,846x; em 1 kHz, 24,18x para 32,36x. No diagnostico de 100 kHz,
+as chamadas `run` cairam de 600 mil para 150 mil, o tempo nativo medido de
+648 ms para 343 ms e o custo de settle de 56,8 ms para 22,6 ms. A reducao de
+chamadas e real e aponta para o despacho por instrucao/MMIO como custo
+dominante restante.
+
+Esse resultado nao promove a variante: o teste de IRQ comprova contagem e
+frequencia da rotina, mas nao cobre produtores assincronos, solver analogico,
+DMA real, leituras futuras com recibos, nem interacao FPGA/PLC/audio/graficos.
+O trace privado de leitura futura continua em zero. A variante ainda usa
+`Inputs::Discrete` somente no benchmark; producao permanece continua. O
+proximo gate e comparar traces completos de RAM/MMIO/IRQ/DMA e eventos aceitos
+sob fronteira global e cancelamento/revogacao, mantendo os timestamps. O alvo
+de 3,00x continua aberto.

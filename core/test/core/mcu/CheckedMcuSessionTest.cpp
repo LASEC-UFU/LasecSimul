@@ -71,6 +71,10 @@ int wmain(int argc,wchar_t** argv){
         while(!session.scheduler().isPaused()){CHECK(std::chrono::steady_clock::now()<deadline);std::this_thread::sleep_for(std::chrono::milliseconds(1));}
         session.scheduler().submitOwnerTask([&]{
             CHECK(state->reads==1 && state->writes==2 && state->echo==1 && state->output && state->irqQueued);
+            if(state->writeAt!=edge(3) || state->readAt!=edge(4) || state->echoAt!=edge(5))
+                std::cerr<<"checked session timing divergence: write="<<state->writeAt<<" expected="<<edge(3)
+                         <<" read="<<state->readAt<<" expected="<<edge(4)
+                         <<" echo="<<state->echoAt<<" expected="<<edge(5)<<'\n';
             CHECK(state->writeAt==edge(3) && state->readAt==edge(4) && state->echoAt==edge(5));
             CHECK(component->clockNs()==edge(5)-origin && component->firmwareRunning());
             CHECK(session.nodeVoltageOfPin(chip,"OUT")>3.0 && session.nodeVoltageOfPin(chip,"IN")>3.0);

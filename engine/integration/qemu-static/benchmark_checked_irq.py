@@ -1,10 +1,14 @@
 """Functional-first IRQ baseline of the checked/Core composition, not legacy QEMU.
 SPDX-License-Identifier: GPL-3.0-or-later
 """
-import argparse,json,os,re,shutil,statistics,subprocess,time
+import argparse,json,os,re,shlex,shutil,statistics,subprocess,time
 from pathlib import Path
 from test_service_api import ROOT,sha,save,vc_environment
 from test_context_retirement import verify as verify_native
+
+def tokens(text):
+    return [value[1:-1] if value.startswith('"') and value.endswith('"') else value
+            for value in shlex.split(text,posix=False)]
 
 def main():
     if not __debug__:raise SystemExit('Benchmark verification requires Python without -O')
@@ -15,6 +19,8 @@ def main():
     p.add_argument('--native-manifest',type=Path,help='Verify native source/object/dependency closure before and after measuring')
     p.add_argument('--idle-horizon',choices=('0','1'),default='1')
     p.add_argument('--empty-pump',choices=('0','1'),default='0')
+    p.add_argument('--discrete-admission-candidate',action='store_true',
+                   help='Private same-time MMIO admission experiment; not production promotion')
     for name in ('descriptor','library','output'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--smoke',action='store_true');p.add_argument('--duration-ms',type=int,default=500)
     a=p.parse_args();a.output=a.output.resolve();a.output.mkdir(parents=True,exist_ok=False)
@@ -34,20 +40,25 @@ def main():
         if native:verify_native(native)
     verify();build=Path(epoch['build']) if a.core_manifest else a.accepted/'build';commands=[]
     source=ROOT/'engine/tests/core_checked_irq_bench.cpp';firmware=ROOT/'engine/benchmarks/firmware/stm32/checked_irq.S'
-    objects=sorted((build/'CMakeFiles/lasecsimul_test_common.dir').rglob('*.obj'))
-    ninja=(build/'build.ninja').read_text(encoding='utf-8')
-    target=next(name for name in ('checked_mcu_group_test','checked_xtensa_gpio_test','checked_xtensa_dual_mcu_test') if 'build '+name+'.exe:' in ninja)
-    section=ninja.split('build '+target+'.exe:')[1].split('\nbuild ')[0]
+    objects=sorted((build/'CMakeFiles/lasecsimul_test_common.dir/Release').rglob('*.obj'))
+    ninja_file=build/'CMakeFiles/impl-Release.ninja' if (build/'CMakeFiles/impl-Release.ninja').is_file() else build/'build.ninja'
+    ninja=ninja_file.read_text(encoding='utf-8')
+    target=next(name for name in ('checked_mcu_group_test','checked_xtensa_gpio_test','checked_xtensa_dual_mcu_test')
+                if any(line.startswith('build Release\\'+name+'.exe:') for line in ninja.splitlines()))
+    edge=next(line for line in ninja.splitlines() if line.startswith('build Release\\'+target+'.exe:'))
+    section=edge+'\n'+ninja.split(edge,1)[1].split('\nbuild ')[0]
     expected=re.findall(r'CMakeFiles\\lasecsimul_test_common.dir\\[^ ]+\.obj',section.splitlines()[0])
     assert len(objects)==len(expected)==80 and {str(path.relative_to(build)) for path in objects}==set(expected)
-    paths=[*objects,build/'build.ninja',build/'lqemu_checked_host.lib',source,firmware,a.library,a.descriptor,manifest,Path(__file__).resolve()]
+    checked_lib=build/'Release/lqemu_checked_host.lib' if (build/'Release/lqemu_checked_host.lib').is_file() else build/'lqemu_checked_host.lib'
+    paths=[*objects,ninja_file,checked_lib,source,firmware,a.library,a.descriptor,manifest,Path(__file__).resolve()]
     if a.native_manifest:paths.append(a.native_manifest)
-    inputs={str(path.resolve()):sha(path) for path in paths}
+    inputs={str(path.resolve()):sha(path) for path in paths};artifacts={}
     for path in (source,firmware,Path(__file__).resolve()):shutil.copyfile(path,a.output/(path.name+'.txt'))
     env=vc_environment()
     for key in list(env):
         if key.startswith(('LQEMU_TEST_','LASECSIMUL_TEST_','LASECSIMUL_LQEMU_')):env.pop(key)
     env.update(LASECSIMUL_LQEMU_CLOCK='rational',LASECSIMUL_LQEMU_IDLE_HORIZON=a.idle_horizon,LASECSIMUL_LQEMU_SKIP_EMPTY_PUMP=a.empty_pump)
+    if a.discrete_admission_candidate:env['LASECSIMUL_LQEMU_DISCRETE_ADMISSION']='1'
     settings={key:value for key,value in env.items() if key.startswith('LASECSIMUL_LQEMU_')}
     cc=Path(shutil.which('cl',path=env['PATH']));arm=Path('C:/SourceCode/tools/msys64/ucrt64/bin/arm-none-eabi-gcc.exe')
     for path in (cc,arm):inputs[str(path.resolve())]=sha(path)
@@ -58,9 +69,35 @@ def main():
         row.update(returncode=r.returncode,seconds=time.monotonic()-start,log=name+'.log',logSha256=sha(a.output/(name+'.log')));save(a.output/'commands.json',commands)
         assert r.returncode in allowed,(name,r.returncode);return (a.output/(name+'.log')).read_text(encoding='utf-8',errors='replace')
     inc=[ROOT/path for path in ('core/src','core/include','core/build/_deps/eigen-src','core/build/_deps/nlohmann_json-src/include')]
+    link_libs=[lib for lib in section.split('  LINK_LIBRARIES = ')[1].splitlines()[0].split()
+               if not lib.endswith('lqemu_checked_host.lib')]
     run([str(cc),'/nologo','/std:c++20','/EHsc','/O2','/MD','/DNOMINMAX',*['/I'+str(path) for path in inc],str(source),
-         '/Fo'+str(a.output)+'/', '/Fe'+str(exe),*map(str,objects),str(build/'lqemu_checked_host.lib'),
-         *[lib for lib in section.split('  LINK_LIBRARIES = ')[1].splitlines()[0].split() if lib!='lqemu_checked_host.lib']],'build-host')
+         '/Fo'+str(a.output)+'/', '/Fe'+str(exe),*map(str,objects),str(checked_lib),*link_libs],'build-host')
+    candidate_object=None
+    if a.discrete_admission_candidate:
+        component=ROOT/'core/src/mcu/lqemu/McuComponentChecked.cpp'
+        body=component.read_text(encoding='utf-8')
+        old='4096,lqemu::CheckedCpuScheduler::Inputs::Continuous,true'
+        assert body.count(old)==1
+        candidate_source=a.output/'McuComponentChecked.discrete-admission.cpp'
+        candidate_source.write_text(body.replace(old,'4096,lqemu::CheckedCpuScheduler::Inputs::Discrete,true'),encoding='utf-8')
+        rows=json.loads((build/'compile_commands.json').read_text(encoding='utf-8'))
+        compile_row=next(row for row in rows if Path(row['file']).resolve()==component.resolve() and 'CMAKE_INTDIR=\\"Release\\"' in row['command'])
+        compile_cmd=tokens(compile_row['command']);candidate_object=a.output/'McuComponentChecked.discrete-admission.obj'
+        compile_cmd[-1]=str(candidate_source)
+        compile_cmd=['/Fo'+str(candidate_object) if value.startswith('/Fo') else
+                     '/Fd'+str(a.output/'McuComponentChecked.discrete-admission.pdb') if value.startswith('/Fd') else value
+                     for value in compile_cmd]
+        compile_cmd.insert(1,'/I'+str(component.parent))
+        run(compile_cmd,'build-discrete-admission-candidate')
+        inputs[str(component.resolve())]=sha(component)
+        artifacts[str(candidate_source.resolve())]=sha(candidate_source)
+        artifacts[str(candidate_object.resolve())]=sha(candidate_object)
+        exe=a.output/'benchmark-discrete-admission.exe'
+        run([str(cc),'/nologo','/std:c++20','/EHsc','/O2','/MD','/DNOMINMAX',*['/I'+str(path) for path in inc],str(source),
+             '/Fo'+str(a.output)+'/', '/Fe'+str(exe),*map(str,objects),str(candidate_object),str(checked_lib),*link_libs],
+            'link-discrete-admission-candidate')
+        artifacts[str(exe.resolve())]=sha(exe)
     env['PATH']=str(arm.parent)+';'+env['PATH']
     for rate in (1000,10000,100000):
         for broken in (False,True) if rate==100000 else (False,):
@@ -95,7 +132,7 @@ def main():
     for name,digest in inputs.items():assert sha(name)==digest,name
     rates={str(rate):[row['achievedFactor'] for row in rows if row['irqHz']==rate] for rate in (1000,10000,100000)}
     save(a.output/'report.json',dict(passed=True,smoke=a.smoke,coreObjectsReused=True,coreEpochSha256=sha(manifest),
-         inputs=inputs,commands=commands,environment=settings,linkedCoreTarget=target,nativeClosureVerified=native is not None,
+         inputs=inputs,artifacts=artifacts,commands=commands,environment=settings,linkedCoreTarget=target,nativeClosureVerified=native is not None,
          historicalRegressionResolved=False,historicalComparison='different backend/clock/firmware; no causal comparison',
          rates=rates,medianFactors={rate:statistics.median(values) for rate,values in rates.items()},
          rows=rows,diagnostic=diagnostic,binarySha256=sha(exe),providerSha256=sha(a.library),

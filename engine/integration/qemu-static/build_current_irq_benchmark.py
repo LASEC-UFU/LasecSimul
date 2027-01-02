@@ -24,7 +24,9 @@ def main():
     protected={}
     for group in ('inputs','protected','artifacts'):
         for file,digest in reference[group].items():assert sha(file)==digest,file;protected[file]=digest
-    build=Path(reference['core']).parent;out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
+    # Multi-Config generators keep compile_commands.json and build.ninja at
+    # the binary root while placing the production executable under Release/.
+    build=Path(reference.get('build',Path(reference['core']).parent));out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     inputs={str(f.resolve()):sha(f) for f in (a.core,Path(__file__),Path(__file__).with_name('test_service_api.py'))}
     env=vc_environment();commands=[];artifacts={}
     def run(name,cmd,cwd=out):
@@ -35,7 +37,7 @@ def main():
     rows=json.loads((build/'compile_commands.json').read_text(encoding='utf-8'))
     def compile(name,original,body=None):
         template=original if body is not None else ROOT/'core/src/main.cpp'
-        row=next(row for row in rows if Path(row['file']).resolve()==template.resolve())
+        row=next(row for row in rows if Path(row['file']).resolve()==template.resolve() and 'CMAKE_INTDIR=\\"Release\\"' in row['command'])
         source=out/(name+'.cpp');source.write_bytes(body.encode('utf-8') if body is not None else original.read_bytes())
         inputs[str(original)]=sha(original);artifacts[str(source)]=sha(source)
         cmd=tokens(row['command']);cmd[-1]=str(source);obj=out/(name+'.obj')
@@ -74,6 +76,17 @@ def main():
     ninja=run('link-template',['C:/Program Files/CMake/bin/cmake.exe','--build',build,'--target','lasecsimul-core','--','-t','commands'],build).splitlines()[-1]
     assert ' -- ' in ninja and ninja.endswith(' && cd ."')
     link=tokens(ninja.split(' -- ',1)[1].removesuffix(' && cd ."'))
+    # Ninja Multi-Config exposes its link inputs in a transient response file.
+    # Reconstruct that file from the production target object directory and
+    # checked host archive, both sealed in the current Core manifest.
+    response=next((value for value in link if value.startswith('@')),None)
+    if response:
+        link.remove(response)
+        main_objects=sorted((build/'CMakeFiles/lasecsimul-core.dir/Release').rglob('*.obj'))
+        checked_lib=build/'Release/lqemu_checked_host.lib'
+        assert len(main_objects)==85 and checked_lib.is_file()
+        link.extend(str(path.relative_to(build)) for path in main_objects)
+        link.append(str(checked_lib.relative_to(build)))
     entry=next(v for v in link if v.endswith('main.cpp.obj'));link.remove(entry)
     for i,value in enumerate(link):
         if value.endswith(('.obj','.lib')):
@@ -85,12 +98,12 @@ def main():
     for name,extra in variants:
         exe=out/(name+'.exe');mapfile=out/(name+'.map')
         cmd=['/out:'+str(exe) if v.lower().startswith('/out:') else '/pdb:'+str(out/(name+'.pdb')) if v.lower().startswith('/pdb:') else '/implib:'+str(out/(name+'.lib')) if v.lower().startswith('/implib:') else v for v in link]
-        cmd += [str(bench),*map(str,extra),'/MAP:'+str(mapfile)];run('link-'+name,cmd)
+        cmd += [str(bench),*map(str,extra),'Advapi32.lib','/MAP:'+str(mapfile)];run('link-'+name,cmd)
         if name=='traced':assert not re.search(r'lqemu_checked_host[^\s]*:McuComponentChecked\.cpp\.obj',mapfile.read_text(errors='replace'),re.I)
         binaries[name]=str(exe);artifacts[str(exe)]=sha(exe);artifacts[str(mapfile)]=sha(mapfile)
     for group in (inputs,protected,artifacts):
         for file,digest in group.items():assert sha(file)==digest,file
-    save(out/'report.json',dict(passed=True,inputs=inputs,protected=protected,artifacts=artifacts,commands=commands,binaries=binaries,
+    save(out/'report.json',dict(passed=True,build=str(build),inputs=inputs,protected=protected,artifacts=artifacts,commands=commands,binaries=binaries,
         currentCoreObjectGraph=True,productObjectsRebuilt=0,privateTraceUnits=1,privateProfileUnits=len(profiled),profileStride=a.profile_stride,benchmarkUnits=1,compilerJobs=1,fullAuditComplete=False))
     print(json.dumps(dict(passed=True,binaries=binaries)))
 
