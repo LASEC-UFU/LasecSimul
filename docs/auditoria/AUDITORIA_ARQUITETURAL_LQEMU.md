@@ -867,3 +867,27 @@ O limite de `0,65217x` ainda fica abaixo de tempo real e muito abaixo de
 execucao continua sem checkpoint, nem matriz de equivalencia com concorrencia
 de IRQ/revogacao, DMA ou adaptadores Xtensa, AVR/SAM3X, FPGA, PLC/CLP, audio e
 graficos; esses gates continuam abertos.
+
+### Fechamento da closure de licencas do provider ARM (R50, 2027-01-02)
+
+Foi criada uma verificacao reproduzivel que liga o manifesto de dependencias
+hashadas do provider R45 a receita de compilacao do provider pai e classifica
+notices por SPDX/texto. A receita identificou 721 unidades compiladas e a
+closure registrada pelo provider contem 2.197 arquivos. Nenhuma unidade
+compilada ou dependencia dessa closure foi classificada como `GPL-2.0-only`.
+Foram classificadas cinco unidades compiladas e nove dependencias com a
+expressao `(GPL-2.0-only OR GPL-3.0-only)`; esta expressao nao equivale a uma
+licenca GPL-2.0-only. O inventario geral do snapshot e mais amplo que o codigo
+compilado e nao deve, sozinho, determinar uma reescrita.
+
+A classificacao ainda deixou 541 dependencias em revisao: notices mistos ou
+nao resolvidos, expressoes que precisam de avaliacao e arquivos sem notice
+explicito que dependem da licenca de origem. Portanto, R50 identifica que nao
+ha evidencia de unidade compilada GPL-2.0-only nesta closure, mas nao aprova
+redistribuicao, nao resolve a heranca dos notices ausentes e nao substitui
+revisao de linkagem, geracao, firmware/ROM e obrigacoes de fontes/notices. O
+relatorio completo, incluindo caminhos e hashes classificados, esta em
+`execucao/r50-compiled-license-closure/report.json`; a ferramenta e
+`../../engine/integration/qemu-static/audit_compiled_license_closure.py`.
+Este gate de licencas segue aberto ate a revisao dos 541 casos e a verificacao
+das obrigacoes aplicaveis ao artefato distribuido.
