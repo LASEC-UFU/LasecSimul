@@ -8,7 +8,9 @@
 #include <cstdlib>
 #include <filesystem>
 #include <stdexcept>
+#include <span>
 #include <string>
+#include <string_view>
 #include <unordered_set>
 #include <unordered_map>
 #include <vector>
@@ -133,6 +135,8 @@ public:
             for (uint32_t i = 0; i < m_module->exportedIo.size(); ++i) {
                 m_pins.push_back(Pin{m_module->exportedIo[i].ioId, 0.0, 0.0});
                 m_leakageIndices.push_back(i);
+                if (m_module->exportedIo[i].direction == "output")
+                    m_electricalOutputs.emplace(m_module->exportedIo[i].ioId,0.0);
             }
             PlcRuntimeOptions options = m_runtimeOptions;
             options.sessionExecutionId = m_sessionExecutionId.load(std::memory_order_acquire);
@@ -172,6 +176,48 @@ public:
     PlcRuntime* runtime() { return m_runtime.get(); }
     const PlcRuntime* runtime() const { return m_runtime.get(); }
 
+    struct PreparedElectricalOutput {
+        const std::string* ioId = nullptr;
+        double value = 0.0;
+    };
+
+    std::vector<PreparedElectricalOutput> prepareElectricalOutputs(
+        const std::unordered_map<std::string,std::string>& outputs) const {
+        std::vector<PreparedElectricalOutput> prepared;
+        if (!m_module) return prepared;
+        prepared.reserve(m_module->exportedIo.size());
+        for (const PlcExportedIo& io : m_module->exportedIo) {
+            if (io.direction != "output") continue;
+            const auto found = outputs.find(upper(io.name));
+            if (found == outputs.end()) continue;
+            const std::string type = upper(io.iecType);
+            double value = 0.0;
+            try {
+                value = type == "BOOL" ? (upper(found->second) == "TRUE" ? 5.0 : 0.0) : std::stod(found->second);
+            } catch (const std::exception&) {
+                continue;
+            }
+            prepared.push_back({&io.ioId,value});
+        }
+        return prepared;
+    }
+
+    bool publishElectricalOutputs(std::span<const PreparedElectricalOutput> prepared) noexcept {
+        bool changed = false;
+        try {
+            for (const PreparedElectricalOutput& output : prepared) {
+                if (!output.ioId) continue;
+                const auto found = m_electricalOutputs.find(*output.ioId);
+                if (found == m_electricalOutputs.end()) continue;
+                changed = changed || found->second != output.value;
+                found->second = output.value;
+            }
+        } catch (...) {
+            return changed;
+        }
+        return changed;
+    }
+
     void appendElectricalInputs(PlcScanRequest& request, const std::unordered_set<std::string>& signalBoundNames) const {
         if (!m_module) return;
         for (const PlcExportedIo& io : m_module->exportedIo) {
@@ -186,24 +232,8 @@ public:
     }
 
     bool commitElectricalOutputs(const std::unordered_map<std::string, std::string>& outputs) {
-        if (!m_module) return false;
-        bool changed = false;
-        for (const PlcExportedIo& io : m_module->exportedIo) {
-            if (io.direction != "output") continue;
-            const auto found = outputs.find(upper(io.name));
-            if (found == outputs.end()) continue;
-            const std::string type = upper(io.iecType);
-            double value = 0.0;
-            try {
-                value = type == "BOOL" ? (upper(found->second) == "TRUE" ? 5.0 : 0.0) : std::stod(found->second);
-            } catch (const std::exception&) {
-                continue;
-            }
-            const auto previous = m_electricalOutputs.find(io.ioId);
-            changed = changed || previous == m_electricalOutputs.end() || previous->second != value;
-            m_electricalOutputs[io.ioId] = value;
-        }
-        return changed;
+        const auto prepared=prepareElectricalOutputs(outputs);
+        return publishElectricalOutputs(prepared);
     }
 
 private:

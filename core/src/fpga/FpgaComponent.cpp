@@ -171,20 +171,18 @@ void FpgaComponent::finishAcceptedStep() {
 
 void FpgaComponent::prepareAcceptedStepPublication() {
     if (!m_stagedReady || m_health == PluginHealthStatus::Faulted) return;
-    const bool outputsChanged = std::any_of(m_stagedOutputChanges.begin(),m_stagedOutputChanges.end(),[this](const auto& change) {
+    for(const auto& change:m_stagedOutputChanges) {
         const uint64_t key=(static_cast<uint64_t>(change.portIndex)<<32)|change.bitIndex;
         const auto found=m_outputLocalIndex.find(key);
         if(found==m_outputLocalIndex.end())throw std::runtime_error("GHDL staged an unknown FPGA output");
-        return m_currentValue[found->second]!=change.value;
-    });
-    // Reserve the only potentially allocating Core-side publication before any participant mutates.
-    if (outputsChanged && m_componentIndex != kNoIndex) m_scheduler.dirtySet().insert(m_componentIndex);
+    }
 }
 
 void FpgaComponent::publishAcceptedStep() noexcept {
     if (!m_stagedReady || m_health == PluginHealthStatus::Faulted) return;
     try {
-        (void)applyOutputChanges(m_stagedOutputChanges);
+        const bool outputsChanged=applyOutputChanges(m_stagedOutputChanges);
+        if(outputsChanged && m_componentIndex!=kNoIndex)m_scheduler.dirtySet().insert(m_componentIndex);
         m_stagedOutputChanges.clear();
         m_stagedReady = false;
     } catch (...) {
@@ -212,6 +210,7 @@ void FpgaComponent::cancelAcceptedStep() noexcept {
 }
 
 void FpgaComponent::advanceLockstep(uint64_t previousNs, uint64_t nextNs) {
+    m_scheduler.dirtySet().reserveAdditional(1);
     requestAcceptedStep(previousNs, nextNs);
     finishAcceptedStep();
     prepareAcceptedStepPublication();

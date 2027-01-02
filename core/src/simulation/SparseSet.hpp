@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <span>
+#include <stdexcept>
 #include <vector>
 
 namespace lasecsimul::simulation {
@@ -25,6 +26,14 @@ public:
     }
 
     size_t capacity() const { return m_sparse.size(); }
+
+    /** Reserve dense insertions ahead of a no-fail publication phase. This
+     * changes capacity only; membership and iteration order remain unchanged. */
+    void reserveAdditional(size_t count) {
+        if (count > m_dense.max_size() - m_dense.size())
+            throw std::length_error("SparseSet dense reservation exceeds max_size");
+        m_dense.reserve(m_dense.size() + count);
+    }
 
     bool insert(IndexT index) {
         if (index >= m_sparse.size()) grow(static_cast<size_t>(index) + 1);

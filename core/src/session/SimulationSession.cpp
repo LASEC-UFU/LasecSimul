@@ -318,6 +318,7 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
                 for (uint32_t i : m_mcuComponentIndices)
                     static_cast<mcu::McuComponent*>(m_componentInstances[i].get())
                         ->advanceWires(current, mcu::WireMoment::AcceptedStep);
+                m_scheduler.dirtySet().reserveAdditional(m_acceptedStepParticipants.size());
                 simulation::executeAcceptedStepParticipants(m_acceptedStepParticipants,
                     [](const auto& entry) { return entry.second; }, previous, current);
             }
@@ -3333,6 +3334,7 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
         plc::PlcComponent* component;
         plc::PlcRuntime* runtime;
         simulation::SignalRuntime* signals;
+        simulation::Scheduler* scheduler;
         plc::PlcScanRequest request;
         std::optional<plc::PlcScanResult> result;
         struct StagedSignalOutput {
@@ -3341,14 +3343,17 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
             double real = 0.0;
         };
         std::vector<StagedSignalOutput> stagedSignalOutputs;
+        std::vector<plc::PlcComponent::PreparedElectricalOutput> stagedElectricalOutputs;
         bool ready = false;
         bool requested = false;
         bool published = false;
+        bool publicationFailed = false;
         PendingScan(uint32_t index,const simulation::PlcInstancePlan* instancePlan,
                     plc::PlcComponent* plcComponent,plc::PlcRuntime* plcRuntime,
-                    simulation::SignalRuntime* signalRuntime,plc::PlcScanRequest scanRequest)
+                    simulation::SignalRuntime* signalRuntime,simulation::Scheduler* ownerScheduler,
+                    plc::PlcScanRequest scanRequest)
             :componentIndex(index),plan(instancePlan),component(plcComponent),runtime(plcRuntime),
-             signals(signalRuntime),request(std::move(scanRequest)) {}
+             signals(signalRuntime),scheduler(ownerScheduler),request(std::move(scanRequest)) {}
         PendingScan(PendingScan&&)=default;
         PendingScan& operator=(PendingScan&&)=default;
         PendingScan(const PendingScan&)=delete;
@@ -3386,8 +3391,21 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
                     stagedSignalOutputs.push_back({&binding,false,std::stod(found->second)});
                 }
             }
+            stagedElectricalOutputs=component->prepareElectricalOutputs(result->outputs);
         }
-        void publishAcceptedStep() noexcept override { published=true; }
+        void publishAcceptedStep() noexcept override {
+            if(!result || !signals || !scheduler || !component) {published=true;return;}
+            try {
+                for(const auto& output:stagedSignalOutputs) {
+                    const auto& binding=*output.binding;
+                    if(binding.iecType=="BOOL")signals->setExternalBool(binding.signalBlockId,output.boolean);
+                    else signals->setExternalReal(binding.signalBlockId,output.real);
+                }
+                const bool electricalChanged=component->publishElectricalOutputs(stagedElectricalOutputs);
+                if(electricalChanged || !stagedSignalOutputs.empty())scheduler->dirtySet().insert(componentIndex);
+                published=true;
+            } catch (...) { publicationFailed=true; }
+        }
         void cancelAcceptedStep() noexcept override {
             if(!requested || !runtime) return;
             try { runtime->forceKill(); } catch(...) {}
@@ -3425,7 +3443,7 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
             if (binding.direction != "input" || binding.signalBlockId.empty()) continue;
             request.inputs[toUpperAscii(binding.name)] = plcSignalValueToText(binding, m_runtimeState.signals);
         }
-        pending.emplace_back(componentIndex,plan,component,runtime,&m_runtimeState.signals,std::move(request));
+        pending.emplace_back(componentIndex,plan,component,runtime,&m_runtimeState.signals,&m_scheduler,std::move(request));
     }
 
     std::sort(pending.begin(), pending.end(), [](const PendingScan& a, const PendingScan& b) {
@@ -3439,20 +3457,18 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
         try { scan.runtime->ensureStarted(); scan.ready = true; }
         catch (const plc::PlcRuntimeError&) { /* this worker faults independently */ }
     }
+    m_scheduler.dirtySet().reserveAdditional(pending.size());
     simulation::executeAcceptedStepParticipants(pending,
         [](PendingScan& scan) { return &scan; },scanTimeNs,scanTimeNs);
 
     for (PendingScan& scan : pending) {
-        if (!scan.published || !scan.result) continue;
-        bool anyOutputChanged = false;
-        for (const auto& output : scan.stagedSignalOutputs) {
-            const auto& binding=*output.binding;
-            if(binding.iecType=="BOOL")m_runtimeState.signals.setExternalBool(binding.signalBlockId,output.boolean);
-            else m_runtimeState.signals.setExternalReal(binding.signalBlockId,output.real);
-            anyOutputChanged = true;
+        if(scan.publicationFailed) {
+            std::fprintf(stderr,"[PLC] falha inesperada ao publicar scan aceito em %llu ns; simulacao pausada\n",
+                         static_cast<unsigned long long>(scanTimeNs));
+            m_scheduler.pause();
+            continue;
         }
-        anyOutputChanged = scan.component->commitElectricalOutputs(scan.result->outputs) || anyOutputChanged;
-        if (anyOutputChanged) m_scheduler.dirtySet().insert(scan.componentIndex);
+        if (!scan.published || !scan.result) continue;
         const auto* tasks = scan.plan->artifact ? &scan.plan->artifact->taskTable : nullptr;
         scheduleOnePlcScanUnlocked(scan.componentIndex, scanTimeNs, scan.plan->taskIntervalNs, tasks);
     }

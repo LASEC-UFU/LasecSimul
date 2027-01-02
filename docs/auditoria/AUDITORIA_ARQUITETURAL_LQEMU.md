@@ -266,8 +266,9 @@ publicacao. O metodo final de publicacao e `noexcept`; FPGA/GHDL verifica que
 cada saida staged existe e reserva o dirty-set antes do commit, contendo uma
 falha local como estado Faulted. PLC usa o contrato compartilhado e valida os
 destinos e conversoes das saidas ligadas ao Signal Engine antes de qualquer
-publicacao. O teste injeta falha de preparacao e comprova cancelamento de todos
-sem publicar.
+publicacao; sinais e saidas eletricas sao aplicados dentro da fase de
+publicacao. O lote reserva capacidade do dirty-set antes da coleta. O teste
+injeta falha de preparacao e comprova cancelamento de todos sem publicar.
 Build MSVC Release e CTest passaram para o contrato, PLC e GHDL real. Evidencia
 e limites: [R16 - preparacao global de efeitos](execucao/r16-global-publish-prepare/README.md).
 

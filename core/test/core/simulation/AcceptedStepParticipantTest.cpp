@@ -1,4 +1,5 @@
 #include "simulation/AcceptedStepParticipant.hpp"
+#include "simulation/SparseSet.hpp"
 
 #include <array>
 #include <iostream>
@@ -69,11 +70,22 @@ bool verifiesPreparationFailureCancelsWithoutPublishing() {
     if(!threw || events!=expected) { std::cerr<<"preparation cancellation order mismatch\n";return false; }
     return true;
 }
+
+bool verifiesDirtySetReservationPreservesMembership() {
+    lasecsimul::simulation::SparseSet<uint32_t> dirty(8);
+    if(!dirty.insert(2) || !dirty.insert(6)) return false;
+    const auto beforeSize=dirty.dense().size();
+    const auto beforeFirst=dirty.dense()[0],beforeSecond=dirty.dense()[1];
+    dirty.reserveAdditional(3);
+    if(dirty.dense().size()!=beforeSize || dirty.dense()[0]!=beforeFirst || dirty.dense()[1]!=beforeSecond) return false;
+    return dirty.insert(1) && dirty.insert(3) && dirty.insert(4) && dirty.size()==5;
+}
 }
 
 int main() {
     if(!verifiesGlobalPublishBarrier() || !verifiesFailureCancelsWithoutPublishing() ||
-       !verifiesPreparationFailureCancelsWithoutPublishing()) return 1;
+       !verifiesPreparationFailureCancelsWithoutPublishing() ||
+       !verifiesDirtySetReservationPreservesMembership()) return 1;
     std::cout<<"AcceptedStepParticipant global publish barrier passed\n";
     return 0;
 }

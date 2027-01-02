@@ -19,9 +19,10 @@ Faulted, pois GHDL nao suporta rollback do tempo aceito. O wrapper sincrono
 
 PLC participa das quatro fases do mesmo contrato. A fase de preparacao agora
 valida todos os destinos externos e converte previamente os valores de saida
-BOOL/REAL ligados ao Signal Engine. Depois da barreira, a sessao aplica os
-valores preparados e atualiza as saidas eletricas. MCU, DMA e graficos nao
-foram adicionados a esta barreira.
+BOOL/REAL ligados ao Signal Engine e prepara as saidas eletricas. O lote
+reserva espaco no dirty-set antes da publicacao. Os valores de sinal e as
+saidas eletricas sao aplicados pelo proprio participante dentro da fase global
+de publicacao. MCU, DMA e graficos nao foram adicionados a esta barreira.
 
 ## Verificacao
 
@@ -51,6 +52,6 @@ sequenciais, fatores fixos, Livre, troca dinamica, pausa e mistura FPGA+PLC.
 
 A fase final impede excecao de escapar de um adaptador, mas nao oferece
 rollback entre efeitos ja aplicados se um adaptador encontrar falha inesperada
-dentro do metodo `noexcept`. Os valores PLC ligados ao Signal Engine ja passam
-por preflight; a aplicacao deles segue na sessao logo apos a barreira. Nao foi
-medido ganho de throughput e isto nao fecha o gate de exclusao continua global.
+dentro do metodo `noexcept`. Os valores PLC ligados ao Signal Engine passam
+por preflight e sao aplicados dentro da barreira. Nao foi medido ganho de
+throughput e isto nao fecha o gate de exclusao continua global.
