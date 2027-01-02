@@ -212,10 +212,12 @@ static void runtime(const std::vector<uint8_t>& chip,const wchar_t* library,bool
             auto token=session.scheduler().guardSpeculation([&]{++restored;});auto poll=session.scheduler().speculationPoll(token);session.scheduler().reserveSpeculationAccess(token);
             const auto window=session.scheduler().speculationInputWindow(token,at+1000000);
             CHECK(!window.inputs.closed && ((window.inputs.coveredKinds&InputDomain::bit(InputDomain::Kind::AcceptedInputs))!=0)==!dirty);
-            CHECK(((window.inputs.coveredKinds&InputDomain::bit(InputDomain::Kind::BorrowedMemory))!=0)==(!dirty || complete));
-            if(complete)CHECK(window.inputs.unknown==1+2*dirty);
-            else CHECK(window.inputs.unknown==2+2*dirty);
-            if(!memoryMode)std::cout<<"memoryControllerCovered="<<!dirty<<",acceptedInputsCovered="<<!dirty<<",otherOwnersUnknown=1,globalWindowClosed=0\n";
+            CHECK(((window.inputs.coveredKinds&InputDomain::bit(InputDomain::Kind::BorrowedMemory))!=0)==
+                  (!memoryMode || complete || (memoryMode==2 && !dirty)));
+            CHECK(window.inputs.coveredKinds&InputDomain::bit(InputDomain::Kind::NativeCpu));
+            if(complete || !memoryMode)CHECK(window.inputs.unknown==2*dirty);
+            else CHECK(window.inputs.unknown==1+2*dirty);
+            if(!memoryMode)std::cout<<"memoryControllerCovered="<<!dirty<<",acceptedInputsCovered="<<!dirty<<",nativeCpuCovered=1,globalWindowClosed=0\n";
             else std::cout<<"ownedMemoryMode="<<memoryMode<<",dirty="<<dirty<<",unknown="<<window.inputs.unknown<<",ownershipCovered="<<complete<<"\n";
             if(ownedFlash){unsigned privateDenied=0;try{(void)ownedFlash->read(0,0,4);}catch(const std::logic_error&){++privateDenied;}
                 CHECK(privateDenied==1 && poll.cancelled());}

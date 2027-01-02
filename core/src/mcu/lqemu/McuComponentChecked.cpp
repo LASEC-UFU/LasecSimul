@@ -292,10 +292,11 @@ public:
             (m_allMemoryManaged && bound>at &&
              std::all_of(m_ownedStorage.begin(),m_ownedStorage.end(),[this](const auto& storage){return storage->ready(this);}));
         if(memoryStable)(void)m_memoryOwnershipInput->publish(at,bound);
+        const bool cpuStable=bound>at && m_driver->publishAcceptedInputWindow(at,bound);
         if(!m_peripherals || !m_peripheralsBound)return false;
         const auto deadline=m_peripherals->checkedPeripheralDeadline(at);
         if(!deadline || *deadline<=at)return false;
-        uint64_t stableUntil=*deadline;
+        uint64_t stableUntil=std::min(*deadline,bound);
         if(m_inputSource && m_inputs && m_inputs->usesAcceptedInputs()) {
             const auto inputDeadline=m_inputs->acceptedInputsStableUntil(at);
             if(!inputDeadline || *inputDeadline<=at)return false;
@@ -304,7 +305,7 @@ public:
         if(stableUntil<=at || (m_inputSource && !m_inputSource->publish(at,stableUntil)))return false;
         if(m_memoryInput && m_memoryGuarded && m_memory->checkedMemoryInputReady())
             (void)m_memoryInput->publish(at,stableUntil);
-        return m_driver->publishAcceptedInputWindow(at,stableUntil);
+        return cpuStable;
     }
     void noteInputVoltages(QemuModule* module,std::span<const uint32_t> bits,std::span<const double> volts) override {
         if(!m_driver->defersInputIrq())return;

@@ -361,3 +361,13 @@ executor normal sem checkpoint: o callback de preparacao continua dentro do
 caminho de especulacao/fence, e a execucao checked regular permanece no
 fallback por unidade. Nao ha ganho de vazao medido nesta etapa, nem promocao
 global para Xtensa, AVR/SAM3X, FPGA, PLC/CLP, DMA, audio ou graficos.
+
+Depois, o fixture integrado `checked_peripheral_inputs_test` foi recompilado e
+executado com provider ARM real e descritor F405 composto a partir dos XMLs do
+repositorio. Os modos sem memoria gerenciada, totalmente gerenciado e misto
+passaram em duas epocas cada. Todos cobriram `NativeCpu`; entradas sujas
+continuaram descobertas, memoria nao gerenciada/mista continuou bloqueando
+fechamento, e nenhum caso reportou falha/alteracao de trace. Mesmo no modo
+totalmente gerenciado e limpo, `globalWindowClosed=0`: ainda faltam declaracoes
+de outros hooks/participantes do Core. Esse runtime comprova a ligacao do
+publisher e os fallbacks locais, nao um lote futuro ou aumento de velocidade.
