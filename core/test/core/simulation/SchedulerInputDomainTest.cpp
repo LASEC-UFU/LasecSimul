@@ -53,7 +53,8 @@ static void ledger() {
 static void executionLease() {
     InputDomain domain;auto source=domain.registerProducer(K::NativeCpu),other=domain.registerProducer(K::BorrowedMemory);
     CHECK(source.publish(5,100) && other.publish(5,100));
-    auto window=domain.reserve(5,90,InputDomain::bit(K::NativeCpu));
+    std::atomic<unsigned> interruptions=0;
+    auto window=domain.reserve(5,90,InputDomain::bit(K::NativeCpu),[&]{interruptions.fetch_add(1,std::memory_order_release);});
     CHECK(window.inputs.closed && window.lease && !window.lease.cancelled());
     refused([&]{(void)source.invalidate();});
     CHECK(window.lease.cancelled());
@@ -63,9 +64,11 @@ static void executionLease() {
     std::thread writer([&]{entered.store(true,std::memory_order_release);CHECK(source.invalidate());finished.store(true,std::memory_order_release);});
     while(!entered.load(std::memory_order_acquire))std::this_thread::yield();
     while(!window.lease.cancelled())std::this_thread::yield();
+    while(!interruptions.load(std::memory_order_acquire))std::this_thread::yield();
     CHECK(!finished.load(std::memory_order_acquire));
     window.lease.close();writer.join();
-    CHECK(finished.load(std::memory_order_acquire) && !domain.sample(5,90,InputDomain::bit(K::NativeCpu)).closed);
+    CHECK(interruptions.load(std::memory_order_acquire)==2 && finished.load(std::memory_order_acquire) &&
+          !domain.sample(5,90,InputDomain::bit(K::NativeCpu)).closed);
     CHECK(source.publish(5,100));
     auto next=domain.reserve(5,90,InputDomain::bit(K::NativeCpu));
     std::thread publisher([&]{CHECK(source.publish(5,80));});
@@ -83,12 +86,14 @@ static void schedulerExecutionWindow() {
     auto quiet=Scheduler::makeTimer([]{}),probe=Scheduler::makeSettledTimer([&]{
         CHECK(!scheduler.reserveExecutionWindow(100));
         CHECK(cpu.publish(0,100) && memory.publish(0,100) && settle.publish(0,100));
-        auto window=scheduler.reserveExecutionWindow(100);
+        std::atomic<unsigned> interrupts=0;
+        auto window=scheduler.reserveExecutionWindow(100,[&]{interrupts.fetch_add(1,std::memory_order_release);});
         CHECK(window && window.openedNs==0 && window.deadlineNs==50 && window.inputs.closed);
         auto ingress=Scheduler::makeTimer([]{});std::atomic<bool> finished=false;
         std::thread writer([&]{scheduler.setTimer(ingress,25,LockstepSync::Quiet,1);finished.store(true,std::memory_order_release);});
         while(!window.lease.cancelled())std::this_thread::yield();
-        CHECK(!finished.load(std::memory_order_acquire));
+        while(!interrupts.load(std::memory_order_acquire))std::this_thread::yield();
+        CHECK(interrupts.load(std::memory_order_acquire)==1 && !finished.load(std::memory_order_acquire));
         window.lease.close();writer.join();CHECK(finished.load(std::memory_order_acquire));
         scheduler.setMaximumTimeStepNs(20);
         auto next=scheduler.reserveExecutionWindow(100);

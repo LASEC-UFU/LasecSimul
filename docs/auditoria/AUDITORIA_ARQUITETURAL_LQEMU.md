@@ -966,3 +966,25 @@ dependentes de produtores declarados; nenhum backend esta habilitado a executar
 um lote por esta mudanca. Falta integrar cancelamento a quantum ARM/Xtensa/AVR,
 completar os produtores de solver/sinais/DMA/PLC/FPGA/audio/graficos e comparar
 traces e velocidade ponta a ponta.
+
+### Interrupcao cooperativa e efeitos internos limitados pela lease (R54, 2027-01-02)
+
+`InputDomain::reserve()` agora aceita uma solicitacao de interrupcao opcional
+associada a lease. Durante revogacao, o dominio marca todos os leases como
+cancelados, chama os callbacks fora do mutex e aguarda o fechamento antes de
+permitir a mutacao. A solicitacao e best effort: excecoes do callback nao
+impedem a drenagem. O contrato exige callback thread-safe, nao bloqueante,
+idempotente e seguro se o quantum acabou de terminar. `Scheduler` encaminha o
+callback ao reservar a janela. Um efeito agendado pelo proprio dono da lease e
+aceito apenas se ficar ate seu deadline; os outros ingressos revogam e esperam.
+
+O teste `scheduler_input_domain` cobre chamada do callback na insercao
+concorrente de timer e verifica que a mutacao aguarda o fechamento da lease.
+O primeiro build detectou uma corrida no teste (a flag de cancelamento pode
+ser vista antes de o callback executar); a espera foi corrigida para observar
+os dois eventos. R54 ainda nao conecta essa solicitacao a `requestExit()` do
+LQEMU: falta um protocolo sem corrida entre saida nativa e proximo `run()`, e
+o executor continua limitado a um passo continuo por callback. A mudanca e
+uma primitiva de cancelamento, nao um resultado de desempenho nem uma lease
+global pronta. As verificacoes de R54 serao registradas apos recompilar e
+reexecutar os cinco testes Scheduler.

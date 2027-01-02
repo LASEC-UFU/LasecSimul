@@ -397,7 +397,7 @@ Scheduler::SpeculationInputWindow Scheduler::speculationInputWindow(uint64_t tok
     return {{token,m_speculationOpenedNs,m_speculationDeadlineNs,m_speculationChanges},inputs};
 }
 
-Scheduler::AcceptedExecutionWindow Scheduler::reserveExecutionWindow(uint64_t requestedDeadlineNs) {
+Scheduler::AcceptedExecutionWindow Scheduler::reserveExecutionWindow(uint64_t requestedDeadlineNs,std::function<void()> interrupt) {
     std::lock_guard lock(m_mutex);
     if(!isCurrentThreadWorker() && m_settledCallbackOwner!=std::this_thread::get_id())
         throw std::logic_error("accepted execution window requires Scheduler owner");
@@ -422,7 +422,7 @@ Scheduler::AcceptedExecutionWindow Scheduler::reserveExecutionWindow(uint64_t re
     if(m_exactAdvanceLimit)if(const auto exact=m_exactAdvanceLimit())deadline=std::min(deadline,*exact);
     if(m_consumerAdvanceLimit)deadline=std::min(deadline,refreshConsumerAdvanceLimit());
     if(deadline<=opened)return result;
-    auto window=m_inputDomain.reserve(opened,deadline,speculationInputKindsLocked());
+    auto window=m_inputDomain.reserve(opened,deadline,speculationInputKindsLocked(),std::move(interrupt));
     result.openedNs=opened;result.deadlineNs=window.inputs.deadlineNs;result.inputs=window.inputs;
     result.lease=std::move(window.lease);
     if(!result.lease || m_pendingEventIngress.load(std::memory_order_acquire) ||

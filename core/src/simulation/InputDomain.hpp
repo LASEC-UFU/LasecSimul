@@ -5,13 +5,16 @@
 #include <cstddef>
 #include <condition_variable>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <thread>
 #include <utility>
+#include <vector>
 
 namespace lasecsimul::simulation {
 /** Declared producer boundaries for bounded execution windows. This ledger
@@ -43,7 +46,7 @@ private:
         std::mutex mutex;
         std::condition_variable leasesChanged;
         std::map<uint64_t,Record> records;
-        struct ActiveLease { std::weak_ptr<std::atomic<bool>> cancelled;std::thread::id owner; };
+        struct ActiveLease { std::weak_ptr<std::atomic<bool>> cancelled;std::thread::id owner;uint64_t deadlineNs;std::function<void()> interrupt; };
         std::map<uint64_t,ActiveLease> leases;
         std::atomic<size_t> activeLeaseCount{0};
         std::atomic<uint64_t> revision{0};
@@ -62,7 +65,17 @@ private:
             if(leases.empty())return;
             const bool ownerWouldWait=ownsLease();
             revoking=true;
-            cancelLeases();
+            std::vector<std::function<void()>> interrupts;
+            for(auto it=leases.begin();it!=leases.end();) {
+                if(const auto flag=it->second.cancelled.lock()) {
+                    flag->store(true,std::memory_order_release);
+                    if(it->second.interrupt)interrupts.push_back(it->second.interrupt);
+                    ++it;
+                } else {it=leases.erase(it);activeLeaseCount.fetch_sub(1,std::memory_order_release);}
+            }
+            lock.unlock();
+            for(auto& interrupt:interrupts)try{interrupt();}catch(...){/* cancellation must still drain */}
+            lock.lock();
             if(ownerWouldWait){ownerRevocationPending=true;throw std::logic_error("input producer cannot mutate from inside its active execution lease");}
             ++revocationWaiters;
             leasesChanged.wait(lock,[this]{return leases.empty();});
@@ -107,8 +120,11 @@ public:
     /** Move-only reservation of a validated producer horizon. A producer
      * revokes every live lease before mutation and waits for owners to stop;
      * native work must poll cancelled() at a bounded quantum and release the
-     * lease before the producer changes accepted state. This reserves only
-     * registered InputDomain producers, not Scheduler events or raw writers. */
+     * lease before the producer changes accepted state. The optional interrupt
+     * is called at most once per revocation attempt, outside the domain mutex;
+     * it must be thread-safe, non-blocking, idempotent, and safe if the owner
+     * has just completed. This reserves only registered producers, not raw
+     * writers. */
     class Lease final {
         friend class InputDomain;
         std::shared_ptr<State> m_state;
@@ -214,7 +230,7 @@ public:
         std::lock_guard lock(m_state->mutex);
         return sampleLocked(*m_state,acceptedNs,requestedNs,requiredKinds);
     }
-    Window reserve(uint64_t acceptedNs,uint64_t requestedNs,uint32_t requiredKinds) {
+    Window reserve(uint64_t acceptedNs,uint64_t requestedNs,uint32_t requiredKinds,std::function<void()> interrupt={}) {
         if(requestedNs<acceptedNs || (requiredKinds&~allKinds))throw std::invalid_argument("invalid input domain reservation");
         std::unique_lock lock(m_state->mutex);
         auto inputs=sampleLocked(*m_state,acceptedNs,requestedNs,requiredKinds);
@@ -222,7 +238,7 @@ public:
         if(m_state->leaseSerial==UINT64_MAX){m_state->exhausted=true;m_state->changed();inputs.exhausted=true;inputs.closed=false;inputs.deadlineNs=acceptedNs;return {inputs,{}};}
         const auto id=++m_state->leaseSerial;
         auto cancelled=std::make_shared<std::atomic<bool>>(false);
-        m_state->leases.emplace(id,State::ActiveLease{cancelled,std::this_thread::get_id()});
+        m_state->leases.emplace(id,State::ActiveLease{cancelled,std::this_thread::get_id(),inputs.deadlineNs,std::move(interrupt)});
         m_state->activeLeaseCount.fetch_add(1,std::memory_order_release);
         return {inputs,Lease(m_state,std::move(cancelled),id)};
     }
@@ -233,6 +249,13 @@ public:
         if(!m_state->activeLeaseCount.load(std::memory_order_acquire))return;
         std::unique_lock lock(m_state->mutex);
         if(!m_state->leases.empty())m_state->revokeAndWait(lock);
+    }
+    std::optional<uint64_t> ownerLeaseDeadline() const {
+        std::lock_guard lock(m_state->mutex);
+        std::optional<uint64_t> result;
+        const auto owner=std::this_thread::get_id();
+        for(const auto& [id,lease]:m_state->leases)if(lease.owner==owner)result=result?std::min(*result,lease.deadlineNs):lease.deadlineNs;
+        return result;
     }
     void attachTicket(const std::shared_ptr<std::atomic<bool>>& ticket) noexcept {m_state->ticket.store(ticket,std::memory_order_release);}
     void retireTicket() noexcept {m_state->ticket.store({},std::memory_order_release);}

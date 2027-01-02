@@ -286,7 +286,7 @@ public:
         InputDomain::Lease lease;
         explicit operator bool() const noexcept {return static_cast<bool>(lease) && !lease.cancelled();}
     };
-    AcceptedExecutionWindow reserveExecutionWindow(uint64_t requestedDeadlineNs);
+    AcceptedExecutionWindow reserveExecutionWindow(uint64_t requestedDeadlineNs,std::function<void()> interrupt={});
     /** Inspect the declared domain of a reserved private probe. Requires its
      * owner, poll ticket and accepted-state access gate. Native CPU/memory
      * coverage is mandatory; active Scheduler hooks add required kinds.
@@ -348,7 +348,10 @@ public:
     }
     /** O mesmo, com m_mutex já tomado (ver scheduleEventUnlocked). */
     bool setTimerUnlocked(const std::shared_ptr<Timer>& timer, uint64_t timeNs, LockstepSync sync, uint64_t version) {
-        m_inputDomain.revokeLeases();
+        if(const auto leaseDeadline=m_inputDomain.ownerLeaseDeadline()) {
+            if(timeNs!=kTimerOff && timeNs>*leaseDeadline)
+                throw std::logic_error("owner event exceeds accepted execution lease");
+        } else m_inputDomain.revokeLeases();
         if (version < timer->m_version) return false;
         timer->m_version = version;
         m_events.set(timer, timeNs, sync == LockstepSync::Hard, sync == LockstepSync::Quiet);
