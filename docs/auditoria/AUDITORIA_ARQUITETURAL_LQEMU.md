@@ -339,3 +339,21 @@ execucao, sem aumentar esse lote por uma excecao local. O aceite final exige
 medicoes pareadas e tracos invariantes nas composicoes mistas, alem de
 demonstrar a capacidade de 3,00x ou reportar claramente que a maquina nao a
 sustentou.
+
+### Ligacao das declaracoes checked do MCU (R18, 2027-01-01)
+
+O caminho que prepara janelas do MCU agora publica tambem a estabilidade do
+produtor `NativeCpu` associado ao guard de acesso aceito. O produtor de
+propriedade de memoria declara estabilidade quando nao ha memoria emprestada;
+quando existe memoria, a declaracao continua condicionada a armazenamento
+gerenciado e pronto. A declaracao de entradas/perifericos continua limitada
+pelos respectivos prazos e a janela resultante e recusada se algum produtor
+falhar.
+
+O alvo `checked_cpu_scheduler_test` compilou em MSVC Release apos essa ligacao.
+Isto corrige produtores que antes permaneciam desconhecidos e torna possivel
+uma amostra mais completa do dominio checked. Ainda nao conecta a janela a um
+executor normal sem checkpoint: o callback de preparacao continua dentro do
+caminho de especulacao/fence, e a execucao checked regular permanece no
+fallback por unidade. Nao ha ganho de vazao medido nesta etapa, nem promocao
+global para Xtensa, AVR/SAM3X, FPGA, PLC/CLP, DMA, audio ou graficos.

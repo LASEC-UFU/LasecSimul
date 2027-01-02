@@ -85,6 +85,10 @@ public:
     CheckedCpuScheduler& operator=(const CheckedCpuScheduler&)=delete;
     // prepare maps/resets but must execute no guest instructions.
     int start(const std::function<int(CheckedCpuSession&)>& prepare);
+    // Publish the native CPU state as stable for an accepted interval. The
+    // Scheduler still intersects this promise with every other producer and
+    // queued event before any caller may use the interval for batching.
+    bool publishAcceptedInputWindow(uint64_t acceptedNs,uint64_t stableUntilNs);
     bool requestStop(); // thread-safe; retirement remains on the worker
     bool defersIdleIrq() const { return m_idlePlanning && m_sleeping; } // owner-only; planned idle is active
     bool defersInputIrq() const { return m_sleeping && (m_idlePlanning || m_epoch); } // owner-only; native call must wait for admission
@@ -118,6 +122,7 @@ private:
     uint64_t m_generation=0;
     std::shared_ptr<std::atomic<bool>> m_live=std::make_shared<std::atomic<bool>>(true);
     CheckedCpuSession m_cpu;
+    std::shared_ptr<simulation::InputDomain::Producer> m_inputProducer;
     std::shared_ptr<simulation::Scheduler::Timer> m_timer;
     LqClock m_clock{};
     LqTime m_originPs=0;

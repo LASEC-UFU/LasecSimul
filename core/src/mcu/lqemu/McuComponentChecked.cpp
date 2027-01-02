@@ -288,22 +288,23 @@ public:
         if(!m_memoryOwnershipInput->invalidate() || !running() || failed() || m_inputFailure || !m_acceptedAccess.available() ||
            at!=m_owner.m_scheduler.nowNs())return false;
         const uint64_t bound=at>UINT64_MAX-1000000?UINT64_MAX:at+1000000;
-        if(m_allMemoryManaged && !m_ownedStorage.empty() && bound>at &&
-           std::all_of(m_ownedStorage.begin(),m_ownedStorage.end(),[this](const auto& storage){return storage->ready(this);}))
-            (void)m_memoryOwnershipInput->publish(at,bound);
-        if(!m_inputSource || !m_peripheralsBound)return false;
+        const bool memoryStable=m_ownedStorage.empty() ||
+            (m_allMemoryManaged && bound>at &&
+             std::all_of(m_ownedStorage.begin(),m_ownedStorage.end(),[this](const auto& storage){return storage->ready(this);}));
+        if(memoryStable)(void)m_memoryOwnershipInput->publish(at,bound);
+        if(!m_peripherals || !m_peripheralsBound)return false;
         const auto deadline=m_peripherals->checkedPeripheralDeadline(at);
         if(!deadline || *deadline<=at)return false;
         uint64_t stableUntil=*deadline;
-        if(m_inputs && m_inputs->usesAcceptedInputs()) {
+        if(m_inputSource && m_inputs && m_inputs->usesAcceptedInputs()) {
             const auto inputDeadline=m_inputs->acceptedInputsStableUntil(at);
             if(!inputDeadline || *inputDeadline<=at)return false;
             stableUntil=std::min(stableUntil,*inputDeadline);
         }
-        if(stableUntil<=at || !m_inputSource->publish(at,stableUntil))return false;
+        if(stableUntil<=at || (m_inputSource && !m_inputSource->publish(at,stableUntil)))return false;
         if(m_memoryInput && m_memoryGuarded && m_memory->checkedMemoryInputReady())
             (void)m_memoryInput->publish(at,stableUntil);
-        return true;
+        return m_driver->publishAcceptedInputWindow(at,stableUntil);
     }
     void noteInputVoltages(QemuModule* module,std::span<const uint32_t> bits,std::span<const double> volts) override {
         if(!m_driver->defersInputIrq())return;
