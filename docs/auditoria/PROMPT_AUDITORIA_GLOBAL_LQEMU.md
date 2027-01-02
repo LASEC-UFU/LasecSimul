@@ -217,9 +217,3 @@ qual é a primeira fatia vertical que valida a arquitetura sem hipotecar as
 demais plataformas?**
 
 ---
-Há também uma medição de trabalho local posterior ao R70, ainda não registrada
-na trilha versionada: uma etiqueta explícita para o callback de limite de
-sinais contabilizou zero fronteiras, enquanto `scheduleAt` genérico permaneceu
-com 60.008 no acumulado. Trate isso como pista diagnóstica, não como conclusão:
-confira o checkout/build efetivamente usado, audite os caminhos de `McuComponent`
-e da biblioteca nativa e reproduza com callsite, timestamp e sequência.
