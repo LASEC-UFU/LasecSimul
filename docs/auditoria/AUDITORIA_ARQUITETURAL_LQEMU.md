@@ -255,3 +255,20 @@ compartilhada](execucao/r14-plc-shared-barrier/README.md).
 
 A adocao e parcial e funcional: nao ha ganho de vazao medido; MCU checked ainda
 nao e participante em lote seguro e audio/graficos/DMA permanecem sem migracao.
+
+### Matriz global de pacing de áudio (R15, 2027-01-01)
+
+`audio_capture_test` agora integra o CTest para todos os fatores de produto:
+1,00x, 1,50x, 2,00x, 2,50x, 3,00x e Livre. Em cada fator, a mesma captura
+de 250 ms virtuais foi executada duas vezes, com dois assinantes independentes.
+As seis configurações passaram e produziram 11.026 amostras por época, com o
+mesmo hash de traço `f0a9b87136d79daaa41ad39a1a2521aae8cd5095d84dc837315bc720e025b476`.
+Isso verifica cadência, timestamps e valores do áudio sob mudança do pacing
+global; não mede nem promete throughput de áudio acima do tempo real.
+Comando, escopo e limites: [R15 - matriz de áudio](execucao/r15-audio-speed/README.md).
+
+Esta cobertura é transversal ao Core, mas não fecha o aceite global: FPGA e PLC
+já têm cenários de fator/traço próprios; MCU checked segue limitado no IRQ100k;
+DMA e gráficos ainda não têm adaptadores e traços equivalentes nessa matriz.
+Cada plataforma e subsistema precisa passar a mesma classe de verificação e
+medição antes de ser contado como globalmente promovido.

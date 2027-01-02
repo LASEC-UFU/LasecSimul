@@ -718,6 +718,20 @@ add_executable(audio_out_test test/core/components/AudioOutTest.cpp src/simulati
 target_include_directories(audio_out_test PRIVATE include src)
 add_test(NAME audio_out COMMAND audio_out_test)
 
+# A captura de áudio consome o relógio virtual compartilhado da sessão. Rode a
+# mesma carga em todos os fatores de produto para proteger timestamps e amostras
+# quando o pacing de parede muda globalmente.
+if(TARGET audio_capture_test)
+    foreach(audio_rate_case IN ITEMS "1.00;1.0" "1.50;1.5" "2.00;2.0" "2.50;2.5" "3.00;3.0" "Livre;0")
+        list(GET audio_rate_case 0 audio_rate_label)
+        list(GET audio_rate_case 1 audio_rate_value)
+        string(REPLACE "." "_" audio_rate_test_suffix "${audio_rate_label}")
+        add_test(NAME "audio_capture_speed_${audio_rate_test_suffix}"
+            COMMAND audio_capture_test "${audio_rate_value}" 44100 0)
+        set_tests_properties("audio_capture_speed_${audio_rate_test_suffix}" PROPERTIES TIMEOUT 30)
+    endforeach()
+endif()
+
 find_package(Python3 COMPONENTS Interpreter QUIET)
 add_executable(python_runtime_test
     test/core/python/PythonRuntimeTest.cpp
@@ -3265,6 +3279,8 @@ add_test(NAME plugin_watchdog COMMAND plugin_watchdog_test)
 # estes labels, sem duplicar listas de testes em JavaScript ou no workflow de CI.
 set(LASECSIMUL_HERMETIC_TESTS
     audio_out
+    audio_capture_speed_1_00 audio_capture_speed_1_50 audio_capture_speed_2_00
+    audio_capture_speed_2_50 audio_capture_speed_3_00 audio_capture_speed_Livre
     ipc_response_encoding
     pause_expression logic_analyzer_vector resource_governor resource_worker_pool resource_queues shared_host_capacity simulation_plan accepted_step_participant signal_engine param_expr kernel_engine library_block_session library_continuous_discrete library_pid library_discontinuity_logic_lookup library_sources_math library_routing_attributes signal_dynamics signal_recorder instrument_history_filter signal_bridge signal_graph_wiring signal_graph_subcircuit_boundary process_subcircuit simulation_plan_session dense_hot_path voltage_divider circuit_group_reuse independent_pins independent_pins_ground_in_matrix diode zener_led
     inert_components_fix probe_pause_on_change subcircuit simulide_sources_meters voltmeter
