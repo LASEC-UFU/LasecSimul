@@ -1114,3 +1114,10 @@ exatos e de outras fontes precisa ser feita com analise de lock por chamada.
 A API tambem pode bloquear ate o executor encerrar seu quantum, por isso nao
 pode ser chamada sob locks do componente. Nao houve medicao de throughput e
 esta etapa nao muda a conclusao de velocidade R57.
+
+Complemento de validacao de R58: `simulide_sources_meters` e os seis casos
+`audio_capture_speed_*` (1,00x, 1,50x, 2,00x, 2,50x, 3,00x e Livre)
+tambem passaram depois da migracao. Esses casos exercitam ACK/retirada em
+fluxos de series e captura de audio sob todos os fatores de pacing presentes
+na bateria; nao medem throughput de CPU nem provam o quantum global sem
+checkpoint.
