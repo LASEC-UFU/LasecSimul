@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "date": "2027-01-01",
+  "scope": "F405 checked exclusive IRQ100k diagnostic; not global throughput acceptance",
+  "profiled": {
+    "achievedFactor": 0.2386958309052,
+    "hostCpuNs": 2093750000,
+    "interrupts": 50000,
+    "measuredVirtualNs": 500000000,
+    "runCalls": 720008,
+    "runNanoseconds": 810553600,
+    "settleNanoseconds": 93884300,
+    "wallSeconds": 2.0947161
+  },
+  "unprofiled": {
+    "achievedFactor": 0.27402251237430864,
+    "hostCpuNs": 1796875000,
+    "interrupts": 50000,
+    "measuredVirtualNs": 500000000,
+    "wallSeconds": 1.8246676
+  },
+  "inputs": {
+    "benchmarkExe": "bdb57f0d3c3652efc0e5bc83c65166780137a6dfff9aeab690c66275be130844",
+    "checkedHostLibrary": "1fd89920886c5bbb300f19885fdc714a6ddf667c257a9eb7b44c104f2d62a986",
+    "providerDll": "1bfd9b84568344ec81802af50acc596e63f0e36709c0719913593d77377f8172",
+    "descriptor": "f52a921ac6f41d75c0cd099f87b67a79dcfbff58df6c1b58ec86714f4e243b22",
+    "firmware": "ab32538f666b25392b2a7001c5317518474c5d0bec826320ad6979c63268d644",
+    "CheckedCpuScheduler.cpp": "16385cc1156fa1e76c136cd3e552743894caf1a6a2100c2ff01d1288dd52dc50",
+    "CheckedCpuScheduler.hpp": "8cf1ff9547790208e5e215d6fa9d90290ee63576c33fc9a68c165b44f0ac6c6f",
+    "McuComponentChecked.cpp": "5de23ccb32488bc4764fa95afcbd631902ef07252927966d0ab1e0250658ace7",
+    "Scheduler.hpp": "cb02dba669b8fe550565db67a22eefae03bbb1b3d13898d4e87e37aaf121ddfd",
+    "core_checked_irq_bench.cpp": "5a7f75a63e5a7334f63db26aef6cee251b32049e1dd13284ef00f251aa894165",
+    "profiled.log": "3283fcaf4604a9ce46c2b21b9a5b4ebdda6ac5a0e02ae785064ba4fc419bb510",
+    "unprofiled.log": "23b4d9d2766bd3ed5eedb64cbda813b58f9c62b7ac305f9647391b895008464b"
+  },
+  "qualification": "Single diagnostic and single unprofiled sample, not alternating; profiling adds overhead. No causal throughput comparison is claimed."
+}

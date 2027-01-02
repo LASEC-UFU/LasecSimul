@@ -15,12 +15,18 @@ profiling desligado nas janelas de vazão. A instrumentação fica no
 usam esse executor. Ela não mede FPGA/PLC nem consumidores de áudio/gráficos,
 e não executa lote futuro ou remove checkpoint.
 
-O host checked e o cliente de benchmark foram compilados depois da mudança.
-A tentativa de executar o teste de scheduler com a DLL nativa disponível foi
-recusada por incompatibilidade da tabela/API, logo ainda não há leitura de
-`nativeProfile` nem evidência nova de throughput. O próximo ensaio requer uma
-DLL v2 compatível com o host atual; profiling deverá ser usado somente na
-janela diagnóstica separada das amostras de desempenho.
+O host checked e o cliente de benchmark foram compilados, e o perfil ao vivo
+passou com a DLL v2 e os artefatos R12. Em 500 ms virtuais/50.000 IRQs, houve
+**720.008 despachos nativos** (14,40 por IRQ) e **810,554 ms** acumulados
+dentro deles; settleNs foi 93,884 ms. A CPU do processo somou 2,09375 s, entao o
+tempo nativo medido equivale a cerca de 38,7% dessa amostra instrumentada.
+Uma unica execucao sem profiling fez os mesmos 50.000 IRQs em 1,824668 s
+(**0,274023x**), contra 2,094716 s/0,238696x na amostra instrumentada. Isso
+quantifica chamadas repetidas, mas nao e comparacao pareada: os tempos incluem
+overheads diferentes e nao atribuem uma perda causal ao profiler. Logs,
+comandos e hashes estao em [R17](execucao/r17-native-dispatch-profile/README.md).
+O resultado orienta reduzir as travessias por IRQ; ainda nao autoriza lote
+futuro, nao prova equivalencia de janela e nao altera os gates globais.
 
 [MMIO concluído no domínio](MMIO_DOMINIO_R10.md): **1,692973x** e **5,102399**
 pareado sobre o Core, no fixture fechado. Ganho direto de 19,06% ao retirar a

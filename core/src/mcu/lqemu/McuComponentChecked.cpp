@@ -346,7 +346,14 @@ public:
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }while(std::chrono::steady_clock::now()<deadline);return status;
     }
-    std::string logs() const override {std::lock_guard lock(m_logMutex);return m_log;}
+    std::string logs() const override {
+        std::lock_guard lock(m_logMutex);auto result=m_log;
+        const auto profile=m_driver->profileSnapshot();
+        result+="checked CPU profile runCalls="+std::to_string(profile.runCalls)+
+            " runNs="+std::to_string(profile.runNanoseconds)+
+            " admissionNs="+std::to_string(profile.admissionNanoseconds);
+        return result;
+    }
 };
 bool McuComponent::validateCheckedFirmware(const CheckedFirmware& image,bool sharedService,bool allowSharedClock) const {
     std::lock_guard lock(m_callbackState->mutex);

@@ -320,6 +320,8 @@ int CheckedCpuScheduler::runNative(uint64_t budget,LqCpuCheckedRun& run)
     ++m_result.profiledRunCalls;
     if(elapsed>0 && static_cast<uint64_t>(elapsed)<=UINT64_MAX-m_result.profiledRunNanoseconds)
         m_result.profiledRunNanoseconds+=static_cast<uint64_t>(elapsed);
+    m_profiledRunCalls.store(m_result.profiledRunCalls,std::memory_order_relaxed);
+    m_profiledRunNanoseconds.store(m_result.profiledRunNanoseconds,std::memory_order_relaxed);
     return status;
 }
 void CheckedCpuScheduler::fail(int status,std::exception_ptr error)
@@ -513,8 +515,10 @@ void CheckedCpuScheduler::step()
             const auto elapsed=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-admittedStart).count();
             const auto total=elapsed>0?static_cast<uint64_t>(elapsed):0;
             const auto native=m_result.profiledRunNanoseconds-nativeBefore;
-            if(total>native && total-native<=UINT64_MAX-m_result.profiledAdmissionNanoseconds)
+            if(total>native && total-native<=UINT64_MAX-m_result.profiledAdmissionNanoseconds){
                 m_result.profiledAdmissionNanoseconds+=total-native;
+                m_profiledAdmissionNanoseconds.store(m_result.profiledAdmissionNanoseconds,std::memory_order_relaxed);
+            }
         }
         if(status<0){fail(status);complete();return;}
         account(run.result.cycles,run.result.instructions,budget);

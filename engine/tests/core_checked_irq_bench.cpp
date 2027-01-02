@@ -57,8 +57,8 @@ int wmain(int argc,wchar_t** argv){try{
         auto metric=[&](std::string_view name){const auto key=std::string(name)+"=";const auto at=mcuLogs.rfind(key);CHECK(at!=std::string::npos);
             const auto begin=at+key.size(),end=mcuLogs.find_first_not_of("0123456789",begin);CHECK(end!=begin);
             return std::stoull(mcuLogs.substr(begin,end==std::string::npos?end:end-begin));};
-        nativeProfile={{"runCalls",metric("profiledRunCalls")},{"runNanoseconds",metric("profiledRunNs")},
-                       {"admissionNanoseconds",metric("profiledAdmissionNs")}};
+        nativeProfile={{"runCalls",metric("runCalls")},{"runNanoseconds",metric("runNs")},
+                       {"admissionNanoseconds",metric("admissionNs")}};
         CHECK(nativeProfile["runCalls"].get<uint64_t>()>0 && nativeProfile["runNanoseconds"].get<uint64_t>()>0);
     }
     if(snapshot){

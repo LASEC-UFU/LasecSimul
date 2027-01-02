@@ -293,3 +293,14 @@ já têm cenários de fator/traço próprios; MCU checked segue limitado no IRQ1
 DMA e gráficos ainda não têm adaptadores e traços equivalentes nessa matriz.
 Cada plataforma e subsistema precisa passar a mesma classe de verificação e
 medição antes de ser contado como globalmente promovido.
+
+### Perfil de despachos nativos checked (R17, 2027-01-01)
+
+Uma janela diagnostica F405 de 500 ms virtuais/50.000 IRQs registrou 720.008
+chamadas nativas run() (14,40 por IRQ) e 810,554 ms dentro delas. Na mesma
+configuracao, uma unica amostra sem profiling atingiu 0,274023x; a amostra
+instrumentada atingiu 0,238696x e nao deve ser comparada causalmente com a
+primeira. Os dados mostram que chamadas repetidas e a coordenacao fora do TCG
+merecem otimizacao conjunta; nao provam que um lote futuro seja seguro nem que
+o custo se transfira a FPGA/PLC/audio/graficos. Evidencia, hashes e limites:
+[R17 - perfil nativo](execucao/r17-native-dispatch-profile/README.md).
