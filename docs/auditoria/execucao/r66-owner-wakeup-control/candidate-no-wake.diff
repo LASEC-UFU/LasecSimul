@@ -1,0 +1,10 @@
+diff --git a/core/src/simulation/Scheduler.cpp b/core/src/simulation/Scheduler.cpp
+--- a/core/src/simulation/Scheduler.cpp
++++ b/core/src/simulation/Scheduler.cpp
+@@ -104,6 +104,5 @@
+         std::lock_guard<std::mutex> lock(m_mutex);
+         pushEventLocked(timeNs,kNoComponent,std::move(callback),sync);
+     }
+-    signalWorkAvailable();
+     interruptSpeculation();
+ }

@@ -159,11 +159,12 @@ static void scheduleAtLeaseIngress() {
         CHECK(ownerCpu.publish(at,UINT64_MAX) && ownerMemory.publish(at,UINT64_MAX) && ownerAccepted.publish(at,UINT64_MAX) &&
               ownerCommands.publish(at,UINT64_MAX) && ownerFlow.publish(at,UINT64_MAX));
     });
-    std::atomic<bool> ownerEventRan=false,relativeEventRan=false;
+    std::atomic<bool> ownerEventRan=false,relativeEventRan=false,windowEventRan=false;
     auto ownerProbe=Scheduler::makeSettledTimer([&]{
         auto window=owner.reserveExecutionWindow(100);CHECK(window);
         owner.scheduleAt(25,[&]{ownerEventRan.store(true,std::memory_order_release);});
         owner.scheduleEvent(30,[&]{relativeEventRan.store(true,std::memory_order_release);});
+        owner.scheduleAtInWindow(window.lease,35,[&]{windowEventRan.store(true,std::memory_order_release);});
         CHECK(!window.lease.cancelled());
         bool refusedBeyondLease=false;
         try{owner.scheduleAt(101,[]{});}catch(const std::logic_error&){refusedBeyondLease=true;}
@@ -171,7 +172,8 @@ static void scheduleAtLeaseIngress() {
         window.lease.close();
     });
     owner.setTimer(ownerProbe,0,LockstepSync::Soft,1);owner.runUntil(100);
-    CHECK(ownerEventRan.load(std::memory_order_acquire) && relativeEventRan.load(std::memory_order_acquire));
+    CHECK(ownerEventRan.load(std::memory_order_acquire) && relativeEventRan.load(std::memory_order_acquire) &&
+          windowEventRan.load(std::memory_order_acquire));
 
     Scheduler dirtyScheduler(1,[]{return false;});
     auto dirtyCpu=dirtyScheduler.registerInputProducer(K::NativeCpu),dirtyMemory=dirtyScheduler.registerInputProducer(K::BorrowedMemory);
