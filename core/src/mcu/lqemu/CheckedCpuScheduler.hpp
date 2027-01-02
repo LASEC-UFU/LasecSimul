@@ -48,7 +48,10 @@ public:
         uint64_t profiledRunCalls=0,profiledRunNanoseconds=0,profiledAdmissionNanoseconds=0;
         std::exception_ptr exception;
     };
-    struct ProfileSnapshot {uint64_t runCalls=0,runNanoseconds=0,admissionNanoseconds=0;};
+    struct ProfileSnapshot {
+        uint64_t runCalls=0,runNanoseconds=0,admissionNanoseconds=0;
+        uint64_t zeroUnitRuns=0,nativeRetries=0,guestCycles=0,guestInstructions=0;
+    };
     using Stopped=std::function<void(const Result&)>;
     class ServiceEpoch {
     public:
@@ -100,7 +103,11 @@ public:
     ProfileSnapshot profileSnapshot() const {
         return {m_profiledRunCalls.load(std::memory_order_relaxed),
                 m_profiledRunNanoseconds.load(std::memory_order_relaxed),
-                m_profiledAdmissionNanoseconds.load(std::memory_order_relaxed)};
+                m_profiledAdmissionNanoseconds.load(std::memory_order_relaxed),
+                m_profiledZeroUnitRuns.load(std::memory_order_relaxed),
+                m_profiledNativeRetries.load(std::memory_order_relaxed),
+                m_profiledGuestCycles.load(std::memory_order_relaxed),
+                m_profiledGuestInstructions.load(std::memory_order_relaxed)};
     }
 private:
     simulation::Scheduler& m_scheduler;
@@ -141,6 +148,7 @@ private:
     std::shared_ptr<std::atomic<uint64_t>> m_position=std::make_shared<std::atomic<uint64_t>>(0);
     Result m_result;
     std::atomic<uint64_t> m_profiledRunCalls{0},m_profiledRunNanoseconds{0},m_profiledAdmissionNanoseconds{0};
+    std::atomic<uint64_t> m_profiledZeroUnitRuns{0},m_profiledNativeRetries{0},m_profiledGuestCycles{0},m_profiledGuestInstructions{0};
     uint64_t edgeNs(uint64_t cycles) const;
     void arm(uint64_t ns);
     void pump() noexcept;

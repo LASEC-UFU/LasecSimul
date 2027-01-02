@@ -3,35 +3,40 @@
   "date": "2027-01-01",
   "scope": "F405 checked exclusive IRQ100k diagnostic; not global throughput acceptance",
   "profiled": {
-    "achievedFactor": 0.2386958309052,
-    "hostCpuNs": 2093750000,
+    "achievedFactor": 0.20281903860692851,
+    "hostCpuNs": 2359375000,
     "interrupts": 50000,
     "measuredVirtualNs": 500000000,
-    "runCalls": 720008,
-    "runNanoseconds": 810553600,
-    "settleNanoseconds": 93884300,
-    "wallSeconds": 2.0947161
+    "wallSeconds": 2.4652518,
+    "settleNs": 95465300,
+    "admissionNanoseconds": 0,
+    "guestCycles": 8000000,
+    "guestInstructions": 600000,
+    "nativeRetries": 0,
+    "runCalls": 600000,
+    "runNanoseconds": 778430000,
+    "zeroUnitRuns": 0
   },
   "unprofiled": {
-    "achievedFactor": 0.27402251237430864,
-    "hostCpuNs": 1796875000,
+    "achievedFactor": 0.2518733965424734,
+    "hostCpuNs": 1968750000,
     "interrupts": 50000,
     "measuredVirtualNs": 500000000,
-    "wallSeconds": 1.8246676
+    "wallSeconds": 1.9851243
   },
   "inputs": {
-    "benchmarkExe": "bdb57f0d3c3652efc0e5bc83c65166780137a6dfff9aeab690c66275be130844",
-    "checkedHostLibrary": "1fd89920886c5bbb300f19885fdc714a6ddf667c257a9eb7b44c104f2d62a986",
+    "benchmarkExe": "f735845c492b58ae90d41434b39b6e83bc469e942c2055ac15a21b8c0483f247",
+    "checkedHostLibrary": "b586e55a53353a6698d049ed2dcaafbba2e6ff9a8073e5d8c084f68bb47eb3b7",
     "providerDll": "1bfd9b84568344ec81802af50acc596e63f0e36709c0719913593d77377f8172",
     "descriptor": "f52a921ac6f41d75c0cd099f87b67a79dcfbff58df6c1b58ec86714f4e243b22",
     "firmware": "ab32538f666b25392b2a7001c5317518474c5d0bec826320ad6979c63268d644",
-    "CheckedCpuScheduler.cpp": "16385cc1156fa1e76c136cd3e552743894caf1a6a2100c2ff01d1288dd52dc50",
-    "CheckedCpuScheduler.hpp": "8cf1ff9547790208e5e215d6fa9d90290ee63576c33fc9a68c165b44f0ac6c6f",
-    "McuComponentChecked.cpp": "5de23ccb32488bc4764fa95afcbd631902ef07252927966d0ab1e0250658ace7",
+    "CheckedCpuScheduler.cpp": "f39d12609a5916b2aa1c34c4c77fa55562a31117d35d902692a17e8db380eb98",
+    "CheckedCpuScheduler.hpp": "4718383868c43ad4b2ea896d6426918c14cf998977fa6721599bf933439c97fe",
+    "McuComponentChecked.cpp": "c086357ff693ba31028ee3d5976fd8722a217d624d393a62c64eeb6583e5d317",
     "Scheduler.hpp": "cb02dba669b8fe550565db67a22eefae03bbb1b3d13898d4e87e37aaf121ddfd",
-    "core_checked_irq_bench.cpp": "5a7f75a63e5a7334f63db26aef6cee251b32049e1dd13284ef00f251aa894165",
-    "profiled.log": "3283fcaf4604a9ce46c2b21b9a5b4ebdda6ac5a0e02ae785064ba4fc419bb510",
-    "unprofiled.log": "23b4d9d2766bd3ed5eedb64cbda813b58f9c62b7ac305f9647391b895008464b"
+    "core_checked_irq_bench.cpp": "c40721cf3722dd63ec6afbd8d238967baa39f26af9e9444ca9e26638b1cd850f",
+    "profiled.log": "67f3e25abd824b52a181c7f3898f8708c8c74afb8e3055f195cd9e637ffc33c7",
+    "unprofiled.log": "2506ce88aa37d7b949540e86715265a0a2d8d839785bb196f6a8c50647270a88"
   },
-  "qualification": "Single diagnostic and single unprofiled sample, not alternating; profiling adds overhead. No causal throughput comparison is claimed."
+  "qualification": "One diagnostic and one unprofiled sample, not alternating. Profiling adds overhead; no causal throughput comparison is claimed."
 }

@@ -351,7 +351,11 @@ public:
         const auto profile=m_driver->profileSnapshot();
         result+="checked CPU profile runCalls="+std::to_string(profile.runCalls)+
             " runNs="+std::to_string(profile.runNanoseconds)+
-            " admissionNs="+std::to_string(profile.admissionNanoseconds);
+            " admissionNs="+std::to_string(profile.admissionNanoseconds)+
+            " zeroUnitRuns="+std::to_string(profile.zeroUnitRuns)+
+            " nativeRetries="+std::to_string(profile.nativeRetries)+
+            " guestCycles="+std::to_string(profile.guestCycles)+
+            " guestInstructions="+std::to_string(profile.guestInstructions);
         return result;
     }
 };

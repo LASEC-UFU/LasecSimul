@@ -46,6 +46,7 @@ int wmain(int argc,wchar_t** argv){try{
         while(!scheduler.isPaused()){CHECK(std::chrono::steady_clock::now()<deadline);std::this_thread::sleep_for(std::chrono::milliseconds(1));}
         scheduler.submitOwnerTask([&]{CHECK(scheduler.nowNs()==end && session.mcuComponentForTesting(chip)->firmwareRunning() && word(1)==44);}).get();};
     advance(warmup);const uint64_t before=word(0);CHECK(before==warmup/(1000000000/hz)-1);
+    std::string profileStartLogs;scheduler.submitOwnerTask([&]{profileStartLogs=session.mcuComponentForTesting(chip)->qemuLogs();}).get();
     if(snapshot)scheduler.submitOwnerTask([&]{warmRam.assign(ram,ram+ramSize);}).get();
     scheduler.resetMetrics();const uint64_t cpuBefore=cpuNs();const auto start=std::chrono::steady_clock::now();advance(warmup+duration);
     const double elapsed=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();const uint64_t hostCpu=cpuNs()-cpuBefore,after=word(0);
@@ -54,11 +55,14 @@ int wmain(int argc,wchar_t** argv){try{
     std::string mcuLogs;scheduler.submitOwnerTask([&]{mcuLogs=session.mcuComponentForTesting(chip)->qemuLogs();CHECK(SetThreadAffinityMask(GetCurrentThread(),affinity));restored=true;}).get();session.stopSimulation();session.shutdown();
     nlohmann::json nativeProfile=nullptr;
     if(profile){
-        auto metric=[&](std::string_view name){const auto key=std::string(name)+"=";const auto at=mcuLogs.rfind(key);CHECK(at!=std::string::npos);
-            const auto begin=at+key.size(),end=mcuLogs.find_first_not_of("0123456789",begin);CHECK(end!=begin);
-            return std::stoull(mcuLogs.substr(begin,end==std::string::npos?end:end-begin));};
-        nativeProfile={{"runCalls",metric("runCalls")},{"runNanoseconds",metric("runNs")},
-                       {"admissionNanoseconds",metric("admissionNs")}};
+        auto metric=[&](const std::string& logs,std::string_view name){const auto key=std::string(name)+"=";const auto at=logs.rfind(key);CHECK(at!=std::string::npos);
+            const auto begin=at+key.size(),end=logs.find_first_not_of("0123456789",begin);CHECK(end!=begin);
+            return std::stoull(logs.substr(begin,end==std::string::npos?end:end-begin));};
+        auto delta=[&](std::string_view name){const auto start=metric(profileStartLogs,name),end=metric(mcuLogs,name);CHECK(end>=start);return end-start;};
+        nativeProfile={{"runCalls",delta("runCalls")},{"runNanoseconds",delta("runNs")},
+                       {"admissionNanoseconds",delta("admissionNs")},{"zeroUnitRuns",delta("zeroUnitRuns")},
+                       {"nativeRetries",delta("nativeRetries")},{"guestCycles",delta("guestCycles")},
+                       {"guestInstructions",delta("guestInstructions")}};
         CHECK(nativeProfile["runCalls"].get<uint64_t>()>0 && nativeProfile["runNanoseconds"].get<uint64_t>()>0);
     }
     if(snapshot){

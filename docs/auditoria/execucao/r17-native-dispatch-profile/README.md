@@ -9,23 +9,25 @@ de chip/firmware da campanha R12 foram reutilizados.
 
 | Execucao | Profiling | Fator atingido | CPU do processo | Chamadas nativas | Tempo acumulado em `run()` |
 |---|---:|---:|---:|---:|---:|
-| Diagnostica | ligado | 0,238696x | 2,09375 s | 720.008 | 810,554 ms |
-| Vazao | desligado | 0,274023x | 1,796875 s | nao coletado | nao coletado |
+| Diagnostica | ligado | 0,202819x | 2,359375 s | 600.000 | 778,430 ms |
+| Vazao | desligado | 0,251873x | 1,96875 s | nao coletado | nao coletado |
 
-No perfil diagnostico, foram aproximadamente **14,40 chamadas nativas por
-IRQ**. O tempo acumulado em `run()` representa cerca de 38,7% do CPU total
-observado nessa execucao; o restante inclui Scheduler, contabilizacao,
-callbacks e instrumentacao. `settleNs` foi 93,884 ms no perfil. Esses tempos
-sao inclusivos e a instrumentacao altera o custo; a comparacao entre os dois
-fatores e uma unica repeticao, nao alternada, e nao mede causalmente o custo
-da instrumentacao nem autoriza atribuir um ganho/regressao.
+No perfil diagnostico, foram **12 chamadas nativas por IRQ**, 8.000.000 ciclos
+e 600.000 instrucoes. Nenhuma chamada retornou sem trabalho e nao houve retry
+nativo: esta carga executou exatamente uma instrucao guest por chamada nativa.
+O tempo acumulado dentro de run representa cerca de 33,0% do CPU total observado;
+o restante inclui Scheduler, contabilizacao, callbacks e instrumentacao.
+settleNs foi 95,465 ms no perfil. Esses tempos sao inclusivos e a
+instrumentacao altera o custo; a comparacao entre as duas execucoes e uma
+unica repeticao, nao alternada, e nao mede causalmente o custo da instrumentacao
+nem autoriza atribuir um ganho/regressao.
 
 A execucao sem profiling passou o oraculo dos 50.000 IRQs, restaurou afinidade
-e concluiu o encerramento. Seu 0,274023x e uma amostra, nao substitui a
-campanha pareada de vazao anterior. O resultado confirma que as entradas
-nativas repetidas sao um alvo quantificavel. Ainda nao prova que um grant
-maior seja seguro: MMIO, IRQ, DMA, eventos e saídas precisam continuar presos
-ao mesmo horizonte aceito.
+e concluiu o encerramento. Seu 0,251873x e uma amostra, nao substitui a
+campanha pareada de vazao anterior. O resultado confirma que a limitacao atual
+de uma instrucao por chamada e mensuravel. Ainda nao prova que um grant maior
+seja seguro: MMIO, IRQ, DMA, eventos e saidas precisam continuar presos ao
+mesmo horizonte aceito.
 
 ## Reproducao
 

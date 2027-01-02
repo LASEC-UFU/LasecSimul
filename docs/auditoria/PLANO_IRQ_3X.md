@@ -15,18 +15,18 @@ profiling desligado nas janelas de vazão. A instrumentação fica no
 usam esse executor. Ela não mede FPGA/PLC nem consumidores de áudio/gráficos,
 e não executa lote futuro ou remove checkpoint.
 
-O host checked e o cliente de benchmark foram compilados, e o perfil ao vivo
-passou com a DLL v2 e os artefatos R12. Em 500 ms virtuais/50.000 IRQs, houve
-**720.008 despachos nativos** (14,40 por IRQ) e **810,554 ms** acumulados
-dentro deles; settleNs foi 93,884 ms. A CPU do processo somou 2,09375 s, entao o
-tempo nativo medido equivale a cerca de 38,7% dessa amostra instrumentada.
-Uma unica execucao sem profiling fez os mesmos 50.000 IRQs em 1,824668 s
-(**0,274023x**), contra 2,094716 s/0,238696x na amostra instrumentada. Isso
-quantifica chamadas repetidas, mas nao e comparacao pareada: os tempos incluem
-overheads diferentes e nao atribuem uma perda causal ao profiler. Logs,
-comandos e hashes estao em [R17](execucao/r17-native-dispatch-profile/README.md).
-O resultado orienta reduzir as travessias por IRQ; ainda nao autoriza lote
-futuro, nao prova equivalencia de janela e nao altera os gates globais.
+O host checked e o cliente de benchmark foram compilados e o perfil ao vivo
+passou com a DLL v2 e os artefatos R12. Na janela medida de 500 ms virtuais,
+houve **600.000 chamadas nativas**, **8.000.000 ciclos**, **600.000 instrucoes**
+e nenhuma chamada vazia ou retry: exatamente uma instrucao por chamada nesta
+carga. As chamadas somaram **778,430 ms**; settleNs foi 95,465 ms. A CPU do
+processo somou 2,359375 s. Uma unica execucao sem profiling fez os mesmos
+50.000 IRQs em 1,985124 s (**0,251873x**), contra 2,465252 s/0,202819x
+instrumentada. Nao e comparacao pareada: profiling e variacao do host impedem
+atribuir causalmente a diferenca. Logs, comandos e hashes estao em
+[R17](execucao/r17-native-dispatch-profile/README.md). O dado aponta a chamada
+unitaria como limite mensuravel, mas nao autoriza lote futuro nem fecha gates
+de equivalencia temporal global.
 
 [MMIO concluído no domínio](MMIO_DOMINIO_R10.md): **1,692973x** e **5,102399**
 pareado sobre o Core, no fixture fechado. Ganho direto de 19,06% ao retirar a

@@ -511,6 +511,8 @@ void CheckedCpuScheduler::step()
         const auto admittedStart=profile?std::chrono::steady_clock::now():std::chrono::steady_clock::time_point{};
         const auto nativeBefore=m_result.profiledRunNanoseconds;
         status=m_discreteAdmission?runAdmitted(budget,run,admission):runNative(budget,run);
+        if(profile && !run.result.cycles && !run.result.instructions)
+            m_profiledZeroUnitRuns.fetch_add(1,std::memory_order_relaxed);
         if(profile && m_discreteAdmission){
             const auto elapsed=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-admittedStart).count();
             const auto total=elapsed>0?static_cast<uint64_t>(elapsed):0;
@@ -522,6 +524,10 @@ void CheckedCpuScheduler::step()
         }
         if(status<0){fail(status);complete();return;}
         account(run.result.cycles,run.result.instructions,budget);
+        if(profile){
+            m_profiledGuestCycles.store(m_result.cycles,std::memory_order_relaxed);
+            m_profiledGuestInstructions.store(m_result.instructions,std::memory_order_relaxed);
+        }
         // Native bookkeeping can return EXIT without a guest unit or I/O.
         // Retain this logical FIFO turn rather than letting a peer execute
         // first because of an otherwise unobservable host exit. account()
@@ -534,6 +540,7 @@ void CheckedCpuScheduler::step()
            m_scheduler.cpuBoundaryPending() || m_scheduler.nextLoudEventSnapshotNs()<=now)break;
         if(auto error=m_cpu.takeCallbackFailure()){fail(-ECANCELED,error);break;}
         ++m_result.nativeRetries;
+        if(profile)m_profiledNativeRetries.store(m_result.nativeRetries,std::memory_order_relaxed);
     }
     if(run.result.cycles)m_inputReadyNs=UINT64_MAX;
     m_wakeJoin=false;

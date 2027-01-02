@@ -296,11 +296,13 @@ medição antes de ser contado como globalmente promovido.
 
 ### Perfil de despachos nativos checked (R17, 2027-01-01)
 
-Uma janela diagnostica F405 de 500 ms virtuais/50.000 IRQs registrou 720.008
-chamadas nativas run() (14,40 por IRQ) e 810,554 ms dentro delas. Na mesma
-configuracao, uma unica amostra sem profiling atingiu 0,274023x; a amostra
-instrumentada atingiu 0,238696x e nao deve ser comparada causalmente com a
-primeira. Os dados mostram que chamadas repetidas e a coordenacao fora do TCG
-merecem otimizacao conjunta; nao provam que um lote futuro seja seguro nem que
-o custo se transfira a FPGA/PLC/audio/graficos. Evidencia, hashes e limites:
-[R17 - perfil nativo](execucao/r17-native-dispatch-profile/README.md).
+Uma janela diagnostica F405 de 500 ms virtuais/50.000 IRQs registrou 600.000
+chamadas nativas (12 por IRQ), 8.000.000 ciclos e 600.000 instrucoes. Nenhuma
+chamada retornou sem trabalho: o caminho atual concede exatamente uma instrucao
+guest por chamada nativa nessa carga. O tempo dentro das chamadas foi 778,430 ms.
+Uma unica amostra sem profiling atingiu 0,251873x; a amostra instrumentada
+atingiu 0,202819x e nao deve ser comparada causalmente com a primeira. O achado
+quantifica o corte local e reforca a necessidade de janelas temporais seguras;
+nao prova que um lote futuro seja seguro nem que o custo se transfira a FPGA,
+PLC, audio ou graficos. Evidencia, hashes e limites: [R17 - perfil nativo]
+(execucao/r17-native-dispatch-profile/README.md).
