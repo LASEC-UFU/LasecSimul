@@ -433,9 +433,10 @@ fechada.
 
 A sessao ainda cria todo MCU checked com `Inputs::Continuous` em
 `McuComponentChecked.cpp`. Nesse modo, `CheckedCpuScheduler::step()` limita o
-grant a uma unidade e rejeita leitura MMIO cujo ciclo caia depois do instante
-Core aceito. O callback da placa tambem exige `Scheduler::nowNs()==at` antes
-de ler ou escrever o modulo. Os testes `CheckedCpuContinuousTest` e
+grant a uma unidade. O callback checked de `McuComponentChecked` agora permite
+leitura futura apenas com preview puro e recibo de commit; escrita futura
+continua recusada pelo callback da placa, que exige
+`Scheduler::nowNs()==at`. Os testes `CheckedCpuContinuousTest` e
 `CheckedAvrSchedulerTest` validam essa ordem entre settle, leitura, escrita,
 IRQ e ciclo.
 
@@ -495,12 +496,13 @@ aceito e escrita no ciclo 3 (`188 ns`), com tres ciclos/instrucoes e lease
 retirada. A variante continua tambem passou com os mesmos tres ciclos e
 timestamps, cobrindo a nao regressao do caminho continuo.
 
-Esse teste exercita o scheduler com um Board de fixture; nao atravessa o
-callback concreto de `McuComponentChecked` nem demonstra batching na sessao.
-O adapter STM32 preview foi validado separadamente em R22. A sessao real ainda
-usa `Inputs::Continuous`, e a janela global continua sem contrato de solver,
-sinais, comandos e observadores. Portanto nao ha ganho de desempenho medido e
-nao foi aberta a promocao global nem para MCU nem para outras plataformas.
+Esse teste exercita o scheduler com um Board de fixture. Separadamente, o
+callback concreto de `McuComponentChecked` implementa preview e commit
+verificado para leituras futuras. A sessao HAL real executa `HAL_GPIO_ReadPin`,
+mas ainda em grants de uma unidade; a janela global continua sem contrato de
+solver, sinais, comandos e observadores. Portanto nao ha ganho de desempenho
+medido e nao foi aberta a promocao global nem para MCU nem para outras
+plataformas.
 
 ### Recibo obrigatorio para leitura futura (R24, 2027-01-02)
 
@@ -513,9 +515,10 @@ preview e deixe sem confirmacao a leitura efetiva no timestamp do hardware.
 A variante `lookahead` de `checked_cpu_continuous_test` compilou e passou de
 novo em MSVC Release com provider ARM: leitura futura a 125 ns, commit no
 instante aceito e escrita a 188 ns. A variante continua ja tinha passado em
-R23. O recibo obrigatorio ainda nao tem um caso negativo dedicado; a integracao
-concreta do callback MCU e o lease global continuam pendentes. Nenhum aumento
-de throughput foi medido.
+R23. O recibo obrigatorio ainda nao tem um caso negativo dedicado. A
+integracao concreta existe no callback de `McuComponentChecked`, mas nao era
+exercitada pelo teste HAL end-to-end. O lease global de solver/sinais e a
+janela de batch continuam pendentes. Nenhum aumento de throughput foi medido.
 
 ### Preview puro e acesso subword de GPIO STM32 (R25, 2027-01-02)
 
@@ -540,3 +543,25 @@ de throughput. O caminho da sessao continua sem prova de equivalencia global;
 FPGA, CLP, audio, graficos e outras familias MCU seguem sem validacao de fator
 acelerado. Portanto esta etapa nao fecha os gates de execucao sem checkpoint
 nem demonstra 1,5x–3,0x.
+
+### Estado real do recibo no callback MCU (R26, 2027-01-02)
+
+A auditoria de R23/R24 dizia que a integracao concreta no callback MCU ainda
+faltava. A leitura atual de `McuComponentChecked.cpp` corrige essa afirmacao:
+quando `at>Scheduler::nowNs()`, o callback encontra o modulo, exige capacidade
+de preview puro, retorna valor e recibo; o `CheckedCpuScheduler` enfileira o
+recibo e nao retoma a CPU ate o commit. O commit executa a leitura efetiva no
+instante aceito e falha se o valor divergir. O caminho tambem trata leituras
+subword por `CheckedSubwordModule` e word por `CheckedTimedModule`.
+
+Foi adicionado ao perfil do `CheckedCpuScheduler` o par de contadores
+`futureReadReceipts`/`committedFutureReadReceipts`. Os testes HAL F411/F401
+compilados e executados em MSVC Release afirmam que ambos ficam em zero no
+modo de sessao atual. O firmware chama `HAL_GPIO_ReadPin`, mas o grant de uma
+unidade evita que seu timestamp fique a frente de `now`; o callback concreto
+ainda nao foi exercitado end-to-end com lookahead. O recibo resolve a
+seguranca daquela leitura quando usado, mas nao abre batching. Escritas
+futuras seguem recusadas, e GPIO/FLASH/PWR sao os unicos previews STM32
+exercitados aqui. O proximo trabalho deve habilitar o lote ao horizonte global
+reservado e provar um recibo concreto positivo, sem inferir seguranca de
+preview MMIO como estabilidade de solver/sinais.

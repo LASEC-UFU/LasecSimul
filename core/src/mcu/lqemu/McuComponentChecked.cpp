@@ -393,7 +393,9 @@ public:
             " zeroUnitRuns="+std::to_string(profile.zeroUnitRuns)+
             " nativeRetries="+std::to_string(profile.nativeRetries)+
             " guestCycles="+std::to_string(profile.guestCycles)+
-            " guestInstructions="+std::to_string(profile.guestInstructions);
+            " guestInstructions="+std::to_string(profile.guestInstructions)+
+            " futureReadReceipts="+std::to_string(profile.futureReadReceipts)+
+            " committedFutureReadReceipts="+std::to_string(profile.committedFutureReadReceipts);
         return result;
     }
 };

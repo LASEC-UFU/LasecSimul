@@ -30,6 +30,8 @@ int wmain(int argc,wchar_t** argv){try{
             if(partial){CHECK(trace->changes.size()==1 && trace->changes[0].hz==84000000 && trace->flash()==0x702 && trace->power()==0x8000);}else CHECK(trace->changes.empty());return;}
         if(!component->firmwareRunning())throw std::runtime_error(component->qemuLogs());
         CHECK(word(0)==0x48414c34 && word(1)==0x01080600 && !word(2) && !word(3) && !word(4));
+        const auto diagnostics=component->qemuLogs();auto count=[&](const char* key){const auto at=diagnostics.find(key);CHECK(at!=std::string::npos);return std::stoull(diagnostics.substr(at+std::strlen(key)));};
+        CHECK(count("futureReadReceipts=")==0 && count("committedFutureReadReceipts=")==0);
         CHECK(word(5)==84000000 && word(6)==84000000 && word(7)==42000000 && word(8)==84000000 && word(9)==1);
         CHECK(trace->changes.size()==1 && trace->changes[0].hz==84000000);
         if(stop){CHECK(!word(12));component->stopFirmware();CHECK(lease.expired());return;}
