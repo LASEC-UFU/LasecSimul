@@ -1021,10 +1021,35 @@ aceitas, comandos e flow control, sem cadastrar produtores artificiais para
 settle/StepBegin/StepCommit/StableStep; confirma preparacao, limite de evento,
 limite de passo e cancelamento concorrente. Em MSVC Release passaram os cinco
 testes Scheduler listados em R54, e o executavel `checked_cpu_continuous_test`
-compilou. Nao foi executado end-to-end porque este workspace nao tem a DLL do
-provider ARM usada pelo teste, portanto ainda nao ha evidencia de que o caminho
-continuo abriu lote no MCU real ou de qualquer ganho de throughput. As
+compilou. O harness foi executado com a DLL ARM de desenvolvimento
+`build/lqemu-dev/f411-main-v9-1bfd9b845683-3170c07b/lqemu-cpu-arm.dll` e o
+descriptor clockprofile de 16 MHz: a trilha continua passou e o caminho de
+fallback reportou `ioAdmissionAvailable=false`, `windowAttempts=0` e
+`windowedBatches=0`. O DLL de distribuicao R11 encontrado neste workspace
+recusa a tabela v2 como incompleta/incompativel. Portanto nao existe aqui um
+provider compatível com admissao v2 para executar a nova janela; nao ha ainda
+evidencia de lote ARM real nem de ganho de throughput. As
 notificacoes de AdvanceLimit existentes podem ocorrer apos a atualizacao da
 fonte; precisam ser migradas para invalidacao antes da mutacao antes de
 considerar a revogacao globalmente linearizavel. Xtensa, AVR/SAM3X, FPGA, PLC,
 audio e graficos nao consomem esta janela.
+
+### Reserva habilitada no loop normal do Scheduler e campanha do provider (R56, 2027-01-02)
+
+A primeira tentativa do harness retornou `windowAttempts=0`. A causa no Core
+era uma precondicao herdada de `runUntil()`: a sessao de producao executa os
+timers no worker normal, sem esse metodo ativo. `reserveExecutionWindow()` nao
+exige mais `runUntilActive`; aplica `runUntilTargetNs` somente quando esse modo
+esta ativo e, no loop normal, continua limitado por evento, passo maximo/
+adaptativo, limites de consumidores e coorte, FlowControl e produtores
+registrados. A janela segue exigindo o owner do Scheduler.
+
+O harness foi reconstruido e executado em modo normal e `batch` com a DLL
+desenvolvimento `lqemu-cpu-arm.dll` e clockprofile de 16 MHz; os dois casos
+preservaram 3 ciclos, 3 instrucoes, leitura em `125 ns`, escrita em `188 ns`
+e fechamento. O provider reportou `ioAdmissionAvailable=0`,
+`windowAttempts=0`, `windowedBatches=0`; logo, esses runs validam o fallback,
+nao o consumo da lease. A DLL R11 de distribuicao falha com tabela v2
+incompleta/incompativel. A infraestrutura de batch esta ligada ao consumidor,
+mas a campanha ARM com admissao v2 continua sem provider executavel neste
+workspace e sem medicao de throughput.

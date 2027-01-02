@@ -151,6 +151,7 @@ int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& pre
     status=prepare(m_cpu);if(status)return status;
     uint64_t cycles=1;status=m_cpu.cycles(cycles);if(status)return status;
     if(cycles)return -EINVAL;
+    m_result.ioAdmissionAvailable=m_cpu.supportsIoAdmission();
     m_atomicAdmission=m_cpu.supportsAtomicIoAdmissionRun();
     m_stepPlanning=m_cpu.supportsStepPlanning();
     const char* admission=std::getenv("LASECSIMUL_LQEMU_DISCRETE_ADMISSION");
@@ -535,6 +536,10 @@ void CheckedCpuScheduler::step()
         if(m_board.prepareWindow)m_board.prepareWindow(now);
         if(horizon>now && m_inputProducer)(void)m_inputProducer->publish(now,horizon);
         executionWindow=m_scheduler.reserveExecutionWindow(horizon,[this]{(void)m_cpu.requestExit();});
+        if(m_result.windowAttempts!=UINT64_MAX)++m_result.windowAttempts;
+        m_result.windowRequiredKinds|=executionWindow.inputs.requiredKinds;
+        m_result.windowMissingKinds|=executionWindow.inputs.missingKinds;
+        if(!executionWindow && m_result.windowRefusals!=UINT64_MAX)++m_result.windowRefusals;
         if(executionWindow && executionWindow.deadlineNs>now){
             const uint64_t exclusiveNs=executionWindow.deadlineNs-1;
             if(exclusiveNs<=maximumNs){

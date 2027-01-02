@@ -23,6 +23,7 @@ int wmain(int argc,wchar_t** argv)
 {
     try{
         CHECK(argc==4 || argc==5);const bool lookahead=argc==5 && std::wcscmp(argv[4],L"lookahead")==0;
+        const bool batch=argc==5 && std::wcscmp(argv[4],L"batch")==0;
         std::ifstream file(std::filesystem::path(argv[2]),std::ios::binary);CHECK(file.good());
         std::vector<uint8_t> descriptor{std::istreambuf_iterator<char>(file),{}};
         LqChipCpuConfig config{};CHECK(lq_chip_cpu_config(descriptor.data(),descriptor.size(),&config));
@@ -30,7 +31,8 @@ int wmain(int argc,wchar_t** argv)
         CircuitGroup group({0});
         const std::unordered_map<std::string,uint32_t> pins{{"p",0},{"n",kReferenceLocalIndex}};
         components::Capacitor capacitor({Pin{"p"},Pin{"n"}},1e-10);
-        bool integrating=false;uint64_t published=0,accepted=0,rejected=0,windowedBatches=0;
+        bool integrating=false;uint64_t published=0,accepted=0,rejected=0,windowedBatches=0,windowAttempts=0,windowRefusals=0;
+        uint32_t windowRequiredKinds=0,windowMissingKinds=0;bool ioAdmissionAvailable=false;
         double sensor=0,reference=0;uint32_t sample=0,receipt=0;
         std::vector<uint64_t> acceptedTimes;
         Scheduler* self=nullptr;
@@ -49,7 +51,7 @@ int wmain(int argc,wchar_t** argv)
             self->dirtySet().clear();return false;
         });self=&scheduler;
         auto memoryInput=scheduler.registerInputProducer(InputDomain::Kind::BorrowedMemory);
-        scheduler.setRealTimeRate(std::stod(argv[3]));scheduler.setMaximumTimeStepNs(47);
+        scheduler.setRealTimeRate(std::stod(argv[3]));scheduler.setMaximumTimeStepNs(batch?1000:47);
         scheduler.configureAdaptiveTimeStep(2,1,true);
         scheduler.setTimeStepCallbacks([&](uint64_t from,uint64_t to){
             integrating=true;capacitor.beginTransientStep({to,to-from,IntegrationMethod::BackwardEuler,accepted});
@@ -85,8 +87,11 @@ int wmain(int argc,wchar_t** argv)
                 CHECK(value==sample && receipt==sample && sample>0);CHECK(owner->requestStop());
             },{},{},{},{},[&](uint64_t at){CHECK(memoryInput.publish(at,at+1'000'000));}};
         CheckedCpuScheduler driver(scheduler,argv[1],"cortex-m4f",descriptor,std::move(board),[&](const CheckedCpuScheduler::Result& result){
-                try{windowedBatches=result.windowedBatches;
+                try{windowedBatches=result.windowedBatches;windowAttempts=result.windowAttempts;windowRefusals=result.windowRefusals;
+                    windowRequiredKinds=result.windowRequiredKinds;windowMissingKinds=result.windowMissingKinds;
+                    ioAdmissionAvailable=result.ioAdmissionAvailable;
                     CHECK(result.status==0 && result.cancelled && result.cycles==3 && result.instructions==3 && rejected==1);
+                    CHECK(!batch || !ioAdmissionAvailable || windowedBatches>0);
                     CHECK(scheduler.nowNs()==edge(3) && sample>0 && receipt==sample);
                     uint64_t value=0;unsigned bits=0;CHECK(owner->session().getReg(0,value,bits)==0 && value==sample);
                 }catch(...){failure=std::current_exception();}
@@ -104,8 +109,10 @@ int wmain(int argc,wchar_t** argv)
         })==0);}catch(...){failure=std::current_exception();scheduler.pause();done.set_value();}});
         scheduler.start();if(future.wait_for(std::chrono::seconds(20))!=std::future_status::ready){std::cerr<<"continuous timeout\n";std::_Exit(2);}
         scheduler.stop();if(failure)std::rethrow_exception(failure);
-        std::cout<<"Core "<<(lookahead?"discrete MMIO lookahead":"continuous RC")<<": hz="<<config.reset_hz<<" sample="<<sample<<" readNs="<<edge(2)<<" writeNs="<<edge(3)
-                 <<" cycles=3 instructions=3 windowedBatches="<<windowedBatches<<" rejected="<<rejected<<" closed=1 accepted=";
+        std::cout<<"Core "<<(lookahead?"discrete MMIO lookahead":batch?"continuous reserved batch":"continuous RC")<<": hz="<<config.reset_hz<<" sample="<<sample<<" readNs="<<edge(2)<<" writeNs="<<edge(3)
+                 <<" cycles=3 instructions=3 windowedBatches="<<windowedBatches<<" windowAttempts="<<windowAttempts
+                 <<" windowRefusals="<<windowRefusals<<" requiredKinds="<<windowRequiredKinds<<" missingKinds="<<windowMissingKinds
+                 <<" ioAdmission="<<ioAdmissionAvailable<<" rejected="<<rejected<<" closed=1 accepted=";
         for(auto at:acceptedTimes)std::cout<<at<<',';std::cout<<'\n';return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

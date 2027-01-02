@@ -415,7 +415,7 @@ Scheduler::AcceptedExecutionWindow Scheduler::reserveExecutionWindow(uint64_t re
         throw std::logic_error("accepted execution window requires Scheduler owner");
     AcceptedExecutionWindow result{};
     const uint64_t opened=m_nowNs;
-    if(requestedDeadlineNs<=opened || !m_runUntilActive || m_paused.load(std::memory_order_acquire) ||
+    if(requestedDeadlineNs<=opened || m_paused.load(std::memory_order_acquire) ||
        m_stopRequested.load(std::memory_order_acquire) || m_ownerTaskPending.load(std::memory_order_acquire) ||
        m_beforeExecutionPending.load(std::memory_order_acquire) || m_hasPendingDirty.load(std::memory_order_acquire) ||
        !m_lastSettleConverged || !m_dirty.empty() || m_speculationToken ||
@@ -425,7 +425,8 @@ Scheduler::AcceptedExecutionWindow Scheduler::reserveExecutionWindow(uint64_t re
     const auto observedArtifact=m_artifactIngressGeneration.load(std::memory_order_acquire);
     if(m_flowControl && !m_flowControl())return result;
 
-    uint64_t deadline=std::min({requestedDeadlineNs,m_runUntilTargetNs,m_events.nextTimeNs()});
+    uint64_t deadline=std::min(requestedDeadlineNs,m_events.nextTimeNs());
+    if(m_runUntilActive)deadline=std::min(deadline,m_runUntilTargetNs);
     const uint64_t maximumStep=m_maximumTimeStepNs.load(std::memory_order_relaxed);
     const uint64_t selectedStep=m_adaptiveTimeStep && m_currentTimeStepNs?std::min(maximumStep,m_currentTimeStepNs):maximumStep;
     if(selectedStep)deadline=std::min(deadline,opened>UINT64_MAX-selectedStep?UINT64_MAX:opened+selectedStep);

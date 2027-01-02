@@ -204,6 +204,10 @@ public:
                 append("checked CPU stopped status="+std::to_string(result.status)+" cycles="+std::to_string(result.cycles)+
                     " windowedBatches="+std::to_string(result.windowedBatches)+
                     " windowedCycles="+std::to_string(result.windowedCycles)+
+                    " windowAttempts="+std::to_string(result.windowAttempts)+
+                    " windowRefusals="+std::to_string(result.windowRefusals)+
+                    " windowMissingKinds="+std::to_string(result.windowMissingKinds)+
+                    " ioAdmissionAvailable="+std::to_string(result.ioAdmissionAvailable)+
                     " profiledRunCalls="+std::to_string(result.profiledRunCalls)+
                     " profiledRunNs="+std::to_string(result.profiledRunNanoseconds)+
                     " profiledAdmissionNs="+std::to_string(result.profiledAdmissionNanoseconds));

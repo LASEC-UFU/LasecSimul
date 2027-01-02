@@ -48,6 +48,9 @@ public:
         int nativeService=0;
         uint64_t cycles=0,instructions=0;
         uint64_t windowedBatches=0,windowedCycles=0;
+        uint64_t windowAttempts=0,windowRefusals=0;
+        uint32_t windowRequiredKinds=0,windowMissingKinds=0;
+        bool ioAdmissionAvailable=false;
         uint64_t rejoins=0; // completed global time adopted after native sleep
         uint64_t nativeRetries=0; // zero-unit, no-I/O EXITs retained in the same logical turn
         uint64_t profiledRunCalls=0,profiledRunNanoseconds=0,profiledAdmissionNanoseconds=0;
