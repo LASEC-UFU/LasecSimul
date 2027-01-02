@@ -211,6 +211,8 @@ static void runtime(const std::vector<uint8_t>& chip,const wchar_t* library,bool
             if(dirty)for(auto* module:adapter->modules)if(module->kind()==ModuleKind::Gpio && module->index()==0){module->setInputLevel(0,true);break;}
             auto token=session.scheduler().guardSpeculation([&]{++restored;});auto poll=session.scheduler().speculationPoll(token);session.scheduler().reserveSpeculationAccess(token);
             const auto window=session.scheduler().speculationInputWindow(token,at+1000000);
+            if(!dirty && pass==0)std::cout<<"windowAudit=required:"<<window.inputs.requiredKinds<<",covered:"<<window.inputs.coveredKinds
+                <<",missing:"<<window.inputs.missingKinds<<",producers:"<<window.inputs.producers<<",unknown:"<<window.inputs.unknown<<"\n";
             CHECK(!window.inputs.closed && ((window.inputs.coveredKinds&InputDomain::bit(InputDomain::Kind::AcceptedInputs))!=0)==!dirty);
             CHECK(((window.inputs.coveredKinds&InputDomain::bit(InputDomain::Kind::BorrowedMemory))!=0)==
                   (!memoryMode || complete || (memoryMode==2 && !dirty)));

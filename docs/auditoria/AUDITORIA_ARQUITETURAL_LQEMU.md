@@ -371,3 +371,14 @@ fechamento, e nenhum caso reportou falha/alteracao de trace. Mesmo no modo
 totalmente gerenciado e limpo, `globalWindowClosed=0`: ainda faltam declaracoes
 de outros hooks/participantes do Core. Esse runtime comprova a ligacao do
 publisher e os fallbacks locais, nao um lote futuro ou aumento de velocidade.
+
+O diagnostico do caso limpo registrou `requiredKinds=16383`,
+`coveredKinds=163`, `missingKinds=16220`, cinco produtores e zero produtores
+desconhecidos. Portanto, a recusa atual nao vem de lacunas restantes entre os
+produtores do MCU. Faltam contratos para `Settle`, `StepBegin`, `StepCommit`,
+`StableStep`, `AdvanceLimits`, `BeforeExecution`, `TimeSettled`, `Rest`,
+`Artifact` e `FlowControl`. Sao atividades/hooks que precisam ser coordenados
+no avanco aceito; marca-los como inalterados seria uma promessa incorreta. A
+proxima promocao precisa dar a esses trabalhos uma fase compartilhada de
+participacao/execucao por intervalo e manter os produtores de entrada como
+limites de estabilidade separados.
