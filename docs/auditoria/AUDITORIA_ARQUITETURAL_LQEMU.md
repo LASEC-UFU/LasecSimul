@@ -306,3 +306,36 @@ quantifica o corte local e reforca a necessidade de janelas temporais seguras;
 nao prova que um lote futuro seja seguro nem que o custo se transfira a FPGA,
 PLC, audio ou graficos. Evidencia, hashes e limites: [R17 - perfil nativo]
 (execucao/r17-native-dispatch-profile/README.md).
+
+### Regra de promocao global, sem checkpoint por bloco
+
+O controle de ritmo pertence ao `Scheduler` compartilhado: `realTimeRate=1`
+representa tempo real, valores maiores pedem mais tempo virtual por segundo de
+parede e `0` libera o pacing. Esse relogio comum ja coordena o avanco da sessao;
+isso, por si so, nao prova que cada executor consiga sustentar o fator pedido.
+As frequencias configuradas de CPU/perifericos permanecem invariantes e os
+tracos virtuais de IRQ, DMA, MMIO, audio, video e demais saidas precisam manter
+instantes e ordem.
+
+Por decisao de escopo, a promocao e global ao Core e nao pode ser declarada
+concluida por um ganho isolado no MCU. CPU checked (ARM, Xtensa e AVR/SAM3X),
+FPGA, PLC/CLP, solver, DMA e consumidores de audio/graficos devem participar do
+contrato compartilhado de janela aceita ou declarar incapacidade e forcar o
+fallback seguro. Cada janela precisa limitar o trabalho pelo primeiro evento
+visivel, incluindo observadores quietos, entradas, comandos, MMIO e publicacao
+de efeitos; mudancas concorrentes devem interromper o lote antes de ultrapassar
+essa fronteira. A barreira de passo aceito atual continua util para ordenar
+publicacoes no mesmo instante, mas nao equivale a uma lease de intervalo.
+
+O caminho normal deve continuar sem checkpoint por bloco. A existencia de APIs
+experimentais de checkpoint nao muda esse fato nem prova que possam ser
+apagadas globalmente. A remocao so pode ocorrer quando cada backend e
+participante tiver exclusao continua, cancelamento/terminalidade seguros e
+evidencia de equivalencia de traco em falhas e eventos concorrentes. Ate la,
+qualquer participante sem declaracao completa usa processamento por unidade.
+O atual gargalo R17 e MCU-only (uma instrucao por chamada); logo a proxima
+mudanca de codigo deve introduzir e consumir uma janela compartilhada de
+execucao, sem aumentar esse lote por uma excecao local. O aceite final exige
+medicoes pareadas e tracos invariantes nas composicoes mistas, alem de
+demonstrar a capacidade de 3,00x ou reportar claramente que a maquina nao a
+sustentou.
