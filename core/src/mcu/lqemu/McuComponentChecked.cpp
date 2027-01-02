@@ -424,6 +424,12 @@ public:
             " mmioWriteCommits="+std::to_string(profile.mmioWriteCommits)+
             " afterAdvanceCommits="+std::to_string(profile.afterAdvanceCommits)+
             " stagedWriteCommits="+std::to_string(profile.stagedWriteCommits)+
+            " stagedWritesAtNextTimer="+std::to_string(profile.stagedWritesAtNextTimer)+
+            " stagedWritesWithTimerAtTimestamp="+std::to_string(profile.stagedWritesWithTimerAtTimestamp)+
+            " stagedWritesTimerBefore="+std::to_string(profile.stagedWritesTimerBefore)+
+            " stagedWritesTimerAfter="+std::to_string(profile.stagedWritesTimerAfter)+
+            " stagedWritesTimerWithin100Ns="+std::to_string(profile.stagedWritesTimerWithin100Ns)+
+            " stagedWritesTimerWithin1000Ns="+std::to_string(profile.stagedWritesTimerWithin1000Ns)+
             " lastWindowEventComponent="+std::to_string(profile.lastWindowEventComponent)+
             " lastWindowCallbackComponent="+std::to_string(profile.lastWindowCallbackComponent);
         return result;

@@ -360,7 +360,22 @@ void CheckedCpuScheduler::commit(uint64_t ns,std::function<void()> action,Commit
         case CommitKind::MmioRead:m_profiledMmioReadCommits.fetch_add(1,std::memory_order_relaxed);break;
         case CommitKind::MmioWrite:m_profiledMmioWriteCommits.fetch_add(1,std::memory_order_relaxed);break;
         case CommitKind::AfterAdvance:m_profiledAfterAdvanceCommits.fetch_add(1,std::memory_order_relaxed);break;
-        case CommitKind::StagedWrite:m_profiledStagedWriteCommits.fetch_add(1,std::memory_order_relaxed);break;
+        case CommitKind::StagedWrite:
+            m_profiledStagedWriteCommits.fetch_add(1,std::memory_order_relaxed);
+            if(m_scheduler.nextEventIsTimerSnapshot() && m_scheduler.nextEventSnapshotNs()==ns)
+                m_profiledStagedWritesAtNextTimer.fetch_add(1,std::memory_order_relaxed);
+            {
+                const uint64_t timerNs=m_scheduler.nextQueuedTimerTimeNs();
+                if(timerNs==ns)m_profiledStagedWritesWithTimerAtTimestamp.fetch_add(1,std::memory_order_relaxed);
+                if(timerNs!=UINT64_MAX) {
+                    const uint64_t distance=timerNs>ns?timerNs-ns:ns-timerNs;
+                    if(timerNs<ns)m_profiledStagedWritesTimerBefore.fetch_add(1,std::memory_order_relaxed);
+                    else if(timerNs>ns)m_profiledStagedWritesTimerAfter.fetch_add(1,std::memory_order_relaxed);
+                    if(distance<=100)m_profiledStagedWritesTimerWithin100Ns.fetch_add(1,std::memory_order_relaxed);
+                    if(distance<=1000)m_profiledStagedWritesTimerWithin1000Ns.fetch_add(1,std::memory_order_relaxed);
+                }
+            }
+            break;
         }
     }
     const std::weak_ptr<std::atomic<bool>> live=m_live;

@@ -56,6 +56,11 @@ public:
     }
     uint32_t nextComponentIndex() const { return m_slots[m_all.keys.front().slot].event.componentIndex; }
     bool nextIsTimer() const { return !m_all.keys.empty() && m_slots[m_all.keys.front().slot].event.timer != nullptr; }
+    uint64_t nextTimerTimeNs() const {
+        uint64_t result=UINT64_MAX;
+        for(const auto& slot:m_slots)if(slot.event.timer)result=std::min(result,slot.event.timeNs);
+        return result;
+    }
     bool nextAfterSettled() const {
         return nextIsTimer() && m_slots[m_all.keys.front().slot].event.timer->m_afterSettled;
     }

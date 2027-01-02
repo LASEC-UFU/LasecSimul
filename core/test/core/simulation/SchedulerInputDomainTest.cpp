@@ -103,7 +103,8 @@ static void schedulerExecutionWindow() {
     auto quiet=Scheduler::makeTimer([]{}),probe=Scheduler::makeSettledTimer([&]{
         std::atomic<unsigned> interrupts=0;
         auto window=scheduler.reserveExecutionWindow(100,[&]{interrupts.fetch_add(1,std::memory_order_release);});
-        CHECK(window && window.openedNs==0 && window.deadlineNs==50 && window.inputs.closed && preparations==1);
+        CHECK(window && window.openedNs==0 && window.deadlineNs==50 && window.inputs.closed && preparations==1 &&
+              scheduler.nextEventSnapshotNs()==50 && scheduler.nextEventIsTimerSnapshot());
         auto ingress=Scheduler::makeTimer([]{});std::atomic<bool> finished=false;
         std::thread writer([&]{scheduler.setTimer(ingress,25,LockstepSync::Quiet,1);finished.store(true,std::memory_order_release);});
         while(!window.lease.cancelled())std::this_thread::yield();

@@ -1,0 +1,17 @@
+benchmark.exe : [LQEMU] clock=rational-ps
+At line:2 char:124
++ ... Y_PUMP='1'; & .\docs\auditoria\execucao\r67-staged-timer-coincidence\ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([LQEMU] clock=rational-ps:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped
+[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0
+[LQEMU] TCG owner context detached
+[LQEMU] vcpu fiber exited; RCU reader detached
+[LQEMU] I/O cleanup and CPU owner detach synchronized
+[LQEMU] CPU TCG resources retired bytes=0 cpus=0; RCU drain required
+[LQEMU] RCU callbacks drained and thread joined; pending=0
+[LQEMU] TCG executable cache released bytes=67108864; JIT unregistered
+[LQEMU] TCG contexts released contexts=1 pools=1 tables=1 knownBytes=70236
+checkedIrqBench={"achievedFactor":0.43215051145445177,"affinityRestored":true,"backend":"checked-exclusive","clockHz":16000000,"events":350002,"hostCpuNs":1156250000,"interrupts":50000,"irqHz":100000,"mcuLogs":"checked CPU started on Scheduler worker\nchecked CPU profile runCalls=180006 runNs=381926400 admissionNs=10484700 zeroUnitRuns=1 nativeRetries=1 guestCycles=9599869 guestInstructions=720007 futureReadReceipts=0 committedFutureReadReceipts=0 windowedBatches=120006 windowedCycles=660008 windowAttempts=120006 windowRefusals=0 windowEventCaps=120006 windowRunUntilCaps=59986 windowStepCaps=0 windowPacingCaps=0 windowExactCaps=0 windowConsumerCaps=0 windowProducerCaps=0 windowQuietEventCaps=0 windowEventTimers=59998 windowEventCallbacks=60008 windowHardEvents=0 windowSoftEvents=120006 windowAfterSettledEvents=0 scheduledCommits=60006 mmioReadCommits=0 mmioWriteCommits=0 afterAdvanceCommits=0 stagedWriteCommits=60006 stagedWritesAtNextTimer=0 stagedWritesWithTimerAtTimestamp=0 stagedWritesTimerBefore=0 stagedWritesTimerAfter=0 stagedWritesTimerWithin100Ns=0 stagedWritesTimerWithin1000Ns=0 lastWindowEventComponent=4294967295 lastWindowCallbackComponent=4294967295","measuredVirtualNs":500000000,"nativeProfile":{"admissionNanoseconds":9045300,"afterAdvanceCommits":0,"guestCycles":8000000,"guestInstructions":600000,"lastWindowCallbackComponent":4294967295,"lastWindowEventComponent":4294967295,"mmioReadCommits":0,"mmioWriteCommits":0,"nativeRetries":0,"runCalls":150000,"runNanoseconds":329526000,"scheduledCommits":50000,"stagedWriteCommits":50000,"windowAfterSettledEvents":0,"windowAttempts":100000,"windowConsumerCaps":0,"windowEventCallbacks":50001,"windowEventCaps":100000,"windowEventTimers":49999,"windowExactCaps":0,"windowHardEvents":0,"windowPacingCaps":0,"windowProducerCaps":0,"windowQuietEventCaps":0,"windowRefusals":0,"windowRunUntilCaps":49990,"windowSoftEvents":100000,"windowStepCaps":0,"windowedBatches":100000,"windowedCycles":550000,"zeroUnitRuns":0},"ownerCpu":4,"pacingSleepNs":0,"passed":true,"profileEnabled":true,"requestedFactor":0.0,"settleIterations":0,"settleNs":24947200,"shutdownCompleted":true,"stateSnapshot":false,"steps":300002,"wallSeconds":1.1570043,"warmupNs":100000000}

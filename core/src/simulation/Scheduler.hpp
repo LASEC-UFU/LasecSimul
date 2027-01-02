@@ -345,6 +345,11 @@ public:
     /** Includes quiet observers. A caller eliding a same-time callback must
      * preserve their FIFO position, even when they cannot affect MCU inputs. */
     uint64_t nextEventSnapshotNs() const { return m_nextEventSnapshotNs.load(std::memory_order_acquire); }
+    bool nextEventIsTimerSnapshot() const { return m_nextEventIsTimerSnapshot.load(std::memory_order_acquire); }
+    uint64_t nextQueuedTimerTimeNs() const {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        return m_events.nextTimerTimeNs();
+    }
     void setTimer(const std::shared_ptr<Timer>& timer, uint64_t timeNs, LockstepSync sync, uint64_t version) {
         EventIngressGuard ingress(m_pendingEventIngress);
         m_inputDomain.revokeLeases();
@@ -762,6 +767,7 @@ private:
         if (m_queueRevision != UINT64_MAX) ++m_queueRevision;
         cancelSpeculationPoll();
         m_pendingEventSnapshot.store(m_events.size(), std::memory_order_relaxed);
+        m_nextEventIsTimerSnapshot.store(m_events.nextIsTimer(),std::memory_order_relaxed);
         m_nextEventSnapshotNs.store(m_events.nextTimeNs(), std::memory_order_release);
         m_nextHardEventSnapshotNs.store(m_events.nextHardTimeNs(), std::memory_order_release);
         m_nextLoudEventSnapshotNs.store(m_events.nextLoudTimeNs(), std::memory_order_release);
@@ -952,6 +958,7 @@ private:
      * ele pela espera de pacing: um evento agendado por outra thread para um instante que a worker
      * já alcançou precisa encerrar a espera. */
     std::atomic<uint64_t> m_nextEventSnapshotNs{std::numeric_limits<uint64_t>::max()};
+    std::atomic<bool> m_nextEventIsTimerSnapshot{false};
     /** O mesmo para os eventos LockstepSync::Hard. */
     std::atomic<uint64_t> m_nextHardEventSnapshotNs{std::numeric_limits<uint64_t>::max()};
     /** E para todos menos os LockstepSync::Quiet. */

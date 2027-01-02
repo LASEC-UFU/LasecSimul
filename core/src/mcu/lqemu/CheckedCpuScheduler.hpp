@@ -67,6 +67,9 @@ public:
         uint64_t windowEventTimers=0,windowEventCallbacks=0,windowHardEvents=0,windowSoftEvents=0,windowAfterSettledEvents=0;
         uint64_t scheduledCommits=0;
         uint64_t mmioReadCommits=0,mmioWriteCommits=0,afterAdvanceCommits=0,stagedWriteCommits=0;
+        uint64_t stagedWritesAtNextTimer=0,stagedWritesWithTimerAtTimestamp=0;
+        uint64_t stagedWritesTimerBefore=0,stagedWritesTimerAfter=0;
+        uint64_t stagedWritesTimerWithin100Ns=0,stagedWritesTimerWithin1000Ns=0;
         uint32_t lastWindowEventComponent=UINT32_MAX;
         uint32_t lastWindowCallbackComponent=UINT32_MAX;
     };
@@ -154,6 +157,12 @@ public:
                 m_profiledMmioWriteCommits.load(std::memory_order_relaxed),
                 m_profiledAfterAdvanceCommits.load(std::memory_order_relaxed),
                 m_profiledStagedWriteCommits.load(std::memory_order_relaxed),
+                m_profiledStagedWritesAtNextTimer.load(std::memory_order_relaxed),
+                m_profiledStagedWritesWithTimerAtTimestamp.load(std::memory_order_relaxed),
+                m_profiledStagedWritesTimerBefore.load(std::memory_order_relaxed),
+                m_profiledStagedWritesTimerAfter.load(std::memory_order_relaxed),
+                m_profiledStagedWritesTimerWithin100Ns.load(std::memory_order_relaxed),
+                m_profiledStagedWritesTimerWithin1000Ns.load(std::memory_order_relaxed),
                 m_profiledLastWindowEventComponent.load(std::memory_order_relaxed),
                 m_profiledLastWindowCallbackComponent.load(std::memory_order_relaxed)};
     }
@@ -211,6 +220,10 @@ private:
     std::atomic<uint64_t> m_profiledWindowQuietEventCaps{0};
     std::atomic<uint64_t> m_profiledMmioReadCommits{0},m_profiledMmioWriteCommits{0};
     std::atomic<uint64_t> m_profiledAfterAdvanceCommits{0},m_profiledStagedWriteCommits{0};
+    std::atomic<uint64_t> m_profiledStagedWritesAtNextTimer{0};
+    std::atomic<uint64_t> m_profiledStagedWritesWithTimerAtTimestamp{0};
+    std::atomic<uint64_t> m_profiledStagedWritesTimerBefore{0},m_profiledStagedWritesTimerAfter{0};
+    std::atomic<uint64_t> m_profiledStagedWritesTimerWithin100Ns{0},m_profiledStagedWritesTimerWithin1000Ns{0};
     std::atomic<uint64_t> m_profiledWindowEventTimers{0},m_profiledWindowEventCallbacks{0};
     std::atomic<uint64_t> m_profiledWindowHardEvents{0},m_profiledWindowSoftEvents{0},m_profiledWindowAfterSettledEvents{0};
     std::atomic<uint64_t> m_profiledScheduledCommits{0};
