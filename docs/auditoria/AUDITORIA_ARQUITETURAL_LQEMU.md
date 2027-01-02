@@ -226,3 +226,19 @@ Manter notices, origem/commit, patches, scripts de build e fontes correspondente
 ## Entrega e limites
 
 Os dez documentos complementares fazem parte desta auditoria. Dados reproduzíveis ficam em `evidencias/`; o coletor é somente de leitura do produto. Nenhuma recomendação foi implementada. A etapa seguinte é crítica independente, com liberdade de rejeitar as conclusões. Medições antigas não foram repetidas como benchmark atual; a execução portátil e seus resultados estão explicitados no [plano de testes](PLANO_TESTES_REGRESSAO.md).
+
+### Atualizacao da barreira global de passo aceito (R13, 2027-01-01)
+
+`AcceptedStepParticipant` agora separa request, coleta e publicacao staged.
+`executeAcceptedStepParticipants()` percorre todos os participantes em cada
+fase e cancela todos quando request ou coleta falha. FPGA/GHDL foi migrado para
+publicar apenas depois da coleta global; cancelamento de uma rodada nativa
+iniciada encerra a FPGA em estado Faulted, pois GHDL nao pode retroceder.
+Teste hermetico de ordem/falha passou e o fixture GHDL real passou nos fatores,
+pausa, troca dinamica e mistura FPGA+PLC. Evidencia e limites: [R13 - barreira
+global](execucao/r13-accepted-step-publish/README.md).
+
+Isto amplia o mecanismo comum, mas nao promove a execucao continua global.
+MCU ainda nao e participante; PLC possui protocolo equivalente proprio; audio,
+graficos e DMA ainda precisam de contratos/adaptadores e verificacao. Nenhum
+ganho de vazao foi atribuido a esta mudanca.

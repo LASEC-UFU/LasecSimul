@@ -1,5 +1,6 @@
 #include "FpgaComponent.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <stdexcept>
 #include <thread>
@@ -72,7 +73,7 @@ void FpgaComponent::start() {
     if (m_componentIndex != kNoIndex) m_scheduler.markDirty(m_componentIndex); // garante stamp() fresco antes do 1o advance
 }
 
-void FpgaComponent::stop() { m_advancePending = false; m_controller.stop(); }
+void FpgaComponent::stop() { m_advancePending = false; m_stagedReady = false; m_stagedOutputChanges.clear(); m_controller.stop(); }
 
 void FpgaComponent::restart() {
     stop();
@@ -109,10 +110,15 @@ void FpgaComponent::transitionToFaulted() {
 }
 
 void FpgaComponent::requestAcceptedStep(uint64_t /*previousNs*/, uint64_t nextNs) {
+    m_stagedReady = false;
+    m_stagedOutputChanges.clear();
     if (m_health == PluginHealthStatus::Faulted) return;
     if (!m_controller.isRunning()) return; // nunca iniciado, ou já parado deliberadamente -- não é falha
 
-    if (m_advancePending) { transitionToFaulted(); return; }
+    if (m_advancePending) {
+        transitionToFaulted();
+        throw std::logic_error("FPGA accepted-step request overlaps an unfinished request");
+    }
     m_inputChangesScratch.clear();
     for (size_t i = 0; i < m_pins.size(); ++i) {
         if (!m_pinBits[i].isInput) continue;
@@ -124,9 +130,9 @@ void FpgaComponent::requestAcceptedStep(uint64_t /*previousNs*/, uint64_t nextNs
 
     try {
         m_controller.requestAdvanceTo(nextNs, m_inputChangesScratch);
-    } catch (const std::exception&) {
+    } catch (...) {
         transitionToFaulted();
-        return;
+        throw;
     }
 
     m_advanceDeadline = std::chrono::steady_clock::now() + m_advanceTimeout;
@@ -144,12 +150,11 @@ void FpgaComponent::finishAcceptedStep() {
         if (reply.ready) break;
         if (!m_controller.isRunning()) {
             transitionToFaulted();
-            return;
+            throw std::runtime_error("GHDL stopped before the accepted-step reply");
         }
         if (std::chrono::steady_clock::now() > m_advanceDeadline) {
             transitionToFaulted();
-            m_advancePending = false;
-            return;
+            throw std::runtime_error("GHDL accepted-step reply timed out");
         }
         m_controller.waitForReply();
     }
@@ -157,10 +162,25 @@ void FpgaComponent::finishAcceptedStep() {
     m_advancePending = false;
     if (reply.overflow) {
         transitionToFaulted();
-        return;
+        throw std::runtime_error("GHDL accepted-step reply overflowed its output buffer");
     }
 
-    const bool outputsChanged = applyOutputChanges(reply.outputChanges);
+    m_stagedOutputChanges = std::move(reply.outputChanges);
+    m_stagedReady = true;
+}
+
+void FpgaComponent::publishAcceptedStep() {
+    if (!m_stagedReady || m_health == PluginHealthStatus::Faulted) return;
+    const bool outputsChanged = std::any_of(m_stagedOutputChanges.begin(),m_stagedOutputChanges.end(),[this](const auto& change) {
+        const uint64_t key=(static_cast<uint64_t>(change.portIndex)<<32)|change.bitIndex;
+        const auto found=m_outputLocalIndex.find(key);
+        return found!=m_outputLocalIndex.end() && m_currentValue[found->second]!=change.value;
+    });
+    // Reserve the only potentially allocating Core-side publication before mutating pin state.
+    if (outputsChanged && m_componentIndex != kNoIndex) m_scheduler.dirtySet().insert(m_componentIndex);
+    (void)applyOutputChanges(m_stagedOutputChanges);
+    m_stagedOutputChanges.clear();
+    m_stagedReady = false;
     // Achado real: `advanceLockstep` roda de DENTRO de `TimeStepCommitFn`, um callback do
     // Scheduler já invocado com `m_mutex` retido pela MESMA thread -- `markDirty()`'s `try_lock`
     // falha nesse caso (mutex não-recursivo) e cai no caminho `m_pendingDirty`, que só é mesclado
@@ -169,12 +189,19 @@ void FpgaComponent::finishAcceptedStep() {
     // (Scheduler.hpp) como seguro de chamar "de dentro do callback de settle" -- exatamente esta
     // situação, mesmo padrão que `TimeStepBeginFn` já usa (`m_scheduler.dirtySet().insert(i)`)
     // pra componentes reativos.
-    if (outputsChanged && m_componentIndex != kNoIndex) m_scheduler.dirtySet().insert(m_componentIndex);
+}
+
+void FpgaComponent::cancelAcceptedStep() noexcept {
+    if (!m_advancePending && !m_stagedReady) return;
+    try { transitionToFaulted(); }
+    catch (...) { m_health = PluginHealthStatus::Faulted; m_advancePending = false; m_stagedReady = false; }
+    m_stagedOutputChanges.clear();
 }
 
 void FpgaComponent::advanceLockstep(uint64_t previousNs, uint64_t nextNs) {
     requestAcceptedStep(previousNs, nextNs);
     finishAcceptedStep();
+    publishAcceptedStep();
 }
 
 } // namespace lasecsimul::fpga

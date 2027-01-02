@@ -44,14 +44,15 @@ struct FpgaComponentConfig {
  * pra sobreviver ao QEMU rodando livre/assíncrono. GHDL é COMANDADO (ver plano,
  * ".claude/plans/golden-puzzling-quasar.md", "GHDL é um participante comandado, não assíncrono")
  * -- o round-trip participa do contrato compartilhado AcceptedStepParticipant: o Scheduler
- * primeiro solicita o mesmo instante virtual a todos os participantes e depois espera/aplica
- * todas as respostas na thread worker. A categoria de bug de lock-order documentada para
+ * solicita o mesmo instante a todos, coleta todas as respostas e so entao publica as saidas
+ * staged na thread worker. A categoria de bug de lock-order documentada para
  * McuComponent continua fora deste caminho comandado.
  *
  * Fluxo por passo aceito do Scheduler (nunca por iteracao de settle):
  *   1. requestAcceptedStep(previousNs, nextNs) le m_currentValue das entradas, calcula o diff
  *      e publica ADVANCE_TO(nextNs) sem esperar pela resposta.
- *   2. finishAcceptedStep() aguarda TIME_REACHED com timeout, aplica OUTPUT_CHANGE e marca dirty.
+ *   2. finishAcceptedStep() aguarda TIME_REACHED com timeout e guarda OUTPUT_CHANGE em staging.
+ *   3. publishAcceptedStep() aplica a resposta depois que todos os participantes coletaram.
  *   3. stamp() le as entradas para o proximo passo e estampa eletricamente as saidas conhecidas.
  */
 class FpgaComponent final : public IComponentModel, public simulation::AcceptedStepParticipant {
@@ -97,8 +98,12 @@ public:
     /** Enfileira o avanço sem esperar pela resposta. A sessao executa esta fase para todos os
      * AcceptedStepParticipant antes de coletar qualquer resposta. */
     void requestAcceptedStep(uint64_t previousNs, uint64_t nextNs) override;
-    /** Aguarda e aplica a resposta previamente enfileirada. */
+    /** Aguarda e prepara a resposta previamente enfileirada sem publicar saidas. */
     void finishAcceptedStep() override;
+    /** Publica a resposta preparada depois que todos os participantes terminaram a coleta. */
+    void publishAcceptedStep() override;
+    /** A rodada GHDL avancou e nao pode ser revertida; falha o backend para impedir descompasso. */
+    void cancelAcceptedStep() noexcept override;
 
     FpgaController& controller() { return m_controller; }
     /** Log combinado do processo GHDL atual/último -- só leitura, exposto separado de `controller()`
@@ -125,12 +130,14 @@ private:
      * `advanceLockstep` só publicar o DIFF, exceto quando `m_forceFullInputResend` está ligado. */
     std::vector<LogicValue> m_lastSentToGhdl;
     std::vector<GhdlChangeEntry> m_inputChangesScratch;
+    std::vector<GhdlChangeEntry> m_stagedOutputChanges;
     std::unordered_map<uint64_t, uint32_t> m_outputLocalIndex;
     double m_vcc;
     std::chrono::milliseconds m_advanceTimeout;
     uint32_t m_componentIndex = kNoIndex;
     bool m_forceFullInputResend = true;
     bool m_advancePending = false;
+    bool m_stagedReady = false;
     std::chrono::steady_clock::time_point m_advanceDeadline{};
     PluginHealthStatus m_health = PluginHealthStatus::Ok;
 };

@@ -318,10 +318,8 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
                 for (uint32_t i : m_mcuComponentIndices)
                     static_cast<mcu::McuComponent*>(m_componentInstances[i].get())
                         ->advanceWires(current, mcu::WireMoment::AcceptedStep);
-                for (const auto& participantEntry : m_acceptedStepParticipants)
-                    participantEntry.second->requestAcceptedStep(previous, current);
-                for (const auto& participantEntry : m_acceptedStepParticipants)
-                    participantEntry.second->finishAcceptedStep();
+                simulation::executeAcceptedStepParticipants(m_acceptedStepParticipants,
+                    [](const auto& entry) { return entry.second; }, previous, current);
             }
             if (accept) advanceDynamicComponentsUnlocked(current - previous);
             if (accept) m_runtimeState.signals.commitContinuousStep();
