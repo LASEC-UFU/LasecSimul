@@ -490,16 +490,17 @@ public:
      * existir no plano quando a simulação roda (antes disso a coluna sai NaN e `resolved` = 0). */
     uint32_t subscribeSeries(simulation::SeriesSubscriptionRequest request);
     bool unsubscribeSeries(uint32_t subscriptionId) {
-        (void)m_flowControlInput.invalidate();
-        const bool removed=m_signalRecorder.unsubscribe(subscriptionId);
-        (void)m_flowControlInput.invalidate();
-        if(removed) m_scheduler.notifyAdvanceLimitChanged();
-        return removed;
+        return m_scheduler.mutateAdvanceLimit([&] {
+            (void)m_flowControlInput.invalidate();
+            const bool removed=m_signalRecorder.unsubscribe(subscriptionId);
+            (void)m_flowControlInput.invalidate();
+            return removed;
+        });
     }
     bool acknowledgeSeries(uint32_t id,uint64_t generation,uint64_t rows,uint64_t events) {
-        const bool accepted=m_signalRecorder.acknowledge(id,generation,rows,events);
-        if(accepted) m_scheduler.notifyAdvanceLimitChanged();
-        return accepted;
+        return m_scheduler.mutateAdvanceLimit([&] {
+            return m_signalRecorder.acknowledge(id,generation,rows,events);
+        });
     }
     std::optional<simulation::SeriesChunk> drainSeries(uint32_t subscriptionId, std::optional<uint64_t> generation,
                                                        uint64_t sinceSeq, uint64_t sinceEventSeq, uint32_t maxRows) const {

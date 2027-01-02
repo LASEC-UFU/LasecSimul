@@ -3915,6 +3915,7 @@ uint64_t SimulationSession::instrumentIssuedUntilNs() const {
 
 uint32_t SimulationSession::subscribeInstrumentHistory(uint32_t componentIndex, const std::string& captureKey) {
     return runViaCommandQueue([componentIndex, captureKey](SimulationSession& self) {
+        return self.m_scheduler.mutateAdvanceLimit([&] {
         const auto initial = self.instrumentHistorySnapshotUnlocked(componentIndex);
         auto* analog = dynamic_cast<components::Oscope*>(self.m_componentInstances[componentIndex].get());
         auto* digital = dynamic_cast<components::LogicAnalyzer*>(self.m_componentInstances[componentIndex].get());
@@ -3934,8 +3935,8 @@ uint32_t SimulationSession::subscribeInstrumentHistory(uint32_t componentIndex, 
         }
         self.m_instrumentCaptures.advanceLimit(self.m_scheduler.nowNsUnlocked(), self.m_runtimeState.virtualTimeNs,
             self.m_instrumentCaptures.hasActive()?self.instrumentIssuedUntilNs():0);
-        self.m_scheduler.notifyAdvanceLimitChanged();
         return registration.id;
+        });
     });
 }
 
@@ -3955,25 +3956,25 @@ void SimulationSession::noteInstrumentHistoryDelivered(uint32_t subscriptionId, 
 
 bool SimulationSession::acknowledgeInstrumentHistory(uint32_t subscriptionId, uint64_t generation, uint64_t to) {
     return runViaCommandQueue([=](SimulationSession& self) {
-        const bool accepted = self.m_instrumentCaptures.acknowledge(subscriptionId, generation, to);
-        if (accepted) self.m_scheduler.notifyAdvanceLimitChanged();
-        return accepted;
+        return self.m_scheduler.mutateAdvanceLimit([&] {
+            return self.m_instrumentCaptures.acknowledge(subscriptionId, generation, to);
+        });
     });
 }
 
 bool SimulationSession::unsubscribeInstrumentHistory(uint32_t subscriptionId) {
     return runViaCommandQueue([subscriptionId](SimulationSession& self) {
-        const bool removed = self.m_instrumentCaptures.unsubscribe(subscriptionId);
-        if (removed) self.m_scheduler.notifyAdvanceLimitChanged();
-        return removed;
+        return self.m_scheduler.mutateAdvanceLimit([&] {
+            return self.m_instrumentCaptures.unsubscribe(subscriptionId);
+        });
     });
 }
 
 bool SimulationSession::unsubscribeInstrumentHistory(const std::string& captureKey) {
     return runViaCommandQueue([captureKey](SimulationSession& self) {
-        const bool removed = self.m_instrumentCaptures.unsubscribe(captureKey);
-        if (removed) self.m_scheduler.notifyAdvanceLimitChanged();
-        return removed;
+        return self.m_scheduler.mutateAdvanceLimit([&] {
+            return self.m_instrumentCaptures.unsubscribe(captureKey);
+        });
     });
 }
 

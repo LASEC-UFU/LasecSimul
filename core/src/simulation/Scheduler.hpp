@@ -392,6 +392,31 @@ public:
         if(m_consumerAdvanceLimit) refreshConsumerAdvanceLimit();
     }
     uint64_t consumerAdvanceLimitNs() const { return m_consumerAdvanceSnapshotNs.load(std::memory_order_acquire); }
+    /** Invalidate and drain execution windows before changing state read by an
+     * advance-limit callback. Do not hold locks needed by the leased executor. */
+    template<class Fn>
+    decltype(auto) mutateAdvanceLimit(Fn&& mutate) {
+        std::unique_lock mutationLock(m_advanceLimitMutationMutex);
+        try {
+            m_advanceLimitGeneration.fetch_add(1,std::memory_order_acq_rel);
+            m_inputDomain.revokeLeases();
+            cancelSpeculationPoll();
+            if constexpr(std::is_void_v<std::invoke_result_t<Fn>>) {
+                std::invoke(std::forward<Fn>(mutate));
+                mutationLock.unlock();
+                wakeAdvanceLimitWaiters();
+            } else {
+                decltype(auto) result=std::invoke(std::forward<Fn>(mutate));
+                mutationLock.unlock();
+                wakeAdvanceLimitWaiters();
+                return result;
+            }
+        } catch(...) {
+            if(mutationLock.owns_lock())mutationLock.unlock();
+            wakeAdvanceLimitWaiters();
+            throw;
+        }
+    }
     void setTimeSettledCallback(TimeSettledFn callback) { m_inputDomain.invalidateKind(InputDomain::Kind::TimeSettled);m_timeSettled = std::move(callback); }
     /** O QEMU em lockstep, visto pela worker (sem m_mutex). `service` entrega ou agenda o que ele publicou;
      * `news` diz se há algo que service() ainda não viu; `watch(true)` avisa que a worker olha news() antes de
@@ -447,7 +472,10 @@ public:
         m_advanceLimitGeneration.fetch_add(1, std::memory_order_release);
         m_inputDomain.interruptLeases();
         cancelSpeculationPoll();
-        if (isCurrentThreadWorker()) return; // só ela espera, e não está esperando
+        wakeAdvanceLimitWaiters();
+    }
+    void wakeAdvanceLimitWaiters() {
+        if (isCurrentThreadWorker()) return;
         // Passar pelo mutex fecha a janela entre o predicado da worker (avaliado com ele travado)
         // e o bloqueio: sem isto o notify podia cair nela e a espera de pacing durava o quantum
         // inteiro, com o QEMU esperando a fila drenar. Nenhuma espera chama isto com ele travado.
@@ -864,6 +892,7 @@ private:
     PacingAnchor m_pacingAnchor;
     /** Ver doc-comment de notifyAdvanceLimitChanged() acima. */
     std::atomic<uint64_t> m_advanceLimitGeneration{0};
+    std::mutex m_advanceLimitMutationMutex;
     /** Instrumentação temporária (investigação de desempenho I2C) -- quantas vezes o ramo
      * "advanceLimited" esperou, e quanto tempo real cada wait_for() realmente levou (soma). Antes
      * da correção de notifyAdvanceLimitChanged(), cada ocorrência pagava ~5ms cheios; depois, só

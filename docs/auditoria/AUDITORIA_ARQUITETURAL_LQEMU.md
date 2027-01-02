@@ -1087,3 +1087,30 @@ com v2; a DLL de distribuição R11 continua incompatível. Permanecem sem prova
 a revogação linearizável de todos os produtores, o ganho sustentado no caso
 IRQ de 100 kHz, a aceleração global de IRQ/DMA/solver/FPGA/PLC/áudio/gráficos,
 e a validação em mais plataformas.
+
+### Invalidacao anterior a alteracoes dos limites de consumidores (R58, 2027-01-02)
+
+O Core agora fornece `Scheduler::mutateAdvanceLimit(fn)`: serializa alteracoes,
+incrementa a geracao de limite, cancela a especulacao e drena qualquer lease
+ativa antes de executar a mutacao do estado consultado pelo limite. O chamador
+nao pode manter locks necessarios ao executor enquanto entra no metodo. As APIs
+de confirmacao/retirada de series e capturas de instrumentos foram migradas
+para esta fronteira; a assinatura de captura tambem instala sua guarda de
+retencao antes de voltar a permitir execucao.
+
+O teste `scheduler_input_domain` mantem uma janela aberta e tenta alterar o
+limite em outra thread. Ele observa o cancelamento, confirma que a mutacao
+continua bloqueada enquanto a lease vive e verifica que a escrita acontece
+somente depois do fechamento. Em MSVC Release passaram esse teste, os outros
+quatro testes focados do Scheduler, `session_execution_identity` e
+`command_queue_session` (7/7). `SimulationSession.cpp` foi recompilado pelos
+targets de sessao.
+
+R58 fecha a ordem antes/depois para esses caminhos de consumidores; ainda nao
+fecha o contrato de todos os produtores. `notifyAdvanceLimitChanged()` continua
+existindo para callbacks de owner e pontos legados que avisam depois da
+atualizacao; a migracao dos watermarks e eventos no `McuComponent`, dos limites
+exatos e de outras fontes precisa ser feita com analise de lock por chamada.
+A API tambem pode bloquear ate o executor encerrar seu quantum, por isso nao
+pode ser chamada sob locks do componente. Nao houve medicao de throughput e
+esta etapa nao muda a conclusao de velocidade R57.

@@ -148,6 +148,21 @@ static void schedulerLimitWindow() {
         CHECK(!raced && !raced.inputs.closed && raced.deadlineNs==0);
     });
     ingressRace.setTimer(raceProbe,0,LockstepSync::Soft,1);ingressRace.runUntil(0);
+
+    Scheduler mutation(1,[]{return false;});
+    auto mutationCpu=mutation.registerInputProducer(K::NativeCpu),mutationMemory=mutation.registerInputProducer(K::BorrowedMemory);
+    std::atomic<bool> changed=false,entered=false;
+    auto mutationProbe=Scheduler::makeSettledTimer([&]{
+        CHECK(mutationCpu.publish(mutation.nowNs(),100) && mutationMemory.publish(mutation.nowNs(),100));
+        auto mutationWindow=mutation.reserveExecutionWindow(90);CHECK(mutationWindow);
+        std::thread writer([&]{entered.store(true,std::memory_order_release);mutation.mutateAdvanceLimit([&]{changed.store(true,std::memory_order_release);});});
+        while(!entered.load(std::memory_order_acquire))std::this_thread::yield();
+        while(!mutationWindow.lease.cancelled())std::this_thread::yield();
+        CHECK(!changed.load(std::memory_order_acquire));
+        mutationWindow.lease.close();writer.join();
+    });
+    mutation.setTimer(mutationProbe,0,LockstepSync::Soft,1);mutation.runUntil(100);
+    CHECK(changed.load(std::memory_order_acquire));
     ++scenarios;
 }
 static void scenario(const std::string& mode) {
