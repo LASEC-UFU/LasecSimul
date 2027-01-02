@@ -3327,7 +3327,7 @@ void SimulationSession::runPythonBatchUnlocked(uint64_t timestampNs, uint64_t pe
 }
 
 void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
-    struct PendingScan {
+    struct PendingScan final : simulation::AcceptedStepParticipant {
         uint32_t componentIndex;
         const simulation::PlcInstancePlan* plan;
         plc::PlcComponent* component;
@@ -3337,27 +3337,32 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
         bool ready = false;
         bool requested = false;
         bool published = false;
-    };
-    struct PendingScanParticipant final : simulation::AcceptedStepParticipant {
-        PendingScan& scan;
-        explicit PendingScanParticipant(PendingScan& value):scan(value) {}
+        PendingScan(uint32_t index,const simulation::PlcInstancePlan* instancePlan,
+                    plc::PlcComponent* plcComponent,plc::PlcRuntime* plcRuntime,
+                    plc::PlcScanRequest scanRequest)
+            :componentIndex(index),plan(instancePlan),component(plcComponent),runtime(plcRuntime),
+             request(std::move(scanRequest)) {}
+        PendingScan(PendingScan&&)=default;
+        PendingScan& operator=(PendingScan&&)=default;
+        PendingScan(const PendingScan&)=delete;
+        PendingScan& operator=(const PendingScan&)=delete;
         void requestAcceptedStep(uint64_t,uint64_t) override {
-            if(!scan.ready) return;
-            try { scan.runtime->requestScan(scan.request);scan.requested=true; }
+            if(!ready) return;
+            try { runtime->requestScan(request);requested=true; }
             catch(const plc::PlcRuntimeError&) { /* this worker faults independently */ }
         }
         void finishAcceptedStep() override {
-            if(!scan.requested) return;
-            try { scan.result=scan.runtime->finishScan(); }
+            if(!requested) return;
+            try { result=runtime->finishScan(); }
             catch(const plc::PlcRuntimeError&) {
                 // Keep per-instance failure isolation; other PLC scans still publish.
             }
         }
-        void publishAcceptedStep() override { scan.published=true; }
+        void publishAcceptedStep() override { published=true; }
         void cancelAcceptedStep() noexcept override {
-            if(!scan.requested || !scan.runtime) return;
-            try { scan.runtime->forceKill(); } catch(...) {}
-            scan.requested=false;
+            if(!requested || !runtime) return;
+            try { runtime->forceKill(); } catch(...) {}
+            requested=false;
         }
     };
 
@@ -3391,7 +3396,7 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
             if (binding.direction != "input" || binding.signalBlockId.empty()) continue;
             request.inputs[toUpperAscii(binding.name)] = plcSignalValueToText(binding, m_runtimeState.signals);
         }
-        pending.push_back({componentIndex, plan, component, runtime, std::move(request), std::nullopt});
+        pending.emplace_back(componentIndex,plan,component,runtime,std::move(request));
     }
 
     std::sort(pending.begin(), pending.end(), [](const PendingScan& a, const PendingScan& b) {
@@ -3405,11 +3410,8 @@ void SimulationSession::runPlcScanBatchUnlocked(uint64_t scanTimeNs) {
         try { scan.runtime->ensureStarted(); scan.ready = true; }
         catch (const plc::PlcRuntimeError&) { /* this worker faults independently */ }
     }
-    std::vector<PendingScanParticipant> participants;
-    participants.reserve(pending.size());
-    for(PendingScan& scan:pending) participants.emplace_back(scan);
-    simulation::executeAcceptedStepParticipants(participants,
-        [](PendingScanParticipant& participant) { return &participant; },scanTimeNs,scanTimeNs);
+    simulation::executeAcceptedStepParticipants(pending,
+        [](PendingScan& scan) { return &scan; },scanTimeNs,scanTimeNs);
 
     for (PendingScan& scan : pending) {
         if (!scan.published || !scan.result) continue;
