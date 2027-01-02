@@ -50,6 +50,32 @@ static void ledger() {
     refused([&]{(void)revision.registerProducer(static_cast<K>(3));});
     ++scenarios;
 }
+static void executionLease() {
+    InputDomain domain;auto source=domain.registerProducer(K::NativeCpu),other=domain.registerProducer(K::BorrowedMemory);
+    CHECK(source.publish(5,100) && other.publish(5,100));
+    auto window=domain.reserve(5,90,InputDomain::bit(K::NativeCpu));
+    CHECK(window.inputs.closed && window.lease && !window.lease.cancelled());
+    refused([&]{(void)source.invalidate();});
+    CHECK(window.lease.cancelled());
+    auto blocked=domain.reserve(5,90,InputDomain::bit(K::BorrowedMemory));
+    CHECK(!blocked.inputs.closed && !blocked.lease);
+    std::atomic<bool> entered=false,finished=false;
+    std::thread writer([&]{entered.store(true,std::memory_order_release);CHECK(source.invalidate());finished.store(true,std::memory_order_release);});
+    while(!entered.load(std::memory_order_acquire))std::this_thread::yield();
+    while(!window.lease.cancelled())std::this_thread::yield();
+    CHECK(!finished.load(std::memory_order_acquire));
+    window.lease.close();writer.join();
+    CHECK(finished.load(std::memory_order_acquire) && !domain.sample(5,90,InputDomain::bit(K::NativeCpu)).closed);
+    CHECK(source.publish(5,100));
+    auto next=domain.reserve(5,90,InputDomain::bit(K::NativeCpu));
+    std::thread publisher([&]{CHECK(source.publish(5,80));});
+    while(!next.lease.cancelled())std::this_thread::yield();
+    CHECK(!domain.sample(5,90,InputDomain::bit(K::NativeCpu)).closed);
+    next.lease.close();publisher.join();
+    const auto current=domain.sample(5,90,InputDomain::bit(K::NativeCpu));
+    CHECK(current.closed && current.deadlineNs==80);
+    ++scenarios;
+}
 static void scenario(const std::string& mode) {
     Scheduler scheduler(1,[]{return false;});
     auto native=scheduler.registerInputProducer(K::NativeCpu),memory=scheduler.registerInputProducer(K::BorrowedMemory),
@@ -176,6 +202,7 @@ static void acceptedPublication() {
 }
 int main(){
     ledger();
+    executionLease();
     for(const auto* mode:{"commit","abort","unknown","missing","stale","future-stamp","expired","invalidate","republish","remove","register","change","no-ticket","no-access","pre-ticket","hook-missing","before-consumed"})scenario(mode);
     hooks();sourceRaces();acceptedPublication();
     std::printf("Scheduler input domain passed: scenarios=%u sourceRaces=200 futureTimeAccepted=0\n",scenarios);

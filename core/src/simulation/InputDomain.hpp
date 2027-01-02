@@ -3,20 +3,22 @@
 #include <algorithm>
 #include <atomic>
 #include <cstddef>
+#include <condition_variable>
 #include <cstdint>
 #include <limits>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
+#include <thread>
 #include <utility>
 
 namespace lasecsimul::simulation {
-/** Declared producer boundaries for private CPU probes. This ledger does not
- * advance Core time, reserve arbitrary raw pointers, or discover unregistered
- * writers. Actual model mutations still use the Scheduler/owner protocols.
- * A producer invalidates BEFORE changing inputs and publishes only AFTER an
- * accepted state, promising no change strictly before stableUntilNs. */
+/** Declared producer boundaries for bounded execution windows. This ledger
+ * does not advance Core time, reserve arbitrary raw pointers, or discover
+ * unregistered writers. Actual model mutations still use Scheduler/owner
+ * protocols. A producer invalidates BEFORE changing inputs and publishes only
+ * AFTER an accepted state, promising no change strictly before stableUntilNs. */
 class InputDomain final {
 public:
     enum class Kind : uint32_t {
@@ -39,10 +41,15 @@ private:
     struct Record { Kind kind; bool known=false;uint64_t acceptedNs=0,untilNs=0;bool continuous=false; };
     struct State {
         std::mutex mutex;
+        std::condition_variable leasesChanged;
         std::map<uint64_t,Record> records;
+        struct ActiveLease { std::weak_ptr<std::atomic<bool>> cancelled;std::thread::id owner; };
+        std::map<uint64_t,ActiveLease> leases;
         std::atomic<uint64_t> revision{0};
-        uint64_t serial=0;
-        bool closed=false,exhausted=false;
+        uint64_t serial=0,leaseSerial=0;
+        size_t revocationWaiters=0;
+        bool ownerRevocationPending=false;
+        bool closed=false,exhausted=false,revoking=false;
         std::atomic<std::shared_ptr<std::atomic<bool>>> ticket{};
         void changed() noexcept {
             const auto value=revision.load(std::memory_order_relaxed);
@@ -50,9 +57,75 @@ private:
             else revision.store(value+1,std::memory_order_release);
             if(const auto poll=ticket.load(std::memory_order_acquire))poll->store(true,std::memory_order_release);
         }
+        void revokeAndWait(std::unique_lock<std::mutex>& lock) {
+            if(leases.empty())return;
+            const bool ownerWouldWait=ownsLease();
+            revoking=true;
+            cancelLeases();
+            if(ownerWouldWait){ownerRevocationPending=true;throw std::logic_error("input producer cannot mutate from inside its active execution lease");}
+            ++revocationWaiters;
+            leasesChanged.wait(lock,[this]{return leases.empty();});
+            --revocationWaiters;
+            if(!revocationWaiters){ownerRevocationPending=false;revoking=false;}
+        }
+        bool ownsLease() const noexcept {
+            for(const auto& [id,lease]:leases)if(lease.owner==std::this_thread::get_id())return true;
+            return false;
+        }
+        void cancelLeases() noexcept {
+            for(auto it=leases.begin();it!=leases.end();) {
+                if(const auto flag=it->second.cancelled.lock()) { flag->store(true,std::memory_order_release);++it; }
+                else it=leases.erase(it);
+            }
+        }
+        void releaseLease(uint64_t id) noexcept {
+            std::lock_guard lock(mutex);
+            if(leases.erase(id)) {
+                if(leases.empty() && !revocationWaiters){revoking=false;ownerRevocationPending=false;}
+                leasesChanged.notify_all();
+            }
+        }
     };
     std::shared_ptr<State> m_state=std::make_shared<State>();
+    static Snapshot sampleLocked(const State& state,uint64_t acceptedNs,uint64_t requestedNs,uint32_t requiredKinds) {
+        Snapshot result{state.revision.load(std::memory_order_acquire),acceptedNs,requestedNs,requiredKinds};
+        result.producers=state.records.size();result.exhausted=state.exhausted || result.revision==UINT64_MAX;
+        for(const auto& [id,row]:state.records){
+            if(!row.known){++result.unknown;continue;}
+            if(row.acceptedNs!=acceptedNs && (!row.continuous || row.acceptedNs>acceptedNs)){++result.stale;continue;}
+            result.coveredKinds|=bit(row.kind);result.deadlineNs=std::min(result.deadlineNs,row.untilNs);
+        }
+        result.missingKinds=requiredKinds&~result.coveredKinds;
+        result.closed=!state.closed && !state.revoking && !result.exhausted && result.producers && !result.unknown && !result.stale &&
+            !result.missingKinds && result.deadlineNs>acceptedNs;
+        if(!result.closed)result.deadlineNs=acceptedNs;
+        return result;
+    }
 public:
+    /** Move-only reservation of a validated producer horizon. A producer
+     * revokes every live lease before mutation and waits for owners to stop;
+     * native work must poll cancelled() at a bounded quantum and release the
+     * lease before the producer changes accepted state. This reserves only
+     * registered InputDomain producers, not Scheduler events or raw writers. */
+    class Lease final {
+        friend class InputDomain;
+        std::shared_ptr<State> m_state;
+        std::shared_ptr<std::atomic<bool>> m_cancelled;
+        uint64_t m_id=0;
+        Lease(std::shared_ptr<State> state,std::shared_ptr<std::atomic<bool>> cancelled,uint64_t id)
+            :m_state(std::move(state)),m_cancelled(std::move(cancelled)),m_id(id) {}
+    public:
+        Lease()=default;
+        Lease(const Lease&)=delete;
+        Lease& operator=(const Lease&)=delete;
+        Lease(Lease&& other) noexcept:m_state(std::move(other.m_state)),m_cancelled(std::move(other.m_cancelled)),m_id(std::exchange(other.m_id,0)) {}
+        Lease& operator=(Lease&& other) noexcept {if(this!=&other){close();m_state=std::move(other.m_state);m_cancelled=std::move(other.m_cancelled);m_id=std::exchange(other.m_id,0);}return *this;}
+        ~Lease(){close();}
+        explicit operator bool() const noexcept {return m_id!=0;}
+        bool cancelled() const noexcept {return !m_cancelled || m_cancelled->load(std::memory_order_acquire);}
+        void close() noexcept {const auto id=std::exchange(m_id,0);if(m_state && id)m_state->releaseLease(id);m_state.reset();m_cancelled.reset();}
+    };
+    struct Window { Snapshot inputs;Lease lease; };
     InputDomain()=default;
     InputDomain(const InputDomain&)=delete;
     InputDomain& operator=(const InputDomain&)=delete;
@@ -60,7 +133,8 @@ public:
     /** Move-only registration. May outlive Scheduler destruction, but does
      * not keep Scheduler/model storage alive. Publication uses only its own
      * metadata mutex, so it is also safe from accepted callbacks under Core
-     * locks. It never invokes native callbacks or takes the Scheduler mutex. */
+     * locks. It never invokes native callbacks or takes the Scheduler mutex.
+     * The producer and its backing model must outlive all leases they revoke. */
     class Producer final {
         friend class InputDomain;
         std::weak_ptr<State> m_state;
@@ -78,9 +152,11 @@ public:
         uint64_t id() const noexcept { return m_id; }
         bool invalidate() const {
             const auto state=m_state.lock();if(!state || !m_id)return false;
-            std::lock_guard lock(state->mutex);const auto row=state->records.find(m_id);
+            std::unique_lock lock(state->mutex);const auto row=state->records.find(m_id);
             if(state->closed || row==state->records.end())return false;
-            row->second.known=false;state->changed();return true;
+            row->second.known=false;state->changed();state->revokeAndWait(lock);
+            const auto current=state->records.find(m_id);if(state->closed || current==state->records.end())return false;
+            current->second.known=false;state->changed();return true;
         }
         bool publish(uint64_t acceptedNs,uint64_t stableUntilNs) const {
             return publishState(acceptedNs,stableUntilNs,false);
@@ -96,26 +172,35 @@ public:
     private:
         bool publishState(uint64_t acceptedNs,uint64_t stableUntilNs,bool continuous) const {
             const auto state=m_state.lock();if(!state || !m_id)return false;
-            std::lock_guard lock(state->mutex);const auto row=state->records.find(m_id);
+            std::unique_lock lock(state->mutex);const auto row=state->records.find(m_id);
             if(state->closed || row==state->records.end())return false;
-            auto& value=row->second;
-            value.known=false;state->changed(); // invalid publication also revokes the old promise
+            row->second.known=false;state->changed();
+            state->revokeAndWait(lock);
             if(acceptedNs==UINT64_MAX || stableUntilNs<acceptedNs)
                 throw std::invalid_argument("invalid input stability interval");
+            const auto current=state->records.find(m_id);if(state->closed || current==state->records.end())return false;
+            auto& value=current->second;
             value.acceptedNs=acceptedNs;value.untilNs=stableUntilNs;value.continuous=continuous;value.known=true;return true;
         }
     public:
         void close() noexcept {
             const auto state=m_state.lock();const auto id=std::exchange(m_id,0);m_state.reset();
             if(!state || !id)return;
-            std::lock_guard lock(state->mutex);
+            std::unique_lock lock(state->mutex);
+            if(state->records.contains(id) && state->ownsLease()) {
+                state->revoking=true;state->ownerRevocationPending=true;state->cancelLeases();
+                if(const auto row=state->records.find(id);row!=state->records.end())row->second.known=false;
+                state->changed();return;
+            }
+            if(state->records.contains(id))state->revokeAndWait(lock);
             if(state->records.erase(id))state->changed();
         }
     };
     Producer registerProducer(Kind kind) {
         const uint32_t value=bit(kind);
         if(!value || (value&(value-1)) || (value&~allKinds))throw std::invalid_argument("invalid input producer kind");
-        std::lock_guard lock(m_state->mutex);
+        std::unique_lock lock(m_state->mutex);
+        if(!m_state->leases.empty())m_state->revokeAndWait(lock);
         if(m_state->closed)throw std::logic_error("input domain is closed");
         if(m_state->serial==UINT64_MAX){m_state->exhausted=true;m_state->changed();throw std::overflow_error("input producer identity exhausted");}
         const auto id=++m_state->serial;m_state->records.emplace(id,Record{kind});m_state->changed();
@@ -125,33 +210,38 @@ public:
     Snapshot sample(uint64_t acceptedNs,uint64_t requestedNs,uint32_t requiredKinds) const {
         if(requestedNs<acceptedNs || (requiredKinds&~allKinds))throw std::invalid_argument("invalid input domain query");
         std::lock_guard lock(m_state->mutex);
-        Snapshot result{revision(),acceptedNs,requestedNs,requiredKinds};
-        result.producers=m_state->records.size();result.exhausted=m_state->exhausted || result.revision==UINT64_MAX;
-        for(const auto& [id,row]:m_state->records){
-            if(!row.known){++result.unknown;continue;}
-            if(row.acceptedNs!=acceptedNs && (!row.continuous || row.acceptedNs>acceptedNs)){++result.stale;continue;}
-            result.coveredKinds|=bit(row.kind);result.deadlineNs=std::min(result.deadlineNs,row.untilNs);
-        }
-        result.missingKinds=requiredKinds&~result.coveredKinds;
-        result.closed=!m_state->closed && !result.exhausted && result.producers && !result.unknown && !result.stale &&
-            !result.missingKinds && result.deadlineNs>acceptedNs;
-        if(!result.closed)result.deadlineNs=acceptedNs;
-        return result;
+        return sampleLocked(*m_state,acceptedNs,requestedNs,requiredKinds);
+    }
+    Window reserve(uint64_t acceptedNs,uint64_t requestedNs,uint32_t requiredKinds) {
+        if(requestedNs<acceptedNs || (requiredKinds&~allKinds))throw std::invalid_argument("invalid input domain reservation");
+        std::unique_lock lock(m_state->mutex);
+        auto inputs=sampleLocked(*m_state,acceptedNs,requestedNs,requiredKinds);
+        if(!inputs.closed || m_state->revoking)return {inputs,{}};
+        if(m_state->leaseSerial==UINT64_MAX){m_state->exhausted=true;m_state->changed();inputs.exhausted=true;inputs.closed=false;inputs.deadlineNs=acceptedNs;return {inputs,{}};}
+        const auto id=++m_state->leaseSerial;
+        auto cancelled=std::make_shared<std::atomic<bool>>(false);
+        m_state->leases.emplace(id,State::ActiveLease{cancelled,std::this_thread::get_id()});
+        return {inputs,Lease(m_state,std::move(cancelled),id)};
     }
     void attachTicket(const std::shared_ptr<std::atomic<bool>>& ticket) noexcept {m_state->ticket.store(ticket,std::memory_order_release);}
     void retireTicket() noexcept {m_state->ticket.store({},std::memory_order_release);}
     void invalidateKind(Kind kind) {
-        std::lock_guard lock(m_state->mutex);
+        std::unique_lock lock(m_state->mutex);
+        if(!m_state->leases.empty())m_state->revokeAndWait(lock);
         for(auto& [id,row]:m_state->records)if(row.kind==kind)row.known=false;
         m_state->changed();
     }
     void reset() {
-        std::lock_guard lock(m_state->mutex);
+        std::unique_lock lock(m_state->mutex);
+        if(!m_state->leases.empty())m_state->revokeAndWait(lock);
         for(auto& [id,row]:m_state->records)row.known=false;
         m_state->changed();
     }
     void close() noexcept {
-        std::lock_guard lock(m_state->mutex);m_state->closed=true;m_state->records.clear();m_state->changed();
+        std::unique_lock lock(m_state->mutex);
+        if(m_state->ownsLease())m_state->cancelLeases();
+        else if(!m_state->leases.empty())m_state->revokeAndWait(lock);
+        m_state->closed=true;m_state->records.clear();m_state->changed();
         m_state->ticket.store({},std::memory_order_release);
     }
 };

@@ -891,3 +891,31 @@ relatorio completo, incluindo caminhos e hashes classificados, esta em
 `../../engine/integration/qemu-static/audit_compiled_license_closure.py`.
 Este gate de licencas segue aberto ate a revisao dos 541 casos e a verificacao
 das obrigacoes aplicaveis ao artefato distribuido.
+
+### Lease revogavel de produtores para futuras janelas de execucao (R51, 2027-01-02)
+
+`InputDomain` agora oferece `reserve(acceptedNs, requestedNs, requiredKinds)`,
+que valida o snapshot e retorna uma lease move-only junto com a evidencia do
+horizonte. A mutacao de qualquer produtor invalida a promessa e sinaliza as
+leases ativas antes de esperar sua liberacao. Uma lease cancelada bloqueia
+novas reservas ate o lote sair; o produtor nao publica a nova entrada ate a
+lease anterior terminar. A mutacao tentada pelo proprio dono da lease cancela
+o lote e falha sem esperar a si mesma. Isso cria a primitiva de revogacao para
+um quantum limitado sem snapshot/checkpoint por instrucao.
+
+O teste `scheduler_input_domain` cobre reserva bem-sucedida, cancelamento por
+invalidacao e republicacao concorrentes, espera de mutacao, recusa de nova
+reserva durante revogacao e tentativa de mutacao pelo dono. Tambem passaram
+`scheduler_prepared_inputs`, `scheduler_accepted_commit`,
+`scheduler_borrowed_access` e `scheduler_before_event`, compilados em MSVC
+Release no build `build/global-position`.
+
+R51 ainda e infraestrutura nao consumida pelo executor: nao inclui a fila de
+eventos, hooks/solver, comandos, memoria emprestada sem produtor registrado,
+nem mutacoes raw de participantes; por isso nao e uma lease global do Core.
+Nenhum caminho MCU/FPGA/PLC/audio/graficos foi migrado e nao ha ganho de
+throughput medido. O proximo gate e integrar a reserva ao horizonte do
+Scheduler e a interrupcao/limite do quantum nativo, provar a ordem de eventos e
+efeitos em composicao mista, e so entao generalizar a API. O caminho de
+producao continua sem promocao e os gates de exclusao continua global e
+ausencia de checkpoint seguem abertos.
