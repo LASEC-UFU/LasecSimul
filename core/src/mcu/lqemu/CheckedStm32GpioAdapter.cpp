@@ -115,7 +115,7 @@ struct ClockSignals:Signals {
         }
     }
 };
-class Module final:public QemuModule {
+class Module final:public QemuModule,public CheckedTimedModule,public CheckedSubwordModule {
     std::shared_ptr<Signals> m_signals;LqStGpio& m_gpio;
     LqStGpioPad pad(uint32_t bit) const {
         auto p=lq_st_gpio_pad(&m_gpio,bit);
@@ -132,6 +132,37 @@ public:
         if(!owns(a) || a%4 || a-memStart()>0x24)throw std::runtime_error("STM32 GPIO read outside implemented registers");
         if(m_signals->withRcc && !lq_st_rcc_gpio_access(&m_signals->rcc,index()))return 0;
         uint32_t v;if(!owns(a) || !lq_st_gpio_read(&m_gpio,static_cast<uint32_t>(a-memStart()),4,&v))throw std::runtime_error("STM32 GPIO read outside implemented registers");return v;
+    }
+    bool supportsCheckedWidth(uint64_t a,unsigned size,bool) const override {
+        if(size!=1 && size!=2 && size!=4)return false;
+        if(a<memStart() || a>memEnd() || size-1>memEnd()-a || a%size)return false;
+        const uint32_t offset=static_cast<uint32_t>(a-memStart());
+        if(offset>0x27)return false;
+        if((offset&~3u)==0x1c && size!=4)return false; // LCKR is word-only.
+        return true;
+    }
+    uint32_t readCheckedWidth(uint64_t a,unsigned size,uint64_t) override {
+        if(!supportsCheckedWidth(a,size,false))throw std::runtime_error("invalid checked STM32 GPIO read width");
+        const uint32_t offset=static_cast<uint32_t>(a-memStart());
+        if(offset==0x1c)m_signals->access.beforeMutation(); // LCKR reads advance its key sequence.
+        if(m_signals->withRcc && !lq_st_rcc_gpio_access(&m_signals->rcc,index()))return 0;
+        uint32_t value=0;if(!lq_st_gpio_read(&m_gpio,offset,size,&value))throw std::runtime_error("STM32 GPIO read outside implemented registers");return value;
+    }
+    uint64_t readCheckedAt(uint64_t a,uint64_t at) override {return readCheckedWidth(a,4,at);}
+    std::optional<uint32_t> previewCheckedReadWidth(uint64_t a,unsigned size,uint64_t) override {
+        if(!supportsCheckedWidth(a,size,false))return std::nullopt;
+        if(m_signals->withRcc && !lq_st_rcc_gpio_access(&m_signals->rcc,index()))return 0;
+        LqStGpio preview=m_gpio;uint32_t value=0;
+        if(!lq_st_gpio_read(&preview,static_cast<uint32_t>(a-memStart()),size,&value))return std::nullopt;
+        return value;
+    }
+    void writeCheckedWidth(uint64_t a,uint32_t value,unsigned size,uint64_t) override {
+        if(!supportsCheckedWidth(a,size,true))throw std::runtime_error("invalid checked STM32 GPIO write width");
+        m_signals->access.beforeMutation();
+        if(m_signals->withRcc && !lq_st_rcc_gpio_access(&m_signals->rcc,index()))return;
+        if(!lq_st_gpio_write(&m_gpio,static_cast<uint32_t>(a-memStart()),size,value))throw std::runtime_error("STM32 GPIO write outside implemented registers");
+        if(m_signals->withAf)m_signals->refreshAf();
+        m_signals->inputsDirty=m_signals->captureDirty=true;
     }
     void writeRegister(uint64_t a,uint64_t v) override {m_signals->access.beforeMutation();
         if(!owns(a) || a%4 || a-memStart()>0x24)throw std::runtime_error("STM32 GPIO write outside implemented registers");

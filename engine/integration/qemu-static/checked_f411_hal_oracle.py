@@ -7,7 +7,7 @@ def verify(run):
     out,mode=run['output'],run['mode'];assert 'pending=0' in out
     if run['clock']=='legacy':
         assert 'startup=unsupported leases=retired' in out;return dict(startupRefused=True)
-    if mode in ('bad-flash','bad-vos','bad-gpio-byte','bad-flash-byte'):
+    if mode in ('bad-flash','bad-vos','bad-flash-byte'):
         assert 'guard=refused leases=retired' in out;return dict(guardRefused=True)
     if mode=='stop':
         assert 'stop=1 callbacks=inert leases=retired' in out;return dict(stopped=True)
@@ -15,7 +15,8 @@ def verify(run):
     assert ram[:10]==[0x411ce641,0x01080600,0,0,0,100000000,100000000,50000000,100000000,1]
     assert ram[11]>=ram[10]+8 and ram[12]==0x5a
     writes=[tuple(map(int,re.fullmatch(r'(\d+):(\d+):(\d+):(\d+):(\d+)@(\d+)',s).groups())) for s in field(out,'halWrites').split(',')]
-    gpio=[(value,at) for kind,index,offset,value,size,at in writes if kind==0 and index==2 and offset==24]
+    if mode=='bad-gpio-byte':assert any(kind==0 and index==2 and offset==24 and value==1 and size==1 for kind,index,offset,value,size,at in writes)
+    gpio=[(value,at) for kind,index,offset,value,size,at in writes if kind==0 and index==2 and offset==24 and size==4]
     assert [v for v,at in gpio]==[8192,536870912,8192,536870912]
     intervals=[gpio[i+1][1]-gpio[i][1] for i in range(3)]
     assert 2000000<=intervals[0]<=3002000

@@ -2,7 +2,7 @@
 #include "CheckedStm32HalTrace.hpp"
 int wmain(int argc,wchar_t** argv){try{
     CHECK(argc==7);const uint64_t origin=std::stoull(argv[5]);const std::wstring mode=argv[6];
-    const bool partial=mode==L"bad-gpio-byte" || mode==L"bad-flash-byte",bad=partial || mode==L"bad-flash" || mode==L"bad-vos",stop=mode==L"stop";
+    const bool partial=mode==L"bad-flash-byte",bad=partial || mode==L"bad-flash" || mode==L"bad-vos",stop=mode==L"stop";
     const char* env=std::getenv("LASECSIMUL_LQEMU_CLOCK");const bool unsupported=mode==L"unsupported" || !env || std::string(env)!="rational";
     mcu::CheckedFirmwareFile file;file.library=argv[1];file.descriptor=argv[2];file.firmware=argv[3];auto image=mcu::loadCheckedFirmwareFile(file);
     auto adapter=std::make_unique<TracedAdapter>(image.descriptor);auto* trace=adapter.get();CHECK(adapter->memoryRegions().size()==11 && adapter->pinMap().size()==50);

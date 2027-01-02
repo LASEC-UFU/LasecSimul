@@ -516,3 +516,27 @@ instante aceito e escrita a 188 ns. A variante continua ja tinha passado em
 R23. O recibo obrigatorio ainda nao tem um caso negativo dedicado; a integracao
 concreta do callback MCU e o lease global continuam pendentes. Nenhum aumento
 de throughput foi medido.
+
+### Preview puro e acesso subword de GPIO STM32 (R25, 2027-01-02)
+
+O adapter checked de GPIO STM32 agora declara suporte a leitura temporizada e
+larguras de 8, 16 e 32 bits nos registradores implementados. O LCKR continua
+restrito a word: sua leitura altera a sequencia de trava, entao o preview roda
+em uma copia do estado GPIO e a leitura efetiva marca a mutacao antes de
+avancar essa sequencia. Escritas subword passam pelo mesmo guard de acesso,
+atualizam AF e invalidam os snapshots de entradas/captura.
+
+O modo `preview-only` do teste do adapter repetiu previews em 15
+combinacoes de modulo/largura, confirmou estabilidade entre chamadas e
+comparou o replay no timestamp aceito. Os firmwares HAL reais F411 e F401
+tambem executaram uma escrita byte no BSRR e preservaram a forma de onda
+observada; os oraculos agora verificam essa operacao positiva separadamente
+das escritas word periodicas. A validacao foi compilada em MSVC Release com o
+provider ARM real.
+
+R25 amplia a cobertura local de MMIO, mas nao cria uma janela de batch na
+sessao real, nao implementa lease global de solver/sinais e nao mede aumento
+de throughput. O caminho da sessao continua sem prova de equivalencia global;
+FPGA, CLP, audio, graficos e outras familias MCU seguem sem validacao de fator
+acelerado. Portanto esta etapa nao fecha os gates de execucao sem checkpoint
+nem demonstra 1,5x–3,0x.
