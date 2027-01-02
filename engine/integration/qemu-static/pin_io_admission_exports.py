@@ -17,10 +17,11 @@ def exports(raw):
 
 
 def definition(raw):
-    rows=exports(raw);assert len(rows)==203 and len({row[1] for row in rows})==203
+    rows=exports(raw);assert rows and len({row[1] for row in rows})==len(rows)
     assert all(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*',row[2]) for row in rows)
-    assert 'lq_cpu_io_admission_api' not in {row[2] for row in rows}
-    return 'LIBRARY lqemu-cpu-arm\nEXPORTS\n'+''.join(f' {name} @{ordinal}\n' for _,ordinal,name in rows)+f' lq_cpu_io_admission_api @{max(int(row[1]) for row in rows)+1}\n'
+    names={row[2] for row in rows}
+    extra='' if 'lq_cpu_io_admission_api' in names else f' lq_cpu_io_admission_api @{max(int(row[1]) for row in rows)+1}\n'
+    return 'LIBRARY lqemu-cpu-arm\nEXPORTS\n'+''.join(f' {name} @{ordinal}\n' for _,ordinal,name in rows)+extra
 
 
 def main():
@@ -45,7 +46,8 @@ def main():
     link=[('-Wl,-Map,'+str(out/'provider.map')) if value.startswith('-Wl,-Map,') else value for value in link]
     run('link',link,Path(native['commands'][0]['cwd']))
     current=run('pinned-metadata',[str(tool),'-p',str(dll)]);rows=exports(current)
-    assert [row for row in rows if row[2]!='lq_cpu_io_admission_api']==old and len(rows)==204
+    assert [row for row in rows if row[2]!='lq_cpu_io_admission_api']==[row for row in old if row[2]!='lq_cpu_io_admission_api']
+    assert len(rows)==len(old) if any(row[2]=='lq_cpu_io_admission_api' for row in old) else len(rows)==len(old)+1
     assert sorted(set(re.findall(rb'DLL Name:\s*(\S+)',parent)))==sorted(set(re.findall(rb'DLL Name:\s*(\S+)',current)))
     fixed=copy.deepcopy(native);fixed['linkInputHashes'].pop(str(Path(old_def).resolve()))
     fixed['linkInputHashes'][str(def_file)]=sha(def_file);fixed['sourceHashes'][str(def_file)]=sha(def_file)

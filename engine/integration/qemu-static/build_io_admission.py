@@ -79,7 +79,9 @@ def main():
     link=[('-Wl,-Map,'+str(out/'provider.map')) if value.startswith('-Wl,-Map,') else value for value in link]
     run('link',link,base['commands'][0]['cwd'])
     new_exports=exports(run('rebuilt-exports',[tool,'-p',dll],out))
-    assert len(new_exports)==204 and [row for row in new_exports if row[2]!='lq_cpu_io_admission_api']==exports(parent_exports)
+    old_exports=exports(parent_exports)
+    assert [row for row in new_exports if row[2]!='lq_cpu_io_admission_api']==[row for row in old_exports if row[2]!='lq_cpu_io_admission_api']
+    assert len(new_exports)==len(old_exports) if any(row[2]=='lq_cpu_io_admission_api' for row in old_exports) else len(new_exports)==len(old_exports)+1
     legacy_link=list(link);legacy=out/'legacy-definition.dll'
     legacy_link[legacy_link.index(str(export_file))]=old_def
     legacy_link[legacy_link.index('-o')+1]=str(legacy)

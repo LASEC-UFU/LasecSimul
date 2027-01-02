@@ -711,3 +711,29 @@ como aprovacao nem como regressao de tempo do candidato. O proximo gate e
 reconstruir o provider a partir da mesma receita/linhagem do provider usado na
 campanha R15, confirmar o API v2, e entao repetir os traces completos e a
 campanha de desempenho. O caminho continua experimental e nao esta promovido.
+
+### Gate de provider R31: receita congelada inclui checkpoint (R32, 2027-01-02)
+
+A receita R15 foi localizada e seu hash corresponde ao provider usado na
+campanha. As tres unidades de admissao recompilaram, mas o link da API v2
+falhou: objetos congelados de `m_helper.c` e `cputlb.c` referenciam
+`lq_tcg_arm_checkpoint_before_helper_memory` e
+`lq_tcg_arm_checkpoint_before_mmio`. O provider pai tambem ja exporta
+`lq_cpu_checkpoint_api` e `lq_cpu_io_admission_api`; portanto esta receita
+contém checkpoint e uma versao anterior da API de admissao.
+
+A implementacao atual das barreiras inclui `arm_checkpoint.inc`, que depende
+de `direct_checkpoint_capture.h`; esse header e a receita-fonte completa nao
+estao no checkout atual. O overlay nao pode reconstruir esses simbolos com
+fidelidade a partir dos objetos congelados. Stubs fariam o link passar, mas
+quebrariam checkpoint em runtime, entao foram descartados. O build da API v2
+continua sem provider validado e nenhuma medicao R31 de runtime ou desempenho
+foi aceita. O proximo gate e recuperar/versionar a fonte completa de
+checkpoint e sua receita, ou gerar um provider pai alinhado com o checkout;
+depois repetir a sessao e a campanha de IRQ antes de qualquer promocao.
+
+Como ajuste de ferramenta, `pin_io_admission_exports.py` e
+`build_io_admission.py` agora preservam a tabela de exports quando a API de
+admissao ja existe no provider pai, em vez de assumir que ela sempre sera um
+export novo. Isso corrige uma premissa antiga da ferramenta, mas nao contorna
+o bloqueio de link descrito acima.
