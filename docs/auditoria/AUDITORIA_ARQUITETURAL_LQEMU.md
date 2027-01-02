@@ -910,12 +910,34 @@ reserva durante revogacao e tentativa de mutacao pelo dono. Tambem passaram
 `scheduler_borrowed_access` e `scheduler_before_event`, compilados em MSVC
 Release no build `build/global-position`.
 
-R51 ainda e infraestrutura nao consumida pelo executor: nao inclui a fila de
+R51 ainda nao e consumida pelo executor e, isolada, nao cobre a fila de
 eventos, hooks/solver, comandos, memoria emprestada sem produtor registrado,
 nem mutacoes raw de participantes; por isso nao e uma lease global do Core.
 Nenhum caminho MCU/FPGA/PLC/audio/graficos foi migrado e nao ha ganho de
-throughput medido. O proximo gate e integrar a reserva ao horizonte do
-Scheduler e a interrupcao/limite do quantum nativo, provar a ordem de eventos e
-efeitos em composicao mista, e so entao generalizar a API. O caminho de
-producao continua sem promocao e os gates de exclusao continua global e
-ausencia de checkpoint seguem abertos.
+throughput medido.
+
+### Reserva do horizonte de evento no Scheduler (R52, 2027-01-02)
+
+`Scheduler::reserveExecutionWindow()` agora oferece a composicao inicial do
+horizonte para o owner: limita o pedido pelo primeiro evento da fila e pelos
+intervalos publicados por todos os `InputDomain` kinds exigidos pelos hooks
+ativos, e recusa reserva quando ha dirty work, tarefa pendente, pausa, parada,
+antes da execucao pendente ou fence experimental ativo. A insercao/rearmacao
+externa de timer marca ingresso pendente, cancela leases existentes e espera
+que o quantum libere antes de alterar a fila. A checagem do ingresso antes e
+depois da reserva fecha a corrida entre publicar uma janela e enfileirar um
+evento. `setTimerUnlocked()` tambem falha fechado se houver lease ativa.
+
+O teste `scheduler_input_domain` agora exercita janela ate um observador quieto
+em `50 ns`, insercao concorrente de evento em `25 ns`, cancelamento do lease,
+bloqueio da alteracao ate a liberacao, recusa com produtores ainda desconhecidos
+e reserva seguinte limitada a `25 ns`. Em MSVC Release passaram
+`scheduler_input_domain`, `scheduler_prepared_inputs`,
+`scheduler_accepted_commit`, `scheduler_borrowed_access` e
+`scheduler_before_event`. A API ainda nao e chamada pelo `CheckedCpuScheduler`
+nem por FPGA, PLC, audio ou graficos. Ela tambem depende de produtores
+registrados cobrirem os hooks ativos; writes raw e participantes sem producer
+continuam fora da garantia. Faltam consumir essa janela no quantum nativo,
+definir o limite de cancelamento nativo, fechar DMA/MMIO/IRQ e demonstrar traces
+iguais e throughput em composicoes mistas. Portanto nao promove execucao global
+sem checkpoint nem remove os gates de plataforma.

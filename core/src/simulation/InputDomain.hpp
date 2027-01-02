@@ -45,6 +45,7 @@ private:
         std::map<uint64_t,Record> records;
         struct ActiveLease { std::weak_ptr<std::atomic<bool>> cancelled;std::thread::id owner; };
         std::map<uint64_t,ActiveLease> leases;
+        std::atomic<size_t> activeLeaseCount{0};
         std::atomic<uint64_t> revision{0};
         uint64_t serial=0,leaseSerial=0;
         size_t revocationWaiters=0;
@@ -75,12 +76,13 @@ private:
         void cancelLeases() noexcept {
             for(auto it=leases.begin();it!=leases.end();) {
                 if(const auto flag=it->second.cancelled.lock()) { flag->store(true,std::memory_order_release);++it; }
-                else it=leases.erase(it);
+                else {it=leases.erase(it);activeLeaseCount.fetch_sub(1,std::memory_order_release);}
             }
         }
         void releaseLease(uint64_t id) noexcept {
             std::lock_guard lock(mutex);
             if(leases.erase(id)) {
+                activeLeaseCount.fetch_sub(1,std::memory_order_release);
                 if(leases.empty() && !revocationWaiters){revoking=false;ownerRevocationPending=false;}
                 leasesChanged.notify_all();
             }
@@ -221,7 +223,16 @@ public:
         const auto id=++m_state->leaseSerial;
         auto cancelled=std::make_shared<std::atomic<bool>>(false);
         m_state->leases.emplace(id,State::ActiveLease{cancelled,std::this_thread::get_id()});
+        m_state->activeLeaseCount.fetch_add(1,std::memory_order_release);
         return {inputs,Lease(m_state,std::move(cancelled),id)};
+    }
+    /** Cancel active execution windows before an external event ingress and
+     * wait until their owners leave the bounded quantum. Fast path is atomic
+     * when no lease exists; no Scheduler mutex is acquired here. */
+    void revokeLeases() {
+        if(!m_state->activeLeaseCount.load(std::memory_order_acquire))return;
+        std::unique_lock lock(m_state->mutex);
+        if(!m_state->leases.empty())m_state->revokeAndWait(lock);
     }
     void attachTicket(const std::shared_ptr<std::atomic<bool>>& ticket) noexcept {m_state->ticket.store(ticket,std::memory_order_release);}
     void retireTicket() noexcept {m_state->ticket.store({},std::memory_order_release);}

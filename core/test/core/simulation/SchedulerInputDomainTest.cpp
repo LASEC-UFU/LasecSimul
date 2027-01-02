@@ -76,6 +76,26 @@ static void executionLease() {
     CHECK(current.closed && current.deadlineNs==80);
     ++scenarios;
 }
+static void schedulerExecutionWindow() {
+    Scheduler scheduler(1,[]{return false;});
+    auto cpu=scheduler.registerInputProducer(K::NativeCpu),memory=scheduler.registerInputProducer(K::BorrowedMemory),
+        settle=scheduler.registerInputProducer(K::Settle);
+    auto quiet=Scheduler::makeTimer([]{}),probe=Scheduler::makeSettledTimer([&]{
+        CHECK(!scheduler.reserveExecutionWindow(100));
+        CHECK(cpu.publish(0,100) && memory.publish(0,100) && settle.publish(0,100));
+        auto window=scheduler.reserveExecutionWindow(100);
+        CHECK(window && window.openedNs==0 && window.deadlineNs==50 && window.inputs.closed);
+        auto ingress=Scheduler::makeTimer([]{});std::atomic<bool> finished=false;
+        std::thread writer([&]{scheduler.setTimer(ingress,25,LockstepSync::Quiet,1);finished.store(true,std::memory_order_release);});
+        while(!window.lease.cancelled())std::this_thread::yield();
+        CHECK(!finished.load(std::memory_order_acquire));
+        window.lease.close();writer.join();CHECK(finished.load(std::memory_order_acquire));
+        auto next=scheduler.reserveExecutionWindow(100);
+        CHECK(next && next.deadlineNs==25);next.lease.close();
+    });
+    scheduler.setTimer(quiet,50,LockstepSync::Quiet,1);scheduler.setTimer(probe,0,LockstepSync::Soft,1);
+    scheduler.runUntil(0);++scenarios;
+}
 static void scenario(const std::string& mode) {
     Scheduler scheduler(1,[]{return false;});
     auto native=scheduler.registerInputProducer(K::NativeCpu),memory=scheduler.registerInputProducer(K::BorrowedMemory),
@@ -203,6 +223,7 @@ static void acceptedPublication() {
 int main(){
     ledger();
     executionLease();
+    schedulerExecutionWindow();
     for(const auto* mode:{"commit","abort","unknown","missing","stale","future-stamp","expired","invalidate","republish","remove","register","change","no-ticket","no-access","pre-ticket","hook-missing","before-consumed"})scenario(mode);
     hooks();sourceRaces();acceptedPublication();
     std::printf("Scheduler input domain passed: scenarios=%u sourceRaces=200 futureTimeAccepted=0\n",scenarios);

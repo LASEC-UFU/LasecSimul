@@ -397,6 +397,31 @@ Scheduler::SpeculationInputWindow Scheduler::speculationInputWindow(uint64_t tok
     return {{token,m_speculationOpenedNs,m_speculationDeadlineNs,m_speculationChanges},inputs};
 }
 
+Scheduler::AcceptedExecutionWindow Scheduler::reserveExecutionWindow(uint64_t requestedDeadlineNs) {
+    std::lock_guard lock(m_mutex);
+    if(!isCurrentThreadWorker() && m_settledCallbackOwner!=std::this_thread::get_id())
+        throw std::logic_error("accepted execution window requires Scheduler owner");
+    AcceptedExecutionWindow result{};
+    const uint64_t opened=m_nowNs;
+    if(requestedDeadlineNs<=opened || m_paused.load(std::memory_order_acquire) ||
+       m_stopRequested.load(std::memory_order_acquire) || m_ownerTaskPending.load(std::memory_order_acquire) ||
+       m_beforeExecutionPending.load(std::memory_order_acquire) || m_hasPendingDirty.load(std::memory_order_acquire) ||
+       !m_lastSettleConverged || !m_dirty.empty() || m_speculationToken ||
+       m_pendingEventIngress.load(std::memory_order_acquire))return result;
+
+    const uint64_t deadline=std::min(requestedDeadlineNs,m_events.nextTimeNs());
+    if(deadline<=opened)return result;
+    auto window=m_inputDomain.reserve(opened,deadline,speculationInputKindsLocked());
+    result.openedNs=opened;result.deadlineNs=window.inputs.deadlineNs;result.inputs=window.inputs;
+    result.lease=std::move(window.lease);
+    if(!result.lease || m_pendingEventIngress.load(std::memory_order_acquire) ||
+       m_paused.load(std::memory_order_acquire) || m_stopRequested.load(std::memory_order_acquire) ||
+       m_ownerTaskPending.load(std::memory_order_acquire) || m_hasPendingDirty.load(std::memory_order_acquire)) {
+        result.lease.close();result.inputs.closed=false;result.deadlineNs=opened;
+    }
+    return result;
+}
+
 void Scheduler::reserveSpeculationAccess(uint64_t token) {
     std::lock_guard lock(m_mutex);
     if (!token || token!=m_speculationToken || m_speculationDraining ||

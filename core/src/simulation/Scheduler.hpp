@@ -275,6 +275,18 @@ public:
         SpeculationFrontier frontier;
         InputDomain::Snapshot inputs;
     };
+    /** Global Core frontier for a bounded normal execution quantum. It is
+     * available only on the live Scheduler owner, includes the earliest
+     * queued event and every active producer/hook kind, and owns a revocable
+     * InputDomain lease. It does not cover unregistered writers, which must
+     * remain in the unit-step fallback. */
+    struct AcceptedExecutionWindow {
+        uint64_t openedNs=0,deadlineNs=0;
+        InputDomain::Snapshot inputs;
+        InputDomain::Lease lease;
+        explicit operator bool() const noexcept {return static_cast<bool>(lease) && !lease.cancelled();}
+    };
+    AcceptedExecutionWindow reserveExecutionWindow(uint64_t requestedDeadlineNs);
     /** Inspect the declared domain of a reserved private probe. Requires its
      * owner, poll ticket and accepted-state access gate. Native CPU/memory
      * coverage is mandatory; active Scheduler hooks add required kinds.
@@ -314,6 +326,16 @@ public:
      * preserve their FIFO position, even when they cannot affect MCU inputs. */
     uint64_t nextEventSnapshotNs() const { return m_nextEventSnapshotNs.load(std::memory_order_acquire); }
     void setTimer(const std::shared_ptr<Timer>& timer, uint64_t timeNs, LockstepSync sync, uint64_t version) {
+        struct IngressGuard {
+            std::atomic<uint32_t>& pending;
+            explicit IngressGuard(std::atomic<uint32_t>& value):pending(value) {
+                auto current=pending.load(std::memory_order_relaxed);
+                do {if(current==UINT32_MAX)throw std::overflow_error("Scheduler event ingress exhausted");}
+                while(!pending.compare_exchange_weak(current,current+1,std::memory_order_acq_rel,std::memory_order_relaxed));
+            }
+            ~IngressGuard(){pending.fetch_sub(1,std::memory_order_release);}
+        } ingress(m_pendingEventIngress);
+        m_inputDomain.revokeLeases();
         bool armed;
         bool accepted;
         {
@@ -326,6 +348,7 @@ public:
     }
     /** O mesmo, com m_mutex já tomado (ver scheduleEventUnlocked). */
     bool setTimerUnlocked(const std::shared_ptr<Timer>& timer, uint64_t timeNs, LockstepSync sync, uint64_t version) {
+        m_inputDomain.revokeLeases();
         if (version < timer->m_version) return false;
         timer->m_version = version;
         m_events.set(timer, timeNs, sync == LockstepSync::Hard, sync == LockstepSync::Quiet);
@@ -719,6 +742,7 @@ private:
     std::atomic<bool> m_hasPendingDirty{false};
     EventQueue m_events;
     InputDomain m_inputDomain;
+    std::atomic<uint32_t> m_pendingEventIngress{0};
     std::function<void()> m_speculationRollback;
     uint64_t m_speculationToken = 0;
     uint64_t m_speculationSerial = 0;
